@@ -1,0 +1,32 @@
+// Post-processing effects (26.3): a wavy screen and a tinted one, switched with a trigger-free tick loop.
+use PlayerLib;
+use RenderLib;
+
+// assets/fx/post_effect/wave.json — the shader is rp/assets/fx/shaders/post/wave.fsh
+[PostEffect]
+static void Wave(PostEffectBuilder fx) {
+    fx.Target("swap");
+    fx.Pass("post/wave").In("In", "minecraft:main").Out("swap")
+        .Uniforms("WaveConfig").Float("Amplitude", 0.006).Float("Frequency", 40).Float("Speed", 2000);
+    fx.Pass("minecraft:post/blit").In("In", "swap")
+        .Uniforms("BlitConfig").Vec4("ColorModulate", 1, 1, 1, 1);
+}
+
+// the same blit shader as vanilla, tinted red: no shader of our own
+[PostEffect("red")]
+static void Red(PostEffectBuilder fx) {
+    fx.Target("swap");
+    fx.Pass("minecraft:post/blit").In("In", "minecraft:main").Out("swap")
+        .Uniforms("BlitConfig").Vec4("ColorModulate", 1, 0.6, 0.6, 1);
+    fx.Pass("minecraft:post/blit").In("In", "swap")
+        .Uniforms("BlitConfig").Vec4("ColorModulate", 1, 1, 1, 1);
+}
+
+public static void Wavy() { PostEffects.Add(Player.Self, Wave); }
+public static void Tint() { PostEffects.Add(Player.Self, Red); }
+public static void Invert() { PostEffects.Add(Player.Self, "minecraft:invert"); }
+public static void Off() { PostEffects.Clear(Player.Self); }
+
+public static void Main() {
+    m.Console.WriteLine("/fx:wavy, /fx:tint, /fx:invert, /fx:off  (or /function fx:wavy …)");
+}

@@ -61,8 +61,11 @@ There are two ways to build. Both produce the same result. `run` instead of `bui
 | `resources` | Folder copied into the datapack unchanged (worldgen, tags, …) | — |
 | `description` | `pack.mcmeta` description | `MC# datapack: <ns> (...)` |
 | `division` | `csharp`: `/` and `%` like C# (toward zero). `minecraft`: one scoreboard operation, toward −∞ (faster; see [division](language.md#minecraft-division-faster)) | `csharp` |
-| `runtime` | MC# runtime mod (mcs.jar, 26.1+): `optional` (fast paths when installed, a one-time warning when not), `required` (the pack only starts with it; enables `Runtime.Sudo`), `off`. See [runtime](runtime.md) | `optional` |
+| `runtime` | MC# runtime mod (mcs.jar, 26.1+): `optional` (fast paths when installed; without it, a warning to the first player once), `required` (the pack only starts with it; enables `Runtime.Sudo`), `off`. See [runtime](runtime.md) | `optional` |
 | `language` | MC# language version the project needs (`"1.0"`). A newer version than the compiler is an error | — |
+| `resourcepack` | Resource pack source folder (`assets/…`), built next to the datapack with the `[PostEffect]` effects; see [resource packs](resourcepack.md) | — |
+| `resourcepackOutput` / `resourcepackZip` | Resource pack output folder / also write a `.zip` | `<output>_rp` / `false` |
+| `deploy` / `world` | Copy the packs into a Prism Launcher instance (or game folder) and world after each build | — |
 
 ### b) Command line
 
@@ -78,6 +81,8 @@ There are two ways to build. Both produce the same result. `run` instead of `bui
 | `--runtime optional\|required\|off` | MC# runtime mod dependency (same as `runtime` in `mcs.json`, see [runtime](runtime.md)) | `optional` |
 | `--language <x.y>` | MC# language version the project needs (same as `language` in `mcs.json`) | — |
 | `--version` | Prints the MC# language version and the compiler version | — |
+| `--resourcepack <dir>`, `--rp-out <dir>`, `--rp-zip` | Resource pack (same as in `mcs.json`) | — |
+| `--deploy <instance>`, `--world <name>` | Copy the packs into a Prism Launcher instance / game folder | — |
 | `-o`, `--out <dir>` | Output datapack folder | `out/<namespace>` |
 | `-n`, `--namespace <ns>` | Datapack namespace | First file name |
 | `--versions` | Lists supported versions, pack formats, and `#if` symbols | — |

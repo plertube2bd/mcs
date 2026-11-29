@@ -1,0 +1,43 @@
+// CutsceneLib: cameras (spectate) and actors (mannequins with skins). Without the runtime mod, actors walk in
+// a straight line (a macro tp per tick) and Swing does nothing.
+// @mc 1.21.9-26.3
+// @args --runtime off
+// @do 0 join Steve
+// @ticks 8
+use CutsceneLib;
+use PlayerLib;
+
+public class Guide : Actor
+{
+    public int Lines;
+    public void Greet() { Lines++; Swing(); Pose = ActorPose.Crouching; }
+}
+
+public static void Main() {
+    var bob = Actor.Spawn(new Position(10, 64, 10), "Notch", "Bob");
+    bob.SetSkin("Jeb_", slim: true);
+    bob.Pose = ActorPose.FallFlying;
+    bob.Immovable = false;
+    bob.LeftHanded = true;
+    bob.Face(new Position(0, 64, 0));
+    bob.WalkTo(new Position(12, 64, 10), 0.25f);
+    m.Console.WriteLine($"walking: {bob.IsWalking}");
+
+    var g = Actor.Spawn<Guide>(Position.Here, null, null);
+    g.Greet();
+    g.WalkTo(bob);
+    g.Stop();
+    m.Console.WriteLine($"actors: {Entities.Count<Actor>()} guides: {Entities.Count<Guide>()} lines: {g.Lines} walking: {g.IsWalking}");
+}
+
+[OnJoin]
+static void Joined() {
+    Camera.At(Player.Self, new Position(0, 70, 0), 90f, 10f);
+    m.Console.WriteLine($"cam: {Camera.IsActive(Player.Self)}");
+    Camera.MoveTo(Player.Self, new Position(5, 70, 0), Entities.First<Actor>(), 40);
+    Wait(2);   // the rest runs from /schedule: @s is not the player any more
+    Camera.FirstPerson(Player.All, Entities.First<Guide>());
+    Wait(2);
+    Camera.Reset(Player.All);
+    m.Console.WriteLine($"cam: {Camera.IsActive(Player.Named("Steve"))}");
+}

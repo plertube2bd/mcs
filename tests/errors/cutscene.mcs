@@ -1,0 +1,11 @@
+// @mc 1.21.9-26.3
+use CutsceneLib;
+use PlayerLib;
+public static void Main() {
+    var b = Actor.Spawn(Position.Here, "not a name!");
+    var c = Actor.Spawn(Position.Here, "skins/guide.png");
+    Camera.MoveTo(Player.All, Position.Here, 0f, 0f, 80);
+}
+// @error is not a player name
+// @error Leave out .png
+// @error A camera move takes 0–59 ticks

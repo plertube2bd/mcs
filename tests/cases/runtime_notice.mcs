@@ -1,0 +1,8 @@
+// "runtime": "optional" on a server without the mod: #load runs before anyone is online, so the warning is
+// shown once per load to the first player who joins (Steve), not to later ones (Alex).
+// @mc 26.1-26.2
+// @ticks 60
+// @do 10 join Steve
+// @do 30 join Alex
+static int x = 7, y = 3;
+public static void Main() { m.Console.WriteLine($"{x / y}"); }

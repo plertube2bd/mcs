@@ -1,0 +1,4 @@
+// @mc 1.21.8
+use CutsceneLib;
+public static void Main() { var a = Actor.Spawn(Position.Here, "Notch"); }
+// @error Actors are mannequins, which need Minecraft 1.21.9+

@@ -168,6 +168,7 @@ public sealed partial class Codegen
             {
                 var sym = model.GetDeclaredSymbol(md)!;
                 if (HasAttr(sym, "InlineAttribute")) continue;   // expanded at each call site
+                if (IsPostEffectMethod(sym)) { postFxMethods[sym] = md; continue; }   // run at compile time (resource pack)
                 if (sym.IsExtern || HasAttr(sym, "ExternalAttribute")) { RegisterExtern(sym, md); continue; }
                 if (md.Body == null && md.ExpressionBody == null) continue;   // abstract / partial declarations
                 if (IsTemplate(sym)) continue;                   // generic: compiled per type arguments on first use
@@ -201,6 +202,7 @@ public sealed partial class Codegen
         FinishStrings();
         FinishTeams(load);
         FinishLibs(load);
+        FinishCutscene(load);
         FinishMath();
         FinishGui(load);
         FinishObjects(load);
@@ -245,6 +247,7 @@ public sealed partial class Codegen
         foreach (var f in fns.Values.Where(f => HasAttr(f.Sym, "TickAttribute"))) pack.TickTag.Add(f.Path);
         FinishRuntime(load);
         FinishSymbols();
+        FinishPostEffects();
         return pack;
     }
 
@@ -1421,6 +1424,8 @@ public sealed partial class Codegen
         if (name.StartsWith("math.")) return EmitMath(name, inv);
         if (name == "xc.run") return EmitExecuteChain(inv);
         if (name.StartsWith("rt.")) return EmitRuntimeIntrinsic(name, inv);
+        if (name.StartsWith("postfx.")) return EmitPostFx(name, inv);
+        if (name.StartsWith("actor.") || name.StartsWith("cam.")) return EmitCutscene(name, inv);
         if (name.StartsWith("xc.")) throw new UnsupportedException(inv, "An Execute chain must end with .Run(...): Execute.As(p).Run(() => { ... }).");
         if (name == "item.give") return EmitGive(inv);
         if (name == "obj.dispose") { EmitDispose(inv); return null; }

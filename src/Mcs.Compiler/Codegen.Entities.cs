@@ -43,7 +43,12 @@ public sealed partial class Codegen
         for (var bt = t as INamedTypeSymbol; bt != null; bt = bt.BaseType)
         {
             var a = bt.GetAttributes().FirstOrDefault(x => x.AttributeClass?.Name == "EntityAttribute");
-            if (a != null) return new EntityClass((string)a.ConstructorArguments[0].Value!, a.ConstructorArguments.Length > 1 ? a.ConstructorArguments[1].Value as string : null);
+            if (a == null) continue;
+            var ec = new EntityClass((string)a.ConstructorArguments[0].Value!, a.ConstructorArguments.Length > 1 ? a.ConstructorArguments[1].Value as string : null);
+            // class Guide : Actor { } — a subclass of the library's Actor without its own [Entity]: its own tag
+            if (!SymbolEqualityComparer.Default.Equals(bt, t) && bt.Name == "Actor" && bt.ContainingNamespace?.ToDisplayString() == "CutsceneLib")
+                ec = ec with { Tag = $"mcs.actor.{Snake(t!.Name)}" };
+            return ec;
         }
         return null;
     }
@@ -92,6 +97,7 @@ public sealed partial class Codegen
         switch (Intrinsic(m))
         {
             case "ents.self": return new RefVar("@s") { Depth = cur.Depth, Type = t };
+            case "actor.spawn": return EmitActorSpawn(inv, m);
             case "ents.uuid": return new RefVar(ConstStr(args[0].Expression)) { Type = t };
             case "ents.first": return CaptureRef(t, "", SelWith(cls!.BaseSelector, Join(Filter(0), "limit=1")));
             case "ents.random": return CaptureRef(t, "", SelWith(cls!.BaseSelector, Join(Filter(0), "sort=random,limit=1")));
@@ -107,7 +113,7 @@ public sealed partial class Codegen
                 if (cls!.IsPlayer) throw new UnsupportedException(e, "Players cannot be spawned.");
                 var pos = EvalPos(args[0].Expression);
                 string nbt = Filter(1), c = NewRefTag();
-                string tags = string.Join(",", new[] { cls.Tag, c }.Where(x => x != null).Select(x => $"\"{x}\""));
+                string tags = string.Join(",", SpawnTags(t).Append(c).Select(x => $"\"{x}\""));
                 Emit($"tag @e[tag={c}] remove {c}");
                 EmitCmd(At(pos, co => $"summon {cls.Type} {co} {{Tags:[{tags}]{(nbt.Length > 0 ? "," + SnbtBody(nbt) : "")}}}"), inv, pos);
                 return new RefVar($"@e[tag={c},limit=1]") { Tag = c, Type = t };

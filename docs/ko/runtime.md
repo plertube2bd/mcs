@@ -35,8 +35,8 @@ MC# 데이터팩을 위한 서버 모드/플러그인입니다. **Fabric, NeoFor
 
 | 값 | jar가 있을 때 | jar가 없을 때 |
 |---|---|---|
-| `optional` (기본) | 빠른 경로 사용 | 원래 명령어로 동작. 로드할 때 경고를 한 번 출력합니다: `[mcsRuntimeServices] Warn: There is not MC# Runtime Server Mod. Performance may be reduced, but there are no issues with the datapack.` (빠른 경로를 쓰는 팩만) |
-| `required` | 빠른 경로 + `Runtime.Sudo` | **팩이 시작되지 않습니다.** 로드할 때 오류 메시지를 출력하고, `Main`/`[Load]`를 실행하지 않으며, `[Tick]` 메서드는 바로 반환합니다. |
+| `optional` (기본) | 빠른 경로 사용 | 원래 명령어로 동작. 로드할 때마다 처음 접속한 플레이어(이미 접속해 있거나 가장 먼저 들어온 플레이어)에게 경고를 한 번 보여 줍니다: `[mcsRuntimeServices] Warn: There is not MC# Runtime Server Mod. Performance may be reduced, but there are no issues with the datapack.` |
+| `required` | 빠른 경로 + `Runtime.Sudo` | **팩이 시작되지 않습니다.** 처음 접속한 플레이어에게 오류 메시지를 보여 주고(경고와 같은 방식), `Main`/`[Load]`를 실행하지 않으며, `[Tick]` 메서드는 바로 반환합니다. |
 | `off` | 사용하지 않음 | — |
 
 ```json
@@ -63,6 +63,10 @@ Runtime.Sudo($"ban {name} 규칙 위반");                           // 실행 �
 | `Q16` `*` `/`, `Milli` `*` `/`, C# `int` `/` `%` | 빠른 경로 | `/compute`가 이미 한 명령이라 대부분 그대로 |
 | `Math.Sin` / `Cos` / `Tan` | 빠른 경로 (표 + 보간과 같은 결과) | `/compute` |
 | `NString.IndexOf` / `Contains` | 빠른 경로 | 빠른 경로 |
+
+### CutsceneLib 액터 (프로토콜 2)
+
+`Actor.WalkTo` / `Stop` / `Swing`([CutsceneLib](libraries.md#cutscenelib))은 액터로 실행되는 `mcs actor walk <x> <y> <z> <speed>` / `stop` / `swing main|off`를 씁니다. jar는 A* 경로(장애물 우회, 한 칸 오르기, 세 칸까지 내려가기)를 따라 걷게 하고, 걷는 동안 태그 `mcs.walking`을 유지합니다. 프로토콜 2가 필요합니다. 구버전 jar(프로토콜 1)에서는 빠른 경로는 그대로 되고 액터는 데이터팩 대체 동작(직선 걷기, `Swing`은 아무 일도 없음)을 씁니다. `"runtime": "required"`에서 액터를 쓰는 팩은 프로토콜 2를 확인합니다.
 
 헬퍼 함수(`<ns>:__math/*`, `<ns>:__str/indexof`)의 첫 줄이 jar로 넘기고, jar는 그 헬퍼를 명령 하나하나 그대로 따라 계산합니다(스코어보드 `/`는 내림 나눗셈, 0으로 나누면 값 유지, 정수 오버플로 포함). `runtime/test/realtest.py`가 jar가 있을 때와 없을 때의 결과가 같은지 실제 서버에서 확인합니다.
 

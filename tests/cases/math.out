@@ -23,7 +23,6 @@
 [t0] sin(30deg)=0.50006 float cos=0.54
 [t0] floor: -4 1
 === format 101 ===
-[t0] [mcsRuntimeServices] Warn: There is not MC# Runtime Server Mod. Performance may be reduced, but there are no issues with the datapack.
 [t0] x=0.00000 sin=0.00000 cos=1.00000
 [t0] x=0.50000 sin=0.47941 cos=0.87756
 [t0] x=1.00000 sin=0.84146 cos=0.54029

@@ -431,6 +431,21 @@ m.Call("other:setup");                 // any function or #tag, by name
 - `[McsPack("ns", "Class")]` calls methods declared in class `Class` of the other pack (`ns:class/method`). Its parameters and results use that pack's scores, so they must be `int`, `bool`, `Milli` or `Q16`.
 - The other pack must be loaded first (its objectives exist only after its own load function ran).
 
+### Calling MC# methods from commands and other datapacks
+
+`int` / `bool` / `Milli` / `Q16` parameters and results are passed in fixed scores (the calling convention, [spec 9.4](ko/spec.md#94-호출-규약)):
+
+```
+scoreboard players set $geo.add_two.a mcs.game 40     # parameters of Geo.AddTwo(int a, int b)
+scoreboard players set $geo.add_two.b mcs.game 2
+function game:geo/add_two
+scoreboard players get $geo.add_two#ret mcs.game      # the result: 42
+```
+
+- The function is `<ns>:<class>/<method>` (snake_case), parameters are `$<prefix>.<name>`, the result is `$<prefix>#ret`.
+- `bool` is 0/1, `Milli` ×1000, `Q16` ×65536.
+- Read the result from `$<prefix>#ret`, not from `/return`.
+
 ## Resources
 
 Put non-function files (worldgen presets, block tags, …) in a folder and set `"resources"` in `mcs.json`. They are copied into the datapack unchanged.

@@ -48,7 +48,7 @@ IGNORED = [
 def versions_from_compiler():
     """[(id, pack format)] from src/Mcs.Compiler/Versions.cs — the single source of truth."""
     text = open(os.path.join(ROOT, 'src', 'Mcs.Compiler', 'Versions.cs'), encoding='utf-8').read()
-    return [(v, int(f)) for v, f in re.findall(r'new\("([\d.]+)", (\d+), \d+\)', text)]
+    return [(v, int(f)) for v, f in re.findall(r'new\("([\d.]+)", (\d+), \d+, \d+, \d+\)', text)]
 
 
 def default_versions():

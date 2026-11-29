@@ -1,0 +1,54 @@
+[t0] * join Steve
+[t0] > forceload add ~ ~
+[t0] > summon minecraft:mannequin 10 64 10 {Tags:["mcs.actor","mcs.cutscene.r0"],immovable:1b,Invulnerable:1b,hide_description:1b,profile:{name:"Notch"},CustomName:{"text":"Bob"},CustomNameVisible:1b}
+[t0] > data modify entity @e[tag=mcs.cutscene.r0,limit=1] profile set value {name:"Jeb_",model:"slim"}
+[t0] > data modify entity @e[tag=mcs.cutscene.r0,limit=1] pose set value "fall_flying"
+[t0] > data modify entity @e[tag=mcs.cutscene.r0,limit=1] immovable set value 0b
+[t0] > data modify entity @e[tag=mcs.cutscene.r0,limit=1] main_hand set value "left"
+[t0] > tp @s ~ ~ ~ ~ 0
+[t0] walking: True
+[t0] > summon minecraft:mannequin ~ ~ ~ {Tags:["mcs.actor.guide","mcs.actor","mcs.cutscene.r1"],immovable:1b,Invulnerable:1b,hide_description:1b}
+[t0] > data modify entity @s pose set value "crouching"
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["mcs.cutscene.act.tmp"]}
+[t0] > data get entity @e[type=minecraft:marker,tag=mcs.cutscene.act.tmp,limit=1] Pos[0] 1000
+[t0] > data get entity @e[type=minecraft:marker,tag=mcs.cutscene.act.tmp,limit=1] Pos[1] 1000
+[t0] > data get entity @e[type=minecraft:marker,tag=mcs.cutscene.act.tmp,limit=1] Pos[2] 1000
+[t0] > kill @e[type=minecraft:marker,tag=mcs.cutscene.act.tmp]
+[t0] actors: 2 guides: 1 lines: 1 walking: False
+[t1] > tp @s ~ ~ ~
+[t1] > data get entity @s playerGameType
+[t1] > data get entity @s Pos[0] 1000
+[t1] > data get entity @s Pos[1] 1000
+[t1] > data get entity @s Pos[2] 1000
+[t1] > data get entity @s Rotation[0] 1000
+[t1] > data get entity @s Rotation[1] 1000
+[t1] > execute at @s if dimension minecraft:overworld run scoreboard players set @s mcs.cutscene.cam.d 0
+[t1] > execute at @s if dimension minecraft:the_nether run scoreboard players set @s mcs.cutscene.cam.d 1
+[t1] > execute at @s if dimension minecraft:the_end run scoreboard players set @s mcs.cutscene.cam.d 2
+[t1] > gamemode spectator @s
+[t1] > summon minecraft:item_display ~ ~ ~ {Tags:["mcs.cutscene.cam.ent","mcs.cutscene.cam.new"]}
+[t1] > tp @e[tag=mcs.cutscene.cam.new,limit=1] ~ ~ ~ ~ ~
+[t1] > gamemode spectator @s
+[t1] > spectate @e[tag=mcs.cutscene.cam.found,limit=1] @s
+[t1] cam: True
+[t1] > execute store result entity @e[tag=mcs.cutscene.cam.found,tag=mcs.cutscene.cam.ent,limit=1] teleport_duration int 1 run scoreboard players get #dur mcs.cutscene.cam.w
+[t1] > summon minecraft:marker ~ ~ ~ {Tags:["mcs.cutscene.cam.dest","mcs.cutscene.cam.new"]}
+[t1] > tp @e[tag=mcs.cutscene.cam.new,limit=1] ~ ~ ~ ~ ~
+[t2] > gamemode spectator @s
+[t2] > spectate @e[tag=mcs.cutscene.cam.found,limit=1] @s
+[t2] > tp @e[tag=mcs.cutscene.cam.found,tag=mcs.cutscene.cam.ent,limit=1] @s
+[t2] > kill @s
+[t3] > gamemode spectator @s
+[t3] > spectate @e[tag=mcs.cutscene.cam.found,limit=1] @s
+[t3] > kill @e[tag=mcs.cutscene.cam.found,tag=mcs.cutscene.cam.ent]
+[t3] > gamemode spectator @s
+[t3] > spectate @e[tag=mcs.cutscene.cam.found,limit=1] @s
+[t4] > gamemode spectator @s
+[t4] > spectate @e[tag=mcs.cutscene.cam.found,limit=1] @s
+[t5] > gamemode spectator @s
+[t5] > spectate @e[tag=mcs.cutscene.cam.found,limit=1] @s
+[t5] > kill @e[tag=mcs.cutscene.cam.found,tag=mcs.cutscene.cam.ent]
+[t5] > spectate
+[t5] > gamemode survival @s
+[t5] > tp @s 0.5 64.0 0.5 0.0 0.0
+[t5] cam: False

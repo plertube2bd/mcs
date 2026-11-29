@@ -22,8 +22,11 @@ import java.util.UUID;
  * from the tick.
  */
 public final class McsRuntime {
-    /** Version of the commands datapacks use (mcs probe / fast / sudo). The compiler emits the version it needs. */
-    public static final int PROTOCOL = 1;
+    /**
+     * Version of the commands datapacks use. The compiler emits the version it needs.
+     * 1: mcs probe / fast / sudo. 2: mcs actor (CutsceneLib).
+     */
+    public static final int PROTOCOL = 2;
     public static final String VERSION = "1.0.0";
     public static final Logger LOG = LoggerFactory.getLogger("mcs");
 
@@ -61,6 +64,7 @@ public final class McsRuntime {
             lastLibrary = library;
             afterReload(s);
         }
+        Actors.tick(s);
         Debugger.tick(s);
     }
 

@@ -498,6 +498,7 @@ public sealed partial class Codegen
             }
             case "ex.exists": return StoreT("success", $"if entity {AnySel(ma!.Expression)}");
             case "rt.available": return RuntimeAvailable();
+            case "actor.walking": RequireActor(ma ?? (SyntaxNode)cur.Info.Decl); return ActorWalking(ma != null ? AnySel(ma.Expression) : Resolve(ThisRef(cur.Info.Decl)).Selector);
             case "nstr.length": return StrLength(StrPath(ma!.Expression));
             case "nstr.isempty": { var l = StrLength(StrPath(ma!.Expression)); return StoreT("success", $"if score {Holder(l)} matches 0"); }
             case "narr.length":

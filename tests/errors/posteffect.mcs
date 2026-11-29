@@ -1,0 +1,15 @@
+// @mc 26.3
+// @args --resourcepack tests/errors/posteffect_rp --runtime off
+use PlayerLib;
+use RenderLib;
+[PostEffect] static void Order(PostEffectBuilder fx) {
+    fx.Pass("post/tint").In("In", "minecraft:main").Uniforms("TintConfig").Float("Strength", 1).Vec4("Color", 1, 1, 1, 1);
+}
+[PostEffect] static void NoValues(PostEffectBuilder fx) { fx.Pass("post/tint").In("In", "minecraft:main"); }
+[PostEffect] static void Gone(PostEffectBuilder fx) { fx.Pass("post/gone").In("In", "swap"); }
+public static void Main() { PostEffects.Add(Player.All, "posteffect:ghost"); }
+// @error uniform block TintConfig does not match the shader
+// @error the shader's uniform block TintConfig
+// @error the fragment shader posteffect:post/gone does not exist
+// @error the input target 'swap' is not declared
+// @error There is no post effect posteffect:ghost

@@ -56,6 +56,27 @@
       "pattern": "^\\d+\\.\\d+$",
       "default": "1.0",
       "description": "MC# language version this project needs, e.g. \"1.0\" (a newer version than the compiler is an error)"
+    },
+    "resourcepack": {
+      "type": "string",
+      "description": "Resource pack source folder (assets/…, pack.png), built next to the datapack with the [PostEffect] effects; post effects and shaders are checked"
+    },
+    "resourcepackOutput": {
+      "type": "string",
+      "description": "Output resource pack folder (default: <output>_rp)"
+    },
+    "resourcepackZip": {
+      "type": "boolean",
+      "default": false,
+      "description": "Also write <resourcepackOutput>.zip (for server resource packs)"
+    },
+    "deploy": {
+      "type": "string",
+      "description": "After each build, copy the packs into this Prism Launcher instance (name or folder) or game folder"
+    },
+    "world": {
+      "type": "string",
+      "description": "World for deploy (default: the most recently played one)"
     }
   },
   "required": [

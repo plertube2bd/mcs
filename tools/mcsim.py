@@ -424,6 +424,13 @@ class Sim:
         """The runtime mod's commands. Fast paths run the pack's own helper (minus its fast-path line), so the
         simulator checks the plumbing; tools/mcreal.py checks that the mod computes the same results."""
         if t[1] == 'probe':
+            return 2 if int(t[2]) <= 2 else 0     # protocol 2: mcs actor
+        if t[1] == 'actor':                       # CutsceneLib: the mod walks / swings (not simulated: logged)
+            self.log(cmd)
+            if ctx is not None and t[2] == 'walk':
+                ctx.tags.add('mcs.walking')
+            if ctx is not None and t[2] == 'stop':
+                ctx.tags.discard('mcs.walking')
             return 1
         if t[1] == 'fast':
             op, obj = t[2], t[-1]
@@ -475,7 +482,7 @@ class Sim:
         if head == 'mcs' and self.runtime:
             return self.runtime_cmd(t, cmd, ctx)
         if head == 'data':
-            return self.data(t, cmd)
+            return self.data(t, cmd, ctx)
         if head == 'tellraw':
             sel, rest = split_selector(cmd[len('tellraw '):])
             text = self.render(rest.strip(), ctx)
@@ -509,6 +516,14 @@ class Sim:
             for e in ents:
                 self.entities.remove(e)
             return len(ents)
+        if head == 'gamemode':
+            sel, _ = split_selector(cmd.split(' ', 2)[2]) if len(t) > 2 else ('@s', '')
+            modes = {'survival': 0, 'creative': 1, 'adventure': 2, 'spectator': 3}
+            players = [e for e in self.select(sel, ctx) if e.is_player and e.data.get('playerGameType') != modes.get(t[1])]
+            for pl in players:
+                pl.data['playerGameType'] = modes.get(t[1], 0)
+            self.log(cmd)
+            return len(players)
         if head == 'bossbar':
             return self.bossbar(t, cmd)
         if head == 'compute':
@@ -741,7 +756,7 @@ class Sim:
         return 1
 
     # ---- data
-    def data(self, t, cmd):
+    def data(self, t, cmd, ctx=None):
         if t[1] == 'modify' and t[2] == 'storage':
             rl, path, action = t[3], t[4], t[5]
             root = self.storage.setdefault(rl, {})
@@ -808,7 +823,7 @@ class Sim:
             return 1
         if t[2] == 'entity' and t[1] in ('modify', 'get'):
             sel, i = selector_at(t, 3)
-            ents = self.select(sel, None)
+            ents = self.select(sel, ctx)
             if not ents:
                 raise CommandError('No entity was found')
             if t[1] == 'get':
@@ -855,14 +870,23 @@ class Sim:
 
     # ---- entities
     def summon(self, cmd, ctx):
-        m = re.match(r'summon (\S+)(?: \S+ \S+ \S+)?(?: (.*))?$', cmd)
+        m = re.match(r'summon (\S+)(?: (\S+) (\S+) (\S+))?(?: (.*))?$', cmd)
         etype = m.group(1)
         tags, data = [], {}
         if m.group(2):
-            nbt = Snbt.parse(m.group(2))
+            # positions are not simulated: relative / local coordinates count from 0 0 0
+            def coord(c):
+                c = c.lstrip('~^')
+                return float(c) if c else 0.0
+            try:
+                data['Pos'] = [coord(m.group(i)) for i in (2, 3, 4)]
+            except ValueError:
+                pass
+        if m.group(5):
+            nbt = Snbt.parse(m.group(5))
             if isinstance(nbt, dict):
                 tags = nbt.pop('Tags', [])
-                data = nbt
+                data.update(nbt)
         etype = etype if ':' in etype else 'minecraft:' + etype
         e = Entity(etype, tags)
         if etype.endswith('_display'):          # what display entities save from the start
@@ -1111,7 +1135,11 @@ class Sim:
         if verb == 'join':
             if p is not None:
                 return
-            p = self.offline.pop(name, None) or Entity('minecraft:player', [], name)
+            if name in self.offline:
+                p = self.offline.pop(name)
+            else:
+                p = Entity('minecraft:player', [], name)
+                p.data = {'playerGameType': 0, 'Pos': [0.5, 64.0, 0.5], 'Rotation': [0.0, 0.0], 'Dimension': 'minecraft:overworld'}
             self.entities.append(p)
             return
         if p is None:
@@ -1193,7 +1221,11 @@ class Sim:
                 ticks = max(DEFAULT_TICK_RUN, last + 5)
             else:
                 idle = 0
-                while (self.schedule or any(t > self.tick for t, _ in self.actions)) and idle < MAX_IDLE_TICKS:
+                # <ns>:__rt/notice (the runtime mod warning) waits for a player as long as nobody is online;
+                # it does not keep the run going on its own
+                def busy():
+                    return any(not s[2].endswith(':__rt/notice') for s in self.schedule)
+                while (busy() or any(t > self.tick for t, _ in self.actions)) and idle < MAX_IDLE_TICKS:
                     nxt = [s[0] for s in self.schedule] + [t for t, _ in self.actions if t > self.tick]
                     self.tick = min(nxt) - 1                         # jump to the next tick with something to do
                     self.step()

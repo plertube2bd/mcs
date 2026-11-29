@@ -187,7 +187,7 @@ def run_checks(srv, v, packs):
         except TimeoutError as e:
             return e
 
-    r = cmd('mcs version', r'MC# runtime \S+ \((Fabric|NeoForge|Paper)\), protocol 1')
+    r = cmd('mcs version', r'MC# runtime \S+ \((Fabric|NeoForge|Paper)\), protocol 2')
     check('mcs version', isinstance(r, str), str(r))
 
     # fast paths: the datapack's statics equal the vanilla results
@@ -267,6 +267,25 @@ def run_checks(srv, v, packs):
     r = cmd('mcsi run int y = 1 / 0;', r'mcsi: .*division by zero')
     check('mcsi errors', isinstance(r, str), str(r))
 
+    # CutsceneLib actors: rtactor walks with the mod (around a wall), rtwalk without it (straight)
+    def get(pack, name):
+        if pack == 'rtwalk':     # built with "runtime": "off": no symbols for the debugger, read the score
+            r = cmd(f'scoreboard players get $static.{name} mcs.{pack}', rf'\$static\.{name} has (-?\d+) \[|Can\'t get value|has no')
+            mm = re.search(r'has (-?\d+) \[', r) if isinstance(r, str) else None
+            return mm.group(1) if mm else None
+        r = cmd(f'mcs get {pack} {name}', rf'{pack}:{name} : \w+ = (-?\d+|true|false)')
+        mm = re.search(r'= (-?\d+|true|false)', r) if isinstance(r, str) else None
+        return mm.group(1) if mm else None
+    deadline = time.time() + 30
+    while time.time() < deadline and (get('rtactor', 'arrived') != '1' or get('rtwalk', 'arrived') != '1'):
+        time.sleep(1)
+    dev, gx, t = get('rtactor', 'dev'), get('rtactor', 'gx'), get('rtactor', 'ticks')
+    check('Actor.WalkTo with mcs.jar: arrives', get('rtactor', 'arrived') == '1' and gx == '1650', f'arrived={get("rtactor", "arrived")} x*100={gx} ticks={t}')
+    check('Actor.WalkTo with mcs.jar: walks around the wall', dev is not None and int(dev) > 300, f'max |dz|*100={dev}')
+    gx2, t2 = get('rtwalk', 'gx'), get('rtwalk', 'ticks')
+    check('Actor.WalkTo fallback (no mod): arrives', get('rtwalk', 'arrived') == '1' and gx2 == '1650', f'x*100={gx2} ticks={t2}')
+    check('Actor.WalkTo fallback: straight line', get('rtwalk', 'dev') == '0', f'max |dz|*100={get("rtwalk", "dev")}')
+
     errs = [l for l in srv.lines if re.search(r'(ERROR|Exception)', l) and re.search(r'mcs|MC#', l)]
     check('no runtime errors in the log', not errs, '\n'.join(errs[:10]))
     return results
@@ -274,7 +293,7 @@ def run_checks(srv, v, packs):
 
 def build_packs(tmp):
     packs = {}
-    for name, extra in (('rtcheck', []), ('rtsudo', ['--runtime', 'required'])):
+    for name, extra in (('rtcheck', []), ('rtsudo', ['--runtime', 'required']), ('rtactor', []), ('rtwalk', ['--runtime', 'off'])):
         out = os.path.join(tmp, name)
         r = subprocess.run(['dotnet', DLL, os.path.join(HERE, name + '.mcs'), '-o', out, '-n', name, '--mc', '26.1-26.3'] + extra,
                            capture_output=True, text=True, env=dict(os.environ, PATH=os.path.expanduser('~/.dotnet') + os.pathsep + os.environ['PATH']))

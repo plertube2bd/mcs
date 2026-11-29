@@ -61,8 +61,11 @@ public static void Main() {
 | `resources` | 데이터팩에 그대로 복사할 폴더 (월드 생성, 태그 등) | — |
 | `description` | `pack.mcmeta` 설명 | `MC# datapack: <ns> (...)` |
 | `division` | `csharp`: `/`와 `%`가 C#과 같음(0 방향). `minecraft`: 스코어보드 연산 하나, 음의 무한대 방향(더 빠름, [나눗셈](language.md#마인크래프트-나눗셈-더-빠름) 참고) | `csharp` |
-| `runtime` | MC# 런타임 모드(mcs.jar, 26.1+): `optional`(설치되어 있으면 빠른 경로, 없으면 경고 한 번), `required`(모드가 있어야 팩이 시작됨, `Runtime.Sudo` 사용 가능), `off`. [런타임](runtime.md) 참고 | `optional` |
+| `runtime` | MC# 런타임 모드(mcs.jar, 26.1+): `optional`(설치되어 있으면 빠른 경로, 없으면 처음 접속한 플레이어에게 경고 한 번), `required`(모드가 있어야 팩이 시작됨, `Runtime.Sudo` 사용 가능), `off`. [런타임](runtime.md) 참고 | `optional` |
 | `language` | 프로젝트가 요구하는 MC# 언어 버전 (`"1.0"`). 컴파일러보다 높으면 오류 | — |
+| `resourcepack` | 리소스팩 원본 폴더(`assets/…`). 데이터팩과 함께 `[PostEffect]` 효과까지 넣어 빌드. [리소스팩](resourcepack.md) 참고 | — |
+| `resourcepackOutput` / `resourcepackZip` | 리소스팩 출력 폴더 / `.zip`도 만들기 | `<출력>_rp` / `false` |
+| `deploy` / `world` | 빌드할 때마다 Prism Launcher 인스턴스(또는 게임 폴더)와 월드에 복사 | — |
 
 ### b) 명령줄
 
@@ -78,6 +81,8 @@ public static void Main() {
 | `--runtime optional\|required\|off` | MC# 런타임 모드 의존성 (`mcs.json`의 `runtime`과 같음, [런타임](runtime.md) 참고) | `optional` |
 | `--language <x.y>` | 프로젝트가 요구하는 MC# 언어 버전 (`mcs.json`의 `language`와 같음) | — |
 | `--version` | MC# 언어 버전과 컴파일러 버전 출력 | — |
+| `--resourcepack <dir>`, `--rp-out <dir>`, `--rp-zip` | 리소스팩 (`mcs.json`과 같음) | — |
+| `--deploy <인스턴스>`, `--world <이름>` | Prism Launcher 인스턴스·게임 폴더에 복사 | — |
 | `-o`, `--out <dir>` | 출력할 데이터팩 폴더 | `out/<네임스페이스>` |
 | `-n`, `--namespace <ns>` | 데이터팩 네임스페이스 | 첫 번째 파일 이름 |
 | `--versions` | 지원 버전, 팩 포맷, `#if` 심볼 목록 출력 | — |

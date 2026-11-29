@@ -24,6 +24,8 @@ are in the [specification](ko/spec.md).
 - [BlockLib](#blocklib)
 - [PlayerLib](#playerlib)
 - [TuiLib](#tuilib)
+- [RenderLib](#renderlib)
+- [CutsceneLib](#cutscenelib)
 - [MathLib](#mathlib)
 - [ItemLib](#itemlib)
 - [GuiLib](#guilib)
@@ -913,6 +915,139 @@ public static class Tui
     public static void Clear(PlayerLib.Player to);
     public static void Title(PlayerLib.Player to, object title, object subtitle = null);
     public static void ActionBar(PlayerLib.Player to, object text);
+}
+```
+
+## RenderLib
+
+Load with `use RenderLib;`.
+
+### Attributes
+
+```csharp
+/// A post-processing effect (26.3+): the method is run at compile time and becomes
+/// assets/<ns>/post_effect/<id>.json in the resource pack. The id is the method name in snake_case
+/// (or the given one). Shaders are GLSL files in the resource pack (assets/<ns>/shaders/post/*.fsh).
+[PostEffect(string id = null)]
+```
+
+### PostEffectBuilder
+
+```csharp
+/// The effect a [PostEffect] method describes (compile time only).
+public sealed class PostEffectBuilder
+{
+    /// An internal render target (size 0 = the screen size).
+    public PostEffectBuilder Target(string name, int width = 0, int height = 0, bool persistent = false, int clearColor = 0);
+    /// A pass running a fragment shader ("post/wave" = <ns>:post/wave; "minecraft:post/blit" for vanilla).
+    public PostPass Pass(string fragmentShader, string vertexShader = "minecraft:core/screenquad");
+}
+```
+
+### PostPass
+
+```csharp
+/// One pass of a post effect. Without Out(...) it draws into minecraft:main.
+public sealed class PostPass
+{
+    /// A render target as the sampler <sampler>Sampler (minecraft:main is the game image).
+    public PostPass In(string sampler, string target, bool bilinear = false, bool depth = false);
+    /// A texture (assets/<ns>/textures/effect/<name>.png → "<ns>:<name>") as the sampler <sampler>Sampler.
+    public PostPass Texture(string sampler, string location, int width, int height, bool bilinear = false);
+    public PostPass Out(string target);
+    /// Starts a std140 uniform block; the values after it (Float, Vec2 …) are its members, in order.
+    public PostPass Uniforms(string block);
+    public PostPass Float(string name, Q16 value);
+    public PostPass Int(string name, int value);
+    public PostPass Vec2(string name, Q16 x, Q16 y);
+    public PostPass Vec3(string name, Q16 x, Q16 y, Q16 z);
+    public PostPass Vec4(string name, Q16 x, Q16 y, Q16 z, Q16 w);
+    public PostPass IVec3(string name, int x, int y, int z);
+}
+```
+
+### PostEffects
+
+```csharp
+/// /posteffect (26.3+): post effects on the players' screens. Several can be active at once.
+public static class PostEffects
+{
+    /// id: a [PostEffect] method, or "<ns>:<id>" of an effect in a resource pack ("minecraft:invert").
+    public static void Add(PlayerLib.Player players, Action<PostEffectBuilder> effect);
+    public static void Add(PlayerLib.Player players, string id);
+    public static void Remove(PlayerLib.Player players, Action<PostEffectBuilder> effect);
+    public static void Remove(PlayerLib.Player players, string id);
+    public static void Clear(PlayerLib.Player players);
+}
+```
+
+## CutsceneLib
+
+Load with `use CutsceneLib;`.
+
+### ActorPose
+
+```csharp
+public enum ActorPose { Standing, Crouching, Swimming, FallFlying, Sleeping }
+```
+
+### Actor
+
+```csharp
+/// A player-like character with a skin (a minecraft:mannequin, 1.21.9+). Subclass it for your own
+/// characters (class Guide : Actor { ... }): fields are per-actor scores, methods run as the actor.
+/// WalkTo finds a path with the MC# runtime mod (mcs.jar) and walks in a straight line without it.
+public class Actor : EntityObject
+{
+    /// skin: a player name ("Notch"), a texture in the resource pack ("skins/guide" =
+    /// assets/<ns>/textures/skins/guide.png, or "ns:path"), or null for the default skin.
+    /// name: shown above the head (null: no name).
+    public static Actor Spawn(Position pos, string skin = null, string name = null);
+    public static T Spawn<T>(Position pos, string skin = null, string name = null) where T : Actor;
+    /// Changes the skin (see Spawn). slim: the slim (Alex) arm model.
+    public void SetSkin(string skin, bool slim = false);
+    /// The name above the head (null hides it). Constant text, or $"..." with runtime values.
+    public void SetName(string name);
+    public ActorPose Pose { set; }
+    /// Players cannot push it (true after Spawn).
+    public bool Immovable { set; }
+    public bool LeftHanded { set; }
+    /// Walks to the position (blocks per tick; a player walks 0.22). With mcs.jar: around obstacles, up
+    /// and down steps. Without it: a straight line. The caller does not wait: use IsWalking.
+    public void WalkTo(Position pos, Milli speed = 0.2f);
+    /// Walks to where the target (an Entity or entity reference) is now.
+    public void WalkTo(object target, Milli speed = 0.2f);
+    public void Stop();
+    public bool IsWalking { get; }
+    /// Turns to face the position or target (body and head).
+    public void Face(Position pos);
+    public void Face(object target);
+    /// Swings an arm. Needs mcs.jar (does nothing without it).
+    public void Swing(bool offHand = false);
+}
+```
+
+### Camera
+
+```csharp
+/// Cutscene cameras: the players' view is put into a camera (or another entity's eyes) with
+/// spectator mode + /spectate, and kept there until Reset, which gives back their game mode,
+/// position and view. All methods take a set of players (Player.All, Player.Self …).
+public static class Camera
+{
+    /// First-person view of the target (an Entity, Actor or player): the players see through its eyes.
+    public static void FirstPerson(PlayerLib.Player players, object target);
+    /// A camera at pos, looking toward yaw / pitch (degrees, like /tp).
+    public static void At(PlayerLib.Player players, Position pos, Milli yaw, Milli pitch);
+    /// A camera at pos, looking at the target (an Entity or entity reference).
+    public static void At(PlayerLib.Player players, Position pos, object lookAt);
+    /// Moves the players' camera smoothly over `ticks` ticks (at most 59 per move; chain moves with Wait).
+    public static void MoveTo(PlayerLib.Player players, Position pos, Milli yaw, Milli pitch, int ticks);
+    public static void MoveTo(PlayerLib.Player players, Position pos, object lookAt, int ticks);
+    /// Back to the players' own view: game mode, position and rotation from before the camera.
+    public static void Reset(PlayerLib.Player players);
+    /// Is the player in a cutscene camera (or first-person view)?
+    public static bool IsActive(PlayerLib.Player player);
 }
 ```
 

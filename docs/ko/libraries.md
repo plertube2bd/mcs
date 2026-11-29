@@ -20,6 +20,7 @@ MC#에는 여러 내장 라이브러리가 있습니다. 모두 데이터팩 안
 | **SoundLib** | `use SoundLib;` | `Sound.Play`, `PlayTo`, `Stop` |
 | **NbtLib** | `use NbtLib;` | `Storage.Get`/`Set`/`Has`/`Remove`/…, 엔티티·블록 엔티티용 `Nbt.Get`/`Set`/`Merge` |
 | **TeamLib** | `use TeamLib;` | `Team`(색, 접두사, 팀원), `Objective`(`kills[player] += 1`) |
+| **CutsceneLib** | `use CutsceneLib;` | `Camera`(고정·이동 카메라, 엔티티 1인칭 시점), `Actor`(스킨을 입은 플레이어 모양 캐릭터, 걷기; [mcs.jar](runtime.md)가 있으면 길찾기) |
 
 ### ID는 버전별로 검사됩니다
 
@@ -716,6 +717,95 @@ kills.Show();                  // 사이드바
 
 - 팀과 objective는 주어진 이름 그대로 load 때 만들어집니다. `Team` 속성: `Color`(TuiLib `Color`), `FriendlyFire`, `SeeFriendlyInvisibles`, `Prefix`, `Suffix`, `DisplayName`, `NameTags`, `DeathMessages`(`Visibility`), `Collision`.
 - `kills[…]`를 읽을 때는 대상이 하나여야 합니다. `Player.All` 같은 선택자로 쓰면 해당하는 점수가 모두 바뀝니다.
+
+---
+
+## RenderLib
+
+후처리 효과 (26.3+): `[PostEffect]` 메서드가 프로젝트 리소스팩의 `assets/<ns>/post_effect/<id>.json`이 되고, `PostEffects.Add(players, effect)` / `Remove` / `Clear`는 `/posteffect`가 됩니다. [리소스팩과 후처리 효과](resourcepack.md) 참고.
+
+```csharp
+[PostEffect] static void Tint(PostEffectBuilder fx) {
+    fx.Pass("minecraft:post/blit").In("In", "minecraft:main").Uniforms("BlitConfig").Vec4("ColorModulate", 1, 0.6, 0.6, 1);
+}
+PostEffects.Add(Player.All, Tint);
+```
+
+## CutsceneLib
+
+컷신용 라이브러리입니다. 플레이어의 시점을 가져가는 **카메라**와, 스킨을 입고 돌아다니는 플레이어 모양 캐릭터 **액터**가 있습니다.
+
+```csharp
+use CutsceneLib;
+use PlayerLib;
+
+public class Guide : Actor                       // 나만의 캐릭터 클래스: 필드는 액터마다의 스코어,
+{                                                // 메서드는 그 액터로 실행
+    public void Greet() { Swing(); Pose = ActorPose.Crouching; }
+}
+
+public static void Intro() {
+    var bob = Actor.Spawn(new Position(10, 64, 10), "Notch", "Bob");                 // Notch의 스킨
+    var guide = Actor.Spawn<Guide>(new Position(14, 64, 10), "skins/guide", "Guide"); // 리소스팩 텍스처
+
+    Camera.At(Player.All, new Position(12, 67, 2), bob);          // Bob을 바라보는 카메라
+    bob.WalkTo(new Position(20, 64, 10));
+    Camera.MoveTo(Player.All, new Position(18, 67, 2), bob, 40);  // 2초 동안 부드럽게 이동
+    while (bob.IsWalking) Wait(1);
+    guide.Greet();
+    Camera.FirstPerson(Player.All, guide);                        // 가이드의 눈으로 보기
+    Wait(60);
+    Camera.Reset(Player.All);                                     // 원래 시점으로
+}
+```
+
+### `Camera`
+
+관전 모드 + `/spectate`로 시점을 카메라에 넣습니다. 모든 메서드는 플레이어 집합(`Player.All`, `Player.Self`, …)을 받고, 플레이어마다 자기 카메라가 생깁니다. 1.20.2+ 필요.
+
+| 메서드 | |
+|---|---|
+| `Camera.At(players, pos, yaw, pitch)` | `pos`에서 `yaw` / `pitch`(도, `/tp`와 같음; 실행 중 값 가능) 방향을 보는 카메라 |
+| `Camera.At(players, pos, lookAt)` | … 엔티티(`Actor`, `Entity`, 엔티티 참조)를 바라봄 |
+| `Camera.MoveTo(players, pos, yaw, pitch, ticks)` / `MoveTo(players, pos, lookAt, ticks)` | `ticks` 동안 카메라를 부드럽게 이동 (0–59, 디스플레이 보간의 한계; 더 길게는 `Wait`로 이어서) |
+| `Camera.FirstPerson(players, target)` | 대상의 **1인칭 시점**: 대상의 눈으로 보고, 대상이 돌면 같이 돔 (액터, 몹, 다른 플레이어) |
+| `Camera.Reset(players)` | 원래 시점으로: 처음 카메라를 쓰기 전의 **게임 모드, 위치, 방향, 차원**을 되돌림 |
+| `Camera.IsActive(player)` | 카메라 안에 있는가? |
+
+- 플레이어는 고정됩니다: 웅크려서 카메라에서 나가도 다음 틱에 다시 들어갑니다. 카메라나 1인칭 대상이 사라지면(죽음, 언로드) `Reset`처럼 컷신이 끝납니다.
+- `At` / `MoveTo` / `FirstPerson`을 연달아 부르면 카메라가 바뀌고, `Reset`만 플레이어를 돌려 줍니다.
+- 플레이어 자신의 시점(F5)은 서버에서 바꿀 수 없습니다. 여기서 1인칭 시점은 "다른 엔티티의 눈으로 보기"입니다.
+- 카메라는 보이지 않는 아이템 디스플레이입니다. `MoveTo`는 `teleport_duration`을 정하고 한 틱 뒤에 옮깁니다(클라이언트가 이동 전에 시간을 알아야 함). 그래서 이동은 호출 한 틱 뒤에 시작합니다.
+- 게임 모드는 바닐라 4가지, 위치는 오버월드·네더·엔드에서 복원됩니다(다른 차원에서는 플레이어가 있는 차원 그대로).
+
+### `Actor`
+
+**마네킹**(Minecraft 1.21.9+)입니다. 플레이어처럼 생겼고, 스킨이 있고, 움직이면 걷는 애니메이션이 나옵니다. `Actor`는 [엔티티 클래스](language.md#엔티티-클래스)라서 상속할 수 있습니다(`class Guide : Actor { … }`). 필드는 액터마다의 스코어, 메서드는 그 액터로 실행되고, `Entities.All<Guide>()` / `Count<Actor>()`도 됩니다. 자기 `[Entity(…)]`가 없는 하위 클래스는 태그 `mcs.actor.<이름>`(과 `mcs.actor`)을 받습니다.
+
+| 멤버 | |
+|---|---|
+| `Actor.Spawn(pos, skin, name)` / `Actor.Spawn<T>(pos, skin, name)` | 새 액터. 밀리지도 다치지도 않고(`Immovable`, `Invulnerable`) "NPC" 표시가 없음 |
+| `SetSkin(skin, slim = false)` | `slim`: 얇은 팔(Alex) 모델 |
+| `SetName(name)` | 머리 위 이름 (`null`이면 숨김). 상수 텍스트 |
+| `Pose` | `ActorPose.Standing`, `Crouching`, `Swimming`, `FallFlying`, `Sleeping` |
+| `Immovable`, `LeftHanded` | `bool` (쓰기 전용) |
+| `WalkTo(pos, speed = 0.2f)` / `WalkTo(target, speed)` | 위치로, 또는 대상이 지금 있는 곳으로 걸어감 (틱당 블록; 플레이어 걸음 ≈ 0.22). 바로 반환 |
+| `IsWalking`, `Stop()` | 아직 가는 중인가? / 그 자리에서 멈춤 |
+| `Face(pos)` / `Face(target)` | 위치(상수 또는 엔티티의 위치)나 엔티티 쪽으로 몸과 머리를 돌림 |
+| `Swing(offHand = false)` | 팔 휘두르기 (**mcs.jar 필요**; 없으면 아무 일도 없음) |
+
+`EntityObject`의 기능도 모두 됩니다(`Teleport`, `Kill`, `AddTag`, `Ride`, `LookAt`, …).
+
+**스킨** (상수 문자열):
+
+| `skin` | 프로필 |
+|---|---|
+| `"Notch"` | 플레이어 이름으로 그 스킨 (클라이언트가 받아 옴) |
+| `"skins/guide"` | [프로젝트 리소스팩](resourcepack.md)의 `assets/<ns>/textures/skins/guide.png`. 파일이 없으면 빌드가 경고 |
+| `"other:path"` | 다른 네임스페이스의 텍스처 (`minecraft:entity/player/wide/steve`) |
+| `null` | 기본 스킨 |
+
+**런타임 모드가 있을 때와 없을 때의 걷기.** [mcs.jar](runtime.md)(프로토콜 2)가 설치되어 있으면 `WalkTo`는 A* 경로를 따라 걷습니다: 벽을 돌아가고, 문을 지나고, 한 칸 계단을 오르고, 세 칸까지 내려가며, 부드럽게 방향을 돕니다. 없으면(또는 `"runtime": "off"`, 26.1 미만) 데이터팩이 매 틱 목표를 향해 **직선으로** 옮기고(매크로 `tp`), 블록도 통과하며, 끝에서 목표 위치에 맞춥니다. 둘 다 걷는 동안 태그 `mcs.walking`을 붙입니다. 상관없도록 카메라를 배치하거나, 모드를 필수로 하세요(`"runtime": "required"`).
 
 ---
 

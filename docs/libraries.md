@@ -20,6 +20,7 @@ MC# ships with built-in libraries. All of them compile into the datapack itself,
 | **SoundLib** | `use SoundLib;` | `Sound.Play`, `PlayTo`, `Stop` |
 | **NbtLib** | `use NbtLib;` | `Storage.Get`/`Set`/`Has`/`Remove`/…, `Nbt.Get`/`Set`/`Merge` for entities and block entities |
 | **TeamLib** | `use TeamLib;` | `Team` (colors, prefixes, members), `Objective` (`kills[player] += 1`) |
+| **CutsceneLib** | `use CutsceneLib;` | `Camera` (fixed / moving cameras, first-person view of an entity), `Actor` (skinned player-like characters that walk; pathfinding with [mcs.jar](runtime.md)) |
 
 ### IDs are checked per version
 
@@ -716,6 +717,95 @@ kills.Show();                  // sidebar
 
 - Teams and objectives are created on load with the exact names given. `Team` properties: `Color` (TuiLib `Color`), `FriendlyFire`, `SeeFriendlyInvisibles`, `Prefix`, `Suffix`, `DisplayName`, `NameTags`, `DeathMessages` (`Visibility`), `Collision`.
 - Reading `kills[…]` needs a single target; writing with a selector such as `Player.All` changes every matching score.
+
+---
+
+## RenderLib
+
+Post effects (26.3+): `[PostEffect]` methods define `assets/<ns>/post_effect/<id>.json` in the project's resource pack, `PostEffects.Add(players, effect)` / `Remove` / `Clear` compile to `/posteffect`. See [resource packs and post effects](resourcepack.md).
+
+```csharp
+[PostEffect] static void Tint(PostEffectBuilder fx) {
+    fx.Pass("minecraft:post/blit").In("In", "minecraft:main").Uniforms("BlitConfig").Vec4("ColorModulate", 1, 0.6, 0.6, 1);
+}
+PostEffects.Add(Player.All, Tint);
+```
+
+## CutsceneLib
+
+Cutscenes: **cameras** that take over the players' view, and **actors** — player-like characters with skins that walk around.
+
+```csharp
+use CutsceneLib;
+use PlayerLib;
+
+public class Guide : Actor                       // your own character class: fields are per-actor scores,
+{                                                // methods run as the actor
+    public void Greet() { Swing(); Pose = ActorPose.Crouching; }
+}
+
+public static void Intro() {
+    var bob = Actor.Spawn(new Position(10, 64, 10), "Notch", "Bob");                 // Notch's skin
+    var guide = Actor.Spawn<Guide>(new Position(14, 64, 10), "skins/guide", "Guide"); // a resource pack texture
+
+    Camera.At(Player.All, new Position(12, 67, 2), bob);          // a camera looking at Bob
+    bob.WalkTo(new Position(20, 64, 10));
+    Camera.MoveTo(Player.All, new Position(18, 67, 2), bob, 40);  // glides over 2 seconds
+    while (bob.IsWalking) Wait(1);
+    guide.Greet();
+    Camera.FirstPerson(Player.All, guide);                        // look through the guide's eyes
+    Wait(60);
+    Camera.Reset(Player.All);                                     // back to their own view
+}
+```
+
+### `Camera`
+
+The view is put into a camera with spectator mode + `/spectate`. Every method takes a set of players (`Player.All`, `Player.Self`, …); each player gets their own camera. Needs 1.20.2+.
+
+| Method | |
+|---|---|
+| `Camera.At(players, pos, yaw, pitch)` | A camera at `pos` looking toward `yaw` / `pitch` (degrees, like `/tp`; runtime values work) |
+| `Camera.At(players, pos, lookAt)` | … looking at an entity (an `Actor`, `Entity` or entity reference) |
+| `Camera.MoveTo(players, pos, yaw, pitch, ticks)` / `MoveTo(players, pos, lookAt, ticks)` | Moves the camera smoothly over `ticks` (0–59, the display interpolation limit; chain moves with `Wait` for longer ones) |
+| `Camera.FirstPerson(players, target)` | **First-person view** of the target: the players see through its eyes and turn with it (an actor, a mob, another player) |
+| `Camera.Reset(players)` | Back to their own view: the **game mode, position, rotation and dimension** from before the first camera call are restored |
+| `Camera.IsActive(player)` | Is the player in a camera? |
+
+- The players stay locked in: sneaking out of the camera puts them back in the next tick. If the camera or the first-person target disappears (killed, unloaded), the cutscene ends as with `Reset`.
+- Several `At` / `MoveTo` / `FirstPerson` calls in a row switch cameras; only `Reset` gives the player back.
+- Minecraft cannot switch the player's own perspective (F5) from the server; the first-person view here is "seeing through another entity's eyes".
+- The camera is an invisible item display. `MoveTo` sets its `teleport_duration` and moves it one tick later (the client must know the duration before the move), so the move starts one tick after the call.
+- The game mode is restored only for the 4 vanilla modes; the position in the overworld, the nether and the end (in other dimensions: the same dimension the player is in).
+
+### `Actor`
+
+A **mannequin** (Minecraft 1.21.9+): it looks like a player, has a skin, and shows walking animations when it moves. `Actor` is an [entity class](language.md#entity-classes): subclass it (`class Guide : Actor { … }`) and the fields are per-actor scores, methods run as the actor, and `Entities.All<Guide>()` / `Count<Actor>()` work. A subclass without its own `[Entity(…)]` gets the tag `mcs.actor.<name>` (and `mcs.actor`).
+
+| Member | |
+|---|---|
+| `Actor.Spawn(pos, skin, name)` / `Actor.Spawn<T>(pos, skin, name)` | A new actor. It cannot be pushed or hurt (`Immovable`, `Invulnerable`) and has no "NPC" label |
+| `SetSkin(skin, slim = false)` | `slim`: the slim (Alex) arm model |
+| `SetName(name)` | The name above the head (`null` hides it). Constant text |
+| `Pose` | `ActorPose.Standing`, `Crouching`, `Swimming`, `FallFlying`, `Sleeping` |
+| `Immovable`, `LeftHanded` | `bool` (write-only) |
+| `WalkTo(pos, speed = 0.2f)` / `WalkTo(target, speed)` | Walks to the position, or to where the target is now (blocks per tick; a player walks ≈ 0.22). Returns at once |
+| `IsWalking`, `Stop()` | Still on the way? / stop where it is |
+| `Face(pos)` / `Face(target)` | Turns body and head toward a position (constant or an entity's) or an entity |
+| `Swing(offHand = false)` | Swings an arm (**needs mcs.jar**; does nothing without it) |
+
+Everything from `EntityObject` works too (`Teleport`, `Kill`, `AddTag`, `Ride`, `LookAt`, …).
+
+**Skins** (a constant string):
+
+| `skin` | Profile |
+|---|---|
+| `"Notch"` | A player's skin, by name (the client downloads it) |
+| `"skins/guide"` | `assets/<ns>/textures/skins/guide.png` in the [project's resource pack](resourcepack.md); the build warns if the file is missing |
+| `"other:path"` | A texture of another namespace (`minecraft:entity/player/wide/steve`) |
+| `null` | The default skin |
+
+**Walking with and without the runtime mod.** With [mcs.jar](runtime.md) (protocol 2) installed, `WalkTo` walks along an A* path: around walls, through doorways, up one-block steps, down drops of up to three blocks, turning smoothly. Without it (or with `"runtime": "off"`, or below 26.1) the datapack moves the actor in a **straight line** toward the goal every tick (a macro `tp`), through blocks, and snaps it onto the goal at the end. Both set the tag `mcs.walking` while walking. Put the camera so it does not matter, or require the mod (`"runtime": "required"`).
 
 ---
 

@@ -29,7 +29,7 @@ import static com.mojang.brigadier.arguments.StringArgumentType.word;
 import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
-/** /mcs: the commands datapacks use (probe, fast, sudo) and the debugger. */
+/** /mcs: the commands datapacks use (probe, fast, sudo, actor) and the debugger. */
 final class McsCommands {
     private McsCommands() {}
 
@@ -70,6 +70,15 @@ final class McsCommands {
                 return Fast.run(c.getSource().getServer(), a[0], rest);
             } catch (RuntimeException e) {
                 c.getSource().sendFailure(Component.literal("mcs fast: " + e.getMessage()));
+                return 0;
+            }
+        })));
+        // CutsceneLib actors (protocol 2): walk with pathfinding, stop, arm swing — as the entity
+        mcs.then(literal("actor").then(argument("args", greedyString()).executes(c -> {
+            try {
+                return Actors.run(c.getSource().getEntity(), getString(c, "args").trim().split(" +"));
+            } catch (RuntimeException e) {
+                c.getSource().sendFailure(Component.literal("mcs actor: " + e.getMessage()));
                 return 0;
             }
         })));

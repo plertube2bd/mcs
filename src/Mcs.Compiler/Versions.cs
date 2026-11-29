@@ -1,7 +1,8 @@
 namespace Mcs.Compiler;
 
 /// <summary>A Minecraft release and its data pack format.</summary>
-public sealed record McVersion(string Id, int Format, int FormatMinor)
+/// Format / FormatMinor: data pack format; ResourceFormat / ResourceMinor: resource pack format (version.json pack_version).
+public sealed record McVersion(string Id, int Format, int FormatMinor, int ResourceFormat, int ResourceMinor)
 {
     public override string ToString() => Id;
     public string Symbol => "MC_" + Id.Replace('.', '_') + "_OR_GREATER";
@@ -42,6 +43,8 @@ public sealed record TargetProfile(McVersion First, McVersion Last)
     public const int RuntimeFormat = 101;
     /// The MC# runtime mod can be installed (26.1+)
     public bool RuntimeMod => Format >= RuntimeFormat;
+    /// /posteffect and resource-pack post effects for players (26.3+)
+    public bool PostEffects => Format >= 121;
     /// Scoreboard display slot: belowName (≤1.20.1) → below_name (1.20.2+)
     public string BelowNameSlot => Format >= 18 ? "below_name" : "belowName";
 
@@ -71,15 +74,15 @@ public static class Language
 
 public static class Versions
 {
-    /// Supported releases (1.20.1 – 26.3). Source: https://minecraft.wiki/w/Pack_format
+    /// Supported releases (1.20.1 – 26.3). Source: each client jar's version.json (pack_version)
     public static readonly McVersion[] Releases =
     [
-        new("1.20.1", 15, 0), new("1.20.2", 18, 0), new("1.20.3", 26, 0), new("1.20.4", 26, 0),
-        new("1.20.5", 41, 0), new("1.20.6", 41, 0), new("1.21", 48, 0), new("1.21.1", 48, 0),
-        new("1.21.2", 57, 0), new("1.21.3", 57, 0), new("1.21.4", 61, 0), new("1.21.5", 71, 0),
-        new("1.21.6", 80, 0), new("1.21.7", 81, 0), new("1.21.8", 81, 0), new("1.21.9", 88, 0),
-        new("1.21.10", 88, 0), new("1.21.11", 94, 1), new("26.1", 101, 1), new("26.1.1", 101, 1),
-        new("26.1.2", 101, 1), new("26.2", 107, 1), new("26.3", 121, 0),
+        new("1.20.1", 15, 0, 15, 0), new("1.20.2", 18, 0, 18, 0), new("1.20.3", 26, 0, 22, 0), new("1.20.4", 26, 0, 22, 0),
+        new("1.20.5", 41, 0, 32, 0), new("1.20.6", 41, 0, 32, 0), new("1.21", 48, 0, 34, 0), new("1.21.1", 48, 0, 34, 0),
+        new("1.21.2", 57, 0, 42, 0), new("1.21.3", 57, 0, 42, 0), new("1.21.4", 61, 0, 46, 0), new("1.21.5", 71, 0, 55, 0),
+        new("1.21.6", 80, 0, 63, 0), new("1.21.7", 81, 0, 64, 0), new("1.21.8", 81, 0, 64, 0), new("1.21.9", 88, 0, 69, 0),
+        new("1.21.10", 88, 0, 69, 0), new("1.21.11", 94, 1, 75, 0), new("26.1", 101, 1, 84, 0), new("26.1.1", 101, 1, 84, 0),
+        new("26.1.2", 101, 1, 84, 0), new("26.2", 107, 1, 88, 0), new("26.3", 121, 0, 97, 1),
     ];
 
     public const string DefaultRange = "1.20.1-26.3";

@@ -1,0 +1,8 @@
+{
+  "language": "1.0",
+  "namespace": "fx",
+  "sources": ["fx.mcs"],
+  "output": "../../out/fx",
+  "minecraft": "26.3",
+  "resourcepack": "rp"
+}

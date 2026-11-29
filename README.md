@@ -10,10 +10,11 @@ A C#-like language that compiles to a Minecraft datapack (`.mcfunction`). Curren
 - **Development:** `python3 tests/run.py` runs the test suite in a simulator, and `--real` also on real Minecraft servers ([details](docs/compiling.md#9-tests-and-the-simulator)); `python3 editors/vscode/install.py` installs the VS Code extension (highlighting and errors while you type).
 - [Compiling](docs/compiling.md)
 - [Library reference](docs/libraries.md)
+- [Resource packs and post effects](docs/resourcepack.md) — `"resourcepack"`, `[PostEffect]` + GLSL checks (26.3 `/posteffect`), `--deploy` / `mcs watch`
 - [Runtime (mcs.jar)](docs/runtime.md) — the optional server mod: fast paths, `Runtime.Sudo`, shortcuts, debugger, `/mcsi` interpreter
 - [API reference](docs/api.md) — every built-in type, member, default value and enum value (generated from the compiler)
 - [Language guide](docs/language.md) — entity classes, queries, `switch`, `[Inline]`/`Unroll`, tables, `asm $""`
-- 한국어: **[튜토리얼](docs/ko/tutorial/README.md)** · **[언어 명세](docs/ko/spec.md)** · [컴파일하기](docs/ko/compiling.md) · [런타임 (mcs.jar)](docs/ko/runtime.md) · [라이브러리 레퍼런스](docs/ko/libraries.md) · [언어 가이드](docs/ko/language.md)
+- 한국어: **[튜토리얼](docs/ko/tutorial/README.md)** · **[언어 명세](docs/ko/spec.md)** · [컴파일하기](docs/ko/compiling.md) · [리소스팩·후처리](docs/ko/resourcepack.md) · [런타임 (mcs.jar)](docs/ko/runtime.md) · [라이브러리 레퍼런스](docs/ko/libraries.md) · [언어 가이드](docs/ko/language.md)
 
 ## Usage
 
@@ -82,6 +83,7 @@ Methods and fields can be written at the top level without a class. They are wra
 | `use TuiLib;` | Clickable chat buttons wired to MC# methods (`new Button("[OK]", OnOk)`), styled text, menus |
 | `use MathLib;` | `Math.Sin` / `Cos` / `Tan` (lookup table, Q15.16), `Math.FloorDiv` / `FloorMod`, `Math.PI`, `Deg2Rad` |
 | `use DisplayLib;` | Block / item / text display entities: scale, rotation, animation, live text |
+| `use CutsceneLib;` | Cutscene cameras (fixed, moving, first-person view of an entity) and skinned actors that walk (pathfinding with mcs.jar) |
 | `use ItemLib;` | Item objects with names/lore, `m.GiveObject`, `[OnRightClickObject(nameof(item))]` |
 | `use GuiLib;` | `Gui.SetDisplay` / `ClearDisplay`, sidebar/tab-list `Board`, `BossBar` |
 | `use WorldLib;` | `World.Time()`, `World.Weather`, difficulty, game rules, world border, dimensions (`World.Run(Dimension.Nether, …)`) |

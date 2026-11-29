@@ -1,0 +1,5 @@
+[t0] add_two=42
+[t0] half(5)=163840 (Q16 x65536)
+[t0] is_big(500)=1
+[t0] scale(1.25)=2500 (Milli x1000)
+[t0] calls=2

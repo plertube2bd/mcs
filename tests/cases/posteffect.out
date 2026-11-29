@@ -1,0 +1,5 @@
+[t0] * join Steve
+[t1] > posteffect add @a posteffect:tint
+[t1] > posteffect add @a[name=Steve] minecraft:invert
+[t1] > posteffect remove @a posteffect:tint
+[t1] > posteffect clear @a

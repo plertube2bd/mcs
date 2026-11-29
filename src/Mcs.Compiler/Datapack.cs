@@ -9,6 +9,9 @@ public sealed class CompiledPack
     public List<string> TickTag { get; } = new();
     public Dictionary<string, string> Advancements { get; } = new();   // <ns>:<path> → JSON
     public Dictionary<string, string> DataFiles { get; } = new();      // path under data/ → text (e.g. <ns>/mcs/symbols.json)
+    public Dictionary<string, PostEffectOut> PostEffects { get; } = new();   // <ns>:<id> → post_effect JSON (resource pack)
+    public List<(string id, Diag at)> UsedPostEffects { get; } = new();
+    public List<(string id, Diag at)> UsedSkins { get; } = new();            // actor skin textures (assets/<ns>/textures/<path>.png)      // ids given as strings to PostEffects.Add/Remove
 
     public bool SameAs(CompiledPack o) =>
         LoadTag.SequenceEqual(o.LoadTag) && TickTag.SequenceEqual(o.TickTag)

@@ -1,0 +1,442 @@
+using System.Diagnostics;
+using System.IO.Compression;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+
+namespace Mcs.Compiler;
+
+/// <summary>
+/// The resource pack of a project: the "resourcepack" folder (assets/…, pack.png) copied as is, plus the post
+/// effects defined in MC# ([PostEffect] → assets/<ns>/post_effect/<id>.json), plus pack.mcmeta for the target range.
+/// Every post_effect JSON (generated or hand-written) is checked: targets, shader and texture files, uniform blocks
+/// and samplers against the GLSL, and each shader is compiled with glslangValidator when it is installed.
+/// Vanilla shaders (minecraft:post/blit, include files …) are read from an installed client jar (Prism Launcher,
+/// the official launcher, or MCS_CLIENT_JAR); without one, references to vanilla files are not checked.
+/// </summary>
+public static class ResourcePack
+{
+    /// Resource pack formats below this use the legacy pack.mcmeta fields (pack_format / supported_formats).
+    const int NewMcmetaFormat = 65;
+
+    // targets the game provides
+    static readonly HashSet<string> GameTargets = new()
+    {
+        "minecraft:main", "minecraft:entity_outline", "minecraft:translucent", "minecraft:item_entity",
+        "minecraft:particles", "minecraft:weather", "minecraft:clouds",
+    };
+
+    static readonly Dictionary<string, string> GlslTypes = new()
+    {
+        ["float"] = "float", ["int"] = "int", ["vec2"] = "vec2", ["vec3"] = "vec3", ["vec4"] = "vec4", ["ivec3"] = "ivec3", ["matrix4x4"] = "mat4",
+    };
+
+    sealed record Effect(string Id, string Json, string File, int Line, bool Generated);
+
+    public sealed record Result(List<Diag> Diagnostics, bool Written, int Effects);
+
+    public static Result Build(string? srcDir, string outDir, bool zip, string ns, string description, McVersion min, McVersion max, IReadOnlyList<Layer> layers, bool write = true)
+    {
+        var diags = new List<Diag>();
+        var generated = layers.Select(l => l.Pack.PostEffects).LastOrDefault(p => p.Count > 0) ?? new();
+        var used = layers.SelectMany(l => l.Pack.UsedPostEffects).DistinctBy(u => (u.id, u.at.File, u.at.Line)).ToList();
+        CheckSkins(srcDir, layers.SelectMany(l => l.Pack.UsedSkins).DistinctBy(u => (u.id, u.at.File, u.at.Line)), ns, max, diags);
+        if (srcDir != null && !Directory.Exists(srcDir)) throw new CompileException($"Resource pack folder not found: {srcDir}");
+        if (srcDir == null && generated.Count == 0)
+        {
+            // only string ids: check them against vanilla
+            using var v0 = Vanilla.Open(max);
+            CheckUsed(used, new Dictionary<string, Effect>(), ns, v0, diags);
+            return new(diags, false, 0);
+        }
+
+        using var vanilla = Vanilla.Open(max);
+        var effects = new Dictionary<string, Effect>();
+        foreach (var (id, e) in generated) effects[id] = new Effect(id, e.Json, e.File, e.Line, true);
+        if (srcDir != null)
+        {
+            string assets = Path.Combine(srcDir, "assets");
+            if (Directory.Exists(assets))
+                foreach (var nsDir in Directory.GetDirectories(assets))
+                {
+                    string fxDir = Path.Combine(nsDir, "post_effect");
+                    if (!Directory.Exists(fxDir)) continue;
+                    foreach (var f in Directory.GetFiles(fxDir, "*.json", SearchOption.AllDirectories).Order())
+                    {
+                        string id = $"{Path.GetFileName(nsDir)}:{Path.GetRelativePath(fxDir, f)[..^5].Replace('\\', '/')}";
+                        if (effects.TryGetValue(id, out var g))
+                            diags.Add(new Diag(f, 1, 1, $"The post effect {id} is also defined by the [PostEffect] method at {g.File}({g.Line}). Keep one of them."));
+                        else effects[id] = new Effect(id, File.ReadAllText(f), f, 1, false);
+                    }
+                }
+        }
+
+        var checker = new ShaderChecker(srcDir, vanilla, diags);
+        foreach (var e in effects.Values) CheckEffect(e, checker, vanilla, diags);
+        CheckUsed(used, effects, ns, vanilla, diags);
+        if (!checker.GlslangFound && checker.UserShaders > 0)
+            diags.Add(new Diag(srcDir ?? "mcs.json", 1, 1, "glslangValidator was not found: shaders are not compile-checked (install glslang).", true));
+        if (vanilla == null && (checker.NeedsVanilla || effects.Values.Any(e => e.Json.Contains("\"minecraft:post/"))))
+            diags.Add(new Diag(srcDir ?? "mcs.json", 1, 1, $"No Minecraft {max} client jar was found (Prism Launcher, ~/.minecraft or MCS_CLIENT_JAR): references to vanilla shaders and textures are not checked.", true));
+        if (diags.Any(d => !d.Warning) || !write) return new(diags, false, effects.Count);
+
+        Write(srcDir, outDir, ns, description, min, max, effects.Values.Where(e => e.Generated));
+        if (zip)
+        {
+            string z = outDir.TrimEnd('/', '\\') + ".zip";
+            if (File.Exists(z)) File.Delete(z);
+            ZipFile.CreateFromDirectory(outDir, z);
+        }
+        return new(diags, true, effects.Count);
+    }
+
+    /// Actor skins from the resource pack: a texture in the project's namespace must be in the source folder,
+    /// a minecraft: one in the client jar (when found). Other namespaces may come from other packs.
+    static void CheckSkins(string? srcDir, IEnumerable<(string id, Diag at)> skins, string ns, McVersion max, List<Diag> diags)
+    {
+        Vanilla? vanilla = null;
+        try
+        {
+            foreach (var (id, at) in skins)
+            {
+                var (n, path) = (id[..id.IndexOf(':')], id[(id.IndexOf(':') + 1)..]);
+                string rel = $"assets/{n}/textures/{path}.png";
+                if (n == ns && (srcDir == null || !File.Exists(Path.Combine(srcDir, rel))))
+                    diags.Add(at with
+                    {
+                        Message = srcDir == null
+                            ? $"The skin {id} is a resource pack texture, but the project has no resource pack: set \"resourcepack\" in mcs.json and add {rel}."
+                            : $"The skin {id} was not found: add {rel} to the resource pack folder.",
+                        Warning = true,
+                    });
+                else if (n == ns) { }
+                else if (n == "minecraft" && (vanilla ??= Vanilla.Open(max)) is { } v && !v.Exists(rel))
+                    diags.Add(at with { Message = $"The skin {id} is not a Minecraft texture ({rel} is not in the client jar).", Warning = true });
+            }
+        }
+        finally { vanilla?.Dispose(); }
+    }
+
+    static void CheckUsed(List<(string id, Diag at)> used, Dictionary<string, Effect> effects, string ns, Vanilla? vanilla, List<Diag> diags)
+    {
+        foreach (var (id, at) in used)
+        {
+            string fxNs = id[..id.IndexOf(':')];
+            if (fxNs == ns && !effects.ContainsKey(id))
+                diags.Add(at with { Message = $"There is no post effect {id}: add a [PostEffect] method or assets/{ns}/post_effect/{id[(id.IndexOf(':') + 1)..]}.json to the resource pack." });
+            else if (fxNs == "minecraft" && vanilla != null && !vanilla.Exists($"assets/minecraft/post_effect/{id[10..]}.json"))
+                diags.Add(at with { Message = $"Minecraft has no post effect {id} ({string.Join(", ", vanilla.List("assets/minecraft/post_effect/").Select(p => "minecraft:" + Path.GetFileNameWithoutExtension(p)))})." });
+        }
+    }
+
+    static string Norm(string id) => id.Contains(':') ? id : "minecraft:" + id;
+
+    static void CheckEffect(Effect e, ShaderChecker checker, Vanilla? vanilla, List<Diag> diags)
+    {
+        void Err(string msg) => diags.Add(new Diag(e.File, e.Line, 1, $"post effect {e.Id}: {msg}"));
+        JsonElement root;
+        try { root = JsonDocument.Parse(e.Json, new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true }).RootElement; }
+        catch (JsonException x) { diags.Add(new Diag(e.File, (int)(x.LineNumber ?? 0) + 1, (int)(x.BytePositionInLine ?? 0) + 1, $"post effect {e.Id}: invalid JSON: {x.Message}")); return; }
+        var targets = new HashSet<string>(GameTargets);
+        if (root.TryGetProperty("targets", out var ts) && ts.ValueKind == JsonValueKind.Object)
+            foreach (var t in ts.EnumerateObject()) targets.Add(Norm(t.Name));
+        if (!root.TryGetProperty("passes", out var passes) || passes.ValueKind != JsonValueKind.Array || passes.GetArrayLength() == 0)
+        {
+            Err("needs a \"passes\" array with at least one pass.");
+            return;
+        }
+        int n = 0;
+        foreach (var p in passes.EnumerateArray())
+        {
+            n++;
+            string where = $"pass {n}";
+            string? Str(string k) => p.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+            string? frag = Str("fragment_shader"), vert = Str("vertex_shader"), output = Str("output");
+            if (frag == null || vert == null || output == null) { Err($"{where} needs \"vertex_shader\", \"fragment_shader\" and \"output\"."); continue; }
+            if (!targets.Contains(Norm(output))) Err($"{where}: the output target '{output}' is not declared in \"targets\".");
+            var inputs = new List<string>();
+            if (p.TryGetProperty("inputs", out var ins))
+                foreach (var i in ins.EnumerateArray())
+                {
+                    string? sampler = i.TryGetProperty("sampler_name", out var sn) ? sn.GetString() : null;
+                    if (sampler == null) { Err($"{where}: an input has no \"sampler_name\"."); continue; }
+                    inputs.Add(sampler);
+                    if (i.TryGetProperty("target", out var tg))
+                    {
+                        if (!targets.Contains(Norm(tg.GetString()!))) Err($"{where}: the input target '{tg.GetString()}' is not declared in \"targets\".");
+                    }
+                    else if (i.TryGetProperty("location", out var loc))
+                    {
+                        string l = Norm(loc.GetString()!);
+                        string path = $"assets/{l[..l.IndexOf(':')]}/textures/effect/{l[(l.IndexOf(':') + 1)..]}.png";
+                        if (!checker.FileExists(path) && !(vanilla == null && l.StartsWith("minecraft:")))
+                            Err($"{where}: the texture {l} does not exist ({path}).");
+                        if (!i.TryGetProperty("width", out _) || !i.TryGetProperty("height", out _)) Err($"{where}: the texture input '{sampler}' needs \"width\" and \"height\".");
+                    }
+                    else Err($"{where}: the input '{sampler}' needs a \"target\" or a \"location\".");
+                }
+            var blocks = new List<(string name, List<(string name, string type)> members)>();
+            if (p.TryGetProperty("uniforms", out var us) && us.ValueKind == JsonValueKind.Object)
+                foreach (var b in us.EnumerateObject())
+                {
+                    var members = new List<(string, string)>();
+                    foreach (var m in b.Value.EnumerateArray())
+                    {
+                        string mn = m.TryGetProperty("name", out var x) ? x.GetString() ?? "" : "", mt = m.TryGetProperty("type", out var y) ? y.GetString() ?? "" : "";
+                        if (!GlslTypes.ContainsKey(mt)) Err($"{where}: uniform {b.Name}.{mn} has an unknown type '{mt}' ({string.Join(", ", GlslTypes.Keys)}).");
+                        members.Add((mn, mt));
+                    }
+                    blocks.Add((b.Name, members));
+                }
+            var fs = checker.Get(Norm(frag), "fsh");
+            var vs = checker.Get(Norm(vert), "vsh");
+            bool skip(string id, string ext) => checker.Unchecked.Contains(ShaderChecker.PathOf(id, ext)) || vanilla == null && id.StartsWith("minecraft:");
+            if (fs == null && !skip(Norm(frag), "fsh")) Err($"{where}: the fragment shader {Norm(frag)} does not exist ({ShaderChecker.PathOf(Norm(frag), "fsh")}).");
+            if (vs == null && !skip(Norm(vert), "vsh")) Err($"{where}: the vertex shader {Norm(vert)} does not exist ({ShaderChecker.PathOf(Norm(vert), "vsh")}).");
+            if (fs == null || vs == null) continue;
+
+            // uniform blocks: each block the shaders declare (except the game's own) is filled by the JSON
+            var declared = fs.Blocks.Concat(vs.Blocks).GroupBy(b => b.Name).Select(g => g.First()).ToList();
+            foreach (var (bname, members) in blocks)
+            {
+                var d = declared.FirstOrDefault(x => x.Name == bname);
+                if (d == null) { Err($"{where}: the shaders declare no uniform block '{bname}'."); continue; }
+                var want = d.Members;
+                var got = members.Select(m => (m.name, GlslTypes.GetValueOrDefault(m.type, m.type))).ToList();
+                if (!want.SequenceEqual(got))
+                    Err($"{where}: uniform block {bname} does not match the shader ({d.File}): the shader has {{ {string.Join("; ", want.Select(m => $"{m.type} {m.name}"))} }}, the effect gives {{ {string.Join("; ", got.Select(m => $"{m.Item2} {m.name}"))} }} (same members, same order).");
+            }
+            foreach (var d in declared.Where(d => !d.FromGame && blocks.All(b => b.name != d.Name)))
+                Err($"{where}: the shader's uniform block {d.Name} ({d.File}) gets no values: add Uniforms(\"{d.Name}\") with {string.Join(", ", d.Members.Select(m => m.name))}.");
+            var samplers = fs.Samplers.Concat(vs.Samplers).Distinct().ToList();
+            foreach (var s in inputs.Where(s => !samplers.Contains(s + "Sampler")))
+                Err($"{where}: the input '{s}' has no 'uniform sampler2D {s}Sampler;' in {fs.File}.");
+            foreach (var s in samplers.Where(s => !inputs.Contains(s.EndsWith("Sampler") ? s[..^7] : s)))
+                Err($"{where}: the shader samples {s} ({fs.File}), but the pass has no input '{(s.EndsWith("Sampler") ? s[..^7] : s)}'.");
+        }
+    }
+
+    static void Write(string? srcDir, string outDir, string ns, string description, McVersion min, McVersion max, IEnumerable<Effect> generated)
+    {
+        if (Directory.Exists(outDir))
+        {
+            if (!File.Exists(Path.Combine(outDir, "pack.mcmeta")) && Directory.EnumerateFileSystemEntries(outDir).Any())
+                throw new CompileException($"{outDir} exists and is not a resource pack; not overwriting it.");
+            Directory.Delete(outDir, true);
+        }
+        Directory.CreateDirectory(outDir);
+        if (srcDir != null)
+            foreach (var f in Directory.GetFiles(srcDir, "*", SearchOption.AllDirectories))
+            {
+                string dst = Path.Combine(outDir, Path.GetRelativePath(srcDir, f));
+                Directory.CreateDirectory(Path.GetDirectoryName(dst)!);
+                File.Copy(f, dst, true);
+            }
+        foreach (var e in generated)
+        {
+            int c = e.Id.IndexOf(':');
+            string file = Path.Combine(outDir, "assets", e.Id[..c], "post_effect", e.Id[(c + 1)..] + ".json");
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            File.WriteAllText(file, e.Json);
+        }
+        string meta = Path.Combine(outDir, "pack.mcmeta");
+        if (!File.Exists(meta)) File.WriteAllText(meta, Mcmeta(description, min, max));
+    }
+
+    static string Mcmeta(string description, McVersion min, McVersion max)
+    {
+        int lo = min.ResourceFormat, hi = max.ResourceFormat;
+        var sb = new StringBuilder("{\n  \"pack\": {\n");
+        sb.Append($"    \"description\": {Json.Str(description)},\n");
+        if (lo < NewMcmetaFormat)
+        {
+            sb.Append($"    \"pack_format\": {lo},\n");
+            if (hi != lo) sb.Append($"    \"supported_formats\": {{ \"min_inclusive\": {lo}, \"max_inclusive\": {hi} }},\n");
+        }
+        sb.Append($"    \"min_format\": {lo},\n    \"max_format\": {hi}\n  }}\n}}\n");
+        return sb.ToString();
+    }
+
+    // ================================================================ shaders
+
+    sealed record Block(string Name, List<(string name, string type)> Members, string File, bool FromGame);
+    sealed record Shader(string File, List<Block> Blocks, List<string> Samplers);
+
+    sealed class ShaderChecker(string? srcDir, Vanilla? vanilla, List<Diag> diags)
+    {
+        readonly Dictionary<string, Shader?> cache = new();
+        public bool GlslangFound = FindGlslang() != null;
+        /// shaders that exist but could not be checked (an include from vanilla without a client jar, or an error)
+        public readonly HashSet<string> Unchecked = new();
+        public bool NeedsVanilla;
+        public int UserShaders;
+
+        public static string PathOf(string id, string ext)
+        {
+            int c = id.IndexOf(':');
+            return $"assets/{id[..c]}/shaders/{id[(c + 1)..]}.{ext}";
+        }
+
+        public bool FileExists(string path) =>
+            srcDir != null && File.Exists(Path.Combine(srcDir, path)) || vanilla?.Exists(path) == true;
+
+        /// (text, display path, is a user file) of a file in the pack or in vanilla
+        (string text, string file, bool user)? Read(string path)
+        {
+            if (srcDir != null)
+            {
+                string f = Path.Combine(srcDir, path);
+                if (File.Exists(f)) return (File.ReadAllText(f), f, true);
+            }
+            var v = vanilla?.Read(path);
+            return v == null ? null : (v, "(vanilla) " + path, false);
+        }
+
+        public Shader? Get(string id, string ext)
+        {
+            string path = PathOf(id, ext);
+            if (cache.TryGetValue(path, out var s)) return s;
+            var src = Read(path);
+            if (src == null) return cache[path] = null;
+            var files = new List<string> { src.Value.file };
+            var blocks = new List<Block>();
+            string expanded;
+            try { expanded = Expand(src.Value.text, src.Value.file, 0, files, blocks, new HashSet<string>(), id.StartsWith("minecraft:") && !src.Value.user); }
+            catch (CompileException e) { diags.Add(new Diag(src.Value.file, 1, 1, e.Message)); Unchecked.Add(path); return cache[path] = null; }
+            catch (VanillaNeeded) { Unchecked.Add(path); NeedsVanilla = true; return cache[path] = null; }
+            var samplers = Regex.Matches(StripComments(expanded), @"\buniform\s+(?:sampler2D|usampler2D|isampler2D|sampler2DArray)\s+(\w+)\s*;").Select(m => m.Groups[1].Value).Distinct().ToList();
+            if (src.Value.user)
+            {
+                UserShaders++;
+                Compile(expanded, ext, files);
+            }
+            return cache[path] = new Shader(src.Value.file, blocks, samplers);
+        }
+
+        /// #include <ns:file.glsl> expanded (assets/<ns>/shaders/include/file.glsl), with #line directives so
+        /// compiler messages point at the right file; collects the std140 uniform blocks of every file.
+        string Expand(string text, string file, int index, List<string> files, List<Block> blocks, HashSet<string> seen, bool game)
+        {
+            var sb = new StringBuilder();
+            var lines = text.Replace("\r\n", "\n").Split('\n');
+            foreach (Match m in Regex.Matches(StripComments(text), @"layout\s*\(\s*std140\s*\)\s*uniform\s+(\w+)\s*\{([^}]*)\}"))
+            {
+                var members = Regex.Matches(m.Groups[2].Value, @"(\w+)\s+(\w+)\s*;").Select(x => (x.Groups[2].Value, x.Groups[1].Value)).ToList();
+                if (blocks.All(b => b.Name != m.Groups[1].Value))
+                    blocks.Add(new Block(m.Groups[1].Value, members, file, game || m.Groups[1].Value == "SamplerInfo"));
+            }
+            for (int i = 0; i < lines.Length; i++)
+            {
+                var inc = Regex.Match(lines[i], @"^\s*#\s*(?:include|moj_import)\s*[<""]([a-z0-9_.-]+):([^>""]+)[>""]");
+                if (!inc.Success) { sb.Append(lines[i]).Append('\n'); continue; }
+                string ns = inc.Groups[1].Value, p = inc.Groups[2].Value;
+                string path = $"assets/{ns}/shaders/include/{p}";
+                if (!seen.Add(path)) { sb.Append('\n'); continue; }
+                var found = Read(path);
+                if (found == null)
+                {
+                    if (vanilla == null && ns == "minecraft") throw new VanillaNeeded();
+                    throw new CompileException($"{file}({i + 1}): include {ns}:{p} not found ({path}).");
+                }
+                var src = found.Value;
+                files.Add(src.file);
+                int k = files.Count - 1;
+                sb.Append($"#line 1 {k}\n");
+                sb.Append(Expand(src.text, src.file, k, files, blocks, seen, ns == "minecraft" && !src.user || game));
+                sb.Append($"#line {i + 2} {index}\n");
+            }
+            return sb.ToString();
+        }
+
+        void Compile(string source, string ext, List<string> files)
+        {
+            string? exe = FindGlslang();
+            if (exe == null) return;
+            // Minecraft compiles shaders through its own layer: the Vulkan-style vertex index is gl_VertexID in GL
+            var lines = source.Split('\n').ToList();
+            int v = lines.FindIndex(l => l.TrimStart().StartsWith("#version"));
+            if (ext == "vsh" && v >= 0) lines.Insert(v + 1, $"#define gl_VertexIndex gl_VertexID\n#line {v + 2} 0");
+            string dir = Path.Combine(Path.GetTempPath(), "mcs-glsl");
+            Directory.CreateDirectory(dir);
+            string tmp = Path.Combine(dir, $"{Guid.NewGuid():N}.{(ext == "vsh" ? "vert" : "frag")}");
+            File.WriteAllText(tmp, string.Join("\n", lines));
+            try
+            {
+                var psi = new ProcessStartInfo(exe) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
+                psi.ArgumentList.Add(tmp);
+                using var pr = Process.Start(psi)!;
+                string outp = pr.StandardOutput.ReadToEnd() + pr.StandardError.ReadToEnd();
+                pr.WaitForExit();
+                foreach (Match m in Regex.Matches(outp, @"^ERROR: (\d+):(\d+): (.*)$", RegexOptions.Multiline))
+                {
+                    if (m.Groups[3].Value.Contains("compilation terminated")) continue;
+                    int src = int.Parse(m.Groups[1].Value), line = int.Parse(m.Groups[2].Value);
+                    diags.Add(new Diag(src < files.Count ? files[src] : files[0], line, 1, "GLSL: " + m.Groups[3].Value.Trim()));
+                }
+                if (pr.ExitCode != 0 && !Regex.IsMatch(outp, @"^ERROR: \d+:\d+:", RegexOptions.Multiline))
+                    foreach (var l in outp.Split('\n').Where(l => l.StartsWith("ERROR")))
+                        diags.Add(new Diag(files[0], 1, 1, "GLSL: " + l.Trim()));
+            }
+            finally { File.Delete(tmp); }
+        }
+
+        static string? glslang;
+        static bool searched;
+        static string? FindGlslang()
+        {
+            if (searched) return glslang;
+            searched = true;
+            foreach (var dir in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator))
+                foreach (var name in new[] { "glslangValidator", "glslangValidator.exe" })
+                    if (dir.Length > 0 && File.Exists(Path.Combine(dir, name))) return glslang = Path.Combine(dir, name);
+            return null;
+        }
+    }
+
+    sealed class VanillaNeeded : Exception { }
+
+    static string StripComments(string s) => Regex.Replace(s, @"//[^\n]*|/\*.*?\*/", m => new string('\n', m.Value.Count(c => c == '\n')), RegexOptions.Singleline);
+}
+
+/// An installed Minecraft client jar, for the vanilla shaders, include files, post effects and textures.
+public sealed class Vanilla : IDisposable
+{
+    readonly ZipArchive zip;
+    public string JarPath { get; }
+
+    Vanilla(string path) { JarPath = path; zip = ZipFile.OpenRead(path); }
+
+    public static Vanilla? Open(McVersion v)
+    {
+        string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        string? env = Environment.GetEnvironmentVariable("MCS_CLIENT_JAR");
+        var candidates = new List<string?>
+        {
+            env,
+            Path.Combine(home, ".local/share/PrismLauncher/libraries/com/mojang/minecraft", v.Id, $"minecraft-{v.Id}-client.jar"),
+            Path.Combine(home, ".var/app/org.prismlauncher.PrismLauncher/data/PrismLauncher/libraries/com/mojang/minecraft", v.Id, $"minecraft-{v.Id}-client.jar"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "PrismLauncher/libraries/com/mojang/minecraft", v.Id, $"minecraft-{v.Id}-client.jar"),
+            Path.Combine(home, ".minecraft/versions", v.Id, $"{v.Id}.jar"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), ".minecraft/versions", v.Id, $"{v.Id}.jar"),
+            Path.Combine(home, ".cache/mcs/client", $"{v.Id}.jar"),
+        };
+        foreach (var c in candidates)
+            if (c != null && File.Exists(c))
+                try { return new Vanilla(c); } catch (InvalidDataException) { }
+        return null;
+    }
+
+    public bool Exists(string path) => zip.GetEntry(path) != null;
+
+    public string? Read(string path)
+    {
+        var e = zip.GetEntry(path);
+        if (e == null) return null;
+        using var r = new StreamReader(e.Open());
+        return r.ReadToEnd();
+    }
+
+    public IEnumerable<string> List(string prefix) => zip.Entries.Select(e => e.FullName).Where(n => n.StartsWith(prefix) && !n.EndsWith('/')).Order();
+
+    public void Dispose() => zip.Dispose();
+}

@@ -1,0 +1,28 @@
+// Calling convention (spec 9.4): MC# methods called from plain commands — parameter scores, function, return score.
+static class Geo { public static int AddTwo(int a, int b) => a + b; }
+static Q16 Half(Q16 x) => x / 2;
+static bool IsBig(int n) => n > 100;
+static Milli Scale(Milli v) => v * 2;
+static int calls;
+static void Count() { calls++; }
+
+public static void Main() {
+    asm {
+        scoreboard players set $geo.add_two.a mcs.callconv 40
+        scoreboard players set $geo.add_two.b mcs.callconv 2
+        function callconv:geo/add_two
+        tellraw @a ["add_two=",{"score":{"name":"$geo.add_two#ret","objective":"mcs.callconv"}}]
+        scoreboard players set $half.x mcs.callconv 327680
+        function callconv:half
+        tellraw @a ["half(5)=",{"score":{"name":"$half#ret","objective":"mcs.callconv"}}," (Q16 x65536)"]
+        scoreboard players set $is_big.n mcs.callconv 500
+        function callconv:is_big
+        tellraw @a ["is_big(500)=",{"score":{"name":"$is_big#ret","objective":"mcs.callconv"}}]
+        scoreboard players set $scale.v mcs.callconv 1250
+        function callconv:scale
+        tellraw @a ["scale(1.25)=",{"score":{"name":"$scale#ret","objective":"mcs.callconv"}}," (Milli x1000)"]
+        function callconv:count
+        function callconv:count
+    }
+    m.Console.WriteLine($"calls={calls}");
+}

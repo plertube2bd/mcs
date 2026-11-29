@@ -294,6 +294,7 @@ public sealed partial class Codegen
         }
         if (k != VK.Ref) return false;
         var pl = target == null ? Resolve(ThisRef(a)) : GetRef(target.Expression);
+        if (Intrinsic(p) is string pi && pi.StartsWith("actor.") && EmitActorSet(p, pl.Selector, a)) return true;
         switch (p.Name)
         {
             case "GameMode":

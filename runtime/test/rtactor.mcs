@@ -1,0 +1,32 @@
+// CutsceneLib actors on a real server (runtime/test/realtest.py). With mcs.jar the walker must go around the wall
+// (|dz| > 3 blocks somewhere) and arrive; rtwalk.mcs ("runtime": "off") checks the straight-line fallback.
+use CutsceneLib;
+
+static int dev, ticks, arrived, gx;
+static bool going;
+
+public static void Main() {
+    asm forceload add 0 0 31 63;
+    Wait(40);   // let the chunks load
+    asm fill 12 -60 20 12 -58 28 minecraft:stone;
+    var a = Actor.Spawn(new Position(8.5, -60, 24.5), "Notch", "Walker");
+    a.AddTag("rt.walker");
+    a.WalkTo(new Position(16.5, -60, 24.5), 0.3f);
+    a.Swing();
+    a.Swing(offHand: true);
+    going = true;
+}
+
+[Tick] static void Watch() {
+    if (going) {
+        ticks++;
+        int z = m.Result("data get entity @e[tag=rt.walker,limit=1] Pos[2] 100") - 2450;
+        if (z < 0) z = -z;
+        if (z > dev) dev = z;
+        if (!m.Check("entity @e[tag=rt.walker,tag=mcs.walking]")) {
+            going = false;
+            arrived = 1;
+            gx = m.Result("data get entity @e[tag=rt.walker,limit=1] Pos[0] 100");
+        }
+    }
+}

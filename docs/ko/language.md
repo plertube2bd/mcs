@@ -431,6 +431,21 @@ m.Call("other:setup");                 // 이름으로 아무 함수나 #태그 
 - `[McsPack("ns", "Class")]`는 다른 팩의 `Class` 클래스에 선언된 메서드를 부릅니다(`ns:class/method`). 매개변수와 결과는 그 팩의 스코어를 쓰므로 `int`, `bool`, `Milli`, `Q16`이어야 합니다.
 - 다른 팩이 먼저 로드되어 있어야 합니다(그 팩의 objective는 그 팩의 load 함수가 실행된 뒤에 생깁니다).
 
+### 명령어·다른 데이터팩에서 MC# 메서드 부르기
+
+`int`/`bool`/`Milli`/`Q16` 매개변수와 반환 값은 고정된 스코어로 주고받습니다 ([명세 9.4 호출 규약](spec.md#94-호출-규약)).
+
+```
+scoreboard players set $geo.add_two.a mcs.game 40     # Geo.AddTwo(int a, int b)의 매개변수
+scoreboard players set $geo.add_two.b mcs.game 2
+function game:geo/add_two
+scoreboard players get $geo.add_two#ret mcs.game      # 반환 값 42
+```
+
+- 함수 경로는 `<ns>:<클래스>/<메서드>`(snake_case), 매개변수는 `$<접두사>.<이름>`, 반환 값은 `$<접두사>#ret`입니다.
+- `bool`은 0/1, `Milli`는 ×1000, `Q16`은 ×65536으로 넣고 읽습니다.
+- 반환 값은 `/return`이 아니라 `$<접두사>#ret`에서 읽습니다.
+
 ## 리소스
 
 함수가 아닌 파일(월드 프리셋, 블록 태그 등)은 폴더 하나에 모아 두고 `mcs.json`의 `"resources"`에 지정하세요. 데이터팩에 그대로 복사됩니다.

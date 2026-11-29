@@ -35,8 +35,8 @@ Set `"runtime"` in `mcs.json` (or `--runtime`):
 
 | Value | With the jar | Without the jar |
 |---|---|---|
-| `optional` (default) | Fast paths | Runs as before; prints a one-time warning on load: `[mcsRuntimeServices] Warn: There is not MC# Runtime Server Mod. Performance may be reduced, but there are no issues with the datapack.` (only packs that use fast paths) |
-| `required` | Fast paths + `Runtime.Sudo` | **The pack does not start**: an error is printed on load, `Main` / `[Load]` do not run, `[Tick]` methods return at once. |
+| `optional` (default) | Fast paths | Runs as before; after each load the first player online (already there, or the first to join) sees a warning once: `[mcsRuntimeServices] Warn: There is not MC# Runtime Server Mod. Performance may be reduced, but there are no issues with the datapack.` |
+| `required` | Fast paths + `Runtime.Sudo` | **The pack does not start**: the first player online sees an error (like the warning), `Main` / `[Load]` do not run, `[Tick]` methods return at once. |
 | `off` | Not used | — |
 
 - The jar exists for 26.1+, so fast paths and the probe are only added to 26.1+ layers. `required` needs a target range starting at 26.1 or later.
@@ -59,6 +59,10 @@ Runtime.Sudo($"ban {name} cheating");                                    // runt
 | `Q16` `*` `/`, `Milli` `*` `/`, C# `int` `/` `%` | fast path | mostly `/compute` (already one command) |
 | `Math.Sin` / `Cos` / `Tan` | fast path (same table + interpolation) | `/compute` |
 | `NString.IndexOf` / `Contains` | fast path | fast path |
+
+### CutsceneLib actors (protocol 2)
+
+`Actor.WalkTo` / `Stop` / `Swing` ([CutsceneLib](libraries.md#cutscenelib)) use `mcs actor walk <x> <y> <z> <speed>` / `stop` / `swing main|off`, run as the actor. The jar walks it along an A* path (around obstacles, one-block steps up, drops of up to three) and keeps the tag `mcs.walking` while it walks. These need protocol 2: with an older jar (protocol 1) the fast paths still work and actors use the datapack fallback (a straight-line walk; `Swing` does nothing). With `"runtime": "required"` a pack using actors probes for protocol 2.
 
 The first line of each helper function (`<ns>:__math/*`, `<ns>:__str/indexof`) hands the work to the jar, which follows the helper command by command (scoreboard `/` is floor division, dividing by zero leaves the score, ints wrap). `runtime/test/realtest.py` checks on real servers that the results with and without the jar are the same.
 

@@ -1,0 +1,16 @@
+// CutsceneLib with the MC# runtime mod: WalkTo / Stop / Swing go to the mod (protocol 2, A* paths); the
+// straight-line walk is the fallback for servers without it (or with an older mcs.jar).
+// @mc 26.1-26.3
+// @runtime
+// @ticks 3
+use CutsceneLib;
+
+public static void Main() {
+    var a = Actor.Spawn(new Position(0, 64, 0), "skins/guide", "Guide");
+    a.WalkTo(new Position(8, 64, 3));
+    m.Console.WriteLine($"walking: {a.IsWalking}");
+    a.Swing();
+    a.Swing(offHand: true);
+    a.Stop();
+    m.Console.WriteLine($"walking: {a.IsWalking}");
+}

@@ -13,18 +13,26 @@ public static class Program
           mcs build [mcs.json]                         Build according to the project file
           mcs <file.mcs ...> [options]                 Build the given files directly
           mcs run [mcs.json | file.mcs ...] [options]  Build, then run the pack in the simulator (no Minecraft)
+          mcs watch [mcs.json | file.mcs ...] [options] Rebuild (and --deploy) whenever a source or resource pack file changes
 
         options:
           --mc <version|min-max>   Target Minecraft version (default: 1.20.1-26.3)
           --runtime <mode>         MC# runtime mod (mcs.jar, Minecraft 26.1+): optional (default: faster paths when
-                                   the mod is installed, a one-time warning when not), required (the pack only starts
-                                   with the mod; enables Runtime.Sudo) or off
+                                   the mod is installed; without it, a warning to the first player once),
+                                   required (the pack only starts with the mod; enables Runtime.Sudo) or off
           --division <mode>        csharp (default: / rounds toward zero) or minecraft (one scoreboard
                                    operation, rounds toward −∞ — faster)
                                    e.g. --mc 1.21.4, --mc 1.20.2-1.21.11
           -o, --out <dir>          Output datapack folder (default: out/<namespace>)
           -n, --namespace <ns>     Datapack namespace (default: name of the first file)
           -r, --resources <dir>    Extra files copied into the datapack as-is (e.g. data/<ns>/worldgen/...)
+          --resourcepack <dir>     Resource pack source folder (assets/…, pack.png): built next to the datapack,
+                                   with the [PostEffect] effects; post effects and shaders are checked
+          --rp-out <dir>           Output resource pack folder (default: <datapack output>_rp)
+          --rp-zip                 Also write <rp-out>.zip (for server resource packs)
+          --deploy <instance>      Copy the packs into a Prism Launcher instance (name or folder) or a game folder:
+                                   resource pack → resourcepacks/, datapack → saves/<world>/datapacks/
+          --world <name>           World for --deploy (default: the most recently played one)
           --emit-csharp            Print the preprocessed C# source (for debugging)
           --check                  Only report errors; write nothing (used by editors)
           --stdin <file>           Read the text of <file> from standard input (unsaved editor buffers)
@@ -42,20 +50,68 @@ public static class Program
 
         mcs.json:
           { "namespace": "hello", "sources": ["src/*.mcs"], "output": "out/hello", "minecraft": "1.20.1-26.3", "resources": "res",
-            "division": "csharp", "runtime": "optional", "language": "{LANG}" }
+            "division": "csharp", "runtime": "optional", "language": "{LANG}",
+            "resourcepack": "rp", "resourcepackOutput": "out/hello_rp", "resourcepackZip": false, "deploy": "My Instance", "world": "New World" }
         """;
 
     public static int Main(string[] argv)
     {
+        if (argv.Length > 0 && argv[0] == "watch") return Watch(argv[1..]);
         try { return Run(argv); }
         catch (CompileException e) { Console.Error.WriteLine($"error: {e.Message}"); return 1; }
+    }
+
+    /// mcs watch: build, then rebuild whenever a source, mcs.json or resource pack file changes.
+    static int Watch(string[] args)
+    {
+        string[] buildArgs = args.Any(a => a.EndsWith(".mcs", StringComparison.OrdinalIgnoreCase)) ? args : ["build", .. args];
+        Console.WriteLine("mcs watch: building on every change (Ctrl+C to stop)");
+        string last = "";
+        while (true)
+        {
+            var watched = WatchedFiles(buildArgs);
+            string stamp = string.Join("|", watched.Select(f => f + ":" + (File.Exists(f) ? File.GetLastWriteTimeUtc(f).Ticks : 0)));
+            if (stamp != last)
+            {
+                last = stamp;
+                Console.WriteLine($"\n[{DateTime.Now:HH:mm:ss}] building…");
+                try { Run(buildArgs); }
+                catch (CompileException e) { Console.Error.WriteLine($"error: {e.Message}"); }
+                Console.WriteLine("  in game: F3+T reloads the resource pack, /reload the datapack");
+            }
+            Thread.Sleep(500);
+        }
+    }
+
+    static List<string> WatchedFiles(string[] buildArgs)
+    {
+        var files = new List<string>();
+        void Dir(string? d) { if (d != null && Directory.Exists(d)) files.AddRange(Directory.GetFiles(d, "*", SearchOption.AllDirectories).Order()); }
+        try
+        {
+            if (buildArgs[0] == "build")
+            {
+                string pf = buildArgs.Length > 1 && !buildArgs[1].StartsWith('-') ? buildArgs[1] : "mcs.json";
+                files.Add(pf);
+                var proj = Project.Load(pf);
+                files.AddRange(proj.Files);
+                Dir(proj.Resources);
+                Dir(proj.ResourcePack);
+            }
+            else files.AddRange(buildArgs.Where(a => a.EndsWith(".mcs", StringComparison.OrdinalIgnoreCase)));
+            for (int i = 0; i + 1 < buildArgs.Length; i++)
+                if (buildArgs[i] is "--resourcepack" or "-r" or "--resources") Dir(buildArgs[i + 1]);
+        }
+        catch (CompileException) { }
+        return files;
     }
 
     static int Run(string[] argv)
     {
         var files = new List<string>();
         string? outDir = null, ns = null, mc = null, res = null, desc = null, division = null, runtime = null, language = null;
-        bool emitCs = false, check = false;
+        string? rpDir = null, rpOut = null, deploy = null, world = null;
+        bool emitCs = false, check = false, rpZip = false;
         string? stdinFile = null;
         bool simulate = false;
         var simArgs = new List<string>();
@@ -73,6 +129,7 @@ public static class Program
             var proj = Project.Load(explicitFile ? argv[1] : "mcs.json");
             files.AddRange(proj.Files);
             ns = proj.Namespace; outDir = proj.Output; mc = proj.Minecraft; res = proj.Resources; desc = proj.Description; division = proj.Division; runtime = proj.Runtime; language = proj.Language;
+            rpDir = proj.ResourcePack; rpOut = proj.ResourcePackOutput; rpZip = proj.ResourcePackZip; deploy = proj.Deploy; world = proj.World;
             argv = argv.Skip(explicitFile ? 2 : 1).ToArray(); // CLI options override the project file
         }
 
@@ -87,6 +144,11 @@ public static class Program
                 case "--division": division = Next(); break;
                 case "--runtime": runtime = Next(); break;
                 case "--language": language = Next(); break;
+                case "--resourcepack": rpDir = Next(); break;
+                case "--rp-out": rpOut = Next(); break;
+                case "--rp-zip": rpZip = true; break;
+                case "--deploy": deploy = Next(); break;
+                case "--world": world = Next(); break;
                 case "--version": Console.WriteLine($"MC# {Language.Version} (mcs {typeof(Program).Assembly.GetName().Version?.ToString(3)})"); return 0;
                 case "-r" or "--resources": res = Next(); break;
                 case "--emit-csharp": emitCs = true; break;
@@ -130,6 +192,11 @@ public static class Program
         if (emitCs) foreach (var (f, cs) in result.Preprocessed) Console.WriteLine($"// ==== {f}\n{cs}");
         foreach (var d in result.Diagnostics) Console.Error.WriteLine(d);
         if (result.Layers == null) { Console.Error.WriteLine($"Build failed: {result.Diagnostics.Count(d => !d.Warning)} error(s)"); return 1; }
+        // the resource pack: checked (and written) before the datapack, so a shader error fails the build
+        rpOut ??= outDir.TrimEnd('/', '\\') + "_rp";
+        var rp = ResourcePack.Build(rpDir, rpOut, rpZip && !check, ns, desc ?? $"MC# resources: {ns} ({min}-{max})", min, max, result.Layers, write: !check);
+        foreach (var d in rp.Diagnostics) Console.Error.WriteLine(d);
+        if (rp.Diagnostics.Any(d => !d.Warning)) { Console.Error.WriteLine($"Build failed: {rp.Diagnostics.Count(d => !d.Warning)} error(s)"); return 1; }
         if (check) { Console.WriteLine("Check succeeded"); return 0; }
 
         DatapackWriter.Write(outDir, ns, desc ?? $"MC# datapack: {ns} ({min}-{max})", result.Layers);
@@ -146,6 +213,8 @@ public static class Program
         Console.WriteLine($"Build succeeded: {outDir} (Minecraft {min} – {max})");
         foreach (var l in result.Layers)
             Console.WriteLine($"  {(l == result.Layers[0] ? "base" : DatapackWriter.OverlayDir(l)),-14} {l.Name,-18} {l.Pack.Functions.Count} functions");
+        if (rp.Written) Console.WriteLine($"Resource pack: {rpOut}{(rpZip ? $" (+ {rpOut.TrimEnd('/', '\\')}.zip)" : "")}, {rp.Effects} post effect(s)");
+        if (deploy != null) Deployer.Deploy(deploy, world, ns, outDir, rp.Written ? rpOut : null);
         return simulate ? Simulate(outDir, simArgs) : 0;
     }
 
@@ -196,6 +265,11 @@ public sealed class Project
     public string? Division { get; set; }
     public string? Runtime { get; set; }
     public string? Language { get; set; }
+    public string? ResourcePack { get; set; }
+    public string? ResourcePackOutput { get; set; }
+    public bool ResourcePackZip { get; set; }
+    public string? Deploy { get; set; }
+    public string? World { get; set; }
     public List<string> Files { get; private set; } = new();
 
     public static Project Load(string file)
@@ -213,6 +287,8 @@ public sealed class Project
         string Rel(string path) => Path.GetRelativePath(Directory.GetCurrentDirectory(), Path.Combine(baseDir, path));
         if (p.Output != null) p.Output = Rel(p.Output);
         if (p.Resources != null) p.Resources = Rel(p.Resources);
+        if (p.ResourcePack != null) p.ResourcePack = Rel(p.ResourcePack);
+        if (p.ResourcePackOutput != null) p.ResourcePackOutput = Rel(p.ResourcePackOutput);
         foreach (var src in p.Sources.DefaultIfEmpty("*.mcs"))
         {
             string full = Path.Combine(baseDir, src);
