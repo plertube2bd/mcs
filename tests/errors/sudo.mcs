@@ -1,0 +1,9 @@
+// Runtime.Sudo: a run-time value cannot choose the command (level 2 could pick any).
+// @error a run-time value cannot choose the command
+// @mc 26.1-26.3
+// @args --runtime required
+public static void Main() {
+    int n = 3;
+    Runtime.Sudo($"{n}");
+    Runtime.Sudo($"execute positioned {n} 0 0 run say hi");
+}

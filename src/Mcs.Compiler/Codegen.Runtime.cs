@@ -4,7 +4,7 @@ namespace Mcs.Compiler;
 
 /// The MC# runtime mod (mcs.jar, Minecraft 26.1+).
 ///
-/// Every command of the mod is written on a macro line of a small function under <ns>:__rt/. Macro lines are
+/// Every command of the mod (except constant sudo commands, see SudoFn) is written on a macro line of a small function under <ns>:__rt/. Macro lines are
 /// parsed only when the function is called, so the pack loads without errors on servers without the mod (an
 /// unknown command on a plain line would make the function — and any tag that lists it — fail to load).
 ///
@@ -27,6 +27,19 @@ public sealed partial class Codegen
         string path = $"{ns}:__rt/{name}";
         pack.Functions[path] = new() { "$" + macroLine };
         return path;
+    }
+
+    readonly Dictionary<string, string> sudoFns = new(StringComparer.Ordinal);
+
+    /// <ns>:__rt/sudo/<n>: one constant sudo command on a plain line. Never a macro: the arguments of a macro
+    /// function can be chosen by anyone who can /function it. (Without the mod only this function fails to load,
+    /// and a pack that uses sudo requires the mod.)
+    string SudoFn(string command)
+    {
+        if (sudoFns.TryGetValue(command, out var path)) return path;
+        path = $"{ns}:__rt/sudo/{sudoFns.Count}";
+        pack.Functions[path] = new() { $"mcs sudo {command}" };
+        return sudoFns[command] = path;
     }
 
     /// The first line of a shared helper: run the mod's version of it instead when the mod is installed.
@@ -52,12 +65,22 @@ public sealed partial class Codegen
                 if (opts.Runtime != RuntimeMode.Required)
                     throw new UnsupportedException(inv, "Runtime.Sudo only works when the pack requires the MC# runtime mod: set \"runtime\": \"required\" in mcs.json (or --runtime required).");
                 var (cmd, margs, force) = BuildTemplate(args[0].Expression);
-                if (margs.Length == 0 && !force)
+                if (cmd.Contains('\n') || cmd.Contains('\r'))
+                    throw new UnsupportedException(inv, "Runtime.Sudo takes a single command (no line breaks).");
+                if (!force && margs.All(a => a.Item2 is ConstOp))
                 {
-                    string fn = RtFn("sudo", "mcs sudo $(c)");
-                    Emit($"function {fn} {{c:{Json.Str(cmd)}}}");
+                    foreach (var (hole, op, kind) in margs) cmd = cmd.Replace($"$({hole})", FmtScaled(((ConstOp)op).Value, kind));
+                    Emit($"function {SudoFn(cmd)}");
+                    return null;
                 }
-                else cur.Sink.AddRange(MacroCmd($"mcs sudo {cmd}", args[0].Expression, margs, force));
+                // Anyone who can /function (level 2) can call the macro function with any text for the arguments
+                string verb = cmd.Split(' ')[0];
+                if (verb.Contains("$(") || verb is "execute" or "return")
+                    throw new UnsupportedException(inv, "Runtime.Sudo: a run-time value cannot choose the command (no value in the command name, none in 'execute' / 'return' commands).");
+                var at = inv.GetLocation().GetMappedLineSpan();
+                Warnings.Add(new Diag(at.Path, at.StartLinePosition.Line + 1, at.StartLinePosition.Character + 1,
+                    $"Runtime.Sudo with a run-time value: anyone with permission level 2 can run '{verb}' with arguments of their choice (through /function).", true));
+                cur.Sink.AddRange(MacroCmd($"mcs sudo {cmd}", args[0].Expression, margs, force));
                 return null;
             }
         }

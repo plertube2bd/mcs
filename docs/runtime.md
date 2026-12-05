@@ -52,6 +52,10 @@ Runtime.Sudo($"ban {name} cheating");                                    // runt
 
 `Runtime.Sudo` runs the command with permission level 4, right there in the function. It **only works in function files**: players, the console and command blocks cannot use `mcs sudo` (the jar only allows it in the context functions are parsed in). Anyone who can `/function` (level 2) can still run a function that uses it, so only use it in datapacks you trust.
 
+- A **constant** command is written as is: level 2 can run exactly that command, nothing else.
+- With a **run-time value** the line has to be a macro, so level 2 can call it with **any text** in place of the value (`Runtime.Sudo($"ban {name} …")` lets them ban anyone). The compiler warns, and rejects a value in the command name or in `execute` / `return` commands.
+- The jar accepts `mcs sudo` on **any** macro line of **any** datapack, including hand-written ones such as `asm $"{command}"` or `execute … $(x) …`. On a server where level 2 is not trusted with level 4, set `sudo.enabled=false` unless you have checked every datapack.
+
 ### Operations with a fast path
 
 | Operation | 26.1–26.2 | 26.3 |
