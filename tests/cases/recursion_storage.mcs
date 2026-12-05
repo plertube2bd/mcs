@@ -1,0 +1,41 @@
+// Recursion keeps NString / NArray locals and temporaries (they live in storage, not scores).
+// @mc 1.20.2-26.3
+static void Str(int n) {
+    NString s = $"v{n}";
+    if (n > 0) Str(n - 1);
+    m.Console.WriteLine($"str n={n} s={s}");
+}
+static void Arr(int n) {
+    NArray<int> a = new NArray<int>();
+    a.Add(n);
+    a.Add(n * 10);
+    int i = 1;
+    if (n > 0) Arr(n - 1);
+    m.Console.WriteLine($"narr n={n} a={a[0]},{a[i]} len={a.Length}");
+}
+static void Loop(int n) {
+    NArray<NString> names = new NArray<NString>();
+    names.Add($"a{n}");
+    names.Add($"b{n}");
+    foreach (var name in names) {
+        if (n > 0) Loop(n - 1);
+        m.Console.WriteLine($"loop n={n} {name}");
+    }
+}
+static void Mutual(int n) {
+    NString here = $"m{n}";
+    if (n > 0) Other(n - 1);
+    m.Console.WriteLine($"mutual {here}");
+}
+static void Other(int n) {
+    NString here = $"o{n}";
+    if (n > 0) Mutual(n - 1);
+    m.Console.WriteLine($"other {here}");
+}
+
+public static void Main() {
+    Str(2);
+    Arr(2);
+    Loop(1);
+    Mutual(3);
+}

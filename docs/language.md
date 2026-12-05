@@ -274,7 +274,7 @@ static bool IsEven(int n) => n == 0 ? true : IsOdd(n - 1);
 static bool IsOdd(int n) => n == 0 ? false : IsEven(n - 1);
 ```
 
-- **How:** a method's variables live in fixed scores, so the compiler finds the cycles in the call graph and, for the calls inside a cycle only, saves the caller's scores (parameters, locals, temporaries) on a storage stack (`<ns>:mcs stack`) before the call and restores them after it. Other calls are unchanged.
+- **How:** a method's variables live in fixed scores, so the compiler finds the cycles in the call graph and, for the calls inside a cycle only, saves the caller's scores (parameters, locals, temporaries) and its `NString` / `NArray` values on a storage stack (`<ns>:mcs stack`) before the call and restores them after it. Other calls are unchanged.
 - **Cost:** about two commands per score of the method on every recursive call (save and restore). Everything runs in one tick, so deep recursion can hit `maxCommandChainLength` (65536 commands by default) — prefer loops for large inputs.
 - Recursive methods cannot use `Wait()`. Entity parameters (tags) are not saved, so don't rely on an entity parameter after a recursive call.
 

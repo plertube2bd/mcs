@@ -1,0 +1,16 @@
+[t0] str n=0 s=v0
+[t0] str n=1 s=v1
+[t0] str n=2 s=v2
+[t0] narr n=0 a=0,0 len=2
+[t0] narr n=1 a=1,10 len=2
+[t0] narr n=2 a=2,20 len=2
+[t0] loop n=0 a0
+[t0] loop n=0 b0
+[t0] loop n=1 a1
+[t0] loop n=0 a0
+[t0] loop n=0 b0
+[t0] loop n=1 b1
+[t0] other o0
+[t0] mutual m1
+[t0] other o2
+[t0] mutual m3

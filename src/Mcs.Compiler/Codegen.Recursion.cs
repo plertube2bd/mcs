@@ -10,7 +10,8 @@ namespace Mcs.Compiler;
 ///   function <ns>:__frame/f/save       (append {} to <ns>:mcs stack, copy every score of f into it)
 ///   function <ns>:f
 ///   function <ns>:__frame/f/restore    (copy them back, remove the entry)
-/// The frame is every score of the method except its return value; it is known only after the method has
+/// The frame is every score of the method except its return value, and every storage value of the method
+/// (NString / NArray locals and temporaries); it is known only after the method has
 /// been generated, so the save / restore functions are filled in at the end.
 public sealed partial class Codegen
 {
@@ -79,7 +80,29 @@ public sealed partial class Codegen
         return $"{ns}:__frame/{cur.Info.Prefix.Replace('.', '/')}/{op}";
     }
 
-    /// The frame is every score of the method (in all its functions) except its return value.
+    /// Storage values of a method: v.<prefix>.<local> and the temporaries v.<prefix>_s0 / _cmp / _w / _it0
+    /// (StoragePathOf). Lines of the shared macro functions it calls are searched too.
+    SortedSet<string> StorageLocals(FnInfo info)
+    {
+        var rx = new Regex(@"(?<![\w.])v\." + Regex.Escape(info.Prefix) + @"(?:\.|_(?=(?:s\d+|cmp|w|it\d+)(?![^\s.\[\]{}"",:])))[^\s.\[\]{}"",:]+");
+        var macro = new Regex(Regex.Escape($"function {ns}:__macro/") + @"\S+");
+        var paths = new SortedSet<string>(StringComparer.Ordinal);
+        foreach (var (path, lines) in pack.Functions.ToList())
+        {
+            if (path != info.Path && !path.StartsWith(info.Path + "/")) continue;
+            foreach (var l in lines)
+            {
+                foreach (Match m in rx.Matches(l)) paths.Add(m.Value);
+                foreach (Match call in macro.Matches(l))
+                    if (pack.Functions.TryGetValue(call.Value["function ".Length..], out var body))
+                        foreach (var bl in body)
+                            foreach (Match m in rx.Matches(bl)) paths.Add(m.Value);
+            }
+        }
+        return paths;
+    }
+
+    /// The frame is every score of the method (in all its functions) except its return value, and its storage values.
     void FinishFrames(List<string> load)
     {
         foreach (var info in framed)
@@ -99,6 +122,15 @@ public sealed partial class Codegen
             {
                 save.Add($"execute store result storage {Storage} stack[-1].k{k} int 1 run scoreboard players get {frame[k]} {Obj}");
                 restore.Add($"execute store result score {frame[k]} {Obj} run data get storage {Storage} stack[-1].k{k}");
+            }
+            int s = 0;
+            foreach (var p in StorageLocals(info))
+            {
+                // a value that does not exist yet at the call must not exist after it either
+                save.Add($"execute if data storage {Storage} {p} run data modify storage {Storage} stack[-1].s{s} set from storage {Storage} {p}");
+                restore.Add($"data remove storage {Storage} {p}");
+                restore.Add($"execute if data storage {Storage} stack[-1].s{s} run data modify storage {Storage} {p} set from storage {Storage} stack[-1].s{s}");
+                s++;
             }
             restore.Add($"data remove storage {Storage} stack[-1]");
             // every frame score exists from load on, so saving never reads an unset score
