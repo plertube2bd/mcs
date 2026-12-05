@@ -5,6 +5,4 @@
 public static void Main() {
     int n = 3;
     Runtime.Sudo($"{n}");
-    Runtime.Sudo($"minecraft:execute positioned {n} 0 0 run say hi");
-    Runtime.Sudo($"execute positioned {n} 0 0 run say hi");
 }

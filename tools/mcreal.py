@@ -189,13 +189,17 @@ class Server:
             self.proc.kill()
 
 
+# a constant Runtime.Sudo is a plain `mcs sudo` line: without mcs.jar that function (only) fails to load
+SUDO_WITHOUT_MOD = re.compile(r'Failed to load function \S+:__rt/sudo/\d+$')
+
+
 def problems(lines):
     """ERROR/WARN messages (with their continuation lines) that are not vanilla noise."""
     out, keep = [], False
     for line in lines:
         m = LOG_LINE.match(line)
         if m:
-            keep = m.group(2) in ('ERROR', 'WARN') and not any(re.search(p, m.group(3)) for p in IGNORED)
+            keep = m.group(2) in ('ERROR', 'WARN') and not SUDO_WITHOUT_MOD.search(m.group(3)) and not any(re.search(p, m.group(3)) for p in IGNORED)
             if keep:
                 out.append(f'{m.group(2)}: {m.group(3)}')
         elif keep and line.strip() and not line.startswith('\tat ') and len(out[-1]) < 2000:

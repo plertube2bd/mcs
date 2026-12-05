@@ -54,7 +54,8 @@ Runtime.Sudo($"ban {name} cheating");                                    // runt
 
 - A **constant** command is written as is: level 2 can run exactly that command, nothing else.
 - With a **run-time value** the line has to be a macro, so level 2 can call it with **any text** in place of the value (`Runtime.Sudo($"ban {name} …")` lets them ban anyone). The compiler warns, and rejects a value in the command name or in `execute` / `return` commands.
-- The jar accepts `mcs sudo` on **any** macro line of **any** datapack, including hand-written ones such as `asm $"{command}"` or `execute … $(x) …`. On a server where level 2 is not trusted with level 4, set `sudo.enabled=false` unless you have checked every datapack.
+- The jar accepts `mcs sudo` on **any** macro line of **any** datapack. This includes hand-written lines such as `asm $"{command}"`, and macro lines **the compiler itself generates** with a value inside an `execute` command (e.g. run-time positions or dimensions), even in packs that never use `Runtime.Sudo`. So the points above protect the sudo functions only, not the server: if level 2 is not trusted with level 4, set `sudo.enabled=false`.
+- Without the mod, each constant sudo function (`__rt/sudo/<n>`) logs `Failed to load function` once. This is expected; the rest of the pack loads and the "requires mcs.jar" message still appears.
 
 ### Operations with a fast path
 

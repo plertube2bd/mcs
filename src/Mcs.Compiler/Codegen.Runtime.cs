@@ -4,9 +4,11 @@ namespace Mcs.Compiler;
 
 /// The MC# runtime mod (mcs.jar, Minecraft 26.1+).
 ///
-/// Every command of the mod (except constant sudo commands, see SudoFn) is written on a macro line of a small function under <ns>:__rt/. Macro lines are
+/// Every command of the mod is written on a macro line of a small function under <ns>:__rt/. Macro lines are
 /// parsed only when the function is called, so the pack loads without errors on servers without the mod (an
 /// unknown command on a plain line would make the function — and any tag that lists it — fail to load).
+/// The exception is a constant sudo command (SudoFn): a plain line, so without the mod that one function logs
+/// a load error. Nothing else refers to it at load time, and the "required" notice still appears.
 ///
 /// On load, <ns>:__rt/probe asks the mod for its protocol version ($__rt; 0 = not installed).
 /// Without the mod, <ns>:__rt/notice (a plain function) shows the warning / error once per load, to the first player online.
