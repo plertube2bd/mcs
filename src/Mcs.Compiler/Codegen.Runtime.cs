@@ -75,6 +75,7 @@ public sealed partial class Codegen
                 }
                 // Anyone who can /function (level 2) can call the macro function with any text for the arguments
                 string verb = cmd.Split(' ')[0];
+                if (verb.StartsWith("minecraft:")) verb = verb["minecraft:".Length..];
                 if (verb.Contains("$(") || verb is "execute" or "return")
                     throw new UnsupportedException(inv, "Runtime.Sudo: a run-time value cannot choose the command (no value in the command name, none in 'execute' / 'return' commands).");
                 var at = inv.GetLocation().GetMappedLineSpan();
