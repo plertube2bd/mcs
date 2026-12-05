@@ -113,7 +113,7 @@ public sealed partial class Codegen
                 if (cls!.IsPlayer) throw new UnsupportedException(e, "Players cannot be spawned.");
                 var pos = EvalPos(args[0].Expression);
                 string nbt = Filter(1), c = NewRefTag();
-                string tags = string.Join(",", SpawnTags(t).Append(c).Select(x => $"\"{x}\""));
+                string tags = string.Join(",", SpawnTags(t).Append(c).Append(OwnedTag).Select(x => $"\"{x}\""));
                 Emit($"tag @e[tag={c}] remove {c}");
                 EmitCmd(At(pos, co => $"summon {cls.Type} {co} {{Tags:[{tags}]{(nbt.Length > 0 ? "," + SnbtBody(nbt) : "")}}}"), inv, pos);
                 return new RefVar($"@e[tag={c},limit=1]") { Tag = c, Type = t };
@@ -217,6 +217,15 @@ public sealed partial class Codegen
         if (arg is not LambdaExpressionSyntax lam) return CallbackCommand(arg);
         if (lam.DescendantNodes().OfType<ReturnStatementSyntax>().Any())
             throw new UnsupportedException(lam, "'return' is not supported inside lambdas; use if/else.");
+        // Execute.As(…).Run(() => { …; Wait(n); … }): each of those entities continues on its own
+        WaitFrame? frame = null;
+        var outerFrame = cur.Frame;
+        if (lam.Body is BlockSyntax block && ContainsWait(block) && chainDepth >= 0 && cur.Depth > chainDepth)
+        {
+            frame = new WaitFrame { Scope = lam, Depth = cur.Depth + (changesSelf ? 1 : 0), Loop = true };
+            CheckAcrossWait(lam, frame);
+            cur.Frame = frame;
+        }
         var cmds = Capture(() =>
         {
             if (changesSelf) cur.Depth++;
@@ -231,6 +240,7 @@ public sealed partial class Codegen
             }
             finally { if (changesSelf) cur.Depth--; }
         });
+        cur.Frame = outerFrame;
         return cmds.Count == 1 ? cmds[0] : $"function {NewSub("fn", cmds)}";
     }
 
@@ -421,7 +431,8 @@ public sealed partial class Codegen
     // ================================================================ foreach
     void EmitForEach(ForEachStatementSyntax fe)
     {
-        if (ContainsWait(fe)) throw new UnsupportedException(fe, "Wait() cannot be used inside foreach.");
+        bool waits = ContainsWait(fe.Statement);
+        if (waits && !IsEntityLoop(fe)) throw new UnsupportedException(fe, "Wait() cannot be used inside foreach over arrays or compile-time lists (foreach over entities can).");
         var loopSym = cur.Model.GetDeclaredSymbol(fe)!;
         if (UnrollValues(fe.Expression) is List<Var> values)
         {
@@ -443,22 +454,35 @@ public sealed partial class Codegen
         bool needTag = fe.Statement.DescendantNodes().Any(n => n is ForEachStatementSyntax or LambdaExpressionSyntax);
         string tag = $"mcs.{ns}.e{refCounter++}";
 
+        WaitFrame? frame = null;
+        if (waits)
+        {
+            // each entity continues on its own: nothing can leave the loop for all of them
+            if (fe.Statement.DescendantNodesAndSelf(n => !IsLambdaOrLocalFunction(n)).Any(n => n is ReturnStatementSyntax or BreakStatementSyntax or ContinueStatementSyntax))
+                throw new UnsupportedException(fe, "return, break and continue cannot be used in a foreach that uses Wait().");
+            frame = new WaitFrame { Scope = fe, Depth = cur.Depth + 1, SelfTag = needTag ? tag : null, Self = loopSym, Loop = true };
+            CheckAcrossWait(fe, frame);
+        }
+
         var loop = new LoopCtx { IsEntity = true };
         cur.Loops.Push(loop);
         cur.Depth++;
         cur.Locals[loopSym] = new RefVar("@s") { Depth = cur.Depth, Tag = needTag ? tag : null, Type = t };
+        var outerFrame = cur.Frame;
+        if (frame != null) cur.Frame = frame;
         List<string> body;
         try
         {
             body = Capture(() =>
             {
                 if (needTag) Emit($"tag @s add {tag}");
-                EmitStmt(fe.Statement);
+                if (frame != null) EmitStatements(Stmts(fe.Statement));
+                else EmitStmt(fe.Statement);
                 if (loop.HasContinue) Emit($"execute if score {cur.Info.Ctl} matches 3 run scoreboard players set {cur.Info.Ctl} 0");
                 if (needTag) Emit($"tag @s remove {tag}");
             });
         }
-        finally { cur.Depth--; cur.Loops.Pop(); }
+        finally { cur.Depth--; cur.Loops.Pop(); cur.Frame = outerFrame; }
         if (loop.HasBreak) throw new UnsupportedException(fe, "break is not supported in entity loops (use continue or return).");
         if (fe.Statement.DescendantNodes().OfType<ReturnStatementSyntax>().Any())
             body.Insert(0, $"execute unless score {cur.Info.Ctl} matches 0 run return 0");

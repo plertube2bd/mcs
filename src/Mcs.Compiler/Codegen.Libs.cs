@@ -430,7 +430,7 @@ public sealed partial class Codegen
                 string id = ResolveId("entities", ConstStr(Arg(0)), Arg(0));
                 var pos = EvalPos(Arg(1));
                 var count = args.Count > 2 ? EvalNum(Arg(2), VK.Int) : new ConstOp(1);
-                string cmd = At(pos, c => $"summon {id} {c}");
+                string cmd = At(pos, c => $"summon {id} {c} {{Tags:[\"{OwnedTag}\"]}}");
                 if (count is ConstOp { Value: <= 8 } c)
                 {
                     for (int i = 0; i < c.Value; i++) EmitCmd(cmd, inv, pos);

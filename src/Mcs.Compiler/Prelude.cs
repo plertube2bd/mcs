@@ -63,6 +63,16 @@ public static class Prelude
             [System.AttributeUsage(System.AttributeTargets.Method)]
             public sealed class LoadAttribute : System.Attribute { }
 
+            /// Moves saved data to a new version of the datapack: runs once, when a world that has an older version
+            /// loads this one (in order of n, before [Load] and Main). A new install skips them all.
+            [System.AttributeUsage(System.AttributeTargets.Method)]
+            public sealed class UpgradeAttribute : System.Attribute { public UpgradeAttribute(int version) { } }
+
+            /// Runs first when the datapack is removed (/mcs remove, or /function &lt;ns&gt;:__uninstall): undo what the
+            /// compiler cannot know about, such as things created with asm.
+            [System.AttributeUsage(System.AttributeTargets.Method)]
+            public sealed class OnUninstallAttribute : System.Attribute { }
+
             /// Runs every tick (#minecraft:tick).
             [System.AttributeUsage(System.AttributeTargets.Method)]
             public sealed class TickAttribute : System.Attribute { }

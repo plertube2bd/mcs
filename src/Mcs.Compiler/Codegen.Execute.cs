@@ -22,11 +22,15 @@ public sealed partial class Codegen
             if (sm.IsStatic) break;
             e = ((MemberAccessExpressionSyntax)si.Expression).Expression;
         }
-        int depth = cur.Depth;
+        int depth = cur.Depth, outerStart = chainStart;
+        chainStart = depth;
         try { EmitChain(steps, 0, new(), new()); }
-        finally { cur.Depth = depth; }
+        finally { cur.Depth = depth; chainStart = outerStart; }
         return null;
     }
+
+    int chainStart = -1;   // execution depth before the current Execute chain
+    int chainDepth = -1;   // set while its .Run(...) lambda is compiled
 
     void EmitChain(List<(string name, InvocationExpressionSyntax inv)> steps, int i, List<string> ctx, List<Pos> ps)
     {
@@ -35,7 +39,11 @@ public sealed partial class Codegen
             var (name, inv) = steps[i];
             if (name == "xc.run")
             {
-                string inner = ActionCommand(inv.ArgumentList.Arguments[0].Expression, false);
+                int outer = chainDepth;
+                chainDepth = chainStart;
+                string inner;
+                try { inner = ActionCommand(inv.ArgumentList.Arguments[0].Expression, false); }
+                finally { chainDepth = outer; }
                 if (ctx.Count == 0) { Emit(inner); return; }
                 string c = string.Join(" ", ctx);
                 EmitCmd(inner.StartsWith("execute ") ? $"execute {c} {inner[8..]}" : $"execute {c} run {inner}", inv, ps.ToArray());

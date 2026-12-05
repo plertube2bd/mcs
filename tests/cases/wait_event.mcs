@@ -1,0 +1,19 @@
+// Wait() in a player event method: it keeps going for that player, even when others join meanwhile.
+// @mc 1.20.5-26.3
+// @do 0 join Steve
+// @do 2 join Alex
+// @ticks 20
+use PlayerLib;
+
+static int joins;
+
+[OnFirstJoin]
+static void Welcome(Player p) {
+    joins++;
+    int number = joins;
+    p.SendMessage($"hello {number}");
+    Wait(5);
+    p.SendMessage($"bye {number}");
+}
+
+public static void Main() { }

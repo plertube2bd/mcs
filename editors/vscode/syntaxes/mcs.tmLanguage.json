@@ -162,7 +162,7 @@
         },
         {
           "comment": "attributes",
-          "match": "(?<=\\[)\\s*(OnRightClickObject|MinecraftDivision|CSharpDivision|OnRightClick|OnFirstJoin|PostEffect|OnRespawn|OnTrigger|External|McsPack|OnDeath|Entity|Inline|OnJoin|OnKill|OnStat|Score|Load|Tick)\\b(?=\\s*[\\](,])",
+          "match": "(?<=\\[)\\s*(OnRightClickObject|MinecraftDivision|CSharpDivision|OnRightClick|OnFirstJoin|OnUninstall|PostEffect|OnRespawn|OnTrigger|External|McsPack|OnDeath|Upgrade|Entity|Inline|OnJoin|OnKill|OnStat|Score|Load|Tick)\\b(?=\\s*[\\](,])",
           "captures": {
             "1": {
               "name": "support.type.attribute.mcs"

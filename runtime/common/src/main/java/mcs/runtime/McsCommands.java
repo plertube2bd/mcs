@@ -29,7 +29,7 @@ import static com.mojang.brigadier.arguments.StringArgumentType.word;
 import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
-/** /mcs: the commands datapacks use (probe, fast, sudo, actor) and the debugger. */
+/** /mcs: the commands datapacks use (probe, fast, sudo, actor), removing packs and the debugger. */
 final class McsCommands {
     private McsCommands() {}
 
@@ -85,6 +85,10 @@ final class McsCommands {
         // Only function files can contain it: they are parsed with a source that has no server
         mcs.then(literal("sudo").requires(s -> McsRuntime.isFunctionCompilation(s) && McsRuntime.config().sudoEnabled)
             .then(argument("command", greedyString()).executes(new Sudo())));
+
+        // takes an MC# datapack out of the world (operators only, never from a function)
+        mcs.then(literal("remove").requires(s -> !McsRuntime.isFunctionCompilation(s) && McsRuntime.hasLevel(s, 4))
+            .then(argument("pack", word()).suggests(PACKS).executes(c -> Remover.remove(c.getSource(), getString(c, "pack")))));
 
         // ---- information and the debugger
         mcs.then(literal("version").executes(c -> {

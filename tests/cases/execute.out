@@ -1,7 +1,7 @@
 === format 15 ===
 [t0] * join Alex
 [t0] * join Steve
-[t1] > summon minecraft:marker 0 64 0 {Tags:["t.spot","mcs.execute.r0"]}
+[t1] > summon minecraft:marker 0 64 0 {Tags:["t.spot","mcs.execute.r0","mcs.execute.owned"]}
 [t1] to Alex: hi
 [t1] to Steve: hi
 [t1] count=2
@@ -16,7 +16,7 @@
 === format 48 ===
 [t0] * join Alex
 [t0] * join Steve
-[t1] > summon minecraft:marker 0 64 0 {Tags:["t.spot","mcs.execute.r0"]}
+[t1] > summon minecraft:marker 0 64 0 {Tags:["t.spot","mcs.execute.r0","mcs.execute.owned"]}
 [t1] to Alex: hi
 [t1] to Steve: hi
 [t1] count=2
@@ -32,7 +32,7 @@
 [t0] * join Alex
 [t0] * join Steve
 [t0] > forceload add ~ ~
-[t1] > summon minecraft:marker 0 64 0 {Tags:["t.spot","mcs.execute.r0"]}
+[t1] > summon minecraft:marker 0 64 0 {Tags:["t.spot","mcs.execute.r0","mcs.execute.owned"]}
 [t1] to Alex: hi
 [t1] to Steve: hi
 [t1] count=2
@@ -49,7 +49,7 @@
 [t0] * join Steve
 [t0] [mcsRuntimeServices] Warn: There is not MC# Runtime Server Mod. Performance may be reduced, but there are no issues with the datapack.
 [t0] > forceload add ~ ~
-[t1] > summon minecraft:marker 0 64 0 {Tags:["t.spot","mcs.execute.r0"]}
+[t1] > summon minecraft:marker 0 64 0 {Tags:["t.spot","mcs.execute.r0","mcs.execute.owned"]}
 [t1] to Alex: hi
 [t1] to Steve: hi
 [t1] count=2

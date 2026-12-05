@@ -14,6 +14,7 @@ public static class Program
           mcs <file.mcs ...> [options]                 Build the given files directly
           mcs run [mcs.json | file.mcs ...] [options]  Build, then run the pack in the simulator (no Minecraft)
           mcs watch [mcs.json | file.mcs ...] [options] Rebuild (and --deploy) whenever a source or resource pack file changes
+          mcs update-check                             Is GitHub main newer than this compiler? (skipped without a network)
 
         options:
           --mc <version|min-max>   Target Minecraft version (default: 1.20.1-26.3)
@@ -33,6 +34,8 @@ public static class Program
           --deploy <instance>      Copy the packs into a Prism Launcher instance (name or folder) or a game folder:
                                    resource pack → resourcepacks/, datapack → saves/<world>/datapacks/
           --world <name>           World for --deploy (default: the most recently played one)
+          -O0, --no-optimize       Keep the generated commands as they are (to find out whether the optimizer
+                                   changed what a datapack does)
           --emit-csharp            Print the preprocessed C# source (for debugging)
           --check                  Only report errors; write nothing (used by editors)
           --stdin <file>           Read the text of <file> from standard input (unsaved editor buffers)
@@ -57,6 +60,7 @@ public static class Program
     public static int Main(string[] argv)
     {
         if (argv.Length > 0 && argv[0] == "watch") return Watch(argv[1..]);
+        if (argv.Length > 0 && argv[0] == "update-check") return UpdateCheck.Command();
         try { return Run(argv); }
         catch (CompileException e) { Console.Error.WriteLine($"error: {e.Message}"); return 1; }
     }
@@ -111,7 +115,7 @@ public static class Program
         var files = new List<string>();
         string? outDir = null, ns = null, mc = null, res = null, desc = null, division = null, runtime = null, language = null;
         string? rpDir = null, rpOut = null, deploy = null, world = null;
-        bool emitCs = false, check = false, rpZip = false;
+        bool optimize = true, emitCs = false, check = false, rpZip = false;
         string? stdinFile = null;
         bool simulate = false;
         var simArgs = new List<string>();
@@ -152,6 +156,8 @@ public static class Program
                 case "--version": Console.WriteLine($"MC# {Language.Version} (mcs {typeof(Program).Assembly.GetName().Version?.ToString(3)})"); return 0;
                 case "-r" or "--resources": res = Next(); break;
                 case "--emit-csharp": emitCs = true; break;
+                case "-O0" or "--no-optimize": optimize = false; break;
+                case "-O" or "-O1": optimize = true; break;
                 case "--check": check = true; break;
                 case "--stdin": stdinFile = Next(); break;
                 case "--versions": PrintVersions(); return 0;
@@ -179,7 +185,7 @@ public static class Program
             "csharp" or "c#" => false,
             "minecraft" or "floor" => true,
             _ => throw new CompileException($"Unknown division mode '{division}' (csharp or minecraft)."),
-        }, Runtime: (runtime ?? "optional").ToLowerInvariant() switch
+        }, Optimize: optimize, Runtime: (runtime ?? "optional").ToLowerInvariant() switch
         {
             "optional" => RuntimeMode.Optional,
             "required" => RuntimeMode.Required,
@@ -215,7 +221,9 @@ public static class Program
             Console.WriteLine($"  {(l == result.Layers[0] ? "base" : DatapackWriter.OverlayDir(l)),-14} {l.Name,-18} {l.Pack.Functions.Count} functions");
         if (rp.Written) Console.WriteLine($"Resource pack: {rpOut}{(rpZip ? $" (+ {rpOut.TrimEnd('/', '\\')}.zip)" : "")}, {rp.Effects} post effect(s)");
         if (deploy != null) Deployer.Deploy(deploy, world, ns, outDir, rp.Written ? rpOut : null);
-        return simulate ? Simulate(outDir, simArgs) : 0;
+        int exit = simulate ? Simulate(outDir, simArgs) : 0;
+        if (stdinFile == null) UpdateCheck.Automatic();
+        return exit;
     }
 
     /// <summary>Runs the built pack in tools/mcsim.py (shipped next to the compiler).</summary>
@@ -224,23 +232,42 @@ public static class Program
         string sim = new[] { Path.Combine(AppContext.BaseDirectory, "tools", "mcsim.py"),
                              Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "tools", "mcsim.py") }
             .Select(Path.GetFullPath).FirstOrDefault(File.Exists)
-            ?? throw new CompileException("The simulator (tools/mcsim.py) was not found next to the compiler. Reinstall with tools/install.sh.");
+            ?? throw new CompileException("The simulator (tools/mcsim.py) was not found next to the compiler. Run the installer (install.sh, install.zsh or install.cmd) again.");
         Console.WriteLine($"Simulating {pack} (scores, storage, functions, schedule; blocks and positions are not simulated)");
-        var psi = new System.Diagnostics.ProcessStartInfo("python3") { UseShellExecute = false };
+        var python = FindPython() ?? throw new CompileException("mcs run needs Python 3 for the simulator (python3, python or py).");
+        var psi = new System.Diagnostics.ProcessStartInfo(python[0]) { UseShellExecute = false };
+        foreach (var a in python[1..]) psi.ArgumentList.Add(a);
         psi.ArgumentList.Add(sim);
         psi.ArgumentList.Add(pack);
         foreach (var a in simArgs) psi.ArgumentList.Add(a);
         Console.Out.Flush();
-        try
+        using var p = System.Diagnostics.Process.Start(psi)!;
+        p.WaitForExit();
+        return p.ExitCode;
+    }
+
+    /// The command that runs Python 3. On Windows it is usually "py -3" or "python", and "python3" may be the
+    /// Microsoft Store placeholder, so each candidate has to actually run.
+    static string[]? FindPython()
+    {
+        string[][] candidates = OperatingSystem.IsWindows()
+            ? [["py", "-3"], ["python"], ["python3"]]
+            : [["python3"], ["python"]];
+        foreach (var c in candidates)
         {
-            using var p = System.Diagnostics.Process.Start(psi)!;
-            p.WaitForExit();
-            return p.ExitCode;
+            var psi = new System.Diagnostics.ProcessStartInfo(c[0]) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
+            foreach (var a in c[1..]) psi.ArgumentList.Add(a);
+            psi.ArgumentList.Add("-c");
+            psi.ArgumentList.Add("import sys; sys.exit(0 if sys.version_info[0] == 3 else 1)");
+            try
+            {
+                using var p = System.Diagnostics.Process.Start(psi)!;
+                p.WaitForExit();
+                if (p.ExitCode == 0) return c;
+            }
+            catch (System.ComponentModel.Win32Exception) { }
         }
-        catch (System.ComponentModel.Win32Exception)
-        {
-            throw new CompileException("mcs run needs Python 3 (python3) for the simulator.");
-        }
+        return null;
     }
 
     static void PrintVersions()

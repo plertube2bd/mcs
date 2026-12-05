@@ -1,0 +1,18 @@
+// A run that returns before any Wait() does not cancel the wait that is pending.
+// @do 0 join Steve
+// @do 2 use Steve carrot_on_a_stick
+// @do 5 use Steve carrot_on_a_stick
+// @do 40 use Steve carrot_on_a_stick
+// @ticks 60
+// @mc 1.20.5-26.3
+use PlayerLib;
+[OnRightClick("carrot_on_a_stick")] static void Cast(Player p)
+{
+    if (p.HasTag("cd")) { p.SendMessage("wait"); return; }
+    p.AddTag("cd");
+    p.SendMessage("cast");
+    Wait(20);
+    p.RemoveTag("cd");
+    p.SendMessage("ready");
+}
+public static void Main() { }

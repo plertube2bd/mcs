@@ -1,0 +1,12 @@
+// A method that returns a value cannot wait.
+// @error must return void
+// @mc 1.20.5-26.3
+use EntityLib;
+
+[Entity("minecraft:marker", "t.mob")]
+public partial class Mob : EntityObject
+{
+    public int Act() { Wait(1); return 1; }
+}
+
+public static void Main() { foreach (var mob in Entities.All<Mob>()) mob.Act(); }

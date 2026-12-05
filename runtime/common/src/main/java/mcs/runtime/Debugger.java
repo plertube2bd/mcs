@@ -28,6 +28,11 @@ public final class Debugger {
 
     private static final Map<UUID, List<Watch>> watches = new HashMap<>();
 
+    /** A pack was removed: nobody watches its variables any more. */
+    static void forget(String pack) {
+        watches.values().forEach(l -> l.removeIf(w -> w.pack.equals(pack)));
+    }
+
     static UUID who(CommandSourceStack src) {
         return src.getPlayer() != null ? src.getPlayer().getUUID() : CONSOLE;
     }

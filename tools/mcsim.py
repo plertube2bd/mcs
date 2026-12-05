@@ -22,6 +22,7 @@ output is a readable trace of what the datapack would do. Errors Minecraft would
   python3 tools/mcsim.py out/hello --do "0 join Steve" --do "5 die Steve" --do "8 respawn Steve"
 """
 import argparse
+import itertools
 import json
 import os
 import math
@@ -330,11 +331,10 @@ class Pack:
 
 # ---------------------------------------------------------------------------------------------- simulator
 class Entity:
-    counter = 0
+    ids = itertools.count(1)     # shared by simulations running in parallel threads: next() is atomic, `+= 1` is not
 
     def __init__(self, etype, tags, name=None):
-        Entity.counter += 1
-        self.id, self.type, self.tags = Entity.counter, etype, set(tags)
+        self.id, self.type, self.tags = next(Entity.ids), etype, set(tags)
         self.name = name             # players only
         self.alive = True
         self.inv = {}                # slot → {"id", "count", "custom"}; -106 = off hand
@@ -960,7 +960,9 @@ class Sim:
                     test = lambda c, s=sel: bool(self.select(s, c))
                     i += 3
                 elif kind == 'data' and t[i + 2] == 'storage':
-                    test = lambda c, rl=t[i + 3], p=t[i + 4]: nbt_get(self.storage.get(rl, {}), p) is not None
+                    # a path starting with {…} is a filter on the whole storage
+                    test = lambda c, rl=t[i + 3], p=t[i + 4]: (nbt_matches(Snbt.parse(p), self.storage.get(rl, {})) if p.startswith('{')
+                                                              else nbt_get(self.storage.get(rl, {}), p) is not None)
                     i += 5
                 elif kind == 'items' and t[i + 2] == 'entity':
                     sel, j = selector_at(t, i + 3)
@@ -1406,7 +1408,6 @@ def simulate_state(pack_dir, fmt=None, ticks=None, actions=(), runtime=False):
     """Like simulate(), but also returns the finished Sim (scores, storage, the tick it stopped at).
     runtime: simulate a server with the MC# runtime mod (mcs.jar) installed."""
     lines = []
-    Entity.counter = 0
     sim = Sim(Pack(pack_dir, fmt), lines.append, runtime)
     sim.run_all(ticks, actions)
     return lines, sim

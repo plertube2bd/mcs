@@ -1,0 +1,9 @@
+// A foreach that waits cannot be left with return.
+// @error cannot be used
+// @mc 1.20.5-26.3
+use EntityLib;
+
+[Entity("minecraft:marker", "t.mob")]
+public partial class Mob : EntityObject { public int Id; }
+
+public static void Main() { foreach (var mob in Entities.All<Mob>()) { Wait(1); return; } }

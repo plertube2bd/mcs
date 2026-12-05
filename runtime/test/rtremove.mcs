@@ -1,0 +1,19 @@
+// A pack with every kind of state, taken out with /mcs remove by realtest.py.
+use EntityLib;
+use TeamLib;
+use GuiLib;
+
+static int ticks;
+static NString title = "shop";
+static Objective points = new Objective("rm.points", "dummy", "Points");
+static BossBar bar = new BossBar("rm_bar", "Bar");
+static Team red = new Team("rm_red", "Red");
+
+[Tick] static void Count() { ticks++; }
+[OnUninstall] static void Bye() { asm say rtremove-bye; }
+
+public static void Main() {
+    SpawnEntity("armor_stand", Position.Here);
+    Wait(100000);
+    m.Console.WriteLine("never");
+}

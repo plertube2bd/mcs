@@ -267,6 +267,26 @@ def run_checks(srv, v, packs):
     r = cmd('mcsi run int y = 1 / 0;', r'mcsi: .*division by zero')
     check('mcsi errors', isinstance(r, str), str(r))
 
+    # /mcs remove: the pack's data and entities go, the datapack is disabled, the other packs keep running
+    def says(command, wait=1.0):
+        m = srv.send(command)
+        time.sleep(wait)
+        return '\n'.join(srv.since(m))
+
+    owned = 'execute if entity @e[tag=mcs.rtremove.owned]'
+    before = says('scoreboard objectives list') + says('team list') + says('bossbar list') + says(owned)
+    check('rtremove is set up', all(x in before for x in ('mcs.rtremove', 'Points', 'Red', 'Bar', 'Test passed')), before[-600:])
+    out = says('mcs remove rtremove', 4)
+    check('mcs remove', 'Removed rtremove' in out and 'rtremove-bye' in out, out[-600:])
+    after = says('scoreboard objectives list') + says('team list') + says('bossbar list')
+    check('remove: objectives, team, bossbar', not any(x in after for x in ('mcs.rtremove', 'Points', 'Red', 'Bar')), after[-600:])
+    check('remove: entities', 'Test failed' in says(owned))
+    stored = says('data get storage rtremove:mcs')
+    check('remove: storage', 'no data' in stored or 'contents: {}' in stored, stored[-300:])
+    enabled = says('datapack list enabled')
+    check('remove: datapack disabled', 'rtremove' not in enabled and 'rtcheck' in enabled, enabled[-300:])
+    check('remove: unknown pack', 'No MC# datapack' in says('mcs remove rtremove'))
+
     # CutsceneLib actors: rtactor walks with the mod (around a wall), rtwalk without it (straight)
     def get(pack, name):
         if pack == 'rtwalk':     # built with "runtime": "off": no symbols for the debugger, read the score
@@ -293,7 +313,7 @@ def run_checks(srv, v, packs):
 
 def build_packs(tmp):
     packs = {}
-    for name, extra in (('rtcheck', []), ('rtsudo', ['--runtime', 'required']), ('rtactor', []), ('rtwalk', ['--runtime', 'off'])):
+    for name, extra in (('rtcheck', []), ('rtsudo', ['--runtime', 'required']), ('rtactor', []), ('rtwalk', ['--runtime', 'off']), ('rtremove', [])):
         out = os.path.join(tmp, name)
         r = subprocess.run(['dotnet', DLL, os.path.join(HERE, name + '.mcs'), '-o', out, '-n', name, '--mc', '26.1-26.3'] + extra,
                            capture_output=True, text=True, env=dict(os.environ, PATH=os.path.expanduser('~/.dotnet') + os.pathsep + os.environ['PATH']))
@@ -309,6 +329,9 @@ def main():
     ap.add_argument('--versions', default='26.1.2,26.2,26.3')
     ap.add_argument('--keep', action='store_true', help='keep the server folders of the last run')
     a = ap.parse_args()
+    # Paper colours its console output, which the checks cannot read
+    os.environ['TERM'] = 'dumb'
+    os.environ['JAVA_TOOL_OPTIONS'] = '-Dnet.kyori.ansi.colorLevel=none -Dterminal.ansi=false'
     tmp = os.path.join(CACHE, '_packs')
     shutil.rmtree(tmp, ignore_errors=True)
     packs = build_packs(tmp)

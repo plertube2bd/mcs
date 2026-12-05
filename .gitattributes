@@ -1,0 +1,7 @@
+# stored with CRLF as written: raw downloads must not become LF, which cmd.exe misreads
+*.cmd -text
+*.sh text eol=lf
+*.zsh text eol=lf
+mcs text eol=lf
+# GitHub source archives fill in the commit, so an install from a download knows its version
+VERSION_COMMIT export-subst

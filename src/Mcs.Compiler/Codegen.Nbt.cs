@@ -525,7 +525,8 @@ public sealed partial class Codegen
                 var a = GetNArr(ea.Expression);
                 return Convert(NArrGet(a, EvalNum(idx, VK.Int), ea), a.Elem, kind, ea);
             }
-            case "score.index": return new ScoreOp(((ScoreVar)GetVar(ea)).Holder);
+            case "score.index":                  // a read: `players get` and `if score` take one target only
+                return new ScoreOp($"{SingleHolder(ea.ArgumentList.Arguments[0].Expression)} {((TeamVar)EvalCtObj(ea.Expression)).Name}");
         }
         throw new UnsupportedException(ea, "This element cannot be used as a number.");
     }

@@ -130,15 +130,17 @@ public sealed partial class Codegen
         void Node(string op, int lo, int hi)
         {
             var cmds = new List<string>();
+            // stop at the branch that matched (return run: 1.20.3+)
+            string run = opts.Optimize && prof.Format >= 26 ? "run return run" : "run";
             if (hi - lo < ArrLeaf)
                 for (int k = lo; k <= hi; k++)
                     cmds.Add(op == "get"
-                        ? $"execute if score {ArrI} matches {k} run scoreboard players operation {ArrV} = {Elem(k)}"
-                        : $"execute if score {ArrI} matches {k} run scoreboard players operation {Elem(k)} = {ArrV}");
+                        ? $"execute if score {ArrI} matches {k} {run} scoreboard players operation {ArrV} = {Elem(k)}"
+                        : $"execute if score {ArrI} matches {k} {run} scoreboard players operation {Elem(k)} = {ArrV}");
             else
             {
                 int mid = (lo + hi) / 2;
-                cmds.Add($"execute if score {ArrI} matches {lo}..{mid} run function {dir}/{op}_{lo}_{mid}");
+                cmds.Add($"execute if score {ArrI} matches {lo}..{mid} {run} function {dir}/{op}_{lo}_{mid}");
                 cmds.Add($"execute if score {ArrI} matches {mid + 1}..{hi} run function {dir}/{op}_{mid + 1}_{hi}");
                 Node(op, lo, mid); Node(op, mid + 1, hi);
             }

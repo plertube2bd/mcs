@@ -15,7 +15,7 @@ public sealed record Diag(string File, int Line, int Col, string Message, bool W
 
 /// Project-wide options (mcs.json / command line).
 public enum RuntimeMode { Off, Optional, Required }
-public sealed record CompileOptions(bool MinecraftDivision = false, RuntimeMode Runtime = RuntimeMode.Optional);
+public sealed record CompileOptions(bool MinecraftDivision = false, RuntimeMode Runtime = RuntimeMode.Optional, bool Optimize = true);
 
 sealed class UnsupportedException(SyntaxNode node, string message) : Exception(message)
 {
@@ -83,6 +83,7 @@ sealed class FnCtx(FnInfo info, SemanticModel model)
     public Dictionary<Var, SyntaxNode> Consumed = new(ReferenceEqualityComparer.Instance);
     public Dictionary<Var, SyntaxNode> Disposed = new(ReferenceEqualityComparer.Instance);
     public List<string> EntryResets = new();
+    public WaitFrame? Frame;    // Wait() here keeps @s (see Codegen.Waits.cs)
 
     public (Dictionary<Var, SyntaxNode>, Dictionary<Var, SyntaxNode>) SaveObjects() => (new(Consumed, ReferenceEqualityComparer.Instance), new(Disposed, ReferenceEqualityComparer.Instance));
     public void RestoreObjects((Dictionary<Var, SyntaxNode> c, Dictionary<Var, SyntaxNode> d) s) { Consumed = new(s.c, ReferenceEqualityComparer.Instance); Disposed = new(s.d, ReferenceEqualityComparer.Instance); }
@@ -184,6 +185,7 @@ public sealed partial class Codegen
         CheckClassLayouts();
 
         FindRecursion();
+        CollectLifecycle();
 
         // 2. Generate functions (generic instances and constructors are generated as they are first used)
         foreach (var info in fns.Values.ToList())
@@ -214,6 +216,7 @@ public sealed partial class Codegen
         foreach (var c in consts) load.Add($"scoreboard players set {H($"#{c}")} {c}");
         foreach (var (v, init) in staticInits)
             load.Add($"execute unless score {v.Holder} = {v.Holder} run scoreboard players set {v.Holder} {init}");
+        FinishWaits(load);
         // Things that need the world (spawn marker, [Load], Main)
         var start = new List<string>();
         if (usesWorldSpawn)
@@ -222,6 +225,9 @@ public sealed partial class Codegen
             start.Add($"kill @e[type=minecraft:marker,tag={WorldSpawnTag}]");
             start.Add($"summon minecraft:marker ~ ~ ~ {{Tags:[\"{WorldSpawnTag}\"]}}");
         }
+        var upgrade = new List<string>();
+        EmitUpgrades(load, upgrade);
+        start.AddRange(upgrade);
         foreach (var f in fns.Values.Where(f => HasAttr(f.Sym, "LoadAttribute"))) start.Add($"function {f.Path}");
         var main = fns.Values.FirstOrDefault(f => f.Sym.Name == "Main" && f.Sym.ContainingType.Name == Preprocessor.GlobalClass && f.Sym.Parameters.Length == 0);
         if (main != null) start.Add($"function {main.Path}");
@@ -246,8 +252,10 @@ public sealed partial class Codegen
         pack.LoadTag.Add($"{ns}:__load");
         foreach (var f in fns.Values.Where(f => HasAttr(f.Sym, "TickAttribute"))) pack.TickTag.Add(f.Path);
         FinishRuntime(load);
-        FinishSymbols();
         FinishPostEffects();
+        if (opts.Optimize) new Optimizer(pack, ns, Obj).Run();
+        FinishUninstall(load);
+        FinishSymbols();
         return pack;
     }
 
@@ -308,8 +316,32 @@ public sealed partial class Codegen
             cur.This = new RefVar("@s") { Depth = 0, Tag = tagThis ? $"mcs.{ns}.this.{info.Prefix}" : null, Type = info.Sym.ContainingType };
             if (tagThis) Emit($"tag @s add {cur.This.Tag}");
         }
+        WaitFrame? frame = null;
+        string? eventTag = null;
         try
         {
+            if (d.Body != null && DirectWaits(d.Body).Any())
+            {
+                var player = info.Sym.IsStatic && IsEventMethod(info.Sym) ? info.Sym.Parameters.FirstOrDefault(p => ClassOf(p.Type)?.IsPlayer == true) : null;
+                if (!info.Sym.IsStatic && IsEntityClass(info.Sym.ContainingType))
+                    frame = new WaitFrame { Scope = d.Body, SelfTag = cur.This!.Tag };
+                else if (player != null)
+                {
+                    if (CalledFromCode(info.Sym))
+                        throw new UnsupportedException(((MethodDeclarationSyntax)d).Identifier.Parent!, "An event method with a Player parameter that uses Wait() runs for the event's player: it cannot also be called from code. Move the shared part into another method.");
+                    eventTag = d.DescendantNodes().Any(n => n is ForEachStatementSyntax or LambdaExpressionSyntax) ? $"mcs.{ns}.this.{info.Prefix}" : null;
+                    if (eventTag != null) Emit($"tag @s add {eventTag}");
+                    cur.Locals[player] = new RefVar("@s") { Depth = 0, Tag = eventTag, Type = player.Type };
+                    frame = new WaitFrame { Scope = d.Body, SelfTag = eventTag, Self = player };
+                }
+                if (frame != null)
+                {
+                    if (!info.Sym.ReturnsVoid) throw new UnsupportedException(d.Body, "Methods that use Wait() must return void (the caller continues before the method finishes).");
+                    if (recursive.Contains(info.Sym)) throw new UnsupportedException(d.Body, "A recursive method cannot use Wait() in an entity.");
+                    CheckAcrossWait(d.Body, frame);
+                    cur.Frame = frame;
+                }
+            }
             if (d is ConstructorDeclarationSyntax cd)
             {
                 if (cd.Initializer != null) throw new UnsupportedException(cd.Initializer, "Constructor chaining (: this(...) / : base(...)) is not supported; call a method instead.");
@@ -327,6 +359,7 @@ public sealed partial class Codegen
         }
         catch (UnsupportedException e) { Error(e.Node, e.Message); }
         if (tagThis) Emit($"tag @s remove {cur.This!.Tag}");
+        if (eventTag != null) Emit($"tag @s remove {eventTag}");
         cur.Sink.InsertRange(0, cur.EntryResets);
         if (cur.UsesCtl) cur.Sink.Insert(0, $"scoreboard players set {info.Ctl} 0");
         pack.Functions[info.Path] = cur.Sink;
@@ -347,7 +380,9 @@ public sealed partial class Codegen
                 try
                 {
                     CheckWaitContext(list[i]);
+                    var held = cur.Locals.Values.ToList();   // declared before the wait (the rest is compiled first)
                     string? kr = rest.Count > 0 ? ContFn("wait", () => EmitStatements(rest, k)) : k;
+                    waitLocals = held;
                     EmitWaitStmt(list[i], kr);
                 }
                 catch (UnsupportedException e) { Error(e.Node, e.Message); }
@@ -374,8 +409,7 @@ public sealed partial class Codegen
 
     bool IsWaitCall(ExpressionSyntax e) => e is InvocationExpressionSyntax inv && Intrinsic(cur.Model.GetSymbolInfo(inv).Symbol) == "wait";
 
-    bool ContainsWait(SyntaxNode n) => n.DescendantNodesAndSelf(x => x is not (LambdaExpressionSyntax or LocalFunctionStatementSyntax or AnonymousMethodExpressionSyntax))
-        .OfType<InvocationExpressionSyntax>().Any(IsWaitCall);
+    bool ContainsWait(SyntaxNode n) => DirectWaits(n).Any();
 
     bool IsWaitStmt(StatementSyntax s) => s switch
     {
@@ -386,8 +420,9 @@ public sealed partial class Codegen
 
     void CheckWaitContext(SyntaxNode at)
     {
+        if (cur.Frame != null && cur.Depth == cur.Frame.Depth) return;
         if (cur.Depth > 0 || cur.This != null)
-            throw new UnsupportedException(at, "Wait() cannot be used in entity contexts (instance methods, foreach over entities, Run): the execution context (@s, position) is lost after a tick.");
+            throw new UnsupportedException(at, "Wait() works in instance methods of entity classes, foreach over Entities.All, Execute.As(…).Run and player event methods, but not here: @s would be lost after a tick.");
         if (!cur.Info.Sym.ReturnsVoid)
             throw new UnsupportedException(at, "Methods that use Wait() must return void (the caller continues before the method finishes).");
     }
@@ -415,7 +450,8 @@ public sealed partial class Codegen
                 var args = ((InvocationExpressionSyntax)es.Expression).ArgumentList.Arguments;
                 int ticks = args.Count > 0 ? ConstSlot(args[0].Expression) : 1;
                 if (ticks < 1) throw new UnsupportedException(es, "Wait(ticks) needs at least 1 tick.");
-                if (kr != null) Emit($"schedule function {kr} {ticks}t append");
+                if (cur.Frame != null && cur.Depth == cur.Frame.Depth) EmitEntityWait(ticks, kr);
+                else if (kr != null) Emit($"schedule function {kr} {ticks}t append");
                 break;
             }
             case BlockSyntax b: EmitStatements(b.Statements, kr); break;
@@ -1401,7 +1437,7 @@ public sealed partial class Codegen
                 Consume(args[0].Expression, ev, inv, () =>
                 {
                     Emit($"tag @e[tag={ev.Tag}] remove {ev.Tag}");
-                    EmitCmd($"execute store success score {t} {pos.ExecPrefix}run summon {ev.TypeId} {pos.Coords} {{Tags:[\"{ev.Tag}\"]}}", inv, pos);
+                    EmitCmd($"execute store success score {t} {pos.ExecPrefix}run summon {ev.TypeId} {pos.Coords} {{Tags:[\"{ev.Tag}\",\"{OwnedTag}\"]}}", inv, pos);
                     EmitGuarded($"if score {t} matches 1", new List<string>(ev.Deferred), "init");
                 });
                 ev.Spawned = true;

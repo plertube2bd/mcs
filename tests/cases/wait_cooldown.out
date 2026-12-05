@@ -1,0 +1,31 @@
+=== format 41 ===
+[t0] * join Steve
+[t2] * use Steve carrot_on_a_stick
+[t2] to Steve: cast
+[t5] * use Steve carrot_on_a_stick
+[t5] to Steve: wait
+[t22] to Steve: ready
+[t40] * use Steve carrot_on_a_stick
+[t40] to Steve: cast
+[t60] to Steve: ready
+=== format 48 ===
+[t0] * join Steve
+[t2] * use Steve carrot_on_a_stick
+[t2] to Steve: cast
+[t5] * use Steve carrot_on_a_stick
+[t5] to Steve: wait
+[t22] to Steve: ready
+[t40] * use Steve carrot_on_a_stick
+[t40] to Steve: cast
+[t60] to Steve: ready
+=== format 101 ===
+[t0] * join Steve
+[t0] [mcsRuntimeServices] Warn: There is not MC# Runtime Server Mod. Performance may be reduced, but there are no issues with the datapack.
+[t2] * use Steve carrot_on_a_stick
+[t2] to Steve: cast
+[t5] * use Steve carrot_on_a_stick
+[t5] to Steve: wait
+[t22] to Steve: ready
+[t40] * use Steve carrot_on_a_stick
+[t40] to Steve: cast
+[t60] to Steve: ready

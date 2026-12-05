@@ -1,0 +1,82 @@
+=== format 41 ===
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.mob","mcs.wait_entity.r0","mcs.wait_entity.owned"]}
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.mob","mcs.wait_entity.r0","mcs.wait_entity.owned"]}
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.mob","mcs.wait_entity.r0","mcs.wait_entity.owned"]}
+[t0] 1 warns 11
+[t0] 2 warns 22
+[t0] 3 warns 33
+[t0] main continues
+[t2] > kill @s
+[t2] 3 warns 73
+[t5] 1 hits 11
+[t7] 3 hits 73
+[t8] 1 again 0 of 11
+[t10] 3 again 0 of 73
+[t11] 1 again 1 of 11
+[t13] 3 again 1 of 73
+[t23] ran
+[t24] done 2 id 1
+[t26] late 6
+[t26] done 6 id 3
+=== format 48 ===
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.mob","mcs.wait_entity.r0","mcs.wait_entity.owned"]}
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.mob","mcs.wait_entity.r0","mcs.wait_entity.owned"]}
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.mob","mcs.wait_entity.r0","mcs.wait_entity.owned"]}
+[t0] 1 warns 11
+[t0] 2 warns 22
+[t0] 3 warns 33
+[t0] main continues
+[t2] > kill @s
+[t2] 3 warns 73
+[t5] 1 hits 11
+[t7] 3 hits 73
+[t8] 1 again 0 of 11
+[t10] 3 again 0 of 73
+[t11] 1 again 1 of 11
+[t13] 3 again 1 of 73
+[t23] ran
+[t24] done 2 id 1
+[t26] late 6
+[t26] done 6 id 3
+=== format 88 ===
+[t0] > forceload add ~ ~
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.mob","mcs.wait_entity.r0","mcs.wait_entity.owned"]}
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.mob","mcs.wait_entity.r0","mcs.wait_entity.owned"]}
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.mob","mcs.wait_entity.r0","mcs.wait_entity.owned"]}
+[t0] 1 warns 11
+[t0] 2 warns 22
+[t0] 3 warns 33
+[t0] main continues
+[t2] > kill @s
+[t2] 3 warns 73
+[t5] 1 hits 11
+[t7] 3 hits 73
+[t8] 1 again 0 of 11
+[t10] 3 again 0 of 73
+[t11] 1 again 1 of 11
+[t13] 3 again 1 of 73
+[t23] ran
+[t24] done 2 id 1
+[t26] late 6
+[t26] done 6 id 3
+=== format 101 ===
+[t0] > forceload add ~ ~
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.mob","mcs.wait_entity.r0","mcs.wait_entity.owned"]}
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.mob","mcs.wait_entity.r0","mcs.wait_entity.owned"]}
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.mob","mcs.wait_entity.r0","mcs.wait_entity.owned"]}
+[t0] 1 warns 11
+[t0] 2 warns 22
+[t0] 3 warns 33
+[t0] main continues
+[t2] > kill @s
+[t2] 3 warns 73
+[t5] 1 hits 11
+[t7] 3 hits 73
+[t8] 1 again 0 of 11
+[t10] 3 again 0 of 73
+[t11] 1 again 1 of 11
+[t13] 3 again 1 of 73
+[t23] ran
+[t24] done 2 id 1
+[t26] late 6
+[t26] done 6 id 3

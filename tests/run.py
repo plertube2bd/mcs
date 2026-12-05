@@ -15,7 +15,7 @@ Kinds of tests
                             If layers differ, .out holds one "=== format N ===" section per layer.
   tests/errors/<name>.mcs   must fail to compile; every `// @error <text>` line must appear in the errors.
   examples/*.mcs            must compile.
-  docs/ko/tutorial/examples/<name>.mcs   tutorial programs: like tests/cases (the tutorial shows <name>.out).
+  docs/(ko/)tutorial/examples/<name>.mcs   tutorial programs: like tests/cases (the tutorial shows <name>.out).
   docs/api.md               must equal `mcs --api-docs` (-u regenerates it).
 
 Directives (comment lines anywhere in a case):
@@ -54,8 +54,12 @@ def build_compiler():
         sys.exit('compiler build failed')
 
 
-def compile_mcs(src, out_dir, mc=None, extra=''):
-    ns = re.sub(r'[^a-z0-9_]', '_', os.path.splitext(os.path.basename(src))[0].lower())
+def namespace_of(src):
+    return re.sub(r'[^a-z0-9_]', '_', os.path.splitext(os.path.basename(src))[0].lower())
+
+
+def compile_mcs(src, out_dir, mc=None, extra='', ns=None):
+    ns = ns or namespace_of(src)
     args = ['dotnet', DLL, src, '-o', out_dir, '-n', ns] + (['--mc', mc] if mc else []) + extra.split()
     r = subprocess.run(args, env=ENV, capture_output=True, text=True, cwd=ROOT)
     return r.returncode == 0, (r.stdout + r.stderr).replace(ROOT + os.sep, '')
@@ -72,7 +76,7 @@ def actions(text):
 
 def run_case(path, tmp):
     d, text = directives(path)
-    out_dir = os.path.join(tmp, os.path.basename(path))
+    out_dir = os.path.join(tmp, os.path.relpath(path, ROOT).replace(os.sep, '-'))
     ok, log = compile_mcs(path, out_dir, d.get('mc'), d.get('args', ''))
     if not ok:
         return 'compile error:\n' + log
@@ -95,7 +99,7 @@ def run_case(path, tmp):
 def run_error(path, tmp):
     d_text = directives(path)[1]
     wanted = re.findall(r'^\s*//\s*@error\s+(.*?)\s*$', d_text, re.M)
-    ok, log = compile_mcs(path, os.path.join(tmp, os.path.basename(path)), directives(path)[0].get('mc'), directives(path)[0].get('args', ''))
+    ok, log = compile_mcs(path, os.path.join(tmp, os.path.relpath(path, ROOT).replace(os.sep, '-')), directives(path)[0].get('mc'), directives(path)[0].get('args', ''))
     if ok:
         return 'expected a compile error, but the build succeeded'
     missing = [w for w in wanted if w not in log]
@@ -152,6 +156,9 @@ def run_real_version(version, fmt, packs, log):
                 want = real_scores(sim)
                 objectives = {o for _, o in want} | set(sim.objectives)
                 got = {k: v for k, v in scores.items() if k[1] in objectives and fake_player(k[0])}
+                for k in [k for k in set(want) | set(got) if k[0] == '$__wait.now']:   # the world's game time
+                    want.pop(k, None)
+                    got.pop(k, None)
                 for k in sorted(set(want) | set(got)):
                     if want.get(k) != got.get(k):
                         msgs.append(f'score {k[0]} {k[1]}: simulator {want.get(k, "unset")}, Minecraft {got.get(k, "unset")}')
@@ -169,12 +176,17 @@ def run_real_version(version, fmt, packs, log):
 def run_real(cases, examples, tmp, versions, servers):
     fmt_of = dict(mcreal.versions_from_compiler())
     packs = []
+    used = set()          # packs run one after another in one world: each needs its own namespace, or scores carry over
     for p in cases + examples:
+        ns = namespace_of(p)
+        while ns in used:
+            ns += '_2'
+        used.add(ns)
         is_case = p in cases
         name = os.path.relpath(p, ROOT)
-        out_dir = os.path.join(tmp, 'real', os.path.basename(p))
+        out_dir = os.path.join(tmp, 'real', name.replace(os.sep, '-'))
         d = directives(p)
-        ok, log = compile_mcs(p, out_dir, d[0].get('mc') if is_case else None, d[0].get('args', '') if is_case else '')
+        ok, log = compile_mcs(p, out_dir, d[0].get('mc') if is_case else None, d[0].get('args', '') if is_case else '', ns)
         if ok:
             packs.append((name, out_dir, d[1] if is_case else None, d[0].get('mc') if is_case else None))
     print(f'\n{DIM}real servers: {", ".join(versions)} ({len(packs)} packs each){RESET}')
@@ -204,7 +216,7 @@ def main():
         full = os.path.join(ROOT, d)
         return sorted(os.path.join(full, f) for f in os.listdir(full) if f.endswith(ext) and pick(f)) if os.path.isdir(full) else []
 
-    cases, errors, examples = listdir('tests/cases') + listdir('docs/ko/tutorial/examples'), listdir('tests/errors'), listdir('examples')
+    cases, errors, examples = listdir('tests/cases') + listdir('docs/ko/tutorial/examples') + listdir('docs/tutorial/examples') + listdir('docs/ko/cookbook/examples') + listdir('docs/cookbook/examples'), listdir('tests/errors'), listdir('examples')
     print(f'{DIM}building compiler…{RESET}')
     build_compiler()
 
@@ -222,7 +234,8 @@ def main():
         else:
             print(f'{GREEN}ok{RESET}   docs/api.md')
         if update:
-            open(gen_grammar.GRAMMAR, 'w', encoding='utf-8').write(gen_grammar.generate())
+            text = gen_grammar.generate()   # before opening: generating reads the file
+            open(gen_grammar.GRAMMAR, 'w', encoding='utf-8').write(text)
         if gen_grammar.up_to_date():
             print(f'{GREEN}ok{RESET}   VS Code grammar')
         else:

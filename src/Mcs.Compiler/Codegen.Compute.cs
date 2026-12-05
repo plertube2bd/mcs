@@ -57,7 +57,22 @@ public sealed partial class Codegen
         var (bh, bl, blh, bll) = Parts(b);
         string quarter = P.List("mul", "16384", ah, bh);
         string frac = P.Bin("floor_div", P.List("add", P.List("mul", al, blh), P.Bin("floor_div", P.List("mul", al, bll), "256")), "256");
-        return P.List("add", quarter, quarter, quarter, quarter, P.List("mul", ah, bl), P.List("mul", al, bh), frac);
+        var terms = new[] { quarter, quarter, quarter, quarter, P.List("mul", ah, bl), P.List("mul", al, bh), frac };
+        if (!opts.Optimize) return P.List("add", terms);
+        // a constant factor often has no integer or no fraction part: those terms are zero
+        bool Zero(params string[] factors) => factors.Contains("0");
+        var kept = new List<string>();
+        if (!Zero(ah, bh)) kept.AddRange(terms.Take(4));
+        if (!Zero(ah, bl)) kept.Add(terms[4]);
+        if (!Zero(al, bh)) kept.Add(terms[5]);
+        if (!Zero(al, blh) || !Zero(al, bll))
+        {
+            string inner = Zero(al, bll) ? P.List("mul", al, blh)
+                : Zero(al, blh) ? P.Bin("floor_div", P.List("mul", al, bll), "256")
+                : P.List("add", P.List("mul", al, blh), P.Bin("floor_div", P.List("mul", al, bll), "256"));
+            kept.Add(P.Bin("floor_div", inner, "256"));
+        }
+        return kept.Count == 0 ? "0" : kept.Count == 1 ? kept[0] : P.List("add", kept.ToArray());
     }
 
     /// __math/ddiv for 26.3+: a = a·65536 / b (toward zero, saturating) in a few commands when |b| < 2^23

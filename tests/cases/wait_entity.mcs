@@ -1,0 +1,46 @@
+// Wait() while @s is an entity: each entity keeps its own locals and continues on its own; a killed one is
+// dropped, calling the method again restarts it.
+// @mc 1.20.5-26.3
+// @ticks 40
+use EntityLib;
+
+[Entity("minecraft:marker", "t.mob")]
+public partial class Mob : EntityObject
+{
+    public int Id;
+    public void Attack(int damage) {
+        int power = damage * 10 + Id;
+        m.Console.WriteLine($"{Id} warns {power}");
+        Wait(5);
+        m.Console.WriteLine($"{Id} hits {power}");
+        for (int i = 0; i < 2; i++) { Wait(3); m.Console.WriteLine($"{Id} again {i} of {power}"); }
+    }
+}
+
+static int started;
+
+public static void Main() {
+    for (int i = 1; i <= 3; i++) {
+        var spawned = Entities.Spawn<Mob>(Position.Here);
+        spawned.Id = i;
+    }
+    int n = 0;
+    foreach (var mob in Entities.All<Mob>()) { n++; mob.Attack(n); }
+    m.Console.WriteLine("main continues");
+    Wait(2);
+    foreach (var mob in Entities.All<Mob>()) {
+        if (mob.Id == 2) mob.Kill();
+        if (mob.Id == 3) mob.Attack(7);     // starts over for this one
+    }
+    Wait(20);
+    foreach (var mob in Entities.All<Mob>()) {
+        int twice = mob.Id * 2;
+        Wait(mob_delay);
+        if (twice > 2) { Wait(2); m.Console.WriteLine($"late {twice}"); }
+        m.Console.WriteLine($"done {twice} id {mob.Id}");
+    }
+    var one = Entities.First<Mob>();
+    Execute.As(one).Run(() => { Wait(1); m.Console.WriteLine("ran"); });
+}
+
+const int mob_delay = 2;

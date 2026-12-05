@@ -1,6 +1,6 @@
 === format 26 ===
 [t0] > summon minecraft:zombie ~ ~ ~ {Tags:["boss"]}
-[t0] > summon minecraft:horse ~ ~ ~ {Tags:["mcs.interact.main.h"]}
+[t0] > summon minecraft:horse ~ ~ ~ {Tags:["mcs.interact.main.h","mcs.interact.owned"]}
 [t0] > damage @e[tag=boss,limit=1] 4 minecraft:magic by @e[tag=mcs.interact.main.h,limit=1]
 [t0] > ride @e[tag=boss,limit=1] mount @e[tag=mcs.interact.main.h,limit=1]
 [t0] > ride @e[tag=boss,limit=1] dismount
@@ -10,7 +10,7 @@
 [t0] > data modify entity @e[tag=boss,limit=1] Motion set value [0d,0.5d,0d]
 [t0] > execute store success score $main#t4 mcs.interact at @e[tag=boss,limit=1] if dimension minecraft:overworld
 [t0] angry=True exists=True near=True over=False
-[t0] > summon minecraft:interaction ~ ~ ~ {Tags:["mcs.interact.main.box"]}
+[t0] > summon minecraft:interaction ~ ~ ~ {Tags:["mcs.interact.main.box","mcs.interact.owned"]}
 [t0] > data modify entity @e[tag=mcs.interact.main.box,limit=1] width set value 2f
 [t0] > data modify entity @e[tag=mcs.interact.main.box,limit=1] height set value 1f
 [t0] > data modify entity @e[tag=mcs.interact.main.box,limit=1] response set value 1b
@@ -43,7 +43,7 @@
 [t0] s=5 q=49 open=False
 === format 48 ===
 [t0] > summon minecraft:zombie ~ ~ ~ {Tags:["boss"]}
-[t0] > summon minecraft:horse ~ ~ ~ {Tags:["mcs.interact.main.h"]}
+[t0] > summon minecraft:horse ~ ~ ~ {Tags:["mcs.interact.main.h","mcs.interact.owned"]}
 [t0] > damage @e[tag=boss,limit=1] 4 minecraft:magic by @e[tag=mcs.interact.main.h,limit=1]
 [t0] > ride @e[tag=boss,limit=1] mount @e[tag=mcs.interact.main.h,limit=1]
 [t0] > ride @e[tag=boss,limit=1] dismount
@@ -53,7 +53,7 @@
 [t0] > data modify entity @e[tag=boss,limit=1] Motion set value [0d,0.5d,0d]
 [t0] > execute store success score $main#t4 mcs.interact at @e[tag=boss,limit=1] if dimension minecraft:overworld
 [t0] angry=True exists=True near=True over=False
-[t0] > summon minecraft:interaction ~ ~ ~ {Tags:["mcs.interact.main.box"]}
+[t0] > summon minecraft:interaction ~ ~ ~ {Tags:["mcs.interact.main.box","mcs.interact.owned"]}
 [t0] > data modify entity @e[tag=mcs.interact.main.box,limit=1] width set value 2f
 [t0] > data modify entity @e[tag=mcs.interact.main.box,limit=1] height set value 1f
 [t0] > data modify entity @e[tag=mcs.interact.main.box,limit=1] response set value 1b
@@ -87,7 +87,7 @@
 === format 88 ===
 [t0] > forceload add ~ ~
 [t0] > summon minecraft:zombie ~ ~ ~ {Tags:["boss"]}
-[t0] > summon minecraft:horse ~ ~ ~ {Tags:["mcs.interact.main.h"]}
+[t0] > summon minecraft:horse ~ ~ ~ {Tags:["mcs.interact.main.h","mcs.interact.owned"]}
 [t0] > damage @e[tag=boss,limit=1] 4 minecraft:magic by @e[tag=mcs.interact.main.h,limit=1]
 [t0] > ride @e[tag=boss,limit=1] mount @e[tag=mcs.interact.main.h,limit=1]
 [t0] > ride @e[tag=boss,limit=1] dismount
@@ -97,7 +97,7 @@
 [t0] > data modify entity @e[tag=boss,limit=1] Motion set value [0d,0.5d,0d]
 [t0] > execute store success score $main#t4 mcs.interact at @e[tag=boss,limit=1] if dimension minecraft:overworld
 [t0] angry=True exists=True near=True over=False
-[t0] > summon minecraft:interaction ~ ~ ~ {Tags:["mcs.interact.main.box"]}
+[t0] > summon minecraft:interaction ~ ~ ~ {Tags:["mcs.interact.main.box","mcs.interact.owned"]}
 [t0] > data modify entity @e[tag=mcs.interact.main.box,limit=1] width set value 2f
 [t0] > data modify entity @e[tag=mcs.interact.main.box,limit=1] height set value 1f
 [t0] > data modify entity @e[tag=mcs.interact.main.box,limit=1] response set value 1b
@@ -131,7 +131,7 @@
 === format 101 ===
 [t0] > forceload add ~ ~
 [t0] > summon minecraft:zombie ~ ~ ~ {Tags:["boss"]}
-[t0] > summon minecraft:horse ~ ~ ~ {Tags:["mcs.interact.main.h"]}
+[t0] > summon minecraft:horse ~ ~ ~ {Tags:["mcs.interact.main.h","mcs.interact.owned"]}
 [t0] > damage @e[tag=boss,limit=1] 4 minecraft:magic by @e[tag=mcs.interact.main.h,limit=1]
 [t0] > ride @e[tag=boss,limit=1] mount @e[tag=mcs.interact.main.h,limit=1]
 [t0] > ride @e[tag=boss,limit=1] dismount
@@ -141,7 +141,7 @@
 [t0] > data modify entity @e[tag=boss,limit=1] Motion set value [0d,0.5d,0d]
 [t0] > execute store success score $main#t4 mcs.interact at @e[tag=boss,limit=1] if dimension minecraft:overworld
 [t0] angry=True exists=True near=True over=False
-[t0] > summon minecraft:interaction ~ ~ ~ {Tags:["mcs.interact.main.box"]}
+[t0] > summon minecraft:interaction ~ ~ ~ {Tags:["mcs.interact.main.box","mcs.interact.owned"]}
 [t0] > data modify entity @e[tag=mcs.interact.main.box,limit=1] width set value 2f
 [t0] > data modify entity @e[tag=mcs.interact.main.box,limit=1] height set value 1f
 [t0] > data modify entity @e[tag=mcs.interact.main.box,limit=1] response set value 1b

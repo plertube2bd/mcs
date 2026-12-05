@@ -1,0 +1,342 @@
+#!/usr/bin/env bash
+# MC# installer for Linux.
+#
+#   ./install.sh                  install (or update) the `mcs` command
+#   ./install.sh --uninstall      remove it
+#   ./install.sh --help           all options
+#
+# Only Bash features are used. macOS: install.zsh. Windows: install.cmd.
+
+REPO_URL="https://github.com/plertube2bd/mcs"
+API_URL="https://api.github.com/repos/plertube2bd/mcs"
+MARKER="# added by the MC# installer"
+
+# ------------------------------------------------------------------ messages (Korean when the locale is Korean)
+
+LANG_KO=0
+case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in ko*) LANG_KO=1 ;; esac
+if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
+    B=$'\e[1m' G=$'\e[32m' Y=$'\e[33m' R=$'\e[31m' N=$'\e[0m'
+else
+    B="" G="" Y="" R="" N=""
+fi
+
+t() { if [ "$LANG_KO" = 1 ]; then printf '%s' "$2"; else printf '%s' "$1"; fi; }
+say()  { printf '    %s\n' "$(t "$1" "$2")"; }
+ok()   { printf '  %s✔%s %s\n' "$G" "$N" "$(t "$1" "$2")"; }
+warn() { printf '  %s!%s %s\n' "$Y" "$N" "$(t "$1" "$2")"; }
+step() { printf '\n%s[%s] %s%s\n' "$B" "$1" "$(t "$2" "$3")" "$N"; }
+die()  { printf '\n  %s✘ %s%s\n' "$R" "$(t "$1" "$2")" "$N" >&2; exit 1; }
+
+# ask "question (en)" "question (ko)" y|n  → 0 = yes. Reads the terminal even in `curl … | bash`.
+ask() {
+    local def="$3" hint reply=""
+    if [ "$def" = y ]; then hint="[Y/n]"; else hint="[y/N]"; fi
+    if [ "$ASSUME_YES" = 1 ]; then return 0; fi
+    if ! { : </dev/tty; } 2>/dev/null; then return 1; fi          # nobody to ask: change nothing
+    printf '  %s?%s %s %s ' "$B" "$N" "$(t "$1" "$2")" "$hint" >/dev/tty
+    IFS= read -r reply </dev/tty || reply=""
+    case "${reply:-$def}" in [yY]*|ㅇ*|예*|네*) return 0 ;; *) return 1 ;; esac
+}
+
+have() { command -v "$1" >/dev/null 2>&1; }
+
+# single-quoted for any POSIX shell (printf %q would write $'\355…' in the C locale, which sh cannot read)
+sq() { local q="'\\''"; printf "'%s'" "${1//\'/$q}"; }
+
+fetch() {   # fetch URL FILE [Accept header]
+    if have curl; then curl -fsSL --connect-timeout 10 -A mcs-installer -H "Accept: ${3:-*/*}" -o "$2" "$1"
+    elif have wget; then wget -q -T 20 -U mcs-installer --header="Accept: ${3:-*/*}" -O "$2" "$1"
+    else die "curl or wget is needed to download files." "파일을 내려받으려면 curl 또는 wget이 필요합니다."
+    fi
+}
+
+usage() {
+    if [ "$LANG_KO" = 1 ]; then cat <<EOF
+MC# 설치 도구 (Linux)
+
+  ./install.sh [옵션]
+
+  -y, --yes             묻지 않고 모두 "예"
+  --prefix 폴더         설치 위치 (기본: ~/.local → ~/.local/bin/mcs)
+  --uninstall           제거
+  --no-path             셸 설정 파일(PATH)을 건드리지 않음
+  --no-update-check     하루 한 번 업데이트 확인을 끔
+  --from-github         이 폴더의 소스 대신 GitHub main을 내려받아 설치
+  -h, --help            이 도움말
+EOF
+    else cat <<EOF
+MC# installer (Linux)
+
+  ./install.sh [options]
+
+  -y, --yes             answer yes to every question
+  --prefix DIR          where to install (default: ~/.local → ~/.local/bin/mcs)
+  --uninstall           remove MC#
+  --no-path             do not touch shell configuration (PATH)
+  --no-update-check     turn off the once-a-day update check
+  --from-github         install GitHub main instead of the source next to this script
+  -h, --help            this help
+EOF
+    fi
+}
+
+# ------------------------------------------------------------------ .NET
+
+# Sets DOTNET to a dotnet with an SDK 8 or newer.
+find_dotnet() {
+    local c
+    for c in "$HOME/.dotnet/dotnet" "$(command -v dotnet 2>/dev/null || true)" /usr/share/dotnet/dotnet /usr/lib/dotnet/dotnet; do
+        [ -n "$c" ] && [ -x "$c" ] || continue
+        if "$c" --list-sdks 2>/dev/null | grep -E '^([89]|[1-9][0-9]+)\.' >/dev/null; then DOTNET="$c"; return 0; fi
+    done
+    return 1
+}
+
+dotnet_hint() {
+    say "Install the .NET 8 SDK with one of these, then run this installer again:" "다음 중 하나로 .NET 8 SDK를 설치한 뒤 다시 실행해 주세요:"
+    if have pacman; then say "  sudo pacman -S dotnet-sdk-8.0" "  sudo pacman -S dotnet-sdk-8.0"
+    elif have apt-get; then say "  sudo apt-get install dotnet-sdk-8.0" "  sudo apt-get install dotnet-sdk-8.0"
+    elif have dnf; then say "  sudo dnf install dotnet-sdk-8.0" "  sudo dnf install dotnet-sdk-8.0"
+    elif have zypper; then say "  sudo zypper install dotnet-sdk-8.0" "  sudo zypper install dotnet-sdk-8.0"
+    fi
+    say "  https://dotnet.microsoft.com/download/dotnet/8.0" "  https://dotnet.microsoft.com/download/dotnet/8.0"
+}
+
+ensure_dotnet() {
+    if find_dotnet; then ok ".NET SDK $("$DOTNET" --version 2>/dev/null) ($DOTNET)" ".NET SDK $("$DOTNET" --version 2>/dev/null) ($DOTNET)"; return; fi
+    warn "The .NET 8 SDK was not found. MC# needs it to build and run." ".NET 8 SDK가 없습니다. MC#을 빌드하고 실행하려면 필요합니다."
+    say "It can be installed into ~/.dotnet with Microsoft's official script (about 200 MB, no sudo)." "Microsoft 공식 스크립트로 ~/.dotnet 에 설치할 수 있습니다 (약 200 MB, sudo 불필요)."
+    if ask "Install it now?" "지금 설치할까요?" y; then
+        fetch https://dot.net/v1/dotnet-install.sh "$TMP/dotnet-install.sh" || die "Download failed. Check your internet connection." "내려받기에 실패했습니다. 인터넷 연결을 확인해 주세요."
+        bash "$TMP/dotnet-install.sh" --channel 8.0 --install-dir "$HOME/.dotnet" || { dotnet_hint; die ".NET installation failed." ".NET 설치에 실패했습니다."; }
+        find_dotnet || { dotnet_hint; die ".NET was installed but does not run (missing system libraries such as libicu?)." ".NET을 설치했지만 실행되지 않습니다 (libicu 같은 시스템 라이브러리가 없을 수 있습니다)."; }
+        ok ".NET SDK installed" ".NET SDK 설치 완료"
+    else
+        dotnet_hint
+        die "Stopped: .NET is required." "중단: .NET이 필요합니다."
+    fi
+}
+
+check_python() {
+    if have python3; then ok "Python 3 (for \`mcs run\`)" "Python 3 (\`mcs run\`에 사용)"; return; fi
+    warn "Python 3 was not found. Building works; only \`mcs run\` (the simulator) needs it." "Python 3이 없습니다. 빌드는 되고, \`mcs run\`(시뮬레이터)에만 필요합니다."
+    if have pacman; then say "later: sudo pacman -S python" "나중에 설치: sudo pacman -S python"
+    elif have apt-get; then say "later: sudo apt-get install python3" "나중에 설치: sudo apt-get install python3"
+    elif have dnf; then say "later: sudo dnf install python3" "나중에 설치: sudo dnf install python3"
+    fi
+}
+
+# ------------------------------------------------------------------ source
+
+# Sets SRC (folder with the sources), COMMIT (may be empty) and UPDATE_HINT.
+find_source() {
+    local self="${BASH_SOURCE[0]:-}" here=""
+    if [ -n "$self" ] && [ -f "$self" ]; then here="$(cd "$(dirname "$self")" && pwd)"; fi
+    if [ -n "$here" ] && [ ! -f "$here/src/Mcs.Compiler/Mcs.Compiler.csproj" ]; then
+        if [ -f "$here/../src/Mcs.Compiler/Mcs.Compiler.csproj" ]; then here="$(cd "$here/.." && pwd)"; fi
+    fi
+
+    COMMIT=""
+    if [ "$FROM_GITHUB" = 0 ] && [ -n "$here" ] && [ -f "$here/src/Mcs.Compiler/Mcs.Compiler.csproj" ]; then
+        SRC="$here"
+        if [ -e "$SRC/.git" ] && have git; then
+            COMMIT="$(git -C "$SRC" rev-parse HEAD 2>/dev/null || true)"
+            UPDATE_HINT="git -C $(sq "$SRC") pull && $(sq "$SRC/install.sh")"
+        else
+            COMMIT="$(head -n1 "$SRC/VERSION_COMMIT" 2>/dev/null || true)"
+            UPDATE_HINT="download $REPO_URL again and run install.sh"
+        fi
+        ok "Source: $SRC" "소스: $SRC"
+    else
+        say "Downloading the latest MC# from GitHub…" "GitHub에서 최신 MC#을 내려받는 중…"
+        local ref=main
+        if fetch "$API_URL/commits/main" "$TMP/sha" application/vnd.github.sha 2>/dev/null; then COMMIT="$(head -n1 "$TMP/sha")"; fi
+        case "$COMMIT" in *[!0-9a-f]*|"") COMMIT="" ;; *) ref="$COMMIT" ;; esac
+        fetch "$REPO_URL/archive/$ref.tar.gz" "$TMP/mcs.tar.gz" || die "Download failed. Check your internet connection." "내려받기에 실패했습니다. 인터넷 연결을 확인해 주세요."
+        mkdir "$TMP/src"
+        tar -xzf "$TMP/mcs.tar.gz" -C "$TMP/src" --strip-components=1 || die "The downloaded archive could not be unpacked." "내려받은 압축 파일을 풀 수 없습니다."
+        SRC="$TMP/src"
+        UPDATE_HINT="curl -fsSL https://raw.githubusercontent.com/plertube2bd/mcs/main/install.sh | bash"
+        ok "Downloaded${COMMIT:+ (${COMMIT:0:7})}" "내려받기 완료${COMMIT:+ (${COMMIT:0:7})}"
+    fi
+    case "$COMMIT" in *[!0-9a-f]*) COMMIT="" ;; esac           # an unfilled VERSION_COMMIT
+}
+
+# ------------------------------------------------------------------ install
+
+build_and_install() {
+    export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
+    mkdir -p "$PREFIX/share" "$BINDIR" || die "Cannot write to $PREFIX. Choose another folder with --prefix." "$PREFIX 에 쓸 수 없습니다. --prefix 로 다른 폴더를 지정해 주세요."
+    if [ -e "$LIB" ] && [ ! -f "$LIB/mcs.dll" ]; then
+        die "$LIB exists but is not an MC# installation; it was left alone. Use --prefix." "$LIB 폴더가 있지만 MC# 설치본이 아니라서 건드리지 않았습니다. --prefix 를 사용해 주세요."
+    fi
+    say "This takes about a minute the first time (NuGet packages are downloaded)." "처음에는 1분 정도 걸립니다 (NuGet 패키지를 내려받습니다)."
+    rm -rf "$LIB.new"
+    # built in the temporary folder: MSBuild fails on some output paths (an apostrophe in a user name)
+    if ! "$DOTNET" publish "$SRC/src/Mcs.Compiler" -c Release -o "$TMP/publish" -v q -nologo >"$TMP/build.log" 2>&1; then
+        tail -n 15 "$TMP/build.log" >&2
+        if grep -Eq 'NU1301|Unable to load the service index' "$TMP/build.log"; then
+            die "NuGet could not be reached: the first build needs internet." "NuGet에 접속할 수 없습니다. 첫 빌드에는 인터넷이 필요합니다."
+        fi
+        die "The build failed (messages above). Your previous installation is unchanged." "빌드에 실패했습니다 (위 메시지 참고). 기존 설치본은 그대로입니다."
+    fi
+    mv "$TMP/publish" "$LIB.new"
+    {
+        printf 'commit=%s\n' "$COMMIT"
+        printf 'update=%s\n' "$UPDATE_HINT"
+        printf 'auto=%s\n' "$AUTO_CHECK"
+    } >"$LIB.new/install.info"
+    rm -rf "$LIB"
+    mv "$LIB.new" "$LIB"
+
+    {
+        printf '#!/usr/bin/env bash\n'
+        printf '# MC# compiler launcher (written by install.sh)\n'
+        printf 'DOTNET=%s\n' "$(sq "$DOTNET")"
+        printf '[ -x "$DOTNET" ] || DOTNET=dotnet\n'
+        printf 'DOTNET_CLI_TELEMETRY_OPTOUT=1 exec "$DOTNET" %s "$@"\n' "$(sq "$LIB/mcs.dll")"
+    } >"$BINDIR/mcs.new"
+    chmod +x "$BINDIR/mcs.new"
+    mv "$BINDIR/mcs.new" "$BINDIR/mcs"
+    ok "Installed: $BINDIR/mcs" "설치 완료: $BINDIR/mcs"
+}
+
+verify() {
+    printf 'public static void Main() { m.Console.WriteLine("ok"); }\n' >"$TMP/hello.mcs"
+    if MCS_NO_UPDATE_CHECK=1 "$BINDIR/mcs" "$TMP/hello.mcs" -o "$TMP/hello" >"$TMP/verify.log" 2>&1; then
+        ok "A test program compiles ($("$BINDIR/mcs" --version))" "시험 프로그램 컴파일 성공 ($("$BINDIR/mcs" --version))"
+    else
+        cat "$TMP/verify.log" >&2
+        die "mcs was installed but a test compile failed." "mcs를 설치했지만 시험 컴파일에 실패했습니다."
+    fi
+}
+
+fish_conf() { printf '%s' "${XDG_CONFIG_HOME:-$HOME/.config}/fish/conf.d/mcs.fish"; }
+# single-quoted for fish: only \ and ' are special
+fq() { local s="${1//\\/\\\\}" q="\\'"; printf "'%s'" "${s//\'/$q}"; }
+
+setup_path() {
+    case ":$PATH:" in *":$BINDIR:"*) ok "$BINDIR is already on PATH" "$BINDIR 는 이미 PATH에 있습니다"; return ;; esac
+    local shell_name rc line
+    shell_name="$(basename "${SHELL:-bash}")"
+    warn "$BINDIR is not on your PATH yet, so typing \`mcs\` will not work." "$BINDIR 가 PATH에 없어 아직 \`mcs\` 명령을 쓸 수 없습니다."
+    if [ "$shell_name" = fish ]; then
+        # a file of our own in conf.d: fish_add_path silently saves nothing when the system sets fish_user_paths
+        local conf; conf="$(fish_conf)"
+        if [ "$NO_PATH" = 0 ] && ask "Add it to fish ($conf)?" "fish에 추가할까요 ($conf)?" y; then
+            mkdir -p "$(dirname "$conf")"
+            printf '%s\ncontains -- %s $PATH; or set -gx PATH %s $PATH\n' "$MARKER" "$(fq "$BINDIR")" "$(fq "$BINDIR")" >"$conf"
+            ok "Added. Open a new terminal." "추가했습니다. 터미널을 새로 열어 주세요."
+        else
+            say "yourself: fish_add_path $(fq "$BINDIR")" "직접 하려면: fish_add_path $(fq "$BINDIR")"
+        fi
+        return
+    fi
+    case "$shell_name" in zsh) rc="${ZDOTDIR:-$HOME}/.zshrc" ;; bash) rc="$HOME/.bashrc" ;; *) rc="$HOME/.profile" ;; esac
+    line="export PATH=$(sq "$BINDIR"):\"\$PATH\" $MARKER"
+    if [ -f "$rc" ] && grep -qF "$line" "$rc"; then say "$rc already has it. Open a new terminal." "$rc 에 이미 있습니다. 터미널을 새로 열어 주세요."; return; fi
+    if [ "$NO_PATH" = 0 ] && ask "Add it to $rc?" "$rc 에 추가할까요?" y; then
+        printf '\n%s\n' "$line" >>"$rc"
+        ok "Added. Open a new terminal (or run: source $rc)." "추가했습니다. 터미널을 새로 열거나 source $rc 를 실행해 주세요."
+    else
+        say "yourself: add to $rc → $line" "직접 하려면 $rc 에 추가: $line"
+    fi
+}
+
+uninstall() {
+    step 1/1 "Removing MC#" "MC# 제거"
+    local rc found=0
+    if [ -f "$LIB/mcs.dll" ]; then rm -rf "$LIB"; found=1; ok "removed $LIB" "$LIB 삭제"; fi
+    if [ -f "$BINDIR/mcs" ] && grep -q 'mcs.dll' "$BINDIR/mcs"; then rm -f "$BINDIR/mcs"; found=1; ok "removed $BINDIR/mcs" "$BINDIR/mcs 삭제"; fi
+    rm -f "${XDG_DATA_HOME:-$HOME/.local/share}/mcs-update-check"
+    for rc in "$HOME/.bashrc" "$HOME/.profile" "${ZDOTDIR:-$HOME}/.zshrc"; do
+        # only our line for this prefix, and only on request
+        if [ "$NO_PATH" = 0 ] && [ -f "$rc" ] && grep -F "$MARKER" "$rc" | grep -qF -- "$(sq "$BINDIR")"; then
+            if ask "Remove the PATH line from $rc?" "$rc 의 PATH 줄을 지울까요?" y; then
+                local needle; needle="$(sq "$BINDIR")"
+                M="$MARKER" P="$needle" awk '!(index($0, ENVIRON["M"]) && index($0, ENVIRON["P"]))' "$rc" >"$TMP/rc" && cat "$TMP/rc" >"$rc"
+                ok "cleaned $rc" "$rc 정리 완료"
+            fi
+        fi
+    done
+    local conf; conf="$(fish_conf)"
+    if [ "$NO_PATH" = 0 ] && [ -f "$conf" ] && grep -qF -- "$(fq "$BINDIR")" "$conf"; then rm -f "$conf"; ok "removed $conf" "$conf 삭제"; fi
+    if [ "$found" = 0 ]; then warn "Nothing was installed under $PREFIX." "$PREFIX 에 설치된 것이 없습니다."; fi
+    say ".NET (~/.dotnet) and your projects were not touched." ".NET(~/.dotnet)과 프로젝트 파일은 건드리지 않았습니다."
+}
+
+main() {
+    set -Eeuo pipefail
+    local mode=install
+    ASSUME_YES=0 NO_PATH=0 FROM_GITHUB=0 AUTO_CHECK=""
+    PREFIX="${PREFIX:-$HOME/.local}"
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            -y|--yes) ASSUME_YES=1 ;;
+            --prefix) [ $# -ge 2 ] || die "--prefix needs a folder." "--prefix 뒤에 폴더를 적어 주세요."; PREFIX="$2"; shift ;;
+            --prefix=*) PREFIX="${1#--prefix=}" ;;
+            --uninstall) mode=uninstall ;;
+            --no-path) NO_PATH=1 ;;
+            --no-update-check) AUTO_CHECK=0 ;;
+            --from-github) FROM_GITHUB=1 ;;
+            -h|--help) usage; return 0 ;;
+            *) usage >&2; die "Unknown option: $1" "알 수 없는 옵션: $1" ;;
+        esac
+        shift
+    done
+    [ -n "${HOME:-}" ] || die "HOME is not set." "HOME 환경 변수가 없습니다."
+    case "$PREFIX" in /*) ;; *) PREFIX="$PWD/$PREFIX" ;; esac
+    LIB="$PREFIX/share/mcs" BINDIR="$PREFIX/bin"
+
+    TMP="$(mktemp -d "${TMPDIR:-/tmp}/mcs-install.XXXXXX")"
+    trap 'rm -rf "$TMP"' EXIT
+    trap 'printf "\n  %s✘ %s (line %s: %s)%s\n" "$R" "$(t "Unexpected error" "예기치 않은 오류")" "$LINENO" "$BASH_COMMAND" "$N" >&2' ERR
+
+    printf '%sMC# %s%s\n' "$B" "$(t "installer for Linux" "설치 도구 (Linux)")" "$N"
+    if [ "$(uname -s)" = Darwin ]; then warn "On macOS use ./install.zsh instead." "macOS에서는 ./install.zsh 를 사용하세요."; exit 1; fi
+    if [ "$mode" = uninstall ]; then uninstall; return 0; fi
+    if [ "$(id -u)" = 0 ] && [ "$PREFIX" = "$HOME/.local" ]; then
+        warn "Running as root installs MC# for root only. Without sudo is usually what you want." "root로 실행하면 root 계정에만 설치됩니다. 보통은 sudo 없이 실행합니다."
+        ask "Continue anyway?" "그래도 계속할까요?" n || exit 1
+    fi
+    say "Install folder: $PREFIX   (nothing needs sudo)" "설치 위치: $PREFIX   (sudo가 필요 없습니다)"
+
+    step 1/5 "Checking requirements" "필요한 프로그램 확인"
+    ensure_dotnet
+    check_python
+
+    step 2/5 "Getting the source" "소스 준비"
+    find_source
+
+    step 3/5 "Update check" "업데이트 확인 설정"
+    if [ -z "$COMMIT" ]; then
+        AUTO_CHECK=0
+        warn "The version of this source is unknown, so updates cannot be checked." "이 소스의 버전을 알 수 없어 업데이트를 확인할 수 없습니다."
+    elif [ -z "$AUTO_CHECK" ]; then
+        say "mcs can look once a day whether GitHub main has changed (only the commit ID is sent; skipped offline)." "mcs가 하루 한 번 GitHub main 변경 여부를 확인할 수 있습니다 (커밋 ID만 전송, 오프라인이면 건너뜀)."
+        if ask "Turn the daily check on?" "하루 한 번 확인을 켤까요?" y; then AUTO_CHECK=1; else AUTO_CHECK=0; fi
+    fi
+    if [ "$AUTO_CHECK" = 1 ]; then ok "Daily update check: on" "매일 업데이트 확인: 켬"; else ok "Daily update check: off (\`mcs update-check\` checks by hand)" "매일 업데이트 확인: 끔 (\`mcs update-check\`로 직접 확인)"; fi
+
+    step 4/5 "Building and installing" "빌드와 설치"
+    build_and_install
+    verify
+
+    step 5/5 "PATH" "PATH 설정"
+    setup_path
+
+    printf '\n%s%s%s\n' "$G$B" "$(t "Done!" "설치가 끝났습니다!")" "$N"
+    say "Try it:" "이렇게 써 보세요:"
+    say "  echo 'public static void Main() { m.Console.WriteLine(\"hi\"); }' > hello.mcs" "  echo 'public static void Main() { m.Console.WriteLine(\"안녕\"); }' > hello.mcs"
+    say "  mcs run hello.mcs" "  mcs run hello.mcs"
+    say "Tutorial: $REPO_URL/blob/main/docs/tutorial/README.md" "튜토리얼: $REPO_URL/blob/main/docs/ko/tutorial/README.md"
+    say "Remove: ./install.sh --uninstall" "제거: ./install.sh --uninstall"
+    if [ -n "$COMMIT" ] && [ "$AUTO_CHECK" = 1 ]; then
+        printf '\n'
+        "$BINDIR/mcs" update-check || true
+    fi
+}
+
+# Everything above is only definitions, so a half-downloaded script does nothing.
+main "$@"

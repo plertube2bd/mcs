@@ -107,7 +107,7 @@ public sealed partial class Codegen
         var t = m.TypeArguments.FirstOrDefault() ?? m.ReturnType;
         var pos = EvalPos(ArgFor(op, "pos")!);
         string c = NewRefTag();
-        var tags = SpawnTags(t).Append(c).Select(x => $"\"{x}\"");
+        var tags = SpawnTags(t).Append(c).Append(OwnedTag).Select(x => $"\"{x}\"");
         var nbt = new List<string> { $"Tags:[{string.Join(",", tags)}]", "immovable:1b", "Invulnerable:1b", "hide_description:1b" };
         if (SkinProfile(ArgFor(op, "skin"), false) is { } profile) nbt.Add($"profile:{profile}");
         if (ArgFor(op, "name") is { } name && !name.IsKind(SyntaxKind.NullLiteralExpression))

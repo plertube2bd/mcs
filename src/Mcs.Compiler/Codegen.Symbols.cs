@@ -50,6 +50,7 @@ public sealed partial class Codegen
             w.WriteString("namespace", ns);
             w.WriteString("objective", Obj);
             w.WriteString("storage", Storage);
+            w.WriteString("uninstall", UninstallFn);
             w.WriteString("runtime", opts.Runtime.ToString().ToLowerInvariant());
             w.WriteNumber("protocol", RuntimeProtocol);
 

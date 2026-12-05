@@ -1,0 +1,16 @@
+// Only numbers can be kept for one entity across a Wait.
+// @error cannot be used after a Wait() here
+// @mc 1.20.5-26.3
+use EntityLib;
+
+[Entity("minecraft:marker", "t.mob")]
+public partial class Mob : EntityObject
+{
+    public void Act() {
+        NString name = "x";
+        Wait(1);
+        m.Console.WriteLine(name);
+    }
+}
+
+public static void Main() { foreach (var mob in Entities.All<Mob>()) mob.Act(); }

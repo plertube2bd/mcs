@@ -44,6 +44,12 @@ are in the [specification](ko/spec.md).
 [Inline]
 /// Runs every time the datapack loads (#minecraft:load).
 [Load]
+/// Moves saved data to a new version of the datapack: runs once, when a world that has an older version
+/// loads this one (in order of n, before [Load] and Main). A new install skips them all.
+[Upgrade(int version)]
+/// Runs first when the datapack is removed (/mcs remove, or /function &lt;ns&gt;:__uninstall): undo what the
+/// compiler cannot know about, such as things created with asm.
+[OnUninstall]
 /// Runs every tick (#minecraft:tick).
 [Tick]
 /// A player joins the world (every login, including the first).

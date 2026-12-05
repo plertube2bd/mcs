@@ -1,0 +1,12 @@
+// The outer foreach variable is another entity after the inner loop waits.
+// @error cannot be used after a Wait() here
+// @mc 1.20.5-26.3
+use EntityLib;
+
+[Entity("minecraft:marker", "t.mob")]
+public partial class Mob : EntityObject { public int Id; }
+
+public static void Main() {
+    foreach (var a in Entities.All<Mob>())
+        foreach (var b in Entities.All<Mob>()) { Wait(1); a.Id = 1; }
+}

@@ -1,0 +1,22 @@
+=== format 41 ===
+[t0] * join Steve
+[t1] to Steve: hello 1
+[t2] * join Alex
+[t2] to Alex: hello 2
+[t6] to Steve: bye 1
+[t7] to Alex: bye 2
+=== format 48 ===
+[t0] * join Steve
+[t1] to Steve: hello 1
+[t2] * join Alex
+[t2] to Alex: hello 2
+[t6] to Steve: bye 1
+[t7] to Alex: bye 2
+=== format 101 ===
+[t0] * join Steve
+[t0] [mcsRuntimeServices] Warn: There is not MC# Runtime Server Mod. Performance may be reduced, but there are no issues with the datapack.
+[t1] to Steve: hello 1
+[t2] * join Alex
+[t2] to Alex: hello 2
+[t6] to Steve: bye 1
+[t7] to Alex: bye 2

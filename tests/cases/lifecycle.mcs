@@ -1,0 +1,31 @@
+// A new install skips every [Upgrade]; <ns>:__uninstall takes away what the pack added.
+// @mc 1.20.5-26.3
+// @ticks 20
+use EntityLib;
+use TeamLib;
+use GuiLib;
+
+static int coins = 5;
+static NString title = "shop";
+static Objective kills = new Objective("lc.kills", "playerKillCount", "Kills");
+static BossBar bar = new BossBar("lc_bar", "Bar");
+static Team red = new Team("lc_red", "Red");
+
+[Upgrade(2)] static void ToTwo() { coins += 100; }
+[Upgrade(3)] static void ToThree() { coins *= 2; }
+[OnUninstall] static void Bye() { m.Console.WriteLine($"bye with {coins}"); }
+
+static void Later() {
+    Wait(100);
+    m.Console.WriteLine("never");
+}
+
+public static void Main() {
+    new Entity : Pig pig;
+    m.SpawnEntityObject(pig, Position.Here);
+    SpawnEntity("armor_stand", Position.Here);
+    m.Console.WriteLine($"coins {coins}");
+    Later();
+    Wait(2);
+    asm function lifecycle:__uninstall;
+}

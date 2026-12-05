@@ -35,7 +35,7 @@ public final class Symbols {
     public record Fn(String name, String path, boolean callable, List<Var> params, Var returns, List<Var> locals) {}
 
     public record Pack(String namespace, String objective, String storage, String runtime, int protocol,
-                       Map<String, Var> statics, List<Fn> functions) {
+                       Map<String, Var> statics, List<Fn> functions, String uninstall) {
         public Fn function(String name) {
             for (Fn f : functions) if (f.name.equals(name)) return f;
             return null;
@@ -96,7 +96,7 @@ public final class Symbols {
                     vars(f, "params"), ret, vars(f, "locals")));
             }
         return new Pack(str(o, "namespace"), str(o, "objective"), str(o, "storage"), str(o, "runtime"),
-            o.has("protocol") ? o.get("protocol").getAsInt() : 0, statics, fns);
+            o.has("protocol") ? o.get("protocol").getAsInt() : 0, statics, fns, str(o, "uninstall"));
     }
 
     // ---------------------------------------------------------------- values

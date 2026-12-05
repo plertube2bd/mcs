@@ -1,5 +1,5 @@
 [t0] > forceload add ~ ~
-[t0] > summon minecraft:mannequin 0 64 0 {Tags:["mcs.actor","mcs.cutscene_runtime.r0"],immovable:1b,Invulnerable:1b,hide_description:1b,profile:{texture:"cutscene_runtime:skins/guide"},CustomName:{"text":"Guide"},CustomNameVisible:1b}
+[t0] > summon minecraft:mannequin 0 64 0 {Tags:["mcs.actor","mcs.cutscene_runtime.r0","mcs.cutscene_runtime.owned"],immovable:1b,Invulnerable:1b,hide_description:1b,profile:{texture:"cutscene_runtime:skins/guide"},CustomName:{"text":"Guide"},CustomNameVisible:1b}
 [t0] > mcs actor walk 8.0 64.0 3.0 0.2
 [t0] walking: True
 [t0] > mcs actor swing main

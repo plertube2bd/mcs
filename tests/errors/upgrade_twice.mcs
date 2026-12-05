@@ -1,0 +1,5 @@
+// Two upgrades cannot have the same version.
+// @error two [Upgrade(2)]
+[Upgrade(2)] static void A() { }
+[Upgrade(2)] static void B() { }
+public static void Main() { }

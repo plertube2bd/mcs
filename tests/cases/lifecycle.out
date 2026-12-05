@@ -1,0 +1,48 @@
+=== format 41 ===
+[t0] > team add lc_red {"text":"Red"}
+[t0] > bossbar add lifecycle:lc_bar "Bar"
+[t0] > bossbar set lifecycle:lc_bar name "Bar"
+[t0] > summon minecraft:pig ~ ~ ~ {Tags:["mcs.lifecycle.main.pig","mcs.lifecycle.owned"]}
+[t0] > summon minecraft:armor_stand ~ ~ ~ {Tags:["mcs.lifecycle.owned"]}
+[t0] coins 5
+[t2] bye with 5
+[t2] > kill @e[tag=mcs.lifecycle.owned]
+[t2] > team remove lc_red
+[t2] > bossbar remove lifecycle:lc_bar
+=== format 48 ===
+[t0] > team add lc_red {"text":"Red"}
+[t0] > bossbar add lifecycle:lc_bar "Bar"
+[t0] > bossbar set lifecycle:lc_bar name "Bar"
+[t0] > summon minecraft:pig ~ ~ ~ {Tags:["mcs.lifecycle.main.pig","mcs.lifecycle.owned"]}
+[t0] > summon minecraft:armor_stand ~ ~ ~ {Tags:["mcs.lifecycle.owned"]}
+[t0] coins 5
+[t2] bye with 5
+[t2] > kill @e[tag=mcs.lifecycle.owned]
+[t2] > team remove lc_red
+[t2] > bossbar remove lifecycle:lc_bar
+=== format 88 ===
+[t0] > team add lc_red {"text":"Red"}
+[t0] > bossbar add lifecycle:lc_bar "Bar"
+[t0] > bossbar set lifecycle:lc_bar name "Bar"
+[t0] > forceload add ~ ~
+[t0] > summon minecraft:pig ~ ~ ~ {Tags:["mcs.lifecycle.main.pig","mcs.lifecycle.owned"]}
+[t0] > summon minecraft:armor_stand ~ ~ ~ {Tags:["mcs.lifecycle.owned"]}
+[t0] coins 5
+[t2] bye with 5
+[t2] > kill @e[tag=mcs.lifecycle.owned]
+[t2] > forceload remove ~ ~
+[t2] > team remove lc_red
+[t2] > bossbar remove lifecycle:lc_bar
+=== format 101 ===
+[t0] > team add lc_red {"text":"Red"}
+[t0] > bossbar add lifecycle:lc_bar "Bar"
+[t0] > bossbar set lifecycle:lc_bar name "Bar"
+[t0] > forceload add ~ ~
+[t0] > summon minecraft:pig ~ ~ ~ {Tags:["mcs.lifecycle.main.pig","mcs.lifecycle.owned"]}
+[t0] > summon minecraft:armor_stand ~ ~ ~ {Tags:["mcs.lifecycle.owned"]}
+[t0] coins 5
+[t2] bye with 5
+[t2] > kill @e[tag=mcs.lifecycle.owned]
+[t2] > forceload remove ~ ~
+[t2] > team remove lc_red
+[t2] > bossbar remove lifecycle:lc_bar
