@@ -243,6 +243,9 @@ public sealed partial class Codegen
         RequireCamera(inv);
         var args = inv.ArgumentList.Arguments;
         ExpressionSyntax Arg(int i) => args[i].Expression;
+        // + 2: the first move starts two ticks after Play, so Wait(Duration) ends with the camera on the last frame
+        if (name == "cam.duration") return new ConstOp(CameraDuration(inv) + 2);
+        if (name == "cam.play") { EmitCameraPlay(inv, op); return null; }
         string players = GetRef(Arg(0)).Selector;
         switch (name)
         {
@@ -288,6 +291,151 @@ public sealed partial class Codegen
                 return null;
         }
         throw new UnsupportedException(inv, $"Cannot use '{name}' here.");
+    }
+
+    // ---------------------------------------------------------------- glTF camera paths
+    /// (file, camera, step) → number of the generated path
+    readonly Dictionary<(string, string?, int), int> cameraPaths = new();
+    readonly List<(CameraPath.Result Path, int Step)> cameraPathData = new();
+    readonly Dictionary<(string, string?, int), CameraPath.Result> cameraFiles = new();
+
+    CameraPath.Result ReadCameraPath(InvocationExpressionSyntax inv, ExpressionSyntax file, ExpressionSyntax? camera, int step, out (string, string?, int) key)
+    {
+        string name = TryConstString(Unparen(file)) ?? throw new UnsupportedException(file, "The camera file must be constant text.");
+        string? node = camera == null || camera.IsKind(SyntaxKind.NullLiteralExpression) ? null
+            : TryConstString(Unparen(camera)) ?? throw new UnsupportedException(camera, "The camera name must be constant text.");
+        string source = inv.SyntaxTree.GetLineSpan(inv.Span).Path;
+        string mapped = inv.GetLocation().GetMappedLineSpan().Path;
+        if (mapped.Length > 0) source = mapped;
+        string full = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(source))!, name));
+        key = (full, node, step);
+        if (cameraFiles.TryGetValue(key, out var known)) return known;
+        if (!File.Exists(full)) throw new UnsupportedException(file, $"Camera file not found: {full}");
+        CameraPath.Result result;
+        try { result = CameraPath.Load(full, node, step); }
+        catch (CameraPath.Error e) { throw new UnsupportedException(file, $"{name}: {e.Message}"); }
+        if (result.MaxRoll > 1)
+        {
+            var at = inv.GetLocation().GetMappedLineSpan();
+            Warnings.Add(new Diag(at.Path, at.StartLinePosition.Line + 1, at.StartLinePosition.Character + 1,
+                string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{name}: the camera rolls up to {result.MaxRoll:0}°; Minecraft cannot roll the view, so the roll is ignored."), true));
+        }
+        return cameraFiles[key] = result;
+    }
+
+    int CameraDuration(InvocationExpressionSyntax inv)
+    {
+        RequireCamera(inv);
+        var op = (IInvocationOperation)cur.Model.GetOperation(inv)!;
+        return ReadCameraPath(inv, ArgFor(op, "file")!, ArgFor(op, "camera"), 1, out _).Ticks;
+    }
+
+    void EmitCameraPlay(InvocationExpressionSyntax inv, IInvocationOperation op)
+    {
+        var stepArg = ArgFor(op, "step");
+        int step = stepArg == null ? 2 : ConstSlot(stepArg);
+        if (step < 1 || step > 59) throw new UnsupportedException(stepArg!, "step must be 1–59 ticks.");
+        var path = ReadCameraPath(inv, ArgFor(op, "file")!, ArgFor(op, "camera"), step, out var key);
+        var originArg = ArgFor(op, "origin")!;
+        var origin = EvalPos(originArg);
+        if (origin.Args.Length > 0 || origin.Prefix.Length > 0 || !origin.IsAbsolute)
+            throw new UnsupportedException(originArg, "The origin of a camera path must be a constant absolute position.");
+        var inv0 = System.Globalization.CultureInfo.InvariantCulture;
+        double[] o = [double.Parse(origin.X, inv0), double.Parse(origin.Y, inv0), double.Parse(origin.Z, inv0)];
+        if (!cameraPaths.TryGetValue(key, out int id))
+        {
+            id = cameraPaths[key] = cameraPathData.Count;
+            cameraPathData.Add((path, step));
+        }
+        // the same file can be played at several places: one start function per place
+        string players = GetRef(inv.ArgumentList.Arguments[0].Expression).Selector;
+        var first = path.Samples[0];
+        int at = CameraOrigin(o);
+        cameraStarts.Add((id, at));
+        string start = CamFn($"path/{id}/start_{at}");
+        // positions in the path are relative to the origin, which the camera remembers as its own scores
+        pack.Functions[start] = new()
+        {
+            $"execute positioned {Num(o[0] + first.X)} {Num(o[1] + first.Y)} {Num(o[2] + first.Z)} rotated {Num(first.Yaw)} {Num(first.Pitch)} run function {CamFn("at")}",
+            $"scoreboard players operation #w {CamObj("w")} = @s {CamObj("t")}",
+            $"function {CamFn("find")}",
+            $"scoreboard players set @e[tag={CamTag("found")}] {CamObj("path")} {id}",
+            $"scoreboard players set @e[tag={CamTag("found")}] {CamObj("pt")} -2",
+            $"scoreboard players set @e[tag={CamTag("found")}] {CamObj("o")} {at}",
+            $"data modify entity @e[tag={CamTag("found")},limit=1] teleport_duration set value {step}",
+            $"tag @e[tag={CamTag("found")}] remove {CamTag("found")}",
+        };
+        Emit($"execute as {players} at @s run function {start}");
+    }
+
+    readonly List<double[]> cameraOrigins = new();
+    /// (path, origin) pairs that are played somewhere
+    readonly SortedSet<(int Path, int Origin)> cameraStarts = new();
+
+    int CameraOrigin(double[] o)
+    {
+        int i = cameraOrigins.FindIndex(x => x.SequenceEqual(o));
+        if (i >= 0) return i;
+        cameraOrigins.Add(o);
+        return cameraOrigins.Count - 1;
+    }
+
+    static string Num(double v)
+    {
+        string s = Math.Round(v, 3).ToString("0.0##", System.Globalization.CultureInfo.InvariantCulture);
+        return s == "-0.0" ? "0.0" : s;
+    }
+
+    /// The tick functions that move the path cameras. Every camera counts its own ticks (score pt).
+    void FinishCameraPaths(List<string> load)
+    {
+        if (cameraPathData.Count == 0) return;
+        string path = CamObj("path"), pt = CamObj("pt"), o = CamObj("o"), ent = CamTag("ent");
+        foreach (var obj in new[] { path, pt, o }) load.Add($"scoreboard objectives add {obj} dummy");
+        var F = pack.Functions;
+        F[CamFn("paths")] = new() { $"execute as @e[type=minecraft:item_display,tag={ent},scores={{{pt}=-2..}}] at @s run function {CamFn("path/step")}" };
+        var step = new List<string> { $"scoreboard players add @s {pt} 1" };
+        foreach (var (id, origin) in cameraStarts)
+            step.Add($"execute if score @s {path} matches {id} if score @s {o} matches {origin} run function {CamFn($"path/{id}/at_{origin}")}");
+        F[CamFn("path/step")] = step;
+        pack.TickTag.Add(CamFn("paths"));
+
+        foreach (var (id, origin) in cameraStarts)
+        {
+            var (data, every) = cameraPathData[id];
+            {
+                var c = cameraOrigins[origin];
+                // at tick k*step the camera is sent to frame k+1; the client glides there over `step` ticks
+                var moves = new List<(int Tick, string Command)>();
+                for (int k = 0; k + 1 < data.Samples.Count; k++)
+                {
+                    var s = data.Samples[k + 1];
+                    moves.Add((k * every, $"tp @s {Num(c[0] + s.X)} {Num(c[1] + s.Y)} {Num(c[2] + s.Z)} {Num(s.Yaw)} {Num(s.Pitch)}"));
+                }
+                moves.Add(((data.Samples.Count - 1) * every, $"scoreboard players reset @s {pt}"));
+                CameraTree(CamFn($"path/{id}/at_{origin}"), pt, moves, 0, moves.Count);
+            }
+        }
+    }
+
+    /// A search tree over the ticks, so a long path costs a few commands per tick instead of one per frame.
+    void CameraTree(string name, string pt, List<(int Tick, string Command)> moves, int from, int to)
+    {
+        var lines = new List<string>();
+        if (to - from <= 8)
+            for (int i = from; i < to; i++) lines.Add($"execute if score @s {pt} matches {moves[i].Tick} run {moves[i].Command}");
+        else
+        {
+            int part = (to - from + 7) / 8;
+            for (int a = from; a < to; a += part)
+            {
+                int b = Math.Min(a + part, to);
+                string child = $"{name}_{a}_{b}";
+                lines.Add($"execute if score @s {pt} matches {moves[a].Tick}..{moves[b - 1].Tick} run function {child}");
+                CameraTree(child, pt, moves, a, b);
+            }
+        }
+        pack.Functions[name] = lines;
     }
 
     Operand CameraActive(ExpressionSyntax player)
@@ -381,6 +529,7 @@ public sealed partial class Codegen
         };
         F[CamFn("tick")] = new() { $"execute as @a[scores={{{cam}=1..}}] run function {CamFn("lock")}" };
         pack.TickTag.Add(CamFn("tick"));
+        FinishCameraPaths(load);
         // as a player at the destination: set the interpolation now, teleport next tick (the client must get
         // the new teleport_duration before the move)
         F[CamFn("move")] = new()

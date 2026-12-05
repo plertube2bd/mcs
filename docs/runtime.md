@@ -71,6 +71,16 @@ Runtime.Sudo($"ban {name} cheating");                                    // runt
 
 The first line of each helper function (`<ns>:__math/*`, `<ns>:__str/indexof`) hands the work to the jar, which follows the helper command by command (scoreboard `/` is floor division, dividing by zero leaves the score, ints wrap). `runtime/test/realtest.py` checks on real servers that the results with and without the jar are the same.
 
+## Native execution (jit)
+
+With the runtime installed, the **computing functions** of MC# datapacks (namespaces with `mcs/symbols.json`) run in Java. Datapacks need no change and no recompiling.
+
+- Covered: functions whose every line is a scoreboard command, `data … storage`, `execute if|unless score|data … store … score|storage`, `function` (macros too), `return`, `compute`, `say`, `tellraw`, `title`, `particle` or `playsound`, and whose callees all qualify. Functions touching entities or blocks, using `as`/`at` or `schedule`, stay vanilla.
+- Results, failures, `return` values and the `max_command_sequence_length` limit follow vanilla.
+- Measured (Fabric 26.3, `runtime/test/bench.py`, ms per call): loops 170.3 → 31.1 (5.5×), arrays 222.5 → 16.3 (13.6×), recursion 97.8 → 23.7 (4.1×), fixed point 22.5 → 8.6 (2.6×), NArray 32.8 → 6.7 (4.9×), strings 5.7 → 1.6 (3.5×). Geometric mean 4.9× (NeoForge 4.7×, Paper 5.1×). These are compute benchmarks: code that works with entities and blocks gains little or nothing
+- Off during `/mcs trace` / `profile` (they measure the vanilla functions). `jit.enabled=false` in `config/mcs-runtime.properties` turns it off.
+- Mods or tools that hook single command executions (command logging …) do not see the commands inside native functions; turn it off for `/debug function`.
+
 ## Function shortcuts
 
 ```
@@ -130,6 +140,8 @@ int n = cmd("data get storage game:mcs v");   // a command's result
 runtime/build.sh
 python3 runtime/test/realtest.py                       # Fabric, NeoForge, Paper × 26.1.2, 26.2, 26.3
 python3 runtime/test/realtest.py --loaders paper --versions 26.3
+python3 runtime/test/jitdiff.py                        # native execution vs vanilla: scores, storage, output
+python3 runtime/test/bench.py [--no-mod]               # timing
 ```
 
 Servers are downloaded once into `~/.cache/mcs/runtime-servers`. Each gets two test packs (`runtime/test/rtcheck.mcs`, `rtsudo.mcs`) and the console checks every feature. In the simulator (`tests/run.py`), cases with `// @runtime` run as if the jar were installed.

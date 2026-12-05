@@ -9,8 +9,9 @@ sealed class ItemVar(string id, string objId) : Var
     public string Id = id;            // minecraft:carrot_on_a_stick
     public string ObjId = objId;      // <ns>:<field> — shared by clones, used by [OnRightClickObject]
     public string? Name, Lore;
+    public List<string> Components = new();   // written in the ID string: new Item("stick[…]")
     public bool Unbreakable, Glint;
-    public ItemVar Clone() => new(Id, ObjId) { Name = Name, Lore = Lore, Unbreakable = Unbreakable, Glint = Glint };
+    public ItemVar Clone() => new(Id, ObjId) { Name = Name, Lore = Lore, Unbreakable = Unbreakable, Glint = Glint, Components = Components };
 }
 
 /// Objects (entity / block / item objects) and their single-use rule:
@@ -30,7 +31,8 @@ public sealed partial class Codegen
     {
         var arg = oc.ArgumentList?.Arguments.FirstOrDefault()?.Expression ?? throw new UnsupportedException(oc, "new Item(\"item_id\")");
         string raw = model.GetConstantValue(arg).Value as string ?? throw new UnsupportedException(arg, "The item ID must be a string constant.");
-        var item = new ItemVar(ResolveId("items", raw, arg), objId);
+        var (id, comps) = ItemSpec(raw, arg);
+        var item = new ItemVar(id, objId) { Components = comps };
         if (oc.Initializer != null)
             foreach (var init in oc.Initializer.Expressions.OfType<AssignmentExpressionSyntax>())
             {
@@ -95,7 +97,55 @@ public sealed partial class Codegen
             comps.Add(prof.ConsumableComponent
                 ? "minecraft:consumable={consume_seconds:1000000f,animation:\"none\",sound:\"minecraft:intentionally_empty\",has_consume_particles:false}"
                 : "minecraft:food={nutrition:0,saturation:0f,can_always_eat:true,eat_seconds:1000000f}");
+        foreach (var c in it.Components)
+        {
+            string name = ComponentName(c);
+            if (comps.Any(g => ComponentName(g) == name))
+                throw new CompileException($"Item {it.Id}: the component '{name}' is written in the ID and also set by the compiler or a property.");
+            comps.Add(c);
+        }
         return $"{it.Id}[{string.Join(",", comps)}]";
+    }
+
+    // ---------------------------------------------------------------- "id[components]"
+    /// minecraft:custom_name=… / !food → minecraft:custom_name / minecraft:food
+    static string ComponentName(string component)
+    {
+        string name = component.Split('=', 2)[0].Trim().TrimStart('!');
+        return name.Contains(':') ? name : "minecraft:" + name;
+    }
+
+    /// An item written as in /give: "diamond_sword" or "diamond_sword[damage=5,unbreakable={}]".
+    (string id, List<string> components) ItemSpec(string raw, SyntaxNode at)
+    {
+        int open = raw.IndexOf('[');
+        if (open < 0) return (ResolveId("items", raw, at), new());
+        if (!prof.ItemPredicates)
+            throw new UnsupportedException(at, "Item components need Minecraft 1.20.5+. Use '#if MC_1_20_5_OR_GREATER' or raise the minimum target version.");
+        if (!raw.EndsWith(']') || raw.Contains('\n') || raw.Contains('\r') || raw.Contains("$("))
+            throw new UnsupportedException(at, "Write item components on one line as in /give: \"id[name=value,…]\".");
+        string body = raw[(open + 1)..^1];
+        var parts = new List<string>();
+        int depth = 0, start = 0; char quote = '\0';
+        for (int i = 0; i < body.Length; i++)
+        {
+            char c = body[i];
+            if (quote != '\0') { if (c == '\\') i++; else if (c == quote) quote = '\0'; continue; }
+            if (c is '"' or '\'') quote = c;
+            else if (c is '{' or '[') depth++;
+            else if (c is '}' or ']') { if (--depth < 0) break; }
+            else if (c == ',' && depth == 0) { parts.Add(body[start..i].Trim()); start = i + 1; }
+        }
+        if (depth != 0 || quote != '\0') throw new UnsupportedException(at, "Unbalanced brackets or quotes in the item components.");
+        if (body[start..].Trim().Length > 0) parts.Add(body[start..].Trim());
+        return (ResolveId("items", raw[..open], at), parts);
+    }
+
+    /// The item argument of give / item replace (components kept as written).
+    string ItemArg(string raw, SyntaxNode at)
+    {
+        var (id, components) = ItemSpec(raw, at);
+        return components.Count == 0 ? id : $"{id}[{string.Join(",", components)}]";
     }
 
     /// Condition parts: "@s holds the object in its main hand" / "…uses it from the off hand".

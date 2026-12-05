@@ -1,22 +1,30 @@
 {
   "name": "mcs-language",
   "displayName": "MC# (Minecraft C#)",
-  "description": "Syntax highlighting, live error checking, snippets and build-error matching for MC# (.mcs), a C#-like language that compiles to Minecraft datapacks.",
-  "version": "1.0.0",
+  "description": "Syntax highlighting, live error checking and snippets for MC# (.mcs), plus editors for text components, context providers / compute and item components.",
+  "version": "1.1.0",
   "publisher": "mcs",
   "license": "MIT",
   "engines": {
-    "vscode": "^1.75.0"
+    "vscode": "^1.90.0"
   },
   "categories": [
     "Programming Languages",
     "Snippets",
     "Linters"
   ],
-  "main": "./extension.js",
+  "main": "./dist/extension.js",
   "activationEvents": [
     "onLanguage:mcs",
-    "workspaceContains:**/mcs.json"
+    "workspaceContains:**/mcs.json",
+    "onLanguage:json",
+    "onLanguage:jsonc",
+    "onLanguage:mcfunction",
+    "onWebviewPanel:mcsTexter.text",
+    "workspaceContains:**/context_float_provider/**/*.json",
+    "workspaceContains:**/context_int_provider/**/*.json",
+    "onWebviewPanel:mcsTexter.calculator",
+    "workspaceContains:**/pack.mcmeta"
   ],
   "contributes": {
     "languages": [
@@ -30,6 +38,21 @@
           ".mcs"
         ],
         "configuration": "./language-configuration.json"
+      },
+      {
+        "id": "json",
+        "extensions": [
+          ".mcmeta"
+        ]
+      },
+      {
+        "id": "mcfunction",
+        "aliases": [
+          "Minecraft Function"
+        ],
+        "extensions": [
+          ".mcfunction"
+        ]
       }
     ],
     "grammars": [
@@ -83,38 +106,644 @@
         "command": "mcs.showOutput",
         "title": "Show compiler output",
         "category": "MC#"
+      },
+      {
+        "command": "mcsTexter.editTextComponent",
+        "title": "%texter.cmd.editText%",
+        "category": "MC# Text"
+      },
+      {
+        "command": "mcsTexter.addTextComponent",
+        "title": "%texter.cmd.addText%",
+        "category": "MC# Text",
+        "icon": "$(add)"
+      },
+      {
+        "command": "mcsTexter.openCalculator",
+        "title": "%texter.cmd.openCalculator%",
+        "category": "MC# Text",
+        "icon": "$(symbol-operator)"
+      },
+      {
+        "command": "mcsTexter.openCalculatorBeside",
+        "title": "%texter.cmd.openCalculatorBeside%",
+        "category": "MC# Text",
+        "icon": "$(split-horizontal)"
+      },
+      {
+        "command": "mcsTexter.openCalculatorWindow",
+        "title": "%texter.cmd.openCalculatorWindow%",
+        "category": "MC# Text",
+        "icon": "$(multiple-windows)"
+      },
+      {
+        "command": "mcsTexter.refreshProviders",
+        "title": "%texter.cmd.refreshProviders%",
+        "category": "MC# Text",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "mcsTexter.newProvider",
+        "title": "%texter.cmd.newProvider%",
+        "category": "MC# Text",
+        "icon": "$(add)"
+      },
+      {
+        "command": "mcsItems.edit",
+        "title": "%items.cmd.edit%",
+        "category": "MC# Item",
+        "icon": "$(symbol-property)"
+      },
+      {
+        "command": "mcsItems.new",
+        "title": "%items.cmd.new%",
+        "category": "MC# Item",
+        "icon": "$(add)"
+      },
+      {
+        "command": "mcsItems.addComponent",
+        "title": "%items.cmd.addComponent%",
+        "category": "MC# Item"
+      },
+      {
+        "command": "mcsItems.selectVersion",
+        "title": "%items.cmd.selectVersion%",
+        "category": "MC# Item"
+      },
+      {
+        "command": "mcsItems.save",
+        "title": "%items.cmd.save%",
+        "category": "MC# Item"
+      },
+      {
+        "command": "mcsItems.open",
+        "title": "%items.cmd.open%",
+        "category": "MC# Item",
+        "icon": "$(add)"
       }
     ],
-    "configuration": {
-      "title": "MC#",
-      "properties": {
-        "mcs.diagnostics": {
-          "type": "string",
-          "enum": [
-            "onType",
-            "onSave",
-            "off"
-          ],
-          "default": "onType",
-          "enumDescriptions": [
-            "Check while typing (after a short pause) and on save",
-            "Check when a file is opened or saved",
-            "Do not run the compiler"
-          ],
-          "description": "When to run the MC# compiler to show errors in the editor."
-        },
-        "mcs.delay": {
-          "type": "number",
-          "default": 600,
-          "minimum": 100,
-          "description": "Milliseconds to wait after the last keystroke before checking (mcs.diagnostics = onType)."
-        },
-        "mcs.compiler": {
-          "type": "string",
-          "default": "",
-          "markdownDescription": "Command that starts the compiler, e.g. `dotnet /path/to/mcs.dll` or `mcs`. Empty: use `src/Mcs.Compiler/bin/Release/net8.0/mcs.dll` from the workspace when it exists, otherwise `mcs` on the PATH."
+    "configuration": [
+      {
+        "title": "MC#",
+        "properties": {
+          "mcs.diagnostics": {
+            "type": "string",
+            "enum": [
+              "onType",
+              "onSave",
+              "off"
+            ],
+            "default": "onType",
+            "enumDescriptions": [
+              "Check while typing (after a short pause) and on save",
+              "Check when a file is opened or saved",
+              "Do not run the compiler"
+            ],
+            "description": "When to run the MC# compiler to show errors in the editor."
+          },
+          "mcs.delay": {
+            "type": "number",
+            "default": 600,
+            "minimum": 100,
+            "description": "Milliseconds to wait after the last keystroke before checking (mcs.diagnostics = onType)."
+          },
+          "mcs.compiler": {
+            "type": "string",
+            "default": "",
+            "markdownDescription": "Command that starts the compiler, e.g. `dotnet /path/to/mcs.dll` or `mcs`. Empty: use `src/Mcs.Compiler/bin/Release/net8.0/mcs.dll` from the workspace when it exists, otherwise `mcs` on the PATH."
+          }
+        }
+      },
+      {
+        "title": "MC# Text",
+        "properties": {
+          "mcsTexter.language": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "en",
+              "ko"
+            ],
+            "enumItemLabels": [
+              "Auto",
+              "English",
+              "한국어"
+            ],
+            "enumDescriptions": [
+              "%texter.cfg.language.auto%",
+              "%texter.cfg.language.en%",
+              "%texter.cfg.language.ko%"
+            ],
+            "default": "auto",
+            "description": "%texter.cfg.language%"
+          },
+          "mcsTexter.textEditor.openIn": {
+            "type": "string",
+            "enum": [
+              "window",
+              "beside"
+            ],
+            "enumDescriptions": [
+              "%texter.cfg.text.window%",
+              "%texter.cfg.text.beside%"
+            ],
+            "default": "window",
+            "description": "%texter.cfg.text%"
+          },
+          "mcsTexter.calculator.openIn": {
+            "type": "string",
+            "enum": [
+              "window",
+              "beside"
+            ],
+            "enumDescriptions": [
+              "%texter.cfg.calc.window%",
+              "%texter.cfg.calc.beside%"
+            ],
+            "default": "window",
+            "description": "%texter.cfg.calc.openIn%"
+          },
+          "mcsTexter.calculator.namespacedTypes": {
+            "type": "boolean",
+            "default": true,
+            "description": "%texter.cfg.calc.namespacedTypes%"
+          },
+          "mcsTexter.calculator.codeLens": {
+            "type": "boolean",
+            "default": true,
+            "description": "%texter.cfg.calc.codeLens%"
+          },
+          "mcsTexter.calculator.samples": {
+            "type": "number",
+            "default": 2000,
+            "minimum": 50,
+            "maximum": 20000,
+            "description": "%texter.cfg.calc.samples%"
+          },
+          "mcsTexter.minecraftVersion": {
+            "type": "string",
+            "enum": [
+              "Auto",
+              "26.3",
+              "26.2",
+              "26.1.2",
+              "26.1.1",
+              "26.1",
+              "1.21.11",
+              "1.21.10",
+              "1.21.9",
+              "1.21.8",
+              "1.21.7",
+              "1.21.6",
+              "1.21.5",
+              "1.21.4",
+              "1.21.3",
+              "1.21.2",
+              "1.21.1",
+              "1.21",
+              "1.20.6",
+              "1.20.5"
+            ],
+            "default": "Auto",
+            "description": "%texter.cfg.version%",
+            "scope": "resource"
+          },
+          "mcsTexter.tabSize": {
+            "type": "integer",
+            "default": 4,
+            "minimum": 1,
+            "maximum": 16,
+            "scope": "resource",
+            "description": "%texter.cfg.tabSize%"
+          },
+          "mcsTexter.maximizeDelay": {
+            "type": "number",
+            "default": 0.2,
+            "minimum": 0.1,
+            "maximum": 1.5,
+            "description": "%texter.cfg.maximizeDelay%"
+          },
+          "mcsTexter.minecraftFolder": {
+            "type": "string",
+            "default": "",
+            "scope": "machine",
+            "description": "%texter.cfg.minecraftFolder%"
+          },
+          "mcsTexter.spriteLimit": {
+            "type": "integer",
+            "default": 800,
+            "minimum": -1,
+            "not": {
+              "const": 0
+            },
+            "description": "%texter.cfg.spriteLimit%"
+          },
+          "mcsTexter.showLists": {
+            "type": "boolean",
+            "default": false,
+            "description": "%texter.cfg.showLists%"
+          },
+          "mcsTexter.shortcuts.save": {
+            "type": "string",
+            "default": "Ctrl+S",
+            "order": 100,
+            "pattern": "^ *((([Ss][Hh][Ii][Ff][Tt] *\\+ *)*([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]) *\\+ *(([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]|[Ss][Hh][Ii][Ff][Tt]) *\\+ *)*([^\\s|]|[Ff]([1-9]|1[0-9]|2[0-4])|[Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Ss][Pp][Aa][Cc][Ee]|[Pp][Ll][Uu][Ss]|[Bb][Aa][Cc][Kk][Ss][Pp][Aa][Cc][Ee]|[Dd][Ee][Ll][Ee][Tt][Ee]|[Dd][Ee][Ll]|[Ii][Nn][Ss][Ee][Rr][Tt]|[Ii][Nn][Ss]|[Hh][Oo][Mm][Ee]|[Ee][Nn][Dd]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Ll][Ee][Ff][Tt]|[Aa][Rr][Rr][Oo][Ww][Rr][Ii][Gg][Hh][Tt]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?[Ff]([1-9]|1[0-9]|2[0-4])) *(\\| *(([Ss][Hh][Ii][Ff][Tt] *\\+ *)*([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]) *\\+ *(([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]|[Ss][Hh][Ii][Ff][Tt]) *\\+ *)*([^\\s|]|[Ff]([1-9]|1[0-9]|2[0-4])|[Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Ss][Pp][Aa][Cc][Ee]|[Pp][Ll][Uu][Ss]|[Bb][Aa][Cc][Kk][Ss][Pp][Aa][Cc][Ee]|[Dd][Ee][Ll][Ee][Tt][Ee]|[Dd][Ee][Ll]|[Ii][Nn][Ss][Ee][Rr][Tt]|[Ii][Nn][Ss]|[Hh][Oo][Mm][Ee]|[Ee][Nn][Dd]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Ll][Ee][Ff][Tt]|[Aa][Rr][Rr][Oo][Ww][Rr][Ii][Gg][Hh][Tt]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?[Ff]([1-9]|1[0-9]|2[0-4])) *)*)?$",
+            "patternErrorMessage": "%texter.cfg.shortcut.error%",
+            "description": "%texter.cfg.shortcut.save%"
+          },
+          "mcsTexter.shortcuts.undo": {
+            "type": "string",
+            "default": "Ctrl+Z",
+            "order": 101,
+            "pattern": "^ *((([Ss][Hh][Ii][Ff][Tt] *\\+ *)*([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]) *\\+ *(([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]|[Ss][Hh][Ii][Ff][Tt]) *\\+ *)*([^\\s|]|[Ff]([1-9]|1[0-9]|2[0-4])|[Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Ss][Pp][Aa][Cc][Ee]|[Pp][Ll][Uu][Ss]|[Bb][Aa][Cc][Kk][Ss][Pp][Aa][Cc][Ee]|[Dd][Ee][Ll][Ee][Tt][Ee]|[Dd][Ee][Ll]|[Ii][Nn][Ss][Ee][Rr][Tt]|[Ii][Nn][Ss]|[Hh][Oo][Mm][Ee]|[Ee][Nn][Dd]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Ll][Ee][Ff][Tt]|[Aa][Rr][Rr][Oo][Ww][Rr][Ii][Gg][Hh][Tt]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?[Ff]([1-9]|1[0-9]|2[0-4])) *(\\| *(([Ss][Hh][Ii][Ff][Tt] *\\+ *)*([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]) *\\+ *(([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]|[Ss][Hh][Ii][Ff][Tt]) *\\+ *)*([^\\s|]|[Ff]([1-9]|1[0-9]|2[0-4])|[Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Ss][Pp][Aa][Cc][Ee]|[Pp][Ll][Uu][Ss]|[Bb][Aa][Cc][Kk][Ss][Pp][Aa][Cc][Ee]|[Dd][Ee][Ll][Ee][Tt][Ee]|[Dd][Ee][Ll]|[Ii][Nn][Ss][Ee][Rr][Tt]|[Ii][Nn][Ss]|[Hh][Oo][Mm][Ee]|[Ee][Nn][Dd]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Ll][Ee][Ff][Tt]|[Aa][Rr][Rr][Oo][Ww][Rr][Ii][Gg][Hh][Tt]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?[Ff]([1-9]|1[0-9]|2[0-4])) *)*)?$",
+            "patternErrorMessage": "%texter.cfg.shortcut.error%",
+            "description": "%texter.cfg.shortcut.undo%"
+          },
+          "mcsTexter.shortcuts.redo": {
+            "type": "string",
+            "default": "Ctrl+Y | Ctrl+Shift+Z",
+            "order": 102,
+            "pattern": "^ *((([Ss][Hh][Ii][Ff][Tt] *\\+ *)*([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]) *\\+ *(([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]|[Ss][Hh][Ii][Ff][Tt]) *\\+ *)*([^\\s|]|[Ff]([1-9]|1[0-9]|2[0-4])|[Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Ss][Pp][Aa][Cc][Ee]|[Pp][Ll][Uu][Ss]|[Bb][Aa][Cc][Kk][Ss][Pp][Aa][Cc][Ee]|[Dd][Ee][Ll][Ee][Tt][Ee]|[Dd][Ee][Ll]|[Ii][Nn][Ss][Ee][Rr][Tt]|[Ii][Nn][Ss]|[Hh][Oo][Mm][Ee]|[Ee][Nn][Dd]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Ll][Ee][Ff][Tt]|[Aa][Rr][Rr][Oo][Ww][Rr][Ii][Gg][Hh][Tt]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?[Ff]([1-9]|1[0-9]|2[0-4])) *(\\| *(([Ss][Hh][Ii][Ff][Tt] *\\+ *)*([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]) *\\+ *(([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]|[Ss][Hh][Ii][Ff][Tt]) *\\+ *)*([^\\s|]|[Ff]([1-9]|1[0-9]|2[0-4])|[Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Ss][Pp][Aa][Cc][Ee]|[Pp][Ll][Uu][Ss]|[Bb][Aa][Cc][Kk][Ss][Pp][Aa][Cc][Ee]|[Dd][Ee][Ll][Ee][Tt][Ee]|[Dd][Ee][Ll]|[Ii][Nn][Ss][Ee][Rr][Tt]|[Ii][Nn][Ss]|[Hh][Oo][Mm][Ee]|[Ee][Nn][Dd]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Ll][Ee][Ff][Tt]|[Aa][Rr][Rr][Oo][Ww][Rr][Ii][Gg][Hh][Tt]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?[Ff]([1-9]|1[0-9]|2[0-4])) *)*)?$",
+            "patternErrorMessage": "%texter.cfg.shortcut.error%",
+            "description": "%texter.cfg.shortcut.redo%"
+          },
+          "mcsTexter.shortcuts.bold": {
+            "type": "string",
+            "default": "Ctrl+B",
+            "order": 103,
+            "pattern": "^ *((([Ss][Hh][Ii][Ff][Tt] *\\+ *)*([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]) *\\+ *(([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]|[Ss][Hh][Ii][Ff][Tt]) *\\+ *)*([^\\s|]|[Ff]([1-9]|1[0-9]|2[0-4])|[Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Ss][Pp][Aa][Cc][Ee]|[Pp][Ll][Uu][Ss]|[Bb][Aa][Cc][Kk][Ss][Pp][Aa][Cc][Ee]|[Dd][Ee][Ll][Ee][Tt][Ee]|[Dd][Ee][Ll]|[Ii][Nn][Ss][Ee][Rr][Tt]|[Ii][Nn][Ss]|[Hh][Oo][Mm][Ee]|[Ee][Nn][Dd]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Ll][Ee][Ff][Tt]|[Aa][Rr][Rr][Oo][Ww][Rr][Ii][Gg][Hh][Tt]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?[Ff]([1-9]|1[0-9]|2[0-4])) *(\\| *(([Ss][Hh][Ii][Ff][Tt] *\\+ *)*([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]) *\\+ *(([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]|[Ss][Hh][Ii][Ff][Tt]) *\\+ *)*([^\\s|]|[Ff]([1-9]|1[0-9]|2[0-4])|[Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Ss][Pp][Aa][Cc][Ee]|[Pp][Ll][Uu][Ss]|[Bb][Aa][Cc][Kk][Ss][Pp][Aa][Cc][Ee]|[Dd][Ee][Ll][Ee][Tt][Ee]|[Dd][Ee][Ll]|[Ii][Nn][Ss][Ee][Rr][Tt]|[Ii][Nn][Ss]|[Hh][Oo][Mm][Ee]|[Ee][Nn][Dd]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Ll][Ee][Ff][Tt]|[Aa][Rr][Rr][Oo][Ww][Rr][Ii][Gg][Hh][Tt]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?[Ff]([1-9]|1[0-9]|2[0-4])) *)*)?$",
+            "patternErrorMessage": "%texter.cfg.shortcut.error%",
+            "description": "%texter.cfg.shortcut.bold%"
+          },
+          "mcsTexter.shortcuts.italic": {
+            "type": "string",
+            "default": "Ctrl+I",
+            "order": 104,
+            "pattern": "^ *((([Ss][Hh][Ii][Ff][Tt] *\\+ *)*([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]) *\\+ *(([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]|[Ss][Hh][Ii][Ff][Tt]) *\\+ *)*([^\\s|]|[Ff]([1-9]|1[0-9]|2[0-4])|[Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Ss][Pp][Aa][Cc][Ee]|[Pp][Ll][Uu][Ss]|[Bb][Aa][Cc][Kk][Ss][Pp][Aa][Cc][Ee]|[Dd][Ee][Ll][Ee][Tt][Ee]|[Dd][Ee][Ll]|[Ii][Nn][Ss][Ee][Rr][Tt]|[Ii][Nn][Ss]|[Hh][Oo][Mm][Ee]|[Ee][Nn][Dd]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Ll][Ee][Ff][Tt]|[Aa][Rr][Rr][Oo][Ww][Rr][Ii][Gg][Hh][Tt]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?[Ff]([1-9]|1[0-9]|2[0-4])) *(\\| *(([Ss][Hh][Ii][Ff][Tt] *\\+ *)*([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]) *\\+ *(([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]|[Ss][Hh][Ii][Ff][Tt]) *\\+ *)*([^\\s|]|[Ff]([1-9]|1[0-9]|2[0-4])|[Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Ss][Pp][Aa][Cc][Ee]|[Pp][Ll][Uu][Ss]|[Bb][Aa][Cc][Kk][Ss][Pp][Aa][Cc][Ee]|[Dd][Ee][Ll][Ee][Tt][Ee]|[Dd][Ee][Ll]|[Ii][Nn][Ss][Ee][Rr][Tt]|[Ii][Nn][Ss]|[Hh][Oo][Mm][Ee]|[Ee][Nn][Dd]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Ll][Ee][Ff][Tt]|[Aa][Rr][Rr][Oo][Ww][Rr][Ii][Gg][Hh][Tt]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?[Ff]([1-9]|1[0-9]|2[0-4])) *)*)?$",
+            "patternErrorMessage": "%texter.cfg.shortcut.error%",
+            "description": "%texter.cfg.shortcut.italic%"
+          },
+          "mcsTexter.shortcuts.underlined": {
+            "type": "string",
+            "default": "Ctrl+U",
+            "order": 105,
+            "pattern": "^ *((([Ss][Hh][Ii][Ff][Tt] *\\+ *)*([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]) *\\+ *(([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]|[Ss][Hh][Ii][Ff][Tt]) *\\+ *)*([^\\s|]|[Ff]([1-9]|1[0-9]|2[0-4])|[Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Ss][Pp][Aa][Cc][Ee]|[Pp][Ll][Uu][Ss]|[Bb][Aa][Cc][Kk][Ss][Pp][Aa][Cc][Ee]|[Dd][Ee][Ll][Ee][Tt][Ee]|[Dd][Ee][Ll]|[Ii][Nn][Ss][Ee][Rr][Tt]|[Ii][Nn][Ss]|[Hh][Oo][Mm][Ee]|[Ee][Nn][Dd]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Ll][Ee][Ff][Tt]|[Aa][Rr][Rr][Oo][Ww][Rr][Ii][Gg][Hh][Tt]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?[Ff]([1-9]|1[0-9]|2[0-4])) *(\\| *(([Ss][Hh][Ii][Ff][Tt] *\\+ *)*([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]) *\\+ *(([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]|[Ss][Hh][Ii][Ff][Tt]) *\\+ *)*([^\\s|]|[Ff]([1-9]|1[0-9]|2[0-4])|[Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Ss][Pp][Aa][Cc][Ee]|[Pp][Ll][Uu][Ss]|[Bb][Aa][Cc][Kk][Ss][Pp][Aa][Cc][Ee]|[Dd][Ee][Ll][Ee][Tt][Ee]|[Dd][Ee][Ll]|[Ii][Nn][Ss][Ee][Rr][Tt]|[Ii][Nn][Ss]|[Hh][Oo][Mm][Ee]|[Ee][Nn][Dd]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Ll][Ee][Ff][Tt]|[Aa][Rr][Rr][Oo][Ww][Rr][Ii][Gg][Hh][Tt]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?[Ff]([1-9]|1[0-9]|2[0-4])) *)*)?$",
+            "patternErrorMessage": "%texter.cfg.shortcut.error%",
+            "description": "%texter.cfg.shortcut.underlined%"
+          },
+          "mcsTexter.shortcuts.strikethrough": {
+            "type": "string",
+            "default": "Ctrl+Shift+X",
+            "order": 106,
+            "pattern": "^ *((([Ss][Hh][Ii][Ff][Tt] *\\+ *)*([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]) *\\+ *(([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]|[Ss][Hh][Ii][Ff][Tt]) *\\+ *)*([^\\s|]|[Ff]([1-9]|1[0-9]|2[0-4])|[Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Ss][Pp][Aa][Cc][Ee]|[Pp][Ll][Uu][Ss]|[Bb][Aa][Cc][Kk][Ss][Pp][Aa][Cc][Ee]|[Dd][Ee][Ll][Ee][Tt][Ee]|[Dd][Ee][Ll]|[Ii][Nn][Ss][Ee][Rr][Tt]|[Ii][Nn][Ss]|[Hh][Oo][Mm][Ee]|[Ee][Nn][Dd]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Ll][Ee][Ff][Tt]|[Aa][Rr][Rr][Oo][Ww][Rr][Ii][Gg][Hh][Tt]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?[Ff]([1-9]|1[0-9]|2[0-4])) *(\\| *(([Ss][Hh][Ii][Ff][Tt] *\\+ *)*([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]) *\\+ *(([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]|[Ss][Hh][Ii][Ff][Tt]) *\\+ *)*([^\\s|]|[Ff]([1-9]|1[0-9]|2[0-4])|[Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Ss][Pp][Aa][Cc][Ee]|[Pp][Ll][Uu][Ss]|[Bb][Aa][Cc][Kk][Ss][Pp][Aa][Cc][Ee]|[Dd][Ee][Ll][Ee][Tt][Ee]|[Dd][Ee][Ll]|[Ii][Nn][Ss][Ee][Rr][Tt]|[Ii][Nn][Ss]|[Hh][Oo][Mm][Ee]|[Ee][Nn][Dd]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Ll][Ee][Ff][Tt]|[Aa][Rr][Rr][Oo][Ww][Rr][Ii][Gg][Hh][Tt]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?[Ff]([1-9]|1[0-9]|2[0-4])) *)*)?$",
+            "patternErrorMessage": "%texter.cfg.shortcut.error%",
+            "description": "%texter.cfg.shortcut.strikethrough%"
+          },
+          "mcsTexter.shortcuts.obfuscated": {
+            "type": "string",
+            "default": "Ctrl+Shift+O",
+            "order": 107,
+            "pattern": "^ *((([Ss][Hh][Ii][Ff][Tt] *\\+ *)*([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]) *\\+ *(([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]|[Ss][Hh][Ii][Ff][Tt]) *\\+ *)*([^\\s|]|[Ff]([1-9]|1[0-9]|2[0-4])|[Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Ss][Pp][Aa][Cc][Ee]|[Pp][Ll][Uu][Ss]|[Bb][Aa][Cc][Kk][Ss][Pp][Aa][Cc][Ee]|[Dd][Ee][Ll][Ee][Tt][Ee]|[Dd][Ee][Ll]|[Ii][Nn][Ss][Ee][Rr][Tt]|[Ii][Nn][Ss]|[Hh][Oo][Mm][Ee]|[Ee][Nn][Dd]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Ll][Ee][Ff][Tt]|[Aa][Rr][Rr][Oo][Ww][Rr][Ii][Gg][Hh][Tt]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?[Ff]([1-9]|1[0-9]|2[0-4])) *(\\| *(([Ss][Hh][Ii][Ff][Tt] *\\+ *)*([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]) *\\+ *(([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]|[Ss][Hh][Ii][Ff][Tt]) *\\+ *)*([^\\s|]|[Ff]([1-9]|1[0-9]|2[0-4])|[Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Ss][Pp][Aa][Cc][Ee]|[Pp][Ll][Uu][Ss]|[Bb][Aa][Cc][Kk][Ss][Pp][Aa][Cc][Ee]|[Dd][Ee][Ll][Ee][Tt][Ee]|[Dd][Ee][Ll]|[Ii][Nn][Ss][Ee][Rr][Tt]|[Ii][Nn][Ss]|[Hh][Oo][Mm][Ee]|[Ee][Nn][Dd]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Ll][Ee][Ff][Tt]|[Aa][Rr][Rr][Oo][Ww][Rr][Ii][Gg][Hh][Tt]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?[Ff]([1-9]|1[0-9]|2[0-4])) *)*)?$",
+            "patternErrorMessage": "%texter.cfg.shortcut.error%",
+            "description": "%texter.cfg.shortcut.obfuscated%"
+          },
+          "mcsTexter.shortcuts.clear": {
+            "type": "string",
+            "default": "Ctrl+\\",
+            "order": 108,
+            "pattern": "^ *((([Ss][Hh][Ii][Ff][Tt] *\\+ *)*([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]) *\\+ *(([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]|[Ss][Hh][Ii][Ff][Tt]) *\\+ *)*([^\\s|]|[Ff]([1-9]|1[0-9]|2[0-4])|[Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Ss][Pp][Aa][Cc][Ee]|[Pp][Ll][Uu][Ss]|[Bb][Aa][Cc][Kk][Ss][Pp][Aa][Cc][Ee]|[Dd][Ee][Ll][Ee][Tt][Ee]|[Dd][Ee][Ll]|[Ii][Nn][Ss][Ee][Rr][Tt]|[Ii][Nn][Ss]|[Hh][Oo][Mm][Ee]|[Ee][Nn][Dd]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Ll][Ee][Ff][Tt]|[Aa][Rr][Rr][Oo][Ww][Rr][Ii][Gg][Hh][Tt]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?[Ff]([1-9]|1[0-9]|2[0-4])) *(\\| *(([Ss][Hh][Ii][Ff][Tt] *\\+ *)*([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]) *\\+ *(([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]|[Ss][Hh][Ii][Ff][Tt]) *\\+ *)*([^\\s|]|[Ff]([1-9]|1[0-9]|2[0-4])|[Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Ss][Pp][Aa][Cc][Ee]|[Pp][Ll][Uu][Ss]|[Bb][Aa][Cc][Kk][Ss][Pp][Aa][Cc][Ee]|[Dd][Ee][Ll][Ee][Tt][Ee]|[Dd][Ee][Ll]|[Ii][Nn][Ss][Ee][Rr][Tt]|[Ii][Nn][Ss]|[Hh][Oo][Mm][Ee]|[Ee][Nn][Dd]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Ll][Ee][Ff][Tt]|[Aa][Rr][Rr][Oo][Ww][Rr][Ii][Gg][Hh][Tt]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?[Ff]([1-9]|1[0-9]|2[0-4])) *)*)?$",
+            "patternErrorMessage": "%texter.cfg.shortcut.error%",
+            "description": "%texter.cfg.shortcut.clear%"
+          },
+          "mcsTexter.shortcuts.pastePlain": {
+            "type": "string",
+            "default": "Ctrl+Shift+V",
+            "order": 109,
+            "pattern": "^ *((([Ss][Hh][Ii][Ff][Tt] *\\+ *)*([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]) *\\+ *(([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]|[Ss][Hh][Ii][Ff][Tt]) *\\+ *)*([^\\s|]|[Ff]([1-9]|1[0-9]|2[0-4])|[Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Ss][Pp][Aa][Cc][Ee]|[Pp][Ll][Uu][Ss]|[Bb][Aa][Cc][Kk][Ss][Pp][Aa][Cc][Ee]|[Dd][Ee][Ll][Ee][Tt][Ee]|[Dd][Ee][Ll]|[Ii][Nn][Ss][Ee][Rr][Tt]|[Ii][Nn][Ss]|[Hh][Oo][Mm][Ee]|[Ee][Nn][Dd]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Ll][Ee][Ff][Tt]|[Aa][Rr][Rr][Oo][Ww][Rr][Ii][Gg][Hh][Tt]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?[Ff]([1-9]|1[0-9]|2[0-4])) *(\\| *(([Ss][Hh][Ii][Ff][Tt] *\\+ *)*([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]) *\\+ *(([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]|[Ss][Hh][Ii][Ff][Tt]) *\\+ *)*([^\\s|]|[Ff]([1-9]|1[0-9]|2[0-4])|[Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Ss][Pp][Aa][Cc][Ee]|[Pp][Ll][Uu][Ss]|[Bb][Aa][Cc][Kk][Ss][Pp][Aa][Cc][Ee]|[Dd][Ee][Ll][Ee][Tt][Ee]|[Dd][Ee][Ll]|[Ii][Nn][Ss][Ee][Rr][Tt]|[Ii][Nn][Ss]|[Hh][Oo][Mm][Ee]|[Ee][Nn][Dd]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Ll][Ee][Ff][Tt]|[Aa][Rr][Rr][Oo][Ww][Rr][Ii][Gg][Hh][Tt]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?[Ff]([1-9]|1[0-9]|2[0-4])) *)*)?$",
+            "patternErrorMessage": "%texter.cfg.shortcut.error%",
+            "description": "%texter.cfg.shortcut.pastePlain%"
+          },
+          "mcsTexter.shortcuts.find": {
+            "type": "string",
+            "default": "Ctrl+F",
+            "order": 110,
+            "pattern": "^ *((([Ss][Hh][Ii][Ff][Tt] *\\+ *)*([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]) *\\+ *(([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]|[Ss][Hh][Ii][Ff][Tt]) *\\+ *)*([^\\s|]|[Ff]([1-9]|1[0-9]|2[0-4])|[Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Ss][Pp][Aa][Cc][Ee]|[Pp][Ll][Uu][Ss]|[Bb][Aa][Cc][Kk][Ss][Pp][Aa][Cc][Ee]|[Dd][Ee][Ll][Ee][Tt][Ee]|[Dd][Ee][Ll]|[Ii][Nn][Ss][Ee][Rr][Tt]|[Ii][Nn][Ss]|[Hh][Oo][Mm][Ee]|[Ee][Nn][Dd]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Ll][Ee][Ff][Tt]|[Aa][Rr][Rr][Oo][Ww][Rr][Ii][Gg][Hh][Tt]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?[Ff]([1-9]|1[0-9]|2[0-4])) *(\\| *(([Ss][Hh][Ii][Ff][Tt] *\\+ *)*([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]) *\\+ *(([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]|[Ss][Hh][Ii][Ff][Tt]) *\\+ *)*([^\\s|]|[Ff]([1-9]|1[0-9]|2[0-4])|[Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Ss][Pp][Aa][Cc][Ee]|[Pp][Ll][Uu][Ss]|[Bb][Aa][Cc][Kk][Ss][Pp][Aa][Cc][Ee]|[Dd][Ee][Ll][Ee][Tt][Ee]|[Dd][Ee][Ll]|[Ii][Nn][Ss][Ee][Rr][Tt]|[Ii][Nn][Ss]|[Hh][Oo][Mm][Ee]|[Ee][Nn][Dd]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Ll][Ee][Ff][Tt]|[Aa][Rr][Rr][Oo][Ww][Rr][Ii][Gg][Hh][Tt]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?[Ff]([1-9]|1[0-9]|2[0-4])) *)*)?$",
+            "patternErrorMessage": "%texter.cfg.shortcut.error%",
+            "description": "%texter.cfg.shortcut.find%"
+          },
+          "mcsTexter.shortcuts.replace": {
+            "type": "string",
+            "default": "Ctrl+H",
+            "order": 111,
+            "pattern": "^ *((([Ss][Hh][Ii][Ff][Tt] *\\+ *)*([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]) *\\+ *(([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]|[Ss][Hh][Ii][Ff][Tt]) *\\+ *)*([^\\s|]|[Ff]([1-9]|1[0-9]|2[0-4])|[Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Ss][Pp][Aa][Cc][Ee]|[Pp][Ll][Uu][Ss]|[Bb][Aa][Cc][Kk][Ss][Pp][Aa][Cc][Ee]|[Dd][Ee][Ll][Ee][Tt][Ee]|[Dd][Ee][Ll]|[Ii][Nn][Ss][Ee][Rr][Tt]|[Ii][Nn][Ss]|[Hh][Oo][Mm][Ee]|[Ee][Nn][Dd]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Ll][Ee][Ff][Tt]|[Aa][Rr][Rr][Oo][Ww][Rr][Ii][Gg][Hh][Tt]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?[Ff]([1-9]|1[0-9]|2[0-4])) *(\\| *(([Ss][Hh][Ii][Ff][Tt] *\\+ *)*([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]) *\\+ *(([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]|[Ss][Hh][Ii][Ff][Tt]) *\\+ *)*([^\\s|]|[Ff]([1-9]|1[0-9]|2[0-4])|[Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Ss][Pp][Aa][Cc][Ee]|[Pp][Ll][Uu][Ss]|[Bb][Aa][Cc][Kk][Ss][Pp][Aa][Cc][Ee]|[Dd][Ee][Ll][Ee][Tt][Ee]|[Dd][Ee][Ll]|[Ii][Nn][Ss][Ee][Rr][Tt]|[Ii][Nn][Ss]|[Hh][Oo][Mm][Ee]|[Ee][Nn][Dd]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Ll][Ee][Ff][Tt]|[Aa][Rr][Rr][Oo][Ww][Rr][Ii][Gg][Hh][Tt]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?[Ff]([1-9]|1[0-9]|2[0-4])) *)*)?$",
+            "patternErrorMessage": "%texter.cfg.shortcut.error%",
+            "description": "%texter.cfg.shortcut.replace%"
+          },
+          "mcsTexter.shortcuts.findNext": {
+            "type": "string",
+            "default": "Enter",
+            "order": 112,
+            "pattern": "^ *((([Ss][Hh][Ii][Ff][Tt] *\\+ *)*([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]) *\\+ *(([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]|[Ss][Hh][Ii][Ff][Tt]) *\\+ *)*([^\\s|]|[Ff]([1-9]|1[0-9]|2[0-4])|[Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Ss][Pp][Aa][Cc][Ee]|[Pp][Ll][Uu][Ss]|[Bb][Aa][Cc][Kk][Ss][Pp][Aa][Cc][Ee]|[Dd][Ee][Ll][Ee][Tt][Ee]|[Dd][Ee][Ll]|[Ii][Nn][Ss][Ee][Rr][Tt]|[Ii][Nn][Ss]|[Hh][Oo][Mm][Ee]|[Ee][Nn][Dd]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Ll][Ee][Ff][Tt]|[Aa][Rr][Rr][Oo][Ww][Rr][Ii][Gg][Hh][Tt]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?[Ff]([1-9]|1[0-9]|2[0-4])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?([Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])) *(\\| *(([Ss][Hh][Ii][Ff][Tt] *\\+ *)*([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]) *\\+ *(([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]|[Ss][Hh][Ii][Ff][Tt]) *\\+ *)*([^\\s|]|[Ff]([1-9]|1[0-9]|2[0-4])|[Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Ss][Pp][Aa][Cc][Ee]|[Pp][Ll][Uu][Ss]|[Bb][Aa][Cc][Kk][Ss][Pp][Aa][Cc][Ee]|[Dd][Ee][Ll][Ee][Tt][Ee]|[Dd][Ee][Ll]|[Ii][Nn][Ss][Ee][Rr][Tt]|[Ii][Nn][Ss]|[Hh][Oo][Mm][Ee]|[Ee][Nn][Dd]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Ll][Ee][Ff][Tt]|[Aa][Rr][Rr][Oo][Ww][Rr][Ii][Gg][Hh][Tt]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?[Ff]([1-9]|1[0-9]|2[0-4])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?([Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])) *)*)?$",
+            "patternErrorMessage": "%texter.cfg.shortcut.error%",
+            "description": "%texter.cfg.shortcut.findNext%"
+          },
+          "mcsTexter.shortcuts.findPrevious": {
+            "type": "string",
+            "default": "Shift+Enter",
+            "order": 113,
+            "pattern": "^ *((([Ss][Hh][Ii][Ff][Tt] *\\+ *)*([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]) *\\+ *(([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]|[Ss][Hh][Ii][Ff][Tt]) *\\+ *)*([^\\s|]|[Ff]([1-9]|1[0-9]|2[0-4])|[Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Ss][Pp][Aa][Cc][Ee]|[Pp][Ll][Uu][Ss]|[Bb][Aa][Cc][Kk][Ss][Pp][Aa][Cc][Ee]|[Dd][Ee][Ll][Ee][Tt][Ee]|[Dd][Ee][Ll]|[Ii][Nn][Ss][Ee][Rr][Tt]|[Ii][Nn][Ss]|[Hh][Oo][Mm][Ee]|[Ee][Nn][Dd]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Ll][Ee][Ff][Tt]|[Aa][Rr][Rr][Oo][Ww][Rr][Ii][Gg][Hh][Tt]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?[Ff]([1-9]|1[0-9]|2[0-4])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?([Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])) *(\\| *(([Ss][Hh][Ii][Ff][Tt] *\\+ *)*([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]) *\\+ *(([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]|[Ss][Hh][Ii][Ff][Tt]) *\\+ *)*([^\\s|]|[Ff]([1-9]|1[0-9]|2[0-4])|[Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Ss][Pp][Aa][Cc][Ee]|[Pp][Ll][Uu][Ss]|[Bb][Aa][Cc][Kk][Ss][Pp][Aa][Cc][Ee]|[Dd][Ee][Ll][Ee][Tt][Ee]|[Dd][Ee][Ll]|[Ii][Nn][Ss][Ee][Rr][Tt]|[Ii][Nn][Ss]|[Hh][Oo][Mm][Ee]|[Ee][Nn][Dd]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Ll][Ee][Ff][Tt]|[Aa][Rr][Rr][Oo][Ww][Rr][Ii][Gg][Hh][Tt]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?[Ff]([1-9]|1[0-9]|2[0-4])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?([Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])) *)*)?$",
+            "patternErrorMessage": "%texter.cfg.shortcut.error%",
+            "description": "%texter.cfg.shortcut.findPrevious%"
+          },
+          "mcsTexter.shortcuts.replaceOne": {
+            "type": "string",
+            "default": "Enter",
+            "order": 114,
+            "pattern": "^ *((([Ss][Hh][Ii][Ff][Tt] *\\+ *)*([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]) *\\+ *(([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]|[Ss][Hh][Ii][Ff][Tt]) *\\+ *)*([^\\s|]|[Ff]([1-9]|1[0-9]|2[0-4])|[Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Ss][Pp][Aa][Cc][Ee]|[Pp][Ll][Uu][Ss]|[Bb][Aa][Cc][Kk][Ss][Pp][Aa][Cc][Ee]|[Dd][Ee][Ll][Ee][Tt][Ee]|[Dd][Ee][Ll]|[Ii][Nn][Ss][Ee][Rr][Tt]|[Ii][Nn][Ss]|[Hh][Oo][Mm][Ee]|[Ee][Nn][Dd]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Ll][Ee][Ff][Tt]|[Aa][Rr][Rr][Oo][Ww][Rr][Ii][Gg][Hh][Tt]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?[Ff]([1-9]|1[0-9]|2[0-4])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?([Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])) *(\\| *(([Ss][Hh][Ii][Ff][Tt] *\\+ *)*([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]) *\\+ *(([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]|[Ss][Hh][Ii][Ff][Tt]) *\\+ *)*([^\\s|]|[Ff]([1-9]|1[0-9]|2[0-4])|[Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Ss][Pp][Aa][Cc][Ee]|[Pp][Ll][Uu][Ss]|[Bb][Aa][Cc][Kk][Ss][Pp][Aa][Cc][Ee]|[Dd][Ee][Ll][Ee][Tt][Ee]|[Dd][Ee][Ll]|[Ii][Nn][Ss][Ee][Rr][Tt]|[Ii][Nn][Ss]|[Hh][Oo][Mm][Ee]|[Ee][Nn][Dd]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Ll][Ee][Ff][Tt]|[Aa][Rr][Rr][Oo][Ww][Rr][Ii][Gg][Hh][Tt]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?[Ff]([1-9]|1[0-9]|2[0-4])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?([Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])) *)*)?$",
+            "patternErrorMessage": "%texter.cfg.shortcut.error%",
+            "description": "%texter.cfg.shortcut.replaceOne%"
+          },
+          "mcsTexter.shortcuts.replaceAll": {
+            "type": "string",
+            "default": "Ctrl+Alt+Enter",
+            "order": 115,
+            "pattern": "^ *((([Ss][Hh][Ii][Ff][Tt] *\\+ *)*([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]) *\\+ *(([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]|[Ss][Hh][Ii][Ff][Tt]) *\\+ *)*([^\\s|]|[Ff]([1-9]|1[0-9]|2[0-4])|[Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Ss][Pp][Aa][Cc][Ee]|[Pp][Ll][Uu][Ss]|[Bb][Aa][Cc][Kk][Ss][Pp][Aa][Cc][Ee]|[Dd][Ee][Ll][Ee][Tt][Ee]|[Dd][Ee][Ll]|[Ii][Nn][Ss][Ee][Rr][Tt]|[Ii][Nn][Ss]|[Hh][Oo][Mm][Ee]|[Ee][Nn][Dd]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Ll][Ee][Ff][Tt]|[Aa][Rr][Rr][Oo][Ww][Rr][Ii][Gg][Hh][Tt]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?[Ff]([1-9]|1[0-9]|2[0-4])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?([Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])) *(\\| *(([Ss][Hh][Ii][Ff][Tt] *\\+ *)*([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]) *\\+ *(([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]|[Ss][Hh][Ii][Ff][Tt]) *\\+ *)*([^\\s|]|[Ff]([1-9]|1[0-9]|2[0-4])|[Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Ss][Pp][Aa][Cc][Ee]|[Pp][Ll][Uu][Ss]|[Bb][Aa][Cc][Kk][Ss][Pp][Aa][Cc][Ee]|[Dd][Ee][Ll][Ee][Tt][Ee]|[Dd][Ee][Ll]|[Ii][Nn][Ss][Ee][Rr][Tt]|[Ii][Nn][Ss]|[Hh][Oo][Mm][Ee]|[Ee][Nn][Dd]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Ll][Ee][Ff][Tt]|[Aa][Rr][Rr][Oo][Ww][Rr][Ii][Gg][Hh][Tt]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?[Ff]([1-9]|1[0-9]|2[0-4])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?([Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])) *)*)?$",
+            "patternErrorMessage": "%texter.cfg.shortcut.error%",
+            "description": "%texter.cfg.shortcut.replaceAll%"
+          },
+          "mcsTexter.shortcuts.closeFind": {
+            "type": "string",
+            "default": "Escape",
+            "order": 116,
+            "pattern": "^ *((([Ss][Hh][Ii][Ff][Tt] *\\+ *)*([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]) *\\+ *(([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]|[Ss][Hh][Ii][Ff][Tt]) *\\+ *)*([^\\s|]|[Ff]([1-9]|1[0-9]|2[0-4])|[Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Ss][Pp][Aa][Cc][Ee]|[Pp][Ll][Uu][Ss]|[Bb][Aa][Cc][Kk][Ss][Pp][Aa][Cc][Ee]|[Dd][Ee][Ll][Ee][Tt][Ee]|[Dd][Ee][Ll]|[Ii][Nn][Ss][Ee][Rr][Tt]|[Ii][Nn][Ss]|[Hh][Oo][Mm][Ee]|[Ee][Nn][Dd]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Ll][Ee][Ff][Tt]|[Aa][Rr][Rr][Oo][Ww][Rr][Ii][Gg][Hh][Tt]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?[Ff]([1-9]|1[0-9]|2[0-4])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?([Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])) *(\\| *(([Ss][Hh][Ii][Ff][Tt] *\\+ *)*([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]) *\\+ *(([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]|[Ss][Hh][Ii][Ff][Tt]) *\\+ *)*([^\\s|]|[Ff]([1-9]|1[0-9]|2[0-4])|[Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Ss][Pp][Aa][Cc][Ee]|[Pp][Ll][Uu][Ss]|[Bb][Aa][Cc][Kk][Ss][Pp][Aa][Cc][Ee]|[Dd][Ee][Ll][Ee][Tt][Ee]|[Dd][Ee][Ll]|[Ii][Nn][Ss][Ee][Rr][Tt]|[Ii][Nn][Ss]|[Hh][Oo][Mm][Ee]|[Ee][Nn][Dd]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Ll][Ee][Ff][Tt]|[Aa][Rr][Rr][Oo][Ww][Rr][Ii][Gg][Hh][Tt]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?[Ff]([1-9]|1[0-9]|2[0-4])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?([Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])) *)*)?$",
+            "patternErrorMessage": "%texter.cfg.shortcut.error%",
+            "description": "%texter.cfg.shortcut.closeFind%"
+          },
+          "mcsTexter.shortcuts.matchCase": {
+            "type": "string",
+            "default": "Alt+C",
+            "order": 200,
+            "pattern": "^ *((([Ss][Hh][Ii][Ff][Tt] *\\+ *)*([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]) *\\+ *(([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]|[Ss][Hh][Ii][Ff][Tt]) *\\+ *)*([^\\s|]|[Ff]([1-9]|1[0-9]|2[0-4])|[Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Ss][Pp][Aa][Cc][Ee]|[Pp][Ll][Uu][Ss]|[Bb][Aa][Cc][Kk][Ss][Pp][Aa][Cc][Ee]|[Dd][Ee][Ll][Ee][Tt][Ee]|[Dd][Ee][Ll]|[Ii][Nn][Ss][Ee][Rr][Tt]|[Ii][Nn][Ss]|[Hh][Oo][Mm][Ee]|[Ee][Nn][Dd]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Ll][Ee][Ff][Tt]|[Aa][Rr][Rr][Oo][Ww][Rr][Ii][Gg][Hh][Tt]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?[Ff]([1-9]|1[0-9]|2[0-4])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?([Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])) *(\\| *(([Ss][Hh][Ii][Ff][Tt] *\\+ *)*([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]) *\\+ *(([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]|[Ss][Hh][Ii][Ff][Tt]) *\\+ *)*([^\\s|]|[Ff]([1-9]|1[0-9]|2[0-4])|[Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Ss][Pp][Aa][Cc][Ee]|[Pp][Ll][Uu][Ss]|[Bb][Aa][Cc][Kk][Ss][Pp][Aa][Cc][Ee]|[Dd][Ee][Ll][Ee][Tt][Ee]|[Dd][Ee][Ll]|[Ii][Nn][Ss][Ee][Rr][Tt]|[Ii][Nn][Ss]|[Hh][Oo][Mm][Ee]|[Ee][Nn][Dd]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Ll][Ee][Ff][Tt]|[Aa][Rr][Rr][Oo][Ww][Rr][Ii][Gg][Hh][Tt]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?[Ff]([1-9]|1[0-9]|2[0-4])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?([Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])) *)*)?$",
+            "patternErrorMessage": "%texter.cfg.shortcut.error%",
+            "description": "%texter.cfg.shortcut.matchCase%"
+          },
+          "mcsTexter.shortcuts.wholeWord": {
+            "type": "string",
+            "default": "Alt+W",
+            "order": 201,
+            "pattern": "^ *((([Ss][Hh][Ii][Ff][Tt] *\\+ *)*([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]) *\\+ *(([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]|[Ss][Hh][Ii][Ff][Tt]) *\\+ *)*([^\\s|]|[Ff]([1-9]|1[0-9]|2[0-4])|[Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Ss][Pp][Aa][Cc][Ee]|[Pp][Ll][Uu][Ss]|[Bb][Aa][Cc][Kk][Ss][Pp][Aa][Cc][Ee]|[Dd][Ee][Ll][Ee][Tt][Ee]|[Dd][Ee][Ll]|[Ii][Nn][Ss][Ee][Rr][Tt]|[Ii][Nn][Ss]|[Hh][Oo][Mm][Ee]|[Ee][Nn][Dd]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Ll][Ee][Ff][Tt]|[Aa][Rr][Rr][Oo][Ww][Rr][Ii][Gg][Hh][Tt]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?[Ff]([1-9]|1[0-9]|2[0-4])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?([Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])) *(\\| *(([Ss][Hh][Ii][Ff][Tt] *\\+ *)*([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]) *\\+ *(([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]|[Ss][Hh][Ii][Ff][Tt]) *\\+ *)*([^\\s|]|[Ff]([1-9]|1[0-9]|2[0-4])|[Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Ss][Pp][Aa][Cc][Ee]|[Pp][Ll][Uu][Ss]|[Bb][Aa][Cc][Kk][Ss][Pp][Aa][Cc][Ee]|[Dd][Ee][Ll][Ee][Tt][Ee]|[Dd][Ee][Ll]|[Ii][Nn][Ss][Ee][Rr][Tt]|[Ii][Nn][Ss]|[Hh][Oo][Mm][Ee]|[Ee][Nn][Dd]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Ll][Ee][Ff][Tt]|[Aa][Rr][Rr][Oo][Ww][Rr][Ii][Gg][Hh][Tt]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?[Ff]([1-9]|1[0-9]|2[0-4])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?([Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])) *)*)?$",
+            "patternErrorMessage": "%texter.cfg.shortcut.error%",
+            "description": "%texter.cfg.shortcut.wholeWord%"
+          },
+          "mcsTexter.shortcuts.regex": {
+            "type": "string",
+            "default": "Alt+R",
+            "order": 202,
+            "pattern": "^ *((([Ss][Hh][Ii][Ff][Tt] *\\+ *)*([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]) *\\+ *(([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]|[Ss][Hh][Ii][Ff][Tt]) *\\+ *)*([^\\s|]|[Ff]([1-9]|1[0-9]|2[0-4])|[Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Ss][Pp][Aa][Cc][Ee]|[Pp][Ll][Uu][Ss]|[Bb][Aa][Cc][Kk][Ss][Pp][Aa][Cc][Ee]|[Dd][Ee][Ll][Ee][Tt][Ee]|[Dd][Ee][Ll]|[Ii][Nn][Ss][Ee][Rr][Tt]|[Ii][Nn][Ss]|[Hh][Oo][Mm][Ee]|[Ee][Nn][Dd]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Ll][Ee][Ff][Tt]|[Aa][Rr][Rr][Oo][Ww][Rr][Ii][Gg][Hh][Tt]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?[Ff]([1-9]|1[0-9]|2[0-4])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?([Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])) *(\\| *(([Ss][Hh][Ii][Ff][Tt] *\\+ *)*([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]) *\\+ *(([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]|[Ss][Hh][Ii][Ff][Tt]) *\\+ *)*([^\\s|]|[Ff]([1-9]|1[0-9]|2[0-4])|[Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Ss][Pp][Aa][Cc][Ee]|[Pp][Ll][Uu][Ss]|[Bb][Aa][Cc][Kk][Ss][Pp][Aa][Cc][Ee]|[Dd][Ee][Ll][Ee][Tt][Ee]|[Dd][Ee][Ll]|[Ii][Nn][Ss][Ee][Rr][Tt]|[Ii][Nn][Ss]|[Hh][Oo][Mm][Ee]|[Ee][Nn][Dd]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Ll][Ee][Ff][Tt]|[Aa][Rr][Rr][Oo][Ww][Rr][Ii][Gg][Hh][Tt]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?[Ff]([1-9]|1[0-9]|2[0-4])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?([Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])) *)*)?$",
+            "patternErrorMessage": "%texter.cfg.shortcut.error%",
+            "description": "%texter.cfg.shortcut.regex%"
+          },
+          "mcsTexter.shortcuts.preserveCase": {
+            "type": "string",
+            "default": "Alt+P",
+            "order": 203,
+            "pattern": "^ *((([Ss][Hh][Ii][Ff][Tt] *\\+ *)*([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]) *\\+ *(([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]|[Ss][Hh][Ii][Ff][Tt]) *\\+ *)*([^\\s|]|[Ff]([1-9]|1[0-9]|2[0-4])|[Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Ss][Pp][Aa][Cc][Ee]|[Pp][Ll][Uu][Ss]|[Bb][Aa][Cc][Kk][Ss][Pp][Aa][Cc][Ee]|[Dd][Ee][Ll][Ee][Tt][Ee]|[Dd][Ee][Ll]|[Ii][Nn][Ss][Ee][Rr][Tt]|[Ii][Nn][Ss]|[Hh][Oo][Mm][Ee]|[Ee][Nn][Dd]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Ll][Ee][Ff][Tt]|[Aa][Rr][Rr][Oo][Ww][Rr][Ii][Gg][Hh][Tt]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?[Ff]([1-9]|1[0-9]|2[0-4])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?([Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])) *(\\| *(([Ss][Hh][Ii][Ff][Tt] *\\+ *)*([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]) *\\+ *(([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]|[Ss][Hh][Ii][Ff][Tt]) *\\+ *)*([^\\s|]|[Ff]([1-9]|1[0-9]|2[0-4])|[Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Ss][Pp][Aa][Cc][Ee]|[Pp][Ll][Uu][Ss]|[Bb][Aa][Cc][Kk][Ss][Pp][Aa][Cc][Ee]|[Dd][Ee][Ll][Ee][Tt][Ee]|[Dd][Ee][Ll]|[Ii][Nn][Ss][Ee][Rr][Tt]|[Ii][Nn][Ss]|[Hh][Oo][Mm][Ee]|[Ee][Nn][Dd]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Ll][Ee][Ff][Tt]|[Aa][Rr][Rr][Oo][Ww][Rr][Ii][Gg][Hh][Tt]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?[Ff]([1-9]|1[0-9]|2[0-4])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?([Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])) *)*)?$",
+            "patternErrorMessage": "%texter.cfg.shortcut.error%",
+            "description": "%texter.cfg.shortcut.preserveCase%"
+          },
+          "mcsTexter.shortcuts.findInSelection": {
+            "type": "string",
+            "default": "Alt+L",
+            "order": 204,
+            "pattern": "^ *((([Ss][Hh][Ii][Ff][Tt] *\\+ *)*([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]) *\\+ *(([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]|[Ss][Hh][Ii][Ff][Tt]) *\\+ *)*([^\\s|]|[Ff]([1-9]|1[0-9]|2[0-4])|[Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Ss][Pp][Aa][Cc][Ee]|[Pp][Ll][Uu][Ss]|[Bb][Aa][Cc][Kk][Ss][Pp][Aa][Cc][Ee]|[Dd][Ee][Ll][Ee][Tt][Ee]|[Dd][Ee][Ll]|[Ii][Nn][Ss][Ee][Rr][Tt]|[Ii][Nn][Ss]|[Hh][Oo][Mm][Ee]|[Ee][Nn][Dd]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Ll][Ee][Ff][Tt]|[Aa][Rr][Rr][Oo][Ww][Rr][Ii][Gg][Hh][Tt]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?[Ff]([1-9]|1[0-9]|2[0-4])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?([Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])) *(\\| *(([Ss][Hh][Ii][Ff][Tt] *\\+ *)*([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]) *\\+ *(([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]|[Ss][Hh][Ii][Ff][Tt]) *\\+ *)*([^\\s|]|[Ff]([1-9]|1[0-9]|2[0-4])|[Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Ss][Pp][Aa][Cc][Ee]|[Pp][Ll][Uu][Ss]|[Bb][Aa][Cc][Kk][Ss][Pp][Aa][Cc][Ee]|[Dd][Ee][Ll][Ee][Tt][Ee]|[Dd][Ee][Ll]|[Ii][Nn][Ss][Ee][Rr][Tt]|[Ii][Nn][Ss]|[Hh][Oo][Mm][Ee]|[Ee][Nn][Dd]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Ll][Ee][Ff][Tt]|[Aa][Rr][Rr][Oo][Ww][Rr][Ii][Gg][Hh][Tt]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?[Ff]([1-9]|1[0-9]|2[0-4])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?([Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])) *)*)?$",
+            "patternErrorMessage": "%texter.cfg.shortcut.error%",
+            "description": "%texter.cfg.shortcut.findInSelection%"
+          }
+        }
+      },
+      {
+        "title": "MC# Item",
+        "properties": {
+          "mcsItems.version": {
+            "type": "string",
+            "default": "auto",
+            "enum": [
+              "auto",
+              "1.20.5",
+              "1.21",
+              "1.21.2",
+              "1.21.4",
+              "1.21.5",
+              "1.21.6",
+              "1.21.7",
+              "1.21.9",
+              "1.21.11",
+              "26.1",
+              "26.2",
+              "26.3",
+              "26.4"
+            ],
+            "markdownDescription": "%items.cfg.version%"
+          },
+          "mcsItems.openLocation": {
+            "type": "string",
+            "default": "newWindow",
+            "enum": [
+              "newWindow",
+              "beside"
+            ],
+            "enumDescriptions": [
+              "%items.cfg.openLocation.newWindow%",
+              "%items.cfg.openLocation.beside%"
+            ],
+            "description": "%items.cfg.openLocation%"
+          },
+          "mcsItems.maximizeNewWindow": {
+            "type": "boolean",
+            "default": true,
+            "description": "%items.cfg.maximizeNewWindow%"
+          },
+          "mcsItems.codeLens.enable": {
+            "type": "boolean",
+            "default": true,
+            "description": "%items.cfg.codeLens.enable%"
+          },
+          "mcsItems.completion.enable": {
+            "type": "boolean",
+            "default": true,
+            "description": "%items.cfg.completion.enable%"
+          },
+          "mcsItems.hover.enable": {
+            "type": "boolean",
+            "default": true,
+            "description": "%items.cfg.hover.enable%"
+          },
+          "mcsItems.diagnostics.enable": {
+            "type": "boolean",
+            "default": true,
+            "description": "%items.cfg.diagnostics.enable%"
+          },
+          "mcsItems.diagnostics.hints": {
+            "type": "boolean",
+            "default": true,
+            "description": "%items.cfg.diagnostics.hints%"
+          }
         }
       }
+    ],
+    "keybindings": [
+      {
+        "command": "mcsTexter.openCalculator",
+        "key": "ctrl+alt+enter",
+        "mac": "cmd+alt+enter",
+        "when": "editorTextFocus && (mcsTexter.isProvider || mcsTexter.onCompute)"
+      },
+      {
+        "command": "mcsItems.edit",
+        "key": "ctrl+alt+c",
+        "mac": "cmd+alt+c",
+        "when": "editorTextFocus && mcsItems.supported"
+      },
+      {
+        "command": "mcsItems.save",
+        "key": "ctrl+s",
+        "mac": "cmd+s",
+        "when": "activeWebviewPanelId == 'mcsItems'"
+      },
+      {
+        "command": "mcsTexter.editTextComponent",
+        "key": "ctrl+alt+t",
+        "mac": "cmd+alt+t",
+        "when": "editorTextFocus && editorLangId == mcs"
+      }
+    ],
+    "viewsWelcome": [
+      {
+        "view": "mcsTexter.providers",
+        "contents": "%texter.view.welcome%"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "mcsTexter.editTextComponent",
+          "group": "1_modification",
+          "when": "resourceExtname =~ /^[.](mcfunction|mcs|json|mcmeta)$/"
+        },
+        {
+          "command": "mcsTexter.openCalculator",
+          "when": "mcsTexter.isProvider || mcsTexter.onCompute",
+          "group": "1_modification"
+        },
+        {
+          "command": "mcsItems.edit",
+          "when": "mcsItems.supported",
+          "group": "1_modification@90"
+        },
+        {
+          "command": "mcsItems.addComponent",
+          "when": "mcsItems.supported",
+          "group": "1_modification@91"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "mcsTexter.editTextComponent",
+          "when": "resourceExtname =~ /^[.](mcfunction|mcs|json|mcmeta)$/"
+        },
+        {
+          "command": "mcsTexter.openCalculator",
+          "when": "mcsTexter.isProvider || mcsTexter.onCompute"
+        },
+        {
+          "command": "mcsTexter.openCalculatorBeside",
+          "when": "mcsTexter.isProvider || mcsTexter.onCompute"
+        },
+        {
+          "command": "mcsTexter.openCalculatorWindow",
+          "when": "mcsTexter.isProvider || mcsTexter.onCompute"
+        },
+        {
+          "command": "mcsItems.save",
+          "when": "activeWebviewPanelId == 'mcsItems'"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "mcsTexter.addTextComponent",
+          "group": "navigation@1",
+          "when": "activeWebviewPanelId == 'mcsTexter.text'"
+        },
+        {
+          "command": "mcsTexter.openCalculator",
+          "when": "mcsTexter.isProvider || mcsTexter.onCompute",
+          "group": "navigation"
+        },
+        {
+          "command": "mcsItems.open",
+          "when": "activeWebviewPanelId == 'mcsItems'",
+          "group": "navigation@1"
+        },
+        {
+          "command": "mcsItems.edit",
+          "when": "mcsItems.supported && activeWebviewPanelId != 'mcsItems'",
+          "group": "navigation"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "mcsTexter.openCalculator",
+          "when": "resourcePath =~ /context_(float|int)_provider[\\\\/].*\\.json$/",
+          "group": "navigation@9"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "mcsTexter.newProvider",
+          "when": "view == mcsTexter.providers",
+          "group": "navigation@1"
+        },
+        {
+          "command": "mcsTexter.refreshProviders",
+          "when": "view == mcsTexter.providers",
+          "group": "navigation@2"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "mcsTexter.openCalculator",
+          "when": "view == mcsTexter.providers && viewItem == providerFile",
+          "group": "inline"
+        }
+      ]
+    },
+    "views": {
+      "explorer": [
+        {
+          "id": "mcsTexter.providers",
+          "name": "%texter.view.providers%",
+          "icon": "$(symbol-operator)",
+          "contextualTitle": "MC# Text"
+        }
+      ]
     }
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node scripts/test.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "1.90.0",
+    "esbuild": "^0.25.0",
+    "jsonc-parser": "^3.3.1",
+    "prosemirror-commands": "^1.7.2",
+    "prosemirror-history": "^1.5.2",
+    "prosemirror-keymap": "^1.2.3",
+    "prosemirror-model": "^1.25.13",
+    "prosemirror-state": "^1.4.4",
+    "prosemirror-view": "^1.44.0",
+    "typescript": "^5.6.0",
+    "w3c-keyname": "^2.2.8"
   }
 }

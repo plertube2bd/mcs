@@ -1,0 +1,19 @@
+{
+  "ext.description": "Edit the item components of Minecraft data packs with forms that know required values, dependencies and versions.",
+  "cmd.edit": "Edit Item Components at Cursor",
+  "cmd.new": "Create New Item",
+  "cmd.addComponent": "Quickly Add Component",
+  "cmd.selectVersion": "Select Minecraft Version",
+  "cmd.save": "Save Document",
+  "cfg.version": "Minecraft version. `auto` uses the pack format of the closest `pack.mcmeta`, or the latest release if there is none.",
+  "cfg.openLocation": "Where the component editor opens.",
+  "cfg.maximizeNewWindow": "Maximize the window when the editor opens in a new one (Windows only).",
+  "cfg.codeLens.enable": "Show links to edit components above items.",
+  "cfg.completion.enable": "Enable completion of components in functions and JSON files.",
+  "cfg.hover.enable": "Show documentation of components on hover.",
+  "cfg.diagnostics.enable": "Report problems of components.",
+  "cfg.diagnostics.hints": "Also report hints, such as components that may have no effect.",
+  "cfg.openLocation.newWindow": "In a separate window. If an editor window is already open, as a tab of it.",
+  "cfg.openLocation.beside": "Beside the document.",
+  "cmd.open": "Open Item in New Tab"
+}

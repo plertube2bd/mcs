@@ -896,6 +896,8 @@ public sealed class Button
 public sealed class Text
 {
     public Text(object content);
+    /// A text component written as the command takes it (JSON, or SNBT since 1.21.5). Constant.
+    public static Text Raw(string component);
     public Color Color { get; set; }
     public bool Bold { get; set; }
     public bool Italic { get; set; }
@@ -1006,7 +1008,7 @@ public class Actor : EntityObject
     public static T Spawn<T>(Position pos, string skin = null, string name = null) where T : Actor;
     /// Changes the skin (see Spawn). slim: the slim (Alex) arm model.
     public void SetSkin(string skin, bool slim = false);
-    /// The name above the head (null hides it). Constant text, or $"..." with runtime values.
+    /// The name above the head (null hides it). Constant text.
     public void SetName(string name);
     public ActorPose Pose { set; }
     /// Players cannot push it (true after Spawn).
@@ -1044,6 +1046,14 @@ public static class Camera
     /// Moves the players' camera smoothly over `ticks` ticks (at most 59 per move; chain moves with Wait).
     public static void MoveTo(PlayerLib.Player players, Position pos, Milli yaw, Milli pitch, int ticks);
     public static void MoveTo(PlayerLib.Player players, Position pos, object lookAt, int ticks);
+    /// Plays the animated camera of a glTF file (.gltf / .glb exported from Blender, Maya, …) for the
+    /// players. The file is read when compiling (path relative to this source file); 1 unit is 1 block
+    /// and `origin` is where the file's (0,0,0) is in the world. The camera moves every `step` ticks
+    /// (smoothed by the client) and stays on the last frame until Reset. `camera` names the object when
+    /// the file has several cameras. Roll and field of view are not played.
+    public static void Play(PlayerLib.Player players, string file, Position origin, int step = 2, string camera = null);
+    /// How long Play of this file takes, in ticks (its 2-tick start included): Wait(Camera.Duration("intro.glb")).
+    public static int Duration(string file, string camera = null);
     /// Back to the players' own view: game mode, position and rotation from before the camera.
     public static void Reset(PlayerLib.Player players);
     /// Is the player in a cutscene camera (or first-person view)?
@@ -1090,6 +1100,7 @@ Load with `use ItemLib;`.
 /// (clones keep the identity, so [OnRightClickObject] reacts to every clone).
 public sealed class Item
 {
+    /// id: an item ID, optionally with components as in /give (1.20.5+): "stick[max_stack_size=1]".
     public Item(string id);
     public string Name { set; }
     /// Lore text; "\n" starts a new line.

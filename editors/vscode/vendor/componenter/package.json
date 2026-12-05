@@ -1,0 +1,217 @@
+{
+  "name": "item-componenter",
+  "displayName": "Item ComponentER",
+  "description": "%ext.description%",
+  "version": "0.0.9",
+  "icon": "media/icon.png",
+  "publisher": "ddavid050a",
+  "private": true,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/DDAVID050A/item-componenter.git"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Linters",
+    "Other"
+  ],
+  "keywords": [
+    "minecraft",
+    "datapack",
+    "data pack",
+    "item component",
+    "mcfunction"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onLanguage:json",
+    "onLanguage:jsonc",
+    "onLanguage:mcfunction",
+    "workspaceContains:**/pack.mcmeta"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "mcfunction",
+        "extensions": [
+          ".mcfunction"
+        ],
+        "aliases": [
+          "mcfunction",
+          "Minecraft Function"
+        ]
+      }
+    ],
+    "commands": [
+      {
+        "command": "itemComponenter.edit",
+        "title": "%cmd.edit%",
+        "category": "Item ComponentER",
+        "icon": "$(symbol-property)"
+      },
+      {
+        "command": "itemComponenter.new",
+        "title": "%cmd.new%",
+        "category": "Item ComponentER",
+        "icon": "$(add)"
+      },
+      {
+        "command": "itemComponenter.addComponent",
+        "title": "%cmd.addComponent%",
+        "category": "Item ComponentER"
+      },
+      {
+        "command": "itemComponenter.selectVersion",
+        "title": "%cmd.selectVersion%",
+        "category": "Item ComponentER"
+      },
+      {
+        "command": "itemComponenter.save",
+        "title": "%cmd.save%",
+        "category": "Item ComponentER"
+      },
+      {
+        "command": "itemComponenter.open",
+        "title": "%cmd.open%",
+        "category": "Item ComponentER",
+        "icon": "$(add)"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "itemComponenter.edit",
+          "when": "itemComponenter.supported",
+          "group": "1_modification@90"
+        },
+        {
+          "command": "itemComponenter.addComponent",
+          "when": "itemComponenter.supported",
+          "group": "1_modification@91"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "itemComponenter.open",
+          "when": "activeWebviewPanelId == 'itemComponenter'",
+          "group": "navigation@1"
+        },
+        {
+          "command": "itemComponenter.edit",
+          "when": "itemComponenter.supported && activeWebviewPanelId != 'itemComponenter'",
+          "group": "navigation"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "itemComponenter.save",
+          "when": "activeWebviewPanelId == 'itemComponenter'"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "itemComponenter.edit",
+        "key": "ctrl+alt+c",
+        "mac": "cmd+alt+c",
+        "when": "editorTextFocus && itemComponenter.supported"
+      },
+      {
+        "command": "itemComponenter.save",
+        "key": "ctrl+s",
+        "mac": "cmd+s",
+        "when": "activeWebviewPanelId == 'itemComponenter'"
+      }
+    ],
+    "configuration": {
+      "title": "Item ComponentER",
+      "properties": {
+        "itemComponenter.version": {
+          "type": "string",
+          "default": "auto",
+          "enum": [
+            "auto",
+            "1.20.5",
+            "1.21",
+            "1.21.2",
+            "1.21.4",
+            "1.21.5",
+            "1.21.6",
+            "1.21.7",
+            "1.21.9",
+            "1.21.11",
+            "26.1",
+            "26.2",
+            "26.3",
+            "26.4"
+          ],
+          "markdownDescription": "%cfg.version%"
+        },
+        "itemComponenter.openLocation": {
+          "type": "string",
+          "default": "newWindow",
+          "enum": [
+            "newWindow",
+            "beside"
+          ],
+          "enumDescriptions": [
+            "%cfg.openLocation.newWindow%",
+            "%cfg.openLocation.beside%"
+          ],
+          "description": "%cfg.openLocation%"
+        },
+        "itemComponenter.maximizeNewWindow": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.maximizeNewWindow%"
+        },
+        "itemComponenter.codeLens.enable": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.codeLens.enable%"
+        },
+        "itemComponenter.completion.enable": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.completion.enable%"
+        },
+        "itemComponenter.hover.enable": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.hover.enable%"
+        },
+        "itemComponenter.diagnostics.enable": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.diagnostics.enable%"
+        },
+        "itemComponenter.diagnostics.hints": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.diagnostics.hints%"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "watch": "node scripts/build.mjs --watch",
+    "check": "tsc --noEmit",
+    "test": "node scripts/test.mjs",
+    "test:vscode": "npm run build && node scripts/test-vscode.mjs",
+    "update-data": "node scripts/build-data.mjs",
+    "vscode:prepublish": "npm run check && node scripts/build.mjs --minify",
+    "package": "vsce package --no-dependencies --out item-componenter.vsix"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "1.90.0",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.6.0"
+  }
+}

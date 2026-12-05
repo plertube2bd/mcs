@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:mul",
+  "inputs": [
+    {
+      "type": "minecraft:sin",
+      "input": {
+        "type": "minecraft:div",
+        "left": {
+          "type": "minecraft:storage",
+          "storage": "example:clock",
+          "path": "time",
+          "fallback": 0
+        },
+        "right": 20
+      }
+    },
+    "example:damage_bonus"
+  ]
+}

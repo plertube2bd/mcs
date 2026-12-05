@@ -1,0 +1,16 @@
+// A glTF camera path (tests/camera_gltf.py writes camera_path.gltf): 8 blocks along +X in 20 ticks, turning
+// from south to east, then straight down.
+// @mc 1.21.9-26.3
+// @do 0 join Steve
+// @ticks 40
+use CutsceneLib;
+use PlayerLib;
+
+static int length;
+
+public static void Main() {
+    length = Camera.Duration("camera_path.gltf");
+    Camera.Play(Player.All, "camera_path.gltf", new Position(100, 70, -20), step: 5);
+    Wait(Camera.Duration("camera_path.gltf"));
+    m.Console.WriteLine($"done after {length} ticks");
+}

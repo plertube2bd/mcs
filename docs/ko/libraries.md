@@ -769,6 +769,8 @@ public static void Intro() {
 | `Camera.At(players, pos, lookAt)` | … 엔티티(`Actor`, `Entity`, 엔티티 참조)를 바라봄 |
 | `Camera.MoveTo(players, pos, yaw, pitch, ticks)` / `MoveTo(players, pos, lookAt, ticks)` | `ticks` 동안 카메라를 부드럽게 이동 (0–59, 디스플레이 보간의 한계; 더 길게는 `Wait`로 이어서) |
 | `Camera.FirstPerson(players, target)` | 대상의 **1인칭 시점**: 대상의 눈으로 보고, 대상이 돌면 같이 돔 (액터, 몹, 다른 플레이어) |
+| `Camera.Play(players, file, origin, step = 2, camera = null)` | 3D 도구에서 만든 **카메라 애니메이션**(glTF) 재생. [아래](#blender-등에서-컷신-편집하기-gltf) |
+| `Camera.Duration(file, camera = null)` | 그 재생 시간(틱, 시작 지연 2틱 포함, 컴파일 시간 상수): `Wait(Camera.Duration("intro.glb"))` |
 | `Camera.Reset(players)` | 원래 시점으로: 처음 카메라를 쓰기 전의 **게임 모드, 위치, 방향, 차원**을 되돌림 |
 | `Camera.IsActive(player)` | 카메라 안에 있는가? |
 
@@ -777,6 +779,36 @@ public static void Intro() {
 - 플레이어 자신의 시점(F5)은 서버에서 바꿀 수 없습니다. 여기서 1인칭 시점은 "다른 엔티티의 눈으로 보기"입니다.
 - 카메라는 보이지 않는 아이템 디스플레이입니다. `MoveTo`는 `teleport_duration`을 정하고 한 틱 뒤에 옮깁니다(클라이언트가 이동 전에 시간을 알아야 함). 그래서 이동은 호출 한 틱 뒤에 시작합니다.
 - 게임 모드는 바닐라 4가지, 위치는 오버월드·네더·엔드에서 복원됩니다(다른 차원에서는 플레이어가 있는 차원 그대로).
+
+### Blender 등에서 컷신 편집하기 (glTF)
+
+카메라의 움직임은 코드로 한 점씩 적는 대신 3D 도구의 타임라인·그래프 편집기에서 만들 수 있습니다. glTF 2.0(`.glb` / `.gltf`)을 내보내는 도구면 됩니다(Blender, 그리고 glTF 내보내기를 지원하는 Maya·Cinema 4D·3ds Max 등).
+
+```csharp
+use CutsceneLib;
+use PlayerLib;
+
+public static void Intro() {
+    Camera.Play(Player.All, "intro.glb", new Position(100, 64, 200));
+    Wait(Camera.Duration("intro.glb"));
+    Camera.Reset(Player.All);
+}
+```
+
+Blender에서:
+
+1. **좌표**: Blender의 1 단위 = 1 블록. Blender의 원점이 `origin`입니다. 축은 Blender (X, Y, Z) → Minecraft (X, Z, −Y)이므로, Blender에서 위(Z)가 Minecraft의 위(Y), Blender의 +Y가 북쪽입니다.
+2. **배경 맞추기(선택)**: 월드의 해당 구역을 Mineways나 jMc2Obj로 OBJ로 뽑아 1블록 = 1단위로 불러온 뒤, 뽑은 구역의 기준점을 원점에 두면 지형을 보면서 카메라를 놓을 수 있습니다.
+3. 카메라에 키프레임을 잡습니다. 경로 구속(Follow Path), 부모 리그처럼 키가 직접 없는 움직임은 *Bake Animation*으로 구워야 내보내집니다.
+4. *File → Export → glTF 2.0*: **Include → Cameras**, **Animation**을 켜고 **+Y Up**은 그대로 둡니다. `.mcs` 파일 옆에 저장합니다.
+
+동작과 한계:
+
+- 파일은 **컴파일할 때** 읽습니다(경로는 그 `.mcs` 파일 기준). 고친 뒤에는 다시 빌드하세요. `origin`은 상수 절대 좌표여야 합니다.
+- `step` 틱마다(1–59) 표본을 뽑아 카메라를 옮기고, 그 사이는 클라이언트가 직선으로 보간합니다. 곡선이 급하면 줄이고, 긴 경로의 함수 수를 줄이려면 늘립니다. 파일당 최대 4000 표본.
+- 재생이 끝나면 `Reset`할 때까지 마지막 화면에 머뭅니다. 첫 움직임은 호출 두 틱 뒤에 시작합니다.
+- **롤(기울임)과 화각(FOV) 애니메이션은 Minecraft가 지원하지 않아 무시합니다**(1°가 넘는 롤은 경고). 초점 거리도 마찬가지입니다.
+- 파일에 카메라가 여럿이면 `camera: "이름"`으로 고릅니다. 애니메이션이 여러 개면 각 속성을 처음 움직이는 것이 쓰입니다. sparse accessor는 지원하지 않습니다.
 
 ### `Actor`
 
@@ -828,3 +860,14 @@ public static void Intro() {
 1. 버전마다 데이터 생성기를 실행합니다: `java -DbundlerMainClass=net.minecraft.data.Main -jar server.jar --reports --output <gen>/<ver>/out`
 2. `tools/probe_ids.sh`로 기능 플래그가 걸린 ID를 찾습니다. EULA에 동의한 서버 폴더가 필요합니다.
 3. `python3 tools/gen_mcdata.py <gen>`을 실행합니다.
+
+## 원시 컴포넌트
+
+`Item` / `Text`에 속성이 없는 것은 컴포넌트를 직접 씁니다. VS Code 확장은 이 문자열을 전용 편집기로 고칩니다 (아이템 위에서 Ctrl+Alt+C, 텍스트 컴포넌트 위에서 Ctrl+Alt+T).
+
+```csharp
+static Item wand = new Item("blaze_rod[max_stack_size=1]");   // 1.20.5+; Player.Give / SetSlot에도 사용 가능
+Tui.Print(Text.Raw("{\"text\":\"hi\",\"color\":\"red\"}"));   // 명령에 쓰는 그대로
+```
+
+문자열은 쓴 그대로 전달됩니다 (아이템 ID만 검사). 대상 버전에 맞게 쓰세요.

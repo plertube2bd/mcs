@@ -1,0 +1,20 @@
+=== format 41 ===
+[t0] > give @a minecraft:blaze_rod[minecraft:custom_data={mcs_obj:"components:wand"},minecraft:custom_name='{"text":"Wand","italic":false}',max_stack_size=1,custom_model_data={floats:[1f]},lore=['"a, ]b"']] 1
+[t0] > give @a minecraft:diamond_sword[damage=5] 2
+[t0] > item replace entity @a container.0 with minecraft:stick[unbreakable={}] 1
+[t0] hi
+=== format 48 ===
+[t0] > give @a minecraft:blaze_rod[minecraft:custom_data={mcs_obj:"components:wand"},minecraft:custom_name='{"text":"Wand","italic":false}',max_stack_size=1,custom_model_data={floats:[1f]},lore=['"a, ]b"']] 1
+[t0] > give @a minecraft:diamond_sword[damage=5] 2
+[t0] > item replace entity @a container.0 with minecraft:stick[unbreakable={}] 1
+[t0] hi
+=== format 71 ===
+[t0] > give @a minecraft:blaze_rod[minecraft:custom_data={mcs_obj:"components:wand"},minecraft:custom_name={"text":"Wand","italic":false},max_stack_size=1,custom_model_data={floats:[1f]},lore=['"a, ]b"']] 1
+[t0] > give @a minecraft:diamond_sword[damage=5] 2
+[t0] > item replace entity @a container.0 with minecraft:stick[unbreakable={}] 1
+[t0] hi
+=== format 101 ===
+[t0] > give @a minecraft:blaze_rod[minecraft:custom_data={mcs_obj:"components:wand"},minecraft:custom_name={"text":"Wand","italic":false},max_stack_size=1,custom_model_data={floats:[1f]},lore=['"a, ]b"']] 1
+[t0] > give @a minecraft:diamond_sword[damage=5] 2
+[t0] > item replace entity @a container.0 with minecraft:stick[unbreakable={}] 1
+[t0] hi

@@ -769,6 +769,8 @@ The view is put into a camera with spectator mode + `/spectate`. Every method ta
 | `Camera.At(players, pos, lookAt)` | … looking at an entity (an `Actor`, `Entity` or entity reference) |
 | `Camera.MoveTo(players, pos, yaw, pitch, ticks)` / `MoveTo(players, pos, lookAt, ticks)` | Moves the camera smoothly over `ticks` (0–59, the display interpolation limit; chain moves with `Wait` for longer ones) |
 | `Camera.FirstPerson(players, target)` | **First-person view** of the target: the players see through its eyes and turn with it (an actor, a mob, another player) |
+| `Camera.Play(players, file, origin, step = 2, camera = null)` | Plays a **camera animation** made in a 3D tool (glTF). [Below](#editing-cutscenes-in-blender-and-other-tools-gltf) |
+| `Camera.Duration(file, camera = null)` | How long that takes, in ticks (the 2-tick start included; a compile-time constant): `Wait(Camera.Duration("intro.glb"))` |
 | `Camera.Reset(players)` | Back to their own view: the **game mode, position, rotation and dimension** from before the first camera call are restored |
 | `Camera.IsActive(player)` | Is the player in a camera? |
 
@@ -777,6 +779,36 @@ The view is put into a camera with spectator mode + `/spectate`. Every method ta
 - Minecraft cannot switch the player's own perspective (F5) from the server; the first-person view here is "seeing through another entity's eyes".
 - The camera is an invisible item display. `MoveTo` sets its `teleport_duration` and moves it one tick later (the client must know the duration before the move), so the move starts one tick after the call.
 - The game mode is restored only for the 4 vanilla modes; the position in the overworld, the nether and the end (in other dimensions: the same dimension the player is in).
+
+### Editing cutscenes in Blender and other tools (glTF)
+
+Instead of writing a camera move point by point, animate the camera on the timeline and graph editor of a 3D tool. Any tool that exports glTF 2.0 (`.glb` / `.gltf`) works: Blender, and Maya, Cinema 4D, 3ds Max … with a glTF exporter.
+
+```csharp
+use CutsceneLib;
+use PlayerLib;
+
+public static void Intro() {
+    Camera.Play(Player.All, "intro.glb", new Position(100, 64, 200));
+    Wait(Camera.Duration("intro.glb"));
+    Camera.Reset(Player.All);
+}
+```
+
+In Blender:
+
+1. **Coordinates**: 1 Blender unit = 1 block, and Blender's origin is `origin`. Axes map Blender (X, Y, Z) → Minecraft (X, Z, −Y): Blender's up (Z) is up, Blender's +Y is north.
+2. **Scenery (optional)**: export that part of the world as OBJ with Mineways or jMc2Obj, import it at 1 block = 1 unit with your chosen reference block at the origin, and place the camera against the real terrain.
+3. Keyframe the camera. Motion without keys of its own (Follow Path, constraints) must be baked (*Bake Animation*) to be exported.
+4. *File → Export → glTF 2.0*: enable **Include → Cameras** and **Animation**, keep **+Y Up**. Save it next to the `.mcs` file.
+
+Behaviour and limits:
+
+- The file is read **when compiling** (path relative to that `.mcs` file); rebuild after editing it. `origin` must be a constant absolute position.
+- The camera is sampled and moved every `step` ticks (1–59); the client interpolates linearly in between. Lower it for tight curves, raise it to make long paths smaller. At most 4000 samples per file.
+- At the end the view holds the last frame until `Reset`. The first move starts two ticks after the call.
+- **Roll and animated field of view are ignored — Minecraft has neither** (a roll over 1° warns). Focal length too.
+- With several cameras in the file, pick one with `camera: "Name"`. With several animations, the first one that moves a property wins. Sparse accessors are not supported.
 
 ### `Actor`
 
@@ -828,3 +860,14 @@ When a new Minecraft version comes out:
 1. Run the data generator for each version: `java -DbundlerMainClass=net.minecraft.data.Main -jar server.jar --reports --output <gen>/<ver>/out`.
 2. Find feature-flagged IDs with `tools/probe_ids.sh`. It needs a server folder with an accepted EULA.
 3. Run `python3 tools/gen_mcdata.py <gen>`.
+
+## Raw components
+
+For anything `Item` / `Text` have no property for, write the component yourself. The VS Code extension edits these strings with forms (Ctrl+Alt+C on an item, Ctrl+Alt+T on a text component).
+
+```csharp
+static Item wand = new Item("blaze_rod[max_stack_size=1]");   // 1.20.5+; also Player.Give / SetSlot
+Tui.Print(Text.Raw("{\"text\":\"hi\",\"color\":\"red\"}"));   // written as the command takes it
+```
+
+The text is passed through as written (only the item ID is checked), so write it for your target versions.

@@ -1,0 +1,176 @@
+/* Datapack ComputER — same look as Datapack TextER */
+* { box-sizing: border-box; }
+html, body, #app { height: 100%; }
+body {
+  margin: 0;
+  padding: 0;
+  color: var(--vscode-foreground);
+  background: var(--vscode-editor-background);
+  font: var(--vscode-font-weight) var(--vscode-font-size) var(--vscode-font-family);
+  overflow: hidden;
+}
+#app { display: flex; flex-direction: column; }
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: 1px; }
+.boot { padding: 40px; color: var(--vscode-descriptionForeground); }
+.spacer { flex: 1; }
+
+/* ── header ── */
+header { display: flex; align-items: baseline; gap: 10px; padding: 12px 16px 8px; min-width: 0; }
+h1 { margin: 0; font-size: 1.25em; font-weight: 600; white-space: nowrap; }
+.kindchip { align-self: center; font-size: 11px; padding: 0 7px; line-height: 18px; border-radius: 9px; border: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, .4)); color: var(--vscode-descriptionForeground); }
+.detail { min-width: 0; padding: 0; border: 0; background: none; color: var(--vscode-descriptionForeground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.detail:hover { text-decoration: underline; color: var(--vscode-textLink-foreground); }
+.status { color: var(--vscode-descriptionForeground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.status.unsaved { color: var(--vscode-editorWarning-foreground, #cca700); }
+.dot { flex: none; align-self: center; width: 8px; height: 8px; border-radius: 50%; background: var(--vscode-foreground); }
+header .tool { align-self: center; }
+.tool.save { padding: 0 12px; border: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, .4)); }
+.tool.save:disabled { opacity: .35; cursor: default; background: none; }
+.tool.save:not(:disabled) { color: var(--vscode-button-foreground); background: var(--vscode-button-background); border-color: transparent; }
+.tool.save:not(:disabled):hover { background: var(--vscode-button-hoverBackground); }
+.shake { animation: shake .3s; }
+@keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+
+/* ── toolbar ── */
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 0 16px 10px; border-bottom: 1px solid var(--vscode-panel-border, var(--vscode-contrastBorder, transparent)); }
+.group { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
+.grouplabel { margin-right: 4px; color: var(--vscode-descriptionForeground); }
+.insert { gap: 4px; }
+.tool { min-width: 28px; height: 28px; padding: 0 6px; border: 1px solid transparent; border-radius: 3px; background: none; }
+.tool:hover { background: var(--vscode-toolbar-hoverBackground); }
+.insert .tool { border-color: var(--vscode-panel-border, rgba(128, 128, 128, .4)); }
+.tool:disabled { opacity: .35; cursor: default; background: none; }
+.fnrows { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.fn .tool { height: 24px; padding: 0 6px; font-size: .95em; }
+
+/* ── compute command bar (mcfunction mode) ── */
+.cmdbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 10px 16px 0; }
+.cmdbar code { font-family: var(--vscode-editor-font-family); font-size: var(--vscode-editor-font-size); background: var(--vscode-textCodeBlock-background); padding: 2px 8px; border-radius: 3px; overflow-wrap: anywhere; }
+.provslot { color: var(--vscode-descriptionForeground); font-style: italic; }
+.scalebox { display: flex; align-items: center; gap: 6px; color: var(--vscode-descriptionForeground); }
+.scalebox input { width: 90px; height: 24px; padding: 2px 6px; font: inherit; font-family: var(--vscode-editor-font-family); color: var(--vscode-input-foreground); background: var(--vscode-input-background); border: 1px solid var(--vscode-input-border, var(--vscode-panel-border, transparent)); border-radius: 2px; }
+.cmdnote { color: var(--vscode-editorWarning-foreground, #cca700); }
+.cmdnote:empty { display: none; }
+
+/* ── page (expression input) ── */
+main { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 16px 16px 0; }
+/* The find widget of the text component editor, on the top right of the page. */
+main > .findbar { top: 16px; right: 34px; }
+.page { position: relative; flex: 1; min-height: 0; overflow: auto; border-radius: 3px; background: #313338; color: #fff; cursor: text; }
+.page:focus-within { box-shadow: 0 0 0 1px var(--vscode-focusBorder); }
+#ed {
+  min-height: 100%;
+  padding: 20px 24px;
+  outline: none;
+  font-family: var(--vscode-editor-font-family, Consolas, monospace);
+  font-size: 20px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  white-space: break-spaces;
+  overflow-wrap: anywhere;
+  caret-color: #fff;
+  font-variant-ligatures: none;
+}
+#ed:empty::before, #ed:has(> :only-child:empty)::before { content: attr(data-placeholder); color: rgba(255, 255, 255, .35); pointer-events: none; }
+#ed ::selection { background: #3a6ea5; }
+
+/* pills: only game data (storage, score, …) — math stays plain text */
+.atom {
+  display: inline-block;
+  max-width: 100%;
+  line-height: 1.35;
+  /* overflow:hidden moves an inline-block's baseline to its bottom edge, which lifted the pill
+     above the text. Center it on the line instead, like the surrounding characters. */
+  vertical-align: middle;
+  position: relative;
+  top: -.06em;
+  padding: 1px 9px;
+  margin: 0 1px;
+  border: 1px solid rgba(255, 255, 255, .35);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .1);
+  font-family: var(--vscode-font-family);
+  font-size: .7em;
+  cursor: pointer;
+  user-select: all;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.atom:hover { background: rgba(255, 255, 255, .18); border-color: rgba(255, 255, 255, .6); }
+.atom.chosen { background: var(--vscode-editor-selectionBackground, rgba(38, 79, 120, .9)); border-color: var(--vscode-focusBorder, #007fd4); }
+.atom.bad {border-color: #ff5555; box-shadow: 0 0 0 1px #ff5555; background: rgba(255, 85, 85, .14); }
+
+/* ── resizer & output ── */
+.resizer { flex: none; display: grid; place-items: center; height: 14px; margin: 1px 16px; cursor: ns-resize; touch-action: none; }
+.resizer::before { content: ""; width: 44px; height: 3px; border-radius: 2px; background: var(--vscode-descriptionForeground); opacity: .45; }
+.resizer:hover::before, .resizer:focus-visible::before, .resizer.dragging::before { width: 100%; background: var(--vscode-sash-hoverBorder, var(--vscode-focusBorder)); opacity: 1; }
+footer { flex: none; padding: 0 16px 14px; }
+.label { display: flex; align-items: center; gap: 12px; min-height: 28px; margin-bottom: 4px; color: var(--vscode-descriptionForeground); }
+.result { color: var(--vscode-foreground); font-family: var(--vscode-editor-font-family); }
+.label .problem { color: var(--vscode-errorForeground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.copy { margin-left: auto; width: 28px; height: 28px; padding: 4px; border: 1px solid transparent; border-radius: 3px; background: none; color: var(--vscode-foreground); }
+.copy svg { display: block; width: 18px; height: 18px; }
+.copy:hover { background: var(--vscode-toolbar-hoverBackground); }
+output {
+  display: block;
+  height: 180px;
+  overflow: auto;
+  padding: 0 10px;
+  border: 0 solid transparent;
+  border-block-width: 8px;
+  border-radius: 3px;
+  user-select: text;
+  background: var(--vscode-textCodeBlock-background);
+  font: var(--vscode-editor-font-size) / 1.5 var(--vscode-editor-font-family);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+output.stale { opacity: .45; }
+
+/* ── function list popup ── */
+.choices { height: 200px; overflow-y: auto; overscroll-behavior: contain; border-radius: 2px; background: var(--vscode-input-background); border: 1px solid var(--vscode-input-border, var(--vscode-panel-border, transparent)); }
+.choice { padding: 3px 8px; cursor: pointer; }
+.choice:hover { background: var(--vscode-list-hoverBackground); }
+.choice[aria-selected=true] { background: var(--vscode-list-activeSelectionBackground); color: var(--vscode-list-activeSelectionForeground); }
+.choices.popup { position: fixed; z-index: 3; height: auto; min-width: 200px; box-shadow: 0 2px 8px var(--vscode-widget-shadow, rgba(0, 0, 0, .36)); }
+.popup .choice { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.choices.complete { z-index: 10; overflow-y: auto; }
+.complete .choice { display: flex; gap: 12px; justify-content: space-between; }
+.complete .cd { color: var(--vscode-descriptionForeground); font-size: .9em; flex: none; }
+.complete .choice[aria-selected=true] .cd { color: inherit; opacity: .8; }
+dialog .columns { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+dialog label b { color: var(--vscode-errorForeground); font-weight: 400; }
+.pad { padding: 6px 8px; }
+
+/* ── dialogs ── */
+dialog { width: min(520px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 16px 18px; border-radius: 5px; color: var(--vscode-foreground); background: var(--vscode-editorWidget-background); border: 1px solid var(--vscode-widget-border, var(--vscode-contrastBorder, transparent)); }
+dialog.wide { width: min(680px, calc(100vw - 32px)); }
+dialog::backdrop { background: rgba(0, 0, 0, .45); }
+dialog form { display: flex; flex-direction: column; gap: 10px; }
+dialog h2 { margin: 0; font-size: 1.15em; font-weight: 600; }
+dialog .note { margin: 0; color: var(--vscode-descriptionForeground); font-size: .92em; }
+dialog label { display: flex; flex-direction: column; gap: 4px; }
+dialog input[type=text], dialog textarea { width: 100%; padding: 4px 8px; font: inherit; color: var(--vscode-input-foreground); background: var(--vscode-input-background); border: 1px solid var(--vscode-input-border, var(--vscode-panel-border, transparent)); border-radius: 2px; resize: vertical; }
+dialog textarea { font-family: var(--vscode-editor-font-family); font-size: var(--vscode-editor-font-size); }
+dialog select { width: 100%; height: 28px; padding: 0 6px; font: inherit; border-radius: 2px; color: var(--vscode-dropdown-foreground); background: var(--vscode-dropdown-background); border: 1px solid var(--vscode-dropdown-border, transparent); }
+dialog ::placeholder { color: var(--vscode-input-placeholderForeground); }
+dialog .m { display: flex; flex-direction: column; gap: 10px; }
+dialog .problem { margin: 0; color: var(--vscode-errorForeground); }
+dialog .buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+dialog .buttons button { height: 28px; padding: 0 14px; border: 1px solid var(--vscode-button-border, transparent); border-radius: 2px; }
+dialog .primary { color: var(--vscode-button-foreground); background: var(--vscode-button-background); }
+dialog .primary:hover { background: var(--vscode-button-hoverBackground); }
+dialog .secondary { color: var(--vscode-button-secondaryForeground); background: var(--vscode-button-secondaryBackground); }
+dialog .secondary:hover { background: var(--vscode-button-secondaryHoverBackground); }
+dialog .remove { margin-right: auto; }
+.modes { display: flex; gap: 4px; }
+.mode { height: 28px; padding: 0 12px; border-radius: 2px; border: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, .4)); background: none; }
+.mode.active { color: var(--vscode-button-foreground); background: var(--vscode-button-background); border-color: transparent; }
+.pick-list { display: flex; flex-direction: column; gap: 6px; }
+.pick-list .search { width: 100%; padding: 4px 8px; font: inherit; color: var(--vscode-input-foreground); background: var(--vscode-input-background); border: 1px solid var(--vscode-focusBorder); border-radius: 2px; }
+
+/* Like the text component editor: what is written stays, read-only, until the command is back. */
+.lost main .page { opacity: .5; }

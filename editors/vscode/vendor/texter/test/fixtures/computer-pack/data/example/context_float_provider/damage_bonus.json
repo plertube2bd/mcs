@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:add",
+  "inputs": [
+    {
+      "type": "minecraft:mul",
+      "inputs": [
+        {
+          "type": "minecraft:enchantment_level",
+          "amount": {
+            "type": "minecraft:linear",
+            "base": 1.5,
+            "per_level_above_first": 0.5
+          }
+        },
+        2
+      ]
+    },
+    {
+      "type": "minecraft:conditional",
+      "condition": {
+        "condition": "minecraft:random_chance",
+        "chance": 0.25
+      },
+      "on_true": 4,
+      "on_false": 0
+    }
+  ]
+}

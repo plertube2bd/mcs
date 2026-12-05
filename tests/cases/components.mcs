@@ -1,0 +1,14 @@
+// Raw item components and text components (what the VS Code editors write).
+// @mc 1.20.5-26.3
+use ItemLib;
+use PlayerLib;
+use TuiLib;
+
+static Item wand = new Item("blaze_rod[max_stack_size=1,custom_model_data={floats:[1f]},lore=['\"a, ]b\"']]") { Name = "Wand" };
+
+public static void Main() {
+    m.GiveObject(wand.Clone(), Player.All);
+    Player.All.Give("diamond_sword[damage=5]", 2);
+    Player.All.SetSlot(0, "stick[unbreakable={}]");
+    Tui.Print(Text.Raw("{\"text\":\"hi\",\"color\":\"red\"}"));
+}

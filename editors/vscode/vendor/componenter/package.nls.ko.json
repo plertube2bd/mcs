@@ -1,0 +1,19 @@
+{
+  "ext.description": "마인크래프트 데이터 팩의 아이템 컴포넌트를 폼으로 편집하고, 필수 값·의존 관계·버전을 자동으로 검사합니다.",
+  "cmd.edit": "커서 위치의 아이템 컴포넌트 편집",
+  "cmd.new": "새 아이템 만들기",
+  "cmd.addComponent": "컴포넌트 빠르게 추가",
+  "cmd.selectVersion": "Minecraft 버전 선택",
+  "cmd.save": "문서 저장",
+  "cfg.version": "Minecraft 버전. `auto`는 가장 가까운 `pack.mcmeta`의 팩 포맷을 사용하고, 없으면 최신 정식 버전을 사용합니다.",
+  "cfg.openLocation": "컴포넌트 편집기를 열 위치입니다.",
+  "cfg.maximizeNewWindow": "편집기를 새 창으로 열 때 창을 최대화합니다 (Windows 전용).",
+  "cfg.codeLens.enable": "아이템 위에 컴포넌트 편집 링크를 표시합니다.",
+  "cfg.completion.enable": "함수(mcfunction)와 JSON 파일에서 컴포넌트 자동 완성을 사용합니다.",
+  "cfg.hover.enable": "컴포넌트 설명 호버를 표시합니다.",
+  "cfg.diagnostics.enable": "컴포넌트 문제를 표시합니다.",
+  "cfg.diagnostics.hints": "효과가 없을 수 있는 컴포넌트 등 안내도 표시합니다.",
+  "cfg.openLocation.newWindow": "별도의 새 창에서 엽니다. 이미 열린 편집기 창이 있으면 그 창의 탭으로 엽니다.",
+  "cfg.openLocation.beside": "문서 옆에 나란히 엽니다.",
+  "cmd.open": "새 탭에서 아이템 열기"
+}

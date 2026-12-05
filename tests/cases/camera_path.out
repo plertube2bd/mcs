@@ -1,0 +1,207 @@
+=== format 88 ===
+[t0] * join Steve
+[t0] > forceload add ~ ~
+[t0] > data get entity @s playerGameType
+[t0] > data get entity @s Pos[0] 1000
+[t0] > data get entity @s Pos[1] 1000
+[t0] > data get entity @s Pos[2] 1000
+[t0] > data get entity @s Rotation[0] 1000
+[t0] > data get entity @s Rotation[1] 1000
+[t0] > execute at @s if dimension minecraft:overworld run scoreboard players set @s mcs.camera_path.cam.d 0
+[t0] > execute at @s if dimension minecraft:the_nether run scoreboard players set @s mcs.camera_path.cam.d 1
+[t0] > execute at @s if dimension minecraft:the_end run scoreboard players set @s mcs.camera_path.cam.d 2
+[t0] > gamemode spectator @s
+[t0] > summon minecraft:item_display ~ ~ ~ {Tags:["mcs.camera_path.cam.ent","mcs.camera_path.cam.new"]}
+[t0] > tp @e[tag=mcs.camera_path.cam.new,limit=1] ~ ~ ~ ~ ~
+[t0] > gamemode spectator @s
+[t0] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t0] > data modify entity @e[tag=mcs.camera_path.cam.found,limit=1] teleport_duration set value 5
+[t1] > gamemode spectator @s
+[t1] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t2] > gamemode spectator @s
+[t2] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t2] > tp @s 102.0 70.5 -20.0 -45.0 0.0
+[t3] > gamemode spectator @s
+[t3] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t4] > gamemode spectator @s
+[t4] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t5] > gamemode spectator @s
+[t5] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t6] > gamemode spectator @s
+[t6] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t7] > gamemode spectator @s
+[t7] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t7] > tp @s 104.0 71.0 -20.0 -90.0 0.0
+[t8] > gamemode spectator @s
+[t8] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t9] > gamemode spectator @s
+[t9] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t10] > gamemode spectator @s
+[t10] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t11] > gamemode spectator @s
+[t11] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t12] > gamemode spectator @s
+[t12] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t12] > tp @s 106.0 70.5 -20.0 -90.0 45.0
+[t13] > gamemode spectator @s
+[t13] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t14] > gamemode spectator @s
+[t14] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t15] > gamemode spectator @s
+[t15] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t16] > gamemode spectator @s
+[t16] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t17] > gamemode spectator @s
+[t17] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t17] > tp @s 108.0 70.0 -20.0 -90.0 90.0
+[t18] > gamemode spectator @s
+[t18] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t19] > gamemode spectator @s
+[t19] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t20] > gamemode spectator @s
+[t20] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t21] > gamemode spectator @s
+[t21] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t22] > gamemode spectator @s
+[t22] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t22] done after 22 ticks
+[t23] > gamemode spectator @s
+[t23] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t24] > gamemode spectator @s
+[t24] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t25] > gamemode spectator @s
+[t25] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t26] > gamemode spectator @s
+[t26] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t27] > gamemode spectator @s
+[t27] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t28] > gamemode spectator @s
+[t28] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t29] > gamemode spectator @s
+[t29] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t30] > gamemode spectator @s
+[t30] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t31] > gamemode spectator @s
+[t31] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t32] > gamemode spectator @s
+[t32] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t33] > gamemode spectator @s
+[t33] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t34] > gamemode spectator @s
+[t34] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t35] > gamemode spectator @s
+[t35] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t36] > gamemode spectator @s
+[t36] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t37] > gamemode spectator @s
+[t37] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t38] > gamemode spectator @s
+[t38] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t39] > gamemode spectator @s
+[t39] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t40] > gamemode spectator @s
+[t40] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+=== format 101 ===
+[t0] * join Steve
+[t0] [mcsRuntimeServices] Warn: There is not MC# Runtime Server Mod. Performance may be reduced, but there are no issues with the datapack.
+[t0] > forceload add ~ ~
+[t0] > data get entity @s playerGameType
+[t0] > data get entity @s Pos[0] 1000
+[t0] > data get entity @s Pos[1] 1000
+[t0] > data get entity @s Pos[2] 1000
+[t0] > data get entity @s Rotation[0] 1000
+[t0] > data get entity @s Rotation[1] 1000
+[t0] > execute at @s if dimension minecraft:overworld run scoreboard players set @s mcs.camera_path.cam.d 0
+[t0] > execute at @s if dimension minecraft:the_nether run scoreboard players set @s mcs.camera_path.cam.d 1
+[t0] > execute at @s if dimension minecraft:the_end run scoreboard players set @s mcs.camera_path.cam.d 2
+[t0] > gamemode spectator @s
+[t0] > summon minecraft:item_display ~ ~ ~ {Tags:["mcs.camera_path.cam.ent","mcs.camera_path.cam.new"]}
+[t0] > tp @e[tag=mcs.camera_path.cam.new,limit=1] ~ ~ ~ ~ ~
+[t0] > gamemode spectator @s
+[t0] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t0] > data modify entity @e[tag=mcs.camera_path.cam.found,limit=1] teleport_duration set value 5
+[t1] > gamemode spectator @s
+[t1] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t2] > gamemode spectator @s
+[t2] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t2] > tp @s 102.0 70.5 -20.0 -45.0 0.0
+[t3] > gamemode spectator @s
+[t3] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t4] > gamemode spectator @s
+[t4] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t5] > gamemode spectator @s
+[t5] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t6] > gamemode spectator @s
+[t6] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t7] > gamemode spectator @s
+[t7] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t7] > tp @s 104.0 71.0 -20.0 -90.0 0.0
+[t8] > gamemode spectator @s
+[t8] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t9] > gamemode spectator @s
+[t9] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t10] > gamemode spectator @s
+[t10] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t11] > gamemode spectator @s
+[t11] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t12] > gamemode spectator @s
+[t12] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t12] > tp @s 106.0 70.5 -20.0 -90.0 45.0
+[t13] > gamemode spectator @s
+[t13] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t14] > gamemode spectator @s
+[t14] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t15] > gamemode spectator @s
+[t15] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t16] > gamemode spectator @s
+[t16] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t17] > gamemode spectator @s
+[t17] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t17] > tp @s 108.0 70.0 -20.0 -90.0 90.0
+[t18] > gamemode spectator @s
+[t18] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t19] > gamemode spectator @s
+[t19] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t20] > gamemode spectator @s
+[t20] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t21] > gamemode spectator @s
+[t21] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t22] > gamemode spectator @s
+[t22] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t22] done after 22 ticks
+[t23] > gamemode spectator @s
+[t23] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t24] > gamemode spectator @s
+[t24] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t25] > gamemode spectator @s
+[t25] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t26] > gamemode spectator @s
+[t26] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t27] > gamemode spectator @s
+[t27] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t28] > gamemode spectator @s
+[t28] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t29] > gamemode spectator @s
+[t29] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t30] > gamemode spectator @s
+[t30] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t31] > gamemode spectator @s
+[t31] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t32] > gamemode spectator @s
+[t32] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t33] > gamemode spectator @s
+[t33] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t34] > gamemode spectator @s
+[t34] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t35] > gamemode spectator @s
+[t35] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t36] > gamemode spectator @s
+[t36] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t37] > gamemode spectator @s
+[t37] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t38] > gamemode spectator @s
+[t38] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t39] > gamemode spectator @s
+[t39] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s
+[t40] > gamemode spectator @s
+[t40] > spectate @e[tag=mcs.camera_path.cam.found,limit=1] @s

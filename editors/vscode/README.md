@@ -40,3 +40,16 @@ Then run **Developer: Reload Window**. After changing the grammar, run the scrip
   ]
 }
 ```
+
+## Component editors
+
+Based on Datapack TextER and Item ComponentER ([vendor/](vendor/README.md)). They work on `.mcfunction`, datapack JSON and `.mcs` files.
+
+| In a `.mcs` file | Editor | Open with |
+|---|---|---|
+| text components in `asm` and in `Text.Raw("…")` | text component editor | Ctrl+Alt+T, or Ctrl+click |
+| items in `asm`, `new Item("…")`, `.Give("…")`, `.SetSlot(n, "…")` | item component editor | Ctrl+Alt+C |
+
+Not seen: `asm $"…"`, interpolated strings, strings with escapes other than `\"` `\\` `\'`, and a second `asm` command on the same line after the first.
+
+Building needs Node.js: `python3 editors/vscode/install.py` runs `npm ci` and `npm run build`; `npm test` runs the tests.

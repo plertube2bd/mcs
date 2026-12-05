@@ -49,6 +49,8 @@ final class Instrument {
     private static Map<Identifier, List<CommandFunction<CommandSourceStack>>> savedTags;
     private static List<CommandFunction<CommandSourceStack>> savedTicking;
 
+    static boolean active() { return mode != Mode.NONE; }
+
     private static boolean matches(Identifier id) {
         return filter.isEmpty() || id.getNamespace().equals(filter) || id.toString().startsWith(filter);
     }
@@ -73,6 +75,7 @@ final class Instrument {
         owner = Debugger.who(src);
         traceLines = 0;
         stats.clear();
+        McsRuntime.jit(s);   // off: every function is measured as the game runs it
         apply(s);
         McsRuntime.info(src, Component.literal(m == Mode.TRACE
             ? "[trace] function calls" + (f.isEmpty() ? "" : " in " + f) + " are shown here (up to " + MAX_TRACE + " lines). /mcs trace stop"
@@ -85,6 +88,7 @@ final class Instrument {
         Mode was = mode;
         restore(src.getServer());
         mode = Mode.NONE;
+        McsRuntime.jit(src.getServer());
         lastStats.clear();
         lastStats.putAll(stats);
         if (was == Mode.PROFILE) return show(src);
@@ -173,7 +177,7 @@ final class Instrument {
         } else if (traceLines == MAX_TRACE + 1) {
             report("[trace] " + MAX_TRACE + " lines shown; stopping (/mcs trace start to trace again)");
             MinecraftServer s = McsRuntime.server();
-            if (s != null) s.execute(() -> { if (mode == Mode.TRACE) { restore(s); mode = Mode.NONE; } });
+            if (s != null) s.execute(() -> { if (mode == Mode.TRACE) { restore(s); mode = Mode.NONE; McsRuntime.jit(s); } });
         }
     }
 

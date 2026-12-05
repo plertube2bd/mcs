@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:floor_div",
+  "left": {
+    "type": "minecraft:from_float",
+    "input": {
+      "type": "minecraft:storage",
+      "storage": "example:pos",
+      "path": "x"
+    }
+  },
+  "right": 16
+}

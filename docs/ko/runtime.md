@@ -75,6 +75,16 @@ Runtime.Sudo($"ban {name} 규칙 위반");                           // 실행 �
 
 헬퍼 함수(`<ns>:__math/*`, `<ns>:__str/indexof`)의 첫 줄이 jar로 넘기고, jar는 그 헬퍼를 명령 하나하나 그대로 따라 계산합니다(스코어보드 `/`는 내림 나눗셈, 0으로 나누면 값 유지, 정수 오버플로 포함). `runtime/test/realtest.py`가 jar가 있을 때와 없을 때의 결과가 같은지 실제 서버에서 확인합니다.
 
+## 네이티브 실행 (jit)
+
+런타임이 있으면 MC# 데이터팩(`mcs/symbols.json`이 있는 네임스페이스)의 **계산만 하는 함수**를 Java로 실행합니다. 데이터팩을 바꾸거나 다시 컴파일할 필요가 없습니다.
+
+- 대상: 모든 줄이 스코어, `data … storage`, `execute if|unless score|data … store … score|storage`, `function`(매크로 포함), `return`, `compute`·`say`·`tellraw`·`title`·`particle`·`playsound`로만 되어 있고, 부르는 함수도 모두 그런 함수. 엔티티·블록·`as`/`at`·`schedule`이 있는 함수는 바닐라 그대로입니다.
+- 결과, 실패 처리, `return` 값, `max_command_sequence_length` 제한은 바닐라와 같게 맞췄습니다.
+- 측정(Fabric 26.3, `runtime/test/bench.py`, 호출당 ms): 반복문 170.3 → 31.1 (5.5배), 배열 222.5 → 16.3 (13.6배), 재귀 97.8 → 23.7 (4.1배), 고정소수점 22.5 → 8.6 (2.6배), NArray 32.8 → 6.7 (4.9배), 문자열 5.7 → 1.6 (3.5배). 기하평균 4.9배 (NeoForge 4.7배, Paper 5.1배). 계산 위주의 벤치마크이며, 엔티티·블록을 다루는 코드는 거의 빨라지지 않습니다
+- `/mcs trace`·`profile` 중에는 꺼집니다(바닐라 함수를 그대로 측정). `config/mcs-runtime.properties`의 `jit.enabled=false`로 완전히 끌 수 있습니다.
+- 다른 모드나 도구가 개별 명령 실행을 가로채는 경우(명령 로깅 등), 네이티브 함수 안의 명령은 보이지 않습니다. `/debug function`도 끈 상태에서 쓰세요.
+
 ## 함수 숏컷
 
 ```
@@ -134,6 +144,8 @@ int n = cmd("data get storage game:mcs v");   // 명령 결과
 runtime/build.sh
 python3 runtime/test/realtest.py                       # Fabric·NeoForge·Paper × 26.1.2·26.2·26.3
 python3 runtime/test/realtest.py --loaders paper --versions 26.3
+python3 runtime/test/jitdiff.py                        # 네이티브 실행 대 바닐라: 스코어·storage·출력 비교
+python3 runtime/test/bench.py [--no-mod]               # 속도 측정
 ```
 
 서버는 `~/.cache/mcs/runtime-servers`에 한 번 내려받습니다. 각 서버에 테스트 팩 두 개(`runtime/test/rtcheck.mcs`, `rtsudo.mcs`)를 넣고 콘솔로 모든 기능을 확인합니다. 시뮬레이터(`tests/run.py`)에서는 `// @runtime`을 적은 테스트가 jar가 설치된 서버처럼 실행됩니다.

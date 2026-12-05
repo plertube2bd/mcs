@@ -13,6 +13,8 @@ public final class Config {
     public boolean sudoEnabled = true;
     /** Write every sudo command to the server log. */
     public boolean sudoLog = true;
+    /** Run the computing functions of MC# datapacks in Java (jit). */
+    public boolean jit = true;
     /** /<namespace>:<function> shortcuts for datapack functions. */
     public boolean shortcuts = true;
     /** Permission level for /mcsi (the interpreter). */
@@ -31,6 +33,7 @@ public final class Config {
             c.sudoEnabled = bool(p, "sudo.enabled", c.sudoEnabled);
             c.sudoLog = bool(p, "sudo.log", c.sudoLog);
             c.shortcuts = bool(p, "shortcuts.enabled", c.shortcuts);
+            c.jit = bool(p, "jit.enabled", c.jit);
             c.interpreterLevel = num(p, "interpreter.permission", c.interpreterLevel);
             c.debugLevel = num(p, "debug.permission", c.debugLevel);
             c.interpreterMaxSteps = num(p, "interpreter.max-steps", c.interpreterMaxSteps);
@@ -51,7 +54,9 @@ public final class Config {
                         debug.permission=%d
                         # Interpreter: maximum loop iterations per input
                         interpreter.max-steps=%d
-                        """.formatted(c.sudoEnabled, c.sudoLog, c.shortcuts, c.interpreterLevel, c.debugLevel, c.interpreterMaxSteps));
+                        # Run the computing functions of MC# datapacks in Java (same results, much faster)
+                        jit.enabled=%s
+                        """.formatted(c.sudoEnabled, c.sudoLog, c.shortcuts, c.interpreterLevel, c.debugLevel, c.interpreterMaxSteps, c.jit));
                 }
             }
         } catch (IOException | RuntimeException e) {

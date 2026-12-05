@@ -39,6 +39,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import mcsim  # noqa: E402
 import mcreal  # noqa: E402
+import gen_grammar  # noqa: E402
 
 DLL = os.path.join(ROOT, 'src', 'Mcs.Compiler', 'bin', 'Release', 'net8.0', 'mcs.dll')
 ENV = dict(os.environ, PATH=os.path.expanduser('~/.dotnet') + os.pathsep + os.environ.get('PATH', ''), DOTNET_CLI_TELEMETRY_OPTOUT='1')
@@ -220,6 +221,13 @@ def main():
             print(f'{RED}FAIL{RESET} docs/api.md is out of date: run tests/run.py -u (or mcs --api-docs > docs/api.md)')
         else:
             print(f'{GREEN}ok{RESET}   docs/api.md')
+        if update:
+            open(gen_grammar.GRAMMAR, 'w', encoding='utf-8').write(gen_grammar.generate())
+        if gen_grammar.up_to_date():
+            print(f'{GREEN}ok{RESET}   VS Code grammar')
+        else:
+            failed.append('VS Code grammar')
+            print(f'{RED}FAIL{RESET} the VS Code grammar is out of date: run tools/gen_grammar.py')
     with tempfile.TemporaryDirectory(prefix='mcs-test-') as tmp, concurrent.futures.ThreadPoolExecutor(os.cpu_count() or 4) as pool:
         jobs = [(p, 'case', pool.submit(run_case, p, tmp)) for p in cases]
         jobs += [(p, 'error', pool.submit(run_error, p, tmp)) for p in errors]
@@ -247,7 +255,7 @@ def main():
             else:
                 print(f'{GREEN}ok{RESET}   {rel}')
 
-        total = len(cases) + len(errors) + len(examples) + (1 if not args or pick('api.md') else 0)
+        total = len(cases) + len(errors) + len(examples) + (2 if not args or pick('api.md') else 0)
         print(f'\n{total - len(failed)}/{total} passed' + (f' — {RED}{len(failed)} failed{RESET}' if failed else ''))
 
         if '--real' in sys.argv:

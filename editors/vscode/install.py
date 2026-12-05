@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Packages this folder as a .vsix (no npm/vsce needed) and installs it into VS Code.
+"""Builds this folder (needs Node.js), packages it as a .vsix (no vsce needed) and installs it into VS Code.
 
   python3 editors/vscode/install.py              # package + install with `code`
   python3 editors/vscode/install.py --code codium
@@ -13,11 +13,23 @@ import zipfile
 from xml.sax.saxutils import escape
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-FILES = ['package.json', 'extension.js', 'language-configuration.json', 'README.md',
-         'syntaxes/mcs.tmLanguage.json', 'snippets/mcs.json', 'schemas/mcs.schema.json']
+FILES = ['package.json', 'package.nls.json', 'package.nls.ko.json', 'language-configuration.json', 'README.md',
+         'syntaxes/mcs.tmLanguage.json', 'snippets/mcs.json', 'schemas/mcs.schema.json',
+         'vendor/README.md', 'vendor/texter/LICENSE', 'vendor/texter/THIRD_PARTY_NOTICES.md', 'vendor/texter/definitions/NOTICE.md',
+         'vendor/componenter/LICENSE']
+# written by `npm run build`
+BUILT = ['dist', 'definitions', 'l10n', 'media', 'data']
+
+
+def build():
+    npm = 'npm.cmd' if os.name == 'nt' else 'npm'
+    if not os.path.isdir(os.path.join(HERE, 'node_modules')):
+        subprocess.run([npm, 'ci', '--no-audit', '--no-fund'], cwd=HERE, check=True)
+    subprocess.run([npm, 'run', 'build'], cwd=HERE, check=True)
 
 
 def package():
+    build()
     pkg = json.load(open(os.path.join(HERE, 'package.json')))
     out = os.path.join(HERE, f"{pkg['name']}-{pkg['version']}.vsix")
     manifest = f"""<?xml version="1.0" encoding="utf-8"?>
@@ -36,11 +48,14 @@ def package():
 """
     types = ('<?xml version="1.0" encoding="utf-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
              '<Default Extension=".json" ContentType="application/json"/><Default Extension=".js" ContentType="application/javascript"/><Default Extension=".md" ContentType="text/markdown"/>'
-             '<Default Extension=".vsixmanifest" ContentType="text/xml"/></Types>')
+             '<Default Extension=".vsixmanifest" ContentType="text/xml"/>'
+             '<Default Extension=".css" ContentType="text/css"/><Default Extension=".svg" ContentType="image/svg+xml"/><Default Extension=".png" ContentType="image/png"/>'
+             '<Default Extension=".ps1" ContentType="text/plain"/></Types>')
     with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
         z.writestr('[Content_Types].xml', types)
         z.writestr('extension.vsixmanifest', manifest)
-        for f in FILES:
+        built = [os.path.relpath(os.path.join(at, name), HERE) for d in BUILT for at, _, names in os.walk(os.path.join(HERE, d)) for name in names]
+        for f in FILES + built:
             z.write(os.path.join(HERE, f), 'extension/' + f)
     return out
 

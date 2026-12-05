@@ -73,10 +73,21 @@ public final class McsRuntime {
             Symbols.load(s);
             Shortcuts.install(s);
             Instrument.afterReload(s);
+            jit(s);
             for (ServerPlayer p : s.getPlayerList().getPlayers()) s.getCommands().sendCommands(p);
         } catch (RuntimeException e) {
             LOG.error("MC# runtime: refreshing after a reload failed", e);
         }
+    }
+
+    /** Native functions are off while trace / profile look at the vanilla ones. */
+    static void jit(MinecraftServer s) {
+        if (!config.jit || Instrument.active()) {
+            mcs.runtime.jit.Jit.uninstall(s);
+            return;
+        }
+        mcs.runtime.jit.Jit.install(s, Symbols.packs().keySet());
+        if (mcs.runtime.jit.Jit.count() > 0) LOG.info("MC# runtime: {} functions run natively", mcs.runtime.jit.Jit.count());
     }
 
     /** A chat message from a player. Returns true if the runtime used it (the interpreter): cancel the message. */

@@ -763,6 +763,8 @@ public static class Prelude
             public sealed class Text
             {
                 [MCS.Intrinsic("tui.text")] public Text(object content) { }
+                /// A text component written as the command takes it (JSON, or SNBT since 1.21.5). Constant.
+                [MCS.Intrinsic("tui.raw")] public static Text Raw(string component) => null;
                 public Color Color { get; set; }
                 public bool Bold { get; set; }
                 public bool Italic { get; set; }
@@ -846,7 +848,7 @@ public static class Prelude
 
                 /// Changes the skin (see Spawn). slim: the slim (Alex) arm model.
                 [MCS.Intrinsic("actor.skin")] public void SetSkin(string skin, bool slim = false) { }
-                /// The name above the head (null hides it). Constant text, or $"..." with runtime values.
+                /// The name above the head (null hides it). Constant text.
                 [MCS.Intrinsic("actor.name")] public void SetName(string name) { }
                 [MCS.Intrinsic("actor.pose")] public ActorPose Pose { set { } }
                 /// Players cannot push it (true after Spawn).
@@ -881,6 +883,14 @@ public static class Prelude
                 /// Moves the players' camera smoothly over `ticks` ticks (at most 59 per move; chain moves with Wait).
                 [MCS.Intrinsic("cam.moveto")] public static void MoveTo(PlayerLib.Player players, MCS.Position pos, float yaw, float pitch, int ticks) { }
                 [MCS.Intrinsic("cam.moveto")] public static void MoveTo(PlayerLib.Player players, MCS.Position pos, object lookAt, int ticks) { }
+                /// Plays the animated camera of a glTF file (.gltf / .glb exported from Blender, Maya, …) for the
+                /// players. The file is read when compiling (path relative to this source file); 1 unit is 1 block
+                /// and `origin` is where the file's (0,0,0) is in the world. The camera moves every `step` ticks
+                /// (smoothed by the client) and stays on the last frame until Reset. `camera` names the object when
+                /// the file has several cameras. Roll and field of view are not played.
+                [MCS.Intrinsic("cam.play")] public static void Play(PlayerLib.Player players, string file, MCS.Position origin, int step = 2, string camera = null) { }
+                /// How long Play of this file takes, in ticks (its 2-tick start included): Wait(Camera.Duration("intro.glb")).
+                [MCS.Intrinsic("cam.duration")] public static int Duration(string file, string camera = null) => 0;
                 /// Back to the players' own view: game mode, position and rotation from before the camera.
                 [MCS.Intrinsic("cam.reset")] public static void Reset(PlayerLib.Player players) { }
                 /// Is the player in a cutscene camera (or first-person view)?
@@ -919,6 +929,7 @@ public static class Prelude
             /// (clones keep the identity, so [OnRightClickObject] reacts to every clone).
             public sealed class Item
             {
+                /// id: an item ID, optionally with components as in /give (1.20.5+): "stick[max_stack_size=1]".
                 [MCS.Intrinsic("item.new")] public Item(string id) { }
                 public string Name { set { } }
                 /// Lore text; "\n" starts a new line.

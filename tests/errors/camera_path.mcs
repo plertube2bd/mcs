@@ -1,0 +1,9 @@
+// A missing glTF file is an error.
+// @error Camera file not found
+// @mc 1.21.9-26.3
+use CutsceneLib;
+use PlayerLib;
+
+public static void Main() {
+    Camera.Play(Player.All, "missing.glb", new Position(0, 64, 0));
+}

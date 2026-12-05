@@ -1,0 +1,7 @@
+// A component set both in the ID and by a property is an error.
+// @error written in the ID and also set
+// @mc 1.20.5-26.3
+use ItemLib;
+use PlayerLib;
+static Item x = new Item("stick[unbreakable={}]") { Unbreakable = true };
+public static void Main() { m.GiveObject(x.Clone(), Player.All); }

@@ -1,0 +1,8 @@
+node_modules/
+dist/
+# copied from vendor/ by scripts/build.mjs
+/definitions/
+/l10n/
+/media/
+/data/
+out-test/

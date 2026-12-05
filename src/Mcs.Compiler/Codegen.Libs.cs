@@ -152,6 +152,14 @@ public sealed partial class Codegen
             case "player.random": return new RefVar("@r");
             case "player.named": return new RefVar($"@a[name={ConstStr(((InvocationExpressionSyntax)e).ArgumentList.Arguments[0].Expression)}]");
             case "player.tagged": return new RefVar($"@a[tag={ConstStr(((InvocationExpressionSyntax)e).ArgumentList.Arguments[0].Expression)}]");
+            case "tui.raw":
+            {
+                var a = ((InvocationExpressionSyntax)e).ArgumentList.Arguments[0].Expression;
+                string component = ConstStr(a).Trim();
+                if (component.Length == 0 || component.Contains('\n') || component.Contains('\r'))
+                    throw new UnsupportedException(a, "Text.Raw takes one text component on a single line.");
+                return new TextVar(new() { component });
+            }
         }
         if (e is BaseObjectCreationExpressionSyntax oc)
         {
@@ -522,7 +530,7 @@ public sealed partial class Codegen
             case "player.give":
             {
                 var pl = Recv();
-                string item = ResolveId("items", ConstStr(Arg(0)), Arg(0));
+                string item = ItemArg(ConstStr(Arg(0)), Arg(0));
                 cur.Sink.AddRange(MacroCmd($"give {pl.Selector} {item} $(n)", inv, ("n", args.Count > 1 ? EvalNum(Arg(1), VK.Int) : new ConstOp(1), VK.Int)));
                 return null;
             }
@@ -541,7 +549,7 @@ public sealed partial class Codegen
             case "player.setslot":
             {
                 var pl = Recv();
-                string item = ResolveId("items", ConstStr(Arg(1)), Arg(1));
+                string item = ItemArg(ConstStr(Arg(1)), Arg(1));
                 var count = args.Count > 2 ? EvalNum(Arg(2), VK.Int) : new ConstOp(1);
                 var slot = EvalNum(Arg(0), VK.Int);
                 if (slot is ConstOp sc)

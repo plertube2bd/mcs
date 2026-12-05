@@ -1,0 +1,31 @@
+/* The find widget, shared by the text component editor and the calculator. */
+.findbar {
+  position: absolute; z-index: 2; top: 0; right: 18px; display: flex; width: min(430px, calc(100% - 24px)); padding: 4px 4px 4px 0; overflow: hidden;
+  color: var(--vscode-editorWidget-foreground, var(--vscode-foreground)); background: var(--vscode-editorWidget-background); cursor: default;
+  border: 1px solid var(--vscode-editorWidget-border, var(--vscode-widget-border, transparent)); border-top: 0; border-radius: 0 0 4px 4px; box-shadow: 0 0 8px 2px var(--vscode-widget-shadow, rgba(0, 0, 0, .36));
+}
+.findexpand { flex: none; width: 18px; margin: 0 3px; padding: 0; border: 0; border-radius: 3px; background: none; }
+.findexpand svg { display: block; width: 16px; height: 16px; }
+.findexpand[aria-expanded=true] svg { transform: rotate(90deg); }
+.findrows { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.findrow { display: flex; align-items: center; gap: 3px; min-width: 0; }
+.findbox {
+  flex: none; display: flex; align-items: center; gap: 2px; width: 218px; height: 25px; padding-right: 2px; border-radius: 2px;
+  background: var(--vscode-input-background); border: 1px solid var(--vscode-input-border, transparent);
+}
+.findbox:focus-within { border-color: var(--vscode-focusBorder); }
+.findbar .findbox input[type=text] { flex: 1; width: 0; min-width: 0; height: 100%; padding: 0 6px; border: 0; outline: 0; font: inherit; color: var(--vscode-input-foreground); background: none; resize: none; }
+.findbar ::placeholder { color: var(--vscode-input-placeholderForeground); }
+.findbox:has([aria-invalid=true]) { border-color: var(--vscode-inputValidation-errorBorder, #be1100); background: var(--vscode-inputValidation-errorBackground, var(--vscode-input-background)); }
+.findoption { flex: none; width: 20px; height: 20px; padding: 0; border: 1px solid transparent; border-radius: 3px; background: none; color: var(--vscode-foreground); font-size: 12px; line-height: 1; }
+.findoption.wholeWord span { border-bottom: 1px solid; box-shadow: -1px 2px 0 -1px currentColor, 1px 2px 0 -1px currentColor; }
+.findoption.regex { font-weight: 700; letter-spacing: 1px; }
+.findoption:hover, .findbutton:hover:enabled, .findexpand:hover { background: var(--vscode-toolbar-hoverBackground); }
+.findoption[aria-pressed=true], .findbutton[aria-pressed=true] {
+  color: var(--vscode-inputOption-activeForeground); background: var(--vscode-inputOption-activeBackground); border-color: var(--vscode-inputOption-activeBorder, transparent);
+}
+.findbutton { flex: none; width: 22px; height: 22px; padding: 2px; border: 1px solid transparent; border-radius: 4px; background: none; color: var(--vscode-foreground); }
+.findbutton svg { display: block; width: 16px; height: 16px; }
+.findbutton:disabled { opacity: .4; cursor: default; }
+.findbar .count { flex: 1; min-width: 0; padding-left: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.findbar.nothing .count { color: var(--vscode-errorForeground); }
