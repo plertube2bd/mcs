@@ -84,10 +84,10 @@ tellraw @a ["",{"text":"Spawned "},{"selector":"@e[tag=mcs.zombie.main.z,limit=1
 
 ## 3단계로 시작하기
 
-1. `hello.mcs` 파일에 위 예제를 붙여 넣습니다.
-2. 컴파일합니다.
+1. 설치합니다: `./install.sh`(Linux), `./install.zsh`(macOS), `install.cmd`(Windows).
+2. `hello.mcs` 파일에 위 예제를 붙여 넣고 컴파일합니다.
    ```sh
-   ./mcs hello.mcs -o out/hello
+   mcs hello.mcs -o out/hello
    ```
 3. `out/hello` 폴더를 `<월드>/datapacks/` 안에 복사하고, 게임에서 `/reload`를 입력합니다.
 
@@ -100,13 +100,15 @@ tellraw @a ["",{"text":"Spawned "},{"selector":"@e[tag=mcs.zombie.main.z,limit=1
 
 - 실행 중에 바뀌는 문자열(`NString`)은 비교·자르기는 모든 버전에서 되지만, 붙이기는 1.20.2 이상에서만 됩니다.
 - 소수는 `Milli`가 **소수점 셋째 자리**, `Q16`이 **1/65536**(약 소수점 다섯째 자리)까지 정확하고, `Q16`의 범위는 약 ±32768입니다.
-- `Wait()`로 기다린 뒤에는 실행 주체(`@s`)와 위치가 이어지지 않습니다.
+- static 메서드에서 `Wait()`로 기다린 뒤에는 실행 주체(`@s`)와 위치가 이어지지 않습니다(엔티티·이벤트 메서드에서는 이어집니다).
 - 함수가 자기 자신을 다시 부르는 **재귀**는 되지만, 호출마다 변수를 저장·복원하므로 아주 깊게 들어가면 명령어 수 제한에 걸릴 수 있습니다.
 - 1.20.1 미만, 26.3 초과 버전은 아직 지원하지 않습니다 (새 버전은 계속 추가할 예정입니다).
 
 ## 더 알아보기
 
 - [튜토리얼](tutorial/README.md) — 처음 배우는 순서대로
+- [레시피](cookbook/README.md) — 바로 가져다 쓰는 예제
+- [English](../intro.md)
 - [언어 명세](spec.md) — 동작의 정확한 규칙
 - [컴파일하기](compiling.md)
 - [라이브러리 레퍼런스](libraries.md) · [API 레퍼런스](../api.md)

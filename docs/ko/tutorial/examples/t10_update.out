@@ -1,0 +1,5 @@
+compile error:
+docs/ko/tutorial/examples/t10_update.mcs(6,41): error MCS: CS0103: The name 'coins' does not exist in the current context
+docs/ko/tutorial/examples/t10_update.mcs(7,72): error MCS: CS0103: The name 'coins' does not exist in the current context
+docs/ko/tutorial/examples/t10_update.mcs(11,33): error MCS: CS0103: The name 'coins' does not exist in the current context
+Build failed: 3 error(s)

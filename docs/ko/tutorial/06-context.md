@@ -10,7 +10,8 @@
 | 이벤트 메서드 (`[OnJoin]`, `[OnDeath]`, …) | 그 플레이어 | 그 플레이어 위치 |
 | `foreach (var e in Entities.All<T>())` 본문 | 그 엔티티 | 바깥과 같음 (`at: true`면 그 엔티티 위치) |
 | 엔티티 클래스의 인스턴스 메서드 | 그 엔티티 | 그 엔티티 위치 |
-| `Wait()` 뒤의 코드 | 없음 (서버) | 월드 스폰 |
+| static 메서드의 `Wait()` 뒤 | 없음 (서버) | 월드 스폰 |
+| 엔티티·플레이어의 `Wait()` 뒤 ([9장](09-waiting.md)) | 그 엔티티 | 재개할 때의 그 엔티티 위치 |
 | `Execute.As(…).At(…).Run(…)` 람다 | `As`로 정한 대상 | `At`/`Positioned`로 정한 위치 (없으면 바깥과 같음) |
 
 `Player.Self`와 `Position.Here`는 이 표의 "누가"와 "어디서"를 가리킵니다.
@@ -62,47 +63,31 @@ static void Later()
 - `Play`는 `@a ~ ~ ~`를 월드 스폰 위치에서 실행합니다.
 - 21틱의 종소리는 출력에 없습니다. 시뮬레이션이 그 전에 끝났기 때문입니다 (`// @ticks 25`를 추가하면 보입니다).
 
-## `Wait()` 뒤에는 `@s`가 없습니다
+## static 메서드의 `Wait()` 뒤에는 `@s`가 없습니다
 
-`Wait()`는 메서드의 나머지를 `/schedule`로 미룹니다. `/schedule`로 실행되는 함수는 항상 서버가 월드 스폰에서 실행하므로, 이벤트에서 받은 플레이어 맥락이 사라집니다.
+static 메서드의 `Wait()`는 나머지를 `/schedule`로 미룹니다. `/schedule`로 실행되는 함수는 서버가 월드 스폰에서 실행하므로, 그 안에서는 `@s`가 없습니다. 위 예제의 `Later()`가 그렇습니다.
 
 ```csharp
-[OnDeath] static void Died(Player p)
+static void Later()
 {
-    p.SendMessage("3초 뒤 부활 효과");     // ✔ 맥락 있음
-    Wait(60);
-    Player.Self.Effect("minecraft:regeneration", 5);   // ✘ @s가 없어 아무 일도 없음
+    Wait(20);
+    Player.Self.SendMessage("…");     // ✘ @s가 없어 아무 일도 없음
 }
 ```
 
-맥락이 필요하면 `Wait()` 전에 태그를 붙여 두고, 뒤에서 태그로 찾습니다.
+반대로 **`Player` 매개변수가 있는 이벤트 메서드 안의 `Wait()`는 그 플레이어로 이어집니다** ([9장](09-waiting.md)). 단, 재개할 때 플레이어가 죽어 있거나 접속을 끊었으면 나머지는 실행되지 않습니다.
 
 ```csharp
-[OnDeath] static void Died(Player p)
+[OnRespawn] static void Back(Player p)
 {
-    asm tag @s add revive;
     Wait(60);
-    asm effect give @a[tag=revive] minecraft:regeneration 5;
-    asm tag @a remove revive;
+    p.Effect("minecraft:regeneration", 5);   // ✔ 이 플레이어
 }
 ```
-
-`asm` 대신 다음 절의 `Execute`로 태그 붙은 플레이어를 다시 `@s`로 만들 수도 있습니다.
-
-```csharp
-    Wait(60);
-    Execute.AsPlayerObject(Player.WithTag("revive")).Run(() =>
-    {
-        Player.Self.Effect("minecraft:regeneration", 5);   // ✔ 다시 @s가 있음
-        Player.Self.RemoveTag("revive");
-    });
-```
-
-엔티티 변수(태그로 표현됨), 정적 필드, 지역 숫자 변수는 `Wait()` 뒤에도 이어집니다.
 
 ## 맥락 직접 바꾸기: `Execute`
 
-맥락이 없는 곳(`Main()`, `[Tick]`, `Wait()` 뒤)에서 특정 플레이어를 `@s`로 삼거나 다른 위치에서 실행하려면 `Execute`를 씁니다. 마인크래프트의 `/execute`를 메서드 체인으로 쓴 것으로, 체인 하나가 `execute … run …` 명령 하나가 됩니다.
+맥락이 없는 곳(`Main()`, `[Tick]`, static `Wait()` 뒤)에서 특정 플레이어를 `@s`로 삼거나 다른 위치에서 실행하려면 `Execute`를 씁니다. 마인크래프트의 `/execute`를 메서드 체인으로 쓴 것으로, 체인 하나가 `execute … run …` 명령 하나가 됩니다.
 
 ```csharp
 Execute.AsPlayerObject(Player.All)                       // as @a
@@ -184,7 +169,7 @@ public static void Main()
 
 - 기본 맥락은 "서버, 월드 스폰". 이벤트와 엔티티 `foreach` 안에서만 `@s`가 있습니다.
 - `Sound.PlayTo`는 각 플레이어 위치에서, 그 플레이어에게만 들립니다.
-- `Wait()` 뒤에는 `@s`가 사라집니다. 태그로 넘깁니다.
+- static 메서드의 `Wait()` 뒤에는 `@s`가 없습니다. 이벤트·엔티티 메서드의 `Wait()`는 `@s`가 이어집니다([9장](09-waiting.md)).
 - 맥락을 직접 바꾸려면 `Execute.As(…).At(…).Run(…)`을 씁니다. `As` 뒤의 조건은 대상마다 검사됩니다.
 - 관련 명세: [10.2 기본 실행 맥락](../spec.md#102-기본-실행-맥락), [10.4 이벤트](../spec.md#104-이벤트), [10.5 Wait](../spec.md#105-wait), [부속서 B](../spec.md#부속서-b-참고-라이브러리-호출의-실행-맥락)
 

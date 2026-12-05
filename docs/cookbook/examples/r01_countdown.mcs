@@ -1,0 +1,21 @@
+// Recipe: a countdown with a boss bar
+// @mc 1.20.5-26.3
+// @ticks 80
+use GuiLib;
+use PlayerLib;
+
+static BossBar bar = new BossBar("countdown", "Get ready");
+
+public static void Main()
+{
+    bar.Max = 3;
+    bar.Show(Player.All);
+    for (int left = 3; left > 0; left--)
+    {
+        bar.Value = left;
+        m.Console.WriteLine($"{left}...");
+        Wait(20);
+    }
+    bar.Hide();
+    m.Console.WriteLine("Go!");
+}

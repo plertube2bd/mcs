@@ -1,0 +1,46 @@
+=== format 41 ===
+[t0] * join Steve
+[t1] to Steve: You are number 1
+[t2] * join Alex
+[t2] to Alex: You are number 2
+[t4] * use Steve carrot_on_a_stick
+[t4] to Steve: Skill!
+[t6] * use Steve carrot_on_a_stick
+[t6] to Steve: Not ready
+[t11] to Steve: Still number 1
+[t12] to Alex: Still number 2
+[t24] to Steve: Ready
+[t30] * use Steve carrot_on_a_stick
+[t30] to Steve: Skill!
+[t50] to Steve: Ready
+=== format 48 ===
+[t0] * join Steve
+[t1] to Steve: You are number 1
+[t2] * join Alex
+[t2] to Alex: You are number 2
+[t4] * use Steve carrot_on_a_stick
+[t4] to Steve: Skill!
+[t6] * use Steve carrot_on_a_stick
+[t6] to Steve: Not ready
+[t11] to Steve: Still number 1
+[t12] to Alex: Still number 2
+[t24] to Steve: Ready
+[t30] * use Steve carrot_on_a_stick
+[t30] to Steve: Skill!
+[t50] to Steve: Ready
+=== format 101 ===
+[t0] * join Steve
+[t0] [mcsRuntimeServices] Warn: There is not MC# Runtime Server Mod. Performance may be reduced, but there are no issues with the datapack.
+[t1] to Steve: You are number 1
+[t2] * join Alex
+[t2] to Alex: You are number 2
+[t4] * use Steve carrot_on_a_stick
+[t4] to Steve: Skill!
+[t6] * use Steve carrot_on_a_stick
+[t6] to Steve: Not ready
+[t11] to Steve: Still number 1
+[t12] to Alex: Still number 2
+[t24] to Steve: Ready
+[t30] * use Steve carrot_on_a_stick
+[t30] to Steve: Skill!
+[t50] to Steve: Ready

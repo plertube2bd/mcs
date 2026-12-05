@@ -1,0 +1,27 @@
+// Tutorial 5: classes, references, NArray fields
+class Bag
+{
+    public NArray<int> Items = new NArray<int>();
+    public int Limit;
+    public Bag(int limit) { Limit = limit; }
+
+    public bool Put(int item)
+    {
+        if (Items.Length >= Limit) return false;
+        Items.Add(item);
+        return true;
+    }
+}
+
+public static void Main()
+{
+    var bag = new Bag(2);
+    bool a = bag.Put(10);
+    bool b = bag.Put(20);
+    bool c = bag.Put(30);                       // full
+    m.Console.WriteLine($"{a} {b} {c} -> {bag.Items}");
+
+    Bag same = bag;                             // the same object
+    same.Items.RemoveAt(0);
+    m.Console.WriteLine($"bag={bag.Items} same={same.Items}");
+}

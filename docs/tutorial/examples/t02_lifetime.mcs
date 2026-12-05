@@ -1,0 +1,20 @@
+// Tutorial 2: variable lifetime and /reload
+// @do 1 reload
+// @do 2 reload
+
+static int loads = 0;              // set to 0 once, when first installed in the world
+static int energy;                 // set again by [Load] every time
+
+[Load] static void Init()
+{
+    energy = 100;
+}
+
+public static void Main()
+{
+    loads++;
+    energy -= 10;
+    int local = 0;                 // local: 0 every time the declaration runs
+    local++;
+    m.Console.WriteLine($"loads={loads} energy={energy} local={local}");
+}

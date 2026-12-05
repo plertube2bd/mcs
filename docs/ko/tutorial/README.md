@@ -18,6 +18,9 @@ mcs run docs/ko/tutorial/examples/t01_hello.mcs
 | [6. 누가, 어디서 실행하는가](06-context.md) | `@s`, 위치, 이벤트, `Wait()`, `Execute` | `Sound.PlayTo`는 어디서 소리를 트나? `Main()`에서 플레이어마다 실행하려면? |
 | [7. 컴파일 타임 코드](07-compile-time.md) | `[Inline]`, `Unroll`, 테이블 | 문자열 인자가 상수로 들어가나, 매크로가 되나? |
 | [8. 테스트와 디버깅](08-testing.md) | 시뮬레이터, 대본 플레이어, 출력 읽기 | 스코어 로직을 게임 밖에서 검사할 수 있나? |
+| [9. 엔티티마다 따로 기다리기](09-waiting.md) | 플레이어·몹별 `Wait()`, 쿨타임 | 여러 명이 동시에 기술을 쓰면 타이머가 섞이지 않을까? |
+| [10. 업데이트와 제거](10-update.md) | `[Upgrade]`, `/mcs remove` | 저장된 값의 형식을 바꾸려면? 팩을 깨끗이 지우려면? |
+| [11. 빠른 데이터팩](11-speed.md) | 명령 비용, 최적화, 측정 | 왜 렉이 걸리고 무엇을 고쳐야 하나? |
 
 ## 이 튜토리얼 다음에
 
@@ -25,3 +28,5 @@ mcs run docs/ko/tutorial/examples/t01_hello.mcs
 - 함수의 매개변수, 기본값, 열거형 값이 필요하면 → [API 레퍼런스](../../api.md) (컴파일러에서 자동 생성되므로 항상 정확합니다)
 - 라이브러리 사용 예 → [라이브러리 레퍼런스](../libraries.md)
 - 기능 목록 → [언어 가이드](../language.md)
+- 가져다 쓰는 예제 → [레시피](../cookbook/README.md)
+- English → [tutorial](../../tutorial/README.md)

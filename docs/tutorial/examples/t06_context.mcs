@@ -1,0 +1,18 @@
+// Tutorial 6: who runs it, and where
+// @do 1 join Steve
+use PlayerLib;
+use SoundLib;
+
+[OnJoin] static void Hello(Player p)
+{
+    p.SendMessage("Welcome!");                              // only to this player (@s)
+    Sound.PlayTo(Player.Self, "entity.player.levelup");     // at this player's position, heard by this player only
+    Sound.Play("block.bell.use", GetWorldSpawn());          // at world spawn, heard by everyone nearby
+    Later();
+}
+
+static void Later()
+{
+    Wait(20);                                               // one second later: run by the server at world spawn
+    Sound.PlayTo(Player.All, "block.note_block.bell");      // Player.Self means nothing here
+}

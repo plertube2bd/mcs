@@ -78,6 +78,7 @@ There are two ways to build. Both produce the same result. `run` instead of `bui
 | `<file.mcs ...>` | Source files. If you pass several files, they compile into one datapack. | (required) |
 | `--mc <version>` / `--mc <min>-<max>` | Target Minecraft version or range | `1.20.1-26.3` |
 | `--division csharp\|minecraft` | How `/` and `%` round (same as `division` in `mcs.json`) | `csharp` |
+| `-O0`, `--no-optimize` | Turns the command optimizer off: to find out whether it changed what a datapack does | optimizer on |
 | `--runtime optional\|required\|off` | MC# runtime mod dependency (same as `runtime` in `mcs.json`, see [runtime](runtime.md)) | `optional` |
 | `--language <x.y>` | MC# language version the project needs (same as `language` in `mcs.json`) | — |
 | `--version` | Prints the MC# language version and the compiler version | — |
@@ -92,6 +93,18 @@ There are two ways to build. Both produce the same result. `run` instead of `bui
 | `--api-docs` | Prints the built-in API reference ([docs/api.md](api.md)) | — |
 
 Only for `mcs run`: `--ticks <n>` (ticks to simulate), `--do "<tick> <action>"` (scripted action, repeatable), `--format <n>` (pack format layer to run).
+
+## Optimization
+
+By default the compiler runs fewer commands (this matters on vanilla, without the mod).
+
+- Temporary scores that one function uses are removed, and the flag of an `if`/`else` becomes the condition itself.
+- A call of a one-command function becomes that command (a loop does one function call less per iteration).
+- A recursive call saves only the temporaries still needed after it.
+- Array index lookup stops once it has found the element (1.20.3+).
+- Zero terms of 26.3+ `Q16` multiplication are left out.
+
+Results are the same. What differs is the number of commands (`maxCommandChainLength` is hit later) and the shape of unnamed temporary scores and function files; do not depend on temporaries or generated `_if` / `_loop` functions. `-O0` turns it off.
 
 ## 4. Target versions and branching
 
@@ -212,7 +225,24 @@ dotnet build -c Release
 dotnet bin/Release/net8.0/mcs.dll ../../examples/hello.mcs -o ../../out/hello
 ```
 
-**Install as the `mcs` command:** `tools/install.sh` publishes the compiler to `~/.local/share/mcs` and creates `~/.local/bin/mcs` (run it again after pulling changes; `PREFIX=/usr/local` for another place, `--uninstall` to remove). `~/.local/bin` must be on your `PATH` (fish: `fish_add_path ~/.local/bin`).
+**Install as the `mcs` command.** The installers check what is needed (and offer to install the .NET 8 SDK), build the compiler, test it and set up `PATH`. They ask before changing anything.
+
+| System | In a checkout of this repository | Without downloading it first |
+|---|---|---|
+| Linux | `./install.sh` | `curl -fsSL https://raw.githubusercontent.com/plertube2bd/mcs/main/install.sh \| bash` |
+| macOS | `./install.zsh` | `curl -fsSL https://raw.githubusercontent.com/plertube2bd/mcs/main/install.zsh \| zsh` |
+| Windows | `install.cmd` (or double-click it) | download `install.cmd` and run it |
+
+| Option | Meaning |
+|---|---|
+| `--yes` | no questions |
+| `--prefix <folder>` | install somewhere else (default `~/.local`; Windows `%LOCALAPPDATA%\mcs`) |
+| `--uninstall` | remove (use the same `--prefix`) |
+| `--no-path` | leave `PATH` and shell files alone |
+| `--no-update-check` | no daily update check |
+| `--from-github` | install GitHub `main` instead of the local source |
+
+Run the installer again to update. **Update check:** `mcs update-check` says whether GitHub `main` has commits your build lacks. If you allow it during installation, the installed `mcs` also looks once a day after a build in a terminal. Only the commit ID is sent; without internet it does nothing. It never runs for `--check` (editors), redirected output or CI, and `MCS_NO_UPDATE_CHECK=1` turns it off.
 
 | File | Role |
 |---|---|

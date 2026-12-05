@@ -1,0 +1,32 @@
+// 튜토리얼 9: 엔티티마다 따로 기다리기
+// @mc 1.20.5-26.3
+// @do 0 join Steve
+// @do 2 join Alex
+// @do 4 use Steve carrot_on_a_stick
+// @do 6 use Steve carrot_on_a_stick
+// @do 30 use Steve carrot_on_a_stick
+// @ticks 50
+use PlayerLib;
+
+static int joined;
+
+[OnFirstJoin] static void Welcome(Player p)
+{
+    joined++;
+    int number = joined;                       // 이 플레이어의 값으로 유지
+    p.SendMessage($"당신의 번호: {number}");
+    Wait(10);
+    p.SendMessage($"여전히 번호 {number}");
+}
+
+[OnRightClick("carrot_on_a_stick")] static void Skill(Player p)
+{
+    if (p.HasTag("cooldown")) { p.SendMessage("아직 안 됨"); return; }
+    p.AddTag("cooldown");
+    p.SendMessage("기술 사용!");
+    Wait(20);                                  // 이 플레이어만 기다린다
+    p.RemoveTag("cooldown");
+    p.SendMessage("준비 완료");
+}
+
+public static void Main() { }

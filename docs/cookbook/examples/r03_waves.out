@@ -1,0 +1,54 @@
+=== format 41 ===
+[t0] > summon minecraft:zombie ~ ~ ~ {Tags:["waves.mob","mcs.r03_waves.r0","mcs.r03_waves.owned"]}
+[t0] wave 1, alive: 1
+[t30] > summon minecraft:zombie ~ ~ ~ {Tags:["waves.mob","mcs.r03_waves.r0","mcs.r03_waves.owned"]}
+[t30] wave 2, alive: 2
+[t40] a mob of wave 1 runs out of time
+[t40] > kill @s
+[t60] > summon minecraft:zombie ~ ~ ~ {Tags:["waves.mob","mcs.r03_waves.r0","mcs.r03_waves.owned"]}
+[t60] wave 3, alive: 2
+[t70] a mob of wave 2 runs out of time
+[t70] > kill @s
+[t100] a mob of wave 3 runs out of time
+[t100] > kill @s
+=== format 48 ===
+[t0] > summon minecraft:zombie ~ ~ ~ {Tags:["waves.mob","mcs.r03_waves.r0","mcs.r03_waves.owned"]}
+[t0] wave 1, alive: 1
+[t30] > summon minecraft:zombie ~ ~ ~ {Tags:["waves.mob","mcs.r03_waves.r0","mcs.r03_waves.owned"]}
+[t30] wave 2, alive: 2
+[t40] a mob of wave 1 runs out of time
+[t40] > kill @s
+[t60] > summon minecraft:zombie ~ ~ ~ {Tags:["waves.mob","mcs.r03_waves.r0","mcs.r03_waves.owned"]}
+[t60] wave 3, alive: 2
+[t70] a mob of wave 2 runs out of time
+[t70] > kill @s
+[t100] a mob of wave 3 runs out of time
+[t100] > kill @s
+=== format 88 ===
+[t0] > forceload add ~ ~
+[t0] > summon minecraft:zombie ~ ~ ~ {Tags:["waves.mob","mcs.r03_waves.r0","mcs.r03_waves.owned"]}
+[t0] wave 1, alive: 1
+[t30] > summon minecraft:zombie ~ ~ ~ {Tags:["waves.mob","mcs.r03_waves.r0","mcs.r03_waves.owned"]}
+[t30] wave 2, alive: 2
+[t40] a mob of wave 1 runs out of time
+[t40] > kill @s
+[t60] > summon minecraft:zombie ~ ~ ~ {Tags:["waves.mob","mcs.r03_waves.r0","mcs.r03_waves.owned"]}
+[t60] wave 3, alive: 2
+[t70] a mob of wave 2 runs out of time
+[t70] > kill @s
+[t100] a mob of wave 3 runs out of time
+[t100] > kill @s
+=== format 101 ===
+[t0] > forceload add ~ ~
+[t0] > summon minecraft:zombie ~ ~ ~ {Tags:["waves.mob","mcs.r03_waves.r0","mcs.r03_waves.owned"]}
+[t0] wave 1, alive: 1
+[t30] > summon minecraft:zombie ~ ~ ~ {Tags:["waves.mob","mcs.r03_waves.r0","mcs.r03_waves.owned"]}
+[t30] wave 2, alive: 2
+[t40] a mob of wave 1 runs out of time
+[t40] > kill @s
+[t60] > summon minecraft:zombie ~ ~ ~ {Tags:["waves.mob","mcs.r03_waves.r0","mcs.r03_waves.owned"]}
+[t60] wave 3, alive: 2
+[t70] a mob of wave 2 runs out of time
+[t70] > kill @s
+[t100] a mob of wave 3 runs out of time
+[t100] > kill @s

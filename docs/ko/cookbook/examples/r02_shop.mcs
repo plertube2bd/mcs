@@ -1,0 +1,29 @@
+// 레시피: /trigger 상점
+// @do 0 join Steve
+// @do 2 trigger Steve shop set 1
+// @do 4 trigger Steve shop set 1
+// @do 6 trigger Steve shop set 2
+// @ticks 10
+use PlayerLib;
+use TeamLib;
+
+static Objective money = new Objective("shop.money");
+const int ApplePrice = 30;
+
+[OnFirstJoin] static void Start(Player p)
+{
+    money[p] = 50;
+    p.SendMessage("50코인이 있습니다. /trigger shop set 1 로 사과를 삽니다.");
+}
+
+[OnTrigger("shop")] static void Buy(Player p, int choice)
+{
+    if (choice != 1) { p.SendMessage("그런 물건은 없습니다"); return; }
+    int have = money[p];
+    if (have < ApplePrice) { p.SendMessage($"코인이 부족합니다 ({have})"); return; }
+    money[p] = have - ApplePrice;
+    asm give @s minecraft:apple;
+    p.SendMessage("사과를 드렸습니다");
+}
+
+public static void Main() { }

@@ -78,6 +78,7 @@ public static void Main() {
 | `<file.mcs ...>` | 소스 파일. 여러 개를 넘기면 하나의 데이터팩으로 묶입니다. | (필수) |
 | `--mc <버전>` / `--mc <최소>-<최대>` | 대상 마인크래프트 버전 또는 범위 | `1.20.1-26.3` |
 | `--division csharp\|minecraft` | `/`와 `%`의 반올림 방식 (`mcs.json`의 `division`과 같음) | `csharp` |
+| `-O0`, `--no-optimize` | 명령 최적화를 끕니다. 데이터팩 동작이 이상할 때 최적화 때문인지 확인하는 용도 | 최적화 켬 |
 | `--runtime optional\|required\|off` | MC# 런타임 모드 의존성 (`mcs.json`의 `runtime`과 같음, [런타임](runtime.md) 참고) | `optional` |
 | `--language <x.y>` | 프로젝트가 요구하는 MC# 언어 버전 (`mcs.json`의 `language`와 같음) | — |
 | `--version` | MC# 언어 버전과 컴파일러 버전 출력 | — |
@@ -92,6 +93,18 @@ public static void Main() {
 | `--api-docs` | 내장 API 레퍼런스([docs/api.md](../api.md))를 출력 | — |
 
 `mcs run`에서만 쓰는 옵션: `--ticks <n>` (실행할 틱 수), `--do "<틱> <행동>"` (대본 행동, 여러 번 가능), `--format <n>` (실행할 팩 포맷 층).
+
+## 최적화
+
+컴파일러는 기본으로 생성한 명령을 줄입니다(모드 없이 바닐라에서 효과가 있습니다).
+
+- 한 함수에서만 쓰는 임시 스코어를 없애고, `if`/`else`의 중간 플래그를 조건으로 바꿉니다.
+- 명령 하나짜리 함수 호출은 그 명령으로 바꿉니다(반복문은 한 바퀴에 함수 호출이 하나 줄어듭니다).
+- 재귀 호출 때는 호출 뒤에도 필요한 임시값만 저장합니다.
+- 배열 인덱스 탐색은 찾으면 바로 끝납니다(1.20.3+).
+- 26.3+의 `Q16` 곱셈에서 0인 항을 뺍니다.
+
+계산 결과는 같습니다. 달라지는 것은 명령 수(`maxCommandChainLength`에 더 늦게 걸림)와, 이름 없는 임시 스코어·함수 파일의 모양입니다. 임시 스코어나 `_if`·`_loop` 같은 생성 함수에 기대는 코드는 만들지 마세요. `-O0`으로 끕니다.
 
 ## 4. 대상 버전과 분기
 
@@ -212,7 +225,24 @@ dotnet build -c Release
 dotnet bin/Release/net8.0/mcs.dll ../../examples/hello.mcs -o ../../out/hello
 ```
 
-**`mcs` 명령으로 설치:** `tools/install.sh`가 컴파일러를 `~/.local/share/mcs`에 배포하고 `~/.local/bin/mcs`를 만듭니다 (코드를 받은 뒤 다시 실행하면 업데이트, 다른 위치는 `PREFIX=/usr/local`, 제거는 `--uninstall`). `~/.local/bin`이 `PATH`에 있어야 합니다 (fish: `fish_add_path ~/.local/bin`).
+**`mcs` 명령으로 설치.** 설치 도구가 필요한 프로그램을 확인하고(.NET 8 SDK가 없으면 설치를 제안), 컴파일러를 빌드해 시험한 뒤 `PATH`를 설정합니다. 무언가를 바꾸기 전에는 먼저 묻습니다.
+
+| 운영체제 | 저장소를 받은 경우 | 받지 않고 바로 |
+|---|---|---|
+| Linux | `./install.sh` | `curl -fsSL https://raw.githubusercontent.com/plertube2bd/mcs/main/install.sh \| bash` |
+| macOS | `./install.zsh` | `curl -fsSL https://raw.githubusercontent.com/plertube2bd/mcs/main/install.zsh \| zsh` |
+| Windows | `install.cmd` (더블 클릭 가능) | `install.cmd`를 내려받아 실행 |
+
+| 옵션 | 뜻 |
+|---|---|
+| `--yes` | 묻지 않음 |
+| `--prefix <폴더>` | 설치 위치 변경 (기본 `~/.local`, Windows는 `%LOCALAPPDATA%\mcs`) |
+| `--uninstall` | 제거 (설치할 때와 같은 `--prefix`) |
+| `--no-path` | `PATH`와 셸 설정 파일을 건드리지 않음 |
+| `--no-update-check` | 하루 한 번 업데이트 확인을 끔 |
+| `--from-github` | 로컬 소스 대신 GitHub `main`을 설치 |
+
+업데이트하려면 설치 도구를 다시 실행합니다. **업데이트 확인:** `mcs update-check`는 GitHub `main`에 내 빌드에 없는 커밋이 있는지 알려 줍니다. 설치할 때 허용하면, 설치된 `mcs`가 터미널에서 빌드한 뒤 하루 한 번 스스로 확인합니다. 커밋 ID만 전송하며, 인터넷이 없으면 아무것도 하지 않습니다. `--check`(편집기), 출력을 넘겨받는 경우, CI에서는 실행되지 않고, `MCS_NO_UPDATE_CHECK=1`로 끌 수 있습니다.
 
 | 파일 | 역할 |
 |---|---|

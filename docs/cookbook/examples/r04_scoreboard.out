@@ -1,0 +1,4 @@
+[t0] > scoreboard objectives modify r04_scoreboard.board.info displayname "Server"
+[t0] > scoreboard objectives setdisplay sidebar r04_scoreboard.board.info
+[t20] seconds = 1
+[t40] seconds = 2

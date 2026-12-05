@@ -1,0 +1,29 @@
+// 레시피: 몹 웨이브, 몹마다 따로 타이머
+// @mc 1.20.5-26.3
+// @real load
+// @ticks 120
+use EntityLib;
+
+[Entity("minecraft:zombie", "waves.mob")]
+public partial class Mob : EntityObject
+{
+    public int Wave;
+    public void Live()
+    {
+        Wait(40);                              // 이 몹만의 2초
+        m.Console.WriteLine($"{Wave}웨이브 몹의 시간이 끝남");
+        Kill();
+    }
+}
+
+public static void Main()
+{
+    for (int wave = 1; wave <= 3; wave++)
+    {
+        var mob = Entities.Spawn<Mob>(Position.Here);
+        mob.Wave = wave;
+        mob.Live();                            // 바로 돌아온다
+        m.Console.WriteLine($"웨이브 {wave}, 남은 몹: {Entities.Count<Mob>()}");
+        Wait(30);
+    }
+}

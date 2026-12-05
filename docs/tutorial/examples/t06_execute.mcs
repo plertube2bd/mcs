@@ -1,0 +1,31 @@
+// Tutorial 6: changing the context with Execute
+// @do 0 join Steve
+// @do 0 join Alex
+use PlayerLib;
+
+static int greeted;
+
+public static void Main()
+{
+    Wait(1);                                                  // after the players have joined
+    Player.Named("Steve").AddTag("vip");
+
+    // from the server context (no @s), run as each player
+    Execute.AsPlayerObject(Player.All).Run(() =>
+    {
+        greeted++;
+        Player.Self.SendMessage("Hi!");                     // now there is an @s
+    });
+    m.Console.WriteLine($"Greeted: {greeted}");
+
+    // a condition after As is checked per player
+    Execute.AsPlayerObject(Player.All)
+        .If(Player.Self.HasTag("vip"))
+        .Run(() => { Player.Self.SendMessage("VIP only message"); });
+
+    // the position can change too: if the block under each player is not air
+    Execute.AsPlayerObject(Player.All)
+        .At(Player.Self)
+        .UnlessBlock("air", Position.Here.Offset(0, -1, 0))
+        .Run(() => { Player.Self.SendMessage("standing on the ground"); });
+}

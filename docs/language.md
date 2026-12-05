@@ -302,9 +302,63 @@ public static void Main()
 
 - **Where:** as a statement in the method body, or inside `if`/`else`, `while`, `for`, `do-while` (nested any depth). Each `Wait` splits the method: the code after it becomes a continuation function.
 - **Early `return`** works. `break` / `continue` cannot be used in a loop that contains `Wait()`; use the loop condition or a flag.
-- **Not allowed** in `switch`, `foreach`, lambdas, `[Inline]` methods, entity instance methods, or methods that return a value.
+- **Not allowed** in `switch`, `foreach` over arrays or compile-time lists, lambdas other than `Execute.As(…).Run`, `[Inline]` methods, methods that return a value, or recursive methods.
+
+### Wait in a static method
+
 - **Context:** scheduled code runs as the server at the world spawn, so `@s`, `Player.Self` and relative positions (`~ ~ ~`) do not carry over. Entity variables (tags), `static` fields and local numbers do.
-- **Locals are shared:** local variables are per-method scores, so calling the method again while it is still waiting overwrites them (both runs continue with the new values).
+- **Locals are shared:** local variables are per-method scores, so calling the method again while it is still waiting overwrites them.
+
+### Wait per entity
+
+Where `@s` is an entity, **each entity waits on its own**.
+
+```csharp
+public partial class Boss : EntityObject
+{
+    public void Attack(int damage)
+    {
+        int power = damage * 2;
+        Warn();
+        Wait(20);          // only this boss waits
+        Explode(power);    // this boss's power
+    }
+}
+
+foreach (var p in Entities.All<Player>()) { p.SendMessage("Ready"); Wait(40); p.SendMessage("Go"); }
+```
+
+- **Where:** instance methods of entity classes, `foreach` over `Entities.All<T>()`, `Execute.As(…).Run(() => { … })`, and event methods with a `Player` parameter (`[OnJoin]` …).
+- **Kept:** `@s`, and the `int` / `bool` / `Milli` / `Q16` locals and parameters (stored per entity). Position and rotation are **the entity's own at the time it resumes**.
+- **Not kept:** locals holding strings, arrays, objects or other entities, an outer `foreach` variable or outer `this`. Using one after a `Wait` is a compile error: read the number you need first, or look the entity up again.
+- **The caller does not wait.** Statements after the `foreach` run right away. `return` / `break` / `continue` cannot be used in a `foreach` that waits.
+- **A new `Wait` replaces the old one:** if the entity is already waiting in that method and a new call **reaches a `Wait`**, the old wait is dropped. A call that returns before any `Wait` leaves it alone. Different methods or different entities overlap freely.
+- **Dropped when gone:** if the entity is not there at the time to resume (dead, unloaded, player offline or on the death screen), the rest does not run.
+- An event method with a `Player` parameter that waits cannot be called from code.
+
+## Updating and removing
+
+### Moving saved data: `[Upgrade(n)]`
+
+```csharp
+static int coins = 100;
+
+[Upgrade(2)] static void ToV2() { /* 1 → 2: fix saved values */ }
+[Upgrade(3)] static void ToV3() { /* 2 → 3 */ }
+```
+
+- The data version is the highest `n`. When a world with older data loads the new pack, the upgrades it lacks run **once**, in order, before `[Load]` and `Main`.
+- A **new install** runs none. A world installed before the pack had any `[Upgrade]` runs all of them.
+- static, `void`, no parameters, no `Wait`. Keep the namespace (a new namespace is a different pack).
+
+### Removing: `<ns>:__uninstall`
+
+Every pack gets `<ns>:__uninstall`. With mcs.jar, [`/mcs remove <ns>`](runtime.md#removing-a-pack) runs it and disables the datapack. Without it, run `/function <ns>:__uninstall`, then `/datapack disable …`.
+
+- **Removed:** scheduled functions, players in a camera (restored), entities the pack summoned (tag `mcs.<ns>.owned`), force-loading, bossbars, teams, objectives, storage, `mcs.<ns>.` tags. `[OnUninstall]` methods run first.
+- A pack that force-loads removes the `forceload` of the world spawn chunk, including one you set yourself; other MC# packs add theirs again on `/reload`.
+- **Not removed:** placed blocks, time, weather, game rules, anything made with `asm` (use `[OnUninstall]`), other people's scores bound with `m.Mount`, unloaded entities, offline players' tags.
+- Entities summoned by packs built before this feature have no `owned` tag.
 
 ## Objects: single use
 

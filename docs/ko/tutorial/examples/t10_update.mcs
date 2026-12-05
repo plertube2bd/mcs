@@ -1,0 +1,14 @@
+// 튜토리얼 10: 데이터 이전과 팩 제거
+// @mc 1.20.5-26.3
+// @ticks 5
+static int 코인 = 10;
+
+[Upgrade(2)] static void ToVersion2() { coins *= 100; }      // 이전 버전 월드에서만 한 번 실행
+[OnUninstall] static void Goodbye() { m.Console.WriteLine($"안녕, 남은 코인 {coins}"); }
+
+public static void Main()
+{
+    m.Console.WriteLine($"코인 = {coins}");   // 새 설치는 최신 버전에서 시작
+    Wait(2);
+    asm function t10_update:__uninstall;       // /mcs remove가 실행하는 것
+}

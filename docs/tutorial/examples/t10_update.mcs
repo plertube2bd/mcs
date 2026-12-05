@@ -1,0 +1,14 @@
+// Tutorial 10: moving saved data to a new version, and removing the pack
+// @mc 1.20.5-26.3
+// @ticks 5
+static int coins = 10;
+
+[Upgrade(2)] static void ToVersion2() { coins *= 100; }      // runs once, only in older worlds
+[OnUninstall] static void Goodbye() { m.Console.WriteLine($"Goodbye, you had {coins} coins"); }
+
+public static void Main()
+{
+    m.Console.WriteLine($"coins = {coins}");   // a new install starts at the newest version
+    Wait(2);
+    asm function t10_update:__uninstall;       // what /mcs remove runs
+}

@@ -1,0 +1,4 @@
+[t0] > scoreboard objectives modify r04_scoreboard.board.info displayname "서버"
+[t0] > scoreboard objectives setdisplay sidebar r04_scoreboard.board.info
+[t20] 초 = 1
+[t40] 초 = 2

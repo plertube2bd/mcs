@@ -1,0 +1,31 @@
+=== format 15 ===
+[t0] * join Steve
+[t1] to Steve: You have 50 coins. /trigger shop set 1 buys an apple.
+[t2] * trigger Steve shop set 1
+[t2] > give @s minecraft:apple
+[t2] to Steve: Enjoy your apple
+[t4] * trigger Steve shop set 1
+[t4] to Steve: Not enough coins (20)
+[t6] * trigger Steve shop set 2
+[t6] to Steve: No such item
+=== format 48 ===
+[t0] * join Steve
+[t1] to Steve: You have 50 coins. /trigger shop set 1 buys an apple.
+[t2] * trigger Steve shop set 1
+[t2] > give @s minecraft:apple
+[t2] to Steve: Enjoy your apple
+[t4] * trigger Steve shop set 1
+[t4] to Steve: Not enough coins (20)
+[t6] * trigger Steve shop set 2
+[t6] to Steve: No such item
+=== format 101 ===
+[t0] * join Steve
+[t0] [mcsRuntimeServices] Warn: There is not MC# Runtime Server Mod. Performance may be reduced, but there are no issues with the datapack.
+[t1] to Steve: You have 50 coins. /trigger shop set 1 buys an apple.
+[t2] * trigger Steve shop set 1
+[t2] > give @s minecraft:apple
+[t2] to Steve: Enjoy your apple
+[t4] * trigger Steve shop set 1
+[t4] to Steve: Not enough coins (20)
+[t6] * trigger Steve shop set 2
+[t6] to Steve: No such item

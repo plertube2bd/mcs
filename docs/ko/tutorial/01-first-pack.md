@@ -11,8 +11,12 @@
 컴파일러를 `mcs` 명령으로 설치합니다.
 
 ```sh
-tools/install.sh          # ~/.local/bin/mcs 가 생깁니다
+./install.sh              # Linux
+./install.zsh             # macOS
+install.cmd               # Windows
 ```
+
+설치 도구가 단계마다 설명하고, .NET이 없으면 설치를 제안하며, `PATH`도 설정합니다([옵션 전체](../compiling.md#3-컴파일)). 설치 후에는 터미널을 새로 여세요.
 
 설치하지 않고 저장소의 `./mcs`를 써도 똑같이 동작합니다.
 
@@ -42,8 +46,9 @@ mcs run hello.mcs
 
 ```
 Build succeeded: out/hello (Minecraft 1.20.1 – 26.3)
-  base           1.20.1-1.20.6      4 functions
-  mcs_1_21       1.21-26.3          4 functions
+  base           1.20.1-1.20.6      5 functions
+  mcs_1_21       1.21-1.21.11       5 functions
+  mcs_26_1       26.1-26.3          7 functions
 Simulating out/hello (scores, storage, functions, schedule; blocks and positions are not simulated)
 [t0] 1부터 10까지의 합: 55
 ```

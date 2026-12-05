@@ -1,0 +1,31 @@
+=== format 15 ===
+[t0] * join Steve
+[t1] to Steve: 50코인이 있습니다. /trigger shop set 1 로 사과를 삽니다.
+[t2] * trigger Steve shop set 1
+[t2] > give @s minecraft:apple
+[t2] to Steve: 사과를 드렸습니다
+[t4] * trigger Steve shop set 1
+[t4] to Steve: 코인이 부족합니다 (20)
+[t6] * trigger Steve shop set 2
+[t6] to Steve: 그런 물건은 없습니다
+=== format 48 ===
+[t0] * join Steve
+[t1] to Steve: 50코인이 있습니다. /trigger shop set 1 로 사과를 삽니다.
+[t2] * trigger Steve shop set 1
+[t2] > give @s minecraft:apple
+[t2] to Steve: 사과를 드렸습니다
+[t4] * trigger Steve shop set 1
+[t4] to Steve: 코인이 부족합니다 (20)
+[t6] * trigger Steve shop set 2
+[t6] to Steve: 그런 물건은 없습니다
+=== format 101 ===
+[t0] * join Steve
+[t0] [mcsRuntimeServices] Warn: There is not MC# Runtime Server Mod. Performance may be reduced, but there are no issues with the datapack.
+[t1] to Steve: 50코인이 있습니다. /trigger shop set 1 로 사과를 삽니다.
+[t2] * trigger Steve shop set 1
+[t2] > give @s minecraft:apple
+[t2] to Steve: 사과를 드렸습니다
+[t4] * trigger Steve shop set 1
+[t4] to Steve: 코인이 부족합니다 (20)
+[t6] * trigger Steve shop set 2
+[t6] to Steve: 그런 물건은 없습니다

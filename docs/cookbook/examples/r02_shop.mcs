@@ -1,0 +1,29 @@
+// Recipe: a /trigger shop
+// @do 0 join Steve
+// @do 2 trigger Steve shop set 1
+// @do 4 trigger Steve shop set 1
+// @do 6 trigger Steve shop set 2
+// @ticks 10
+use PlayerLib;
+use TeamLib;
+
+static Objective money = new Objective("shop.money");
+const int ApplePrice = 30;
+
+[OnFirstJoin] static void Start(Player p)
+{
+    money[p] = 50;
+    p.SendMessage("You have 50 coins. /trigger shop set 1 buys an apple.");
+}
+
+[OnTrigger("shop")] static void Buy(Player p, int choice)
+{
+    if (choice != 1) { p.SendMessage("No such item"); return; }
+    int have = money[p];
+    if (have < ApplePrice) { p.SendMessage($"Not enough coins ({have})"); return; }
+    money[p] = have - ApplePrice;
+    asm give @s minecraft:apple;
+    p.SendMessage("Enjoy your apple");
+}
+
+public static void Main() { }

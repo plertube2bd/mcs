@@ -1,0 +1,16 @@
+// Tutorial 8: testing logic outside the game
+[Inline] static void Expect(string name, int actual, int expected)
+{
+    if (actual == expected) m.Console.WriteLine($"ok   {name}");
+    else m.Console.WriteLine($"FAIL {name}: {actual} (expected {expected})");
+}
+
+static int Clamp(int v, int lo, int hi) => v < lo ? lo : v > hi ? hi : v;
+
+public static void Main()
+{
+    Expect("middle", Clamp(5, 0, 10), 5);
+    Expect("below", Clamp(-3, 0, 10), 0);
+    Expect("above", Clamp(99, 0, 10), 10);
+    Expect("division", -7 / 2, -3);
+}

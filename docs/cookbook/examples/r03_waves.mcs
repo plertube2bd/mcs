@@ -1,0 +1,29 @@
+// Recipe: waves of mobs, each with its own timer
+// @mc 1.20.5-26.3
+// @real load
+// @ticks 120
+use EntityLib;
+
+[Entity("minecraft:zombie", "waves.mob")]
+public partial class Mob : EntityObject
+{
+    public int Wave;
+    public void Live()
+    {
+        Wait(40);                              // this mob's own two seconds
+        m.Console.WriteLine($"a mob of wave {Wave} runs out of time");
+        Kill();
+    }
+}
+
+public static void Main()
+{
+    for (int wave = 1; wave <= 3; wave++)
+    {
+        var mob = Entities.Spawn<Mob>(Position.Here);
+        mob.Wave = wave;
+        mob.Live();                            // returns at once
+        m.Console.WriteLine($"wave {wave}, alive: {Entities.Count<Mob>()}");
+        Wait(30);
+    }
+}

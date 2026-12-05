@@ -1,0 +1,54 @@
+=== format 41 ===
+[t0] > summon minecraft:zombie ~ ~ ~ {Tags:["waves.mob","mcs.r03_waves.r0","mcs.r03_waves.owned"]}
+[t0] 웨이브 1, 남은 몹: 1
+[t30] > summon minecraft:zombie ~ ~ ~ {Tags:["waves.mob","mcs.r03_waves.r0","mcs.r03_waves.owned"]}
+[t30] 웨이브 2, 남은 몹: 2
+[t40] 1웨이브 몹의 시간이 끝남
+[t40] > kill @s
+[t60] > summon minecraft:zombie ~ ~ ~ {Tags:["waves.mob","mcs.r03_waves.r0","mcs.r03_waves.owned"]}
+[t60] 웨이브 3, 남은 몹: 2
+[t70] 2웨이브 몹의 시간이 끝남
+[t70] > kill @s
+[t100] 3웨이브 몹의 시간이 끝남
+[t100] > kill @s
+=== format 48 ===
+[t0] > summon minecraft:zombie ~ ~ ~ {Tags:["waves.mob","mcs.r03_waves.r0","mcs.r03_waves.owned"]}
+[t0] 웨이브 1, 남은 몹: 1
+[t30] > summon minecraft:zombie ~ ~ ~ {Tags:["waves.mob","mcs.r03_waves.r0","mcs.r03_waves.owned"]}
+[t30] 웨이브 2, 남은 몹: 2
+[t40] 1웨이브 몹의 시간이 끝남
+[t40] > kill @s
+[t60] > summon minecraft:zombie ~ ~ ~ {Tags:["waves.mob","mcs.r03_waves.r0","mcs.r03_waves.owned"]}
+[t60] 웨이브 3, 남은 몹: 2
+[t70] 2웨이브 몹의 시간이 끝남
+[t70] > kill @s
+[t100] 3웨이브 몹의 시간이 끝남
+[t100] > kill @s
+=== format 88 ===
+[t0] > forceload add ~ ~
+[t0] > summon minecraft:zombie ~ ~ ~ {Tags:["waves.mob","mcs.r03_waves.r0","mcs.r03_waves.owned"]}
+[t0] 웨이브 1, 남은 몹: 1
+[t30] > summon minecraft:zombie ~ ~ ~ {Tags:["waves.mob","mcs.r03_waves.r0","mcs.r03_waves.owned"]}
+[t30] 웨이브 2, 남은 몹: 2
+[t40] 1웨이브 몹의 시간이 끝남
+[t40] > kill @s
+[t60] > summon minecraft:zombie ~ ~ ~ {Tags:["waves.mob","mcs.r03_waves.r0","mcs.r03_waves.owned"]}
+[t60] 웨이브 3, 남은 몹: 2
+[t70] 2웨이브 몹의 시간이 끝남
+[t70] > kill @s
+[t100] 3웨이브 몹의 시간이 끝남
+[t100] > kill @s
+=== format 101 ===
+[t0] > forceload add ~ ~
+[t0] > summon minecraft:zombie ~ ~ ~ {Tags:["waves.mob","mcs.r03_waves.r0","mcs.r03_waves.owned"]}
+[t0] 웨이브 1, 남은 몹: 1
+[t30] > summon minecraft:zombie ~ ~ ~ {Tags:["waves.mob","mcs.r03_waves.r0","mcs.r03_waves.owned"]}
+[t30] 웨이브 2, 남은 몹: 2
+[t40] 1웨이브 몹의 시간이 끝남
+[t40] > kill @s
+[t60] > summon minecraft:zombie ~ ~ ~ {Tags:["waves.mob","mcs.r03_waves.r0","mcs.r03_waves.owned"]}
+[t60] 웨이브 3, 남은 몹: 2
+[t70] 2웨이브 몹의 시간이 끝남
+[t70] > kill @s
+[t100] 3웨이브 몹의 시간이 끝남
+[t100] > kill @s

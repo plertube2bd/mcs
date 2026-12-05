@@ -81,6 +81,10 @@ With the runtime installed, the **computing functions** of MC# datapacks (namesp
 - Off during `/mcs trace` / `profile` (they measure the vanilla functions). `jit.enabled=false` in `config/mcs-runtime.properties` turns it off.
 - Mods or tools that hook single command executions (command logging …) do not see the commands inside native functions; turn it off for `/debug function`.
 
+## Removing a pack
+
+`/mcs remove <ns>` (operator level 4, not from functions): stops the pack's tick functions, runs [`<ns>:__uninstall`](language.md#removing-ns__uninstall), empties its storage and **disables the datapack**. The files stay in `datapacks`, so `/datapack enable` brings it back (with fresh data). Packs built before this feature must be rebuilt and `/reload`ed first.
+
 ## Function shortcuts
 
 ```

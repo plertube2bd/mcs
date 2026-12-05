@@ -1,0 +1,21 @@
+// Recipe: a sidebar that updates itself
+// @ticks 45
+use GuiLib;
+
+static Board board = new Board("info", "Server");
+static int seconds, ticks;
+
+public static void Main()
+{
+    board.Show();
+    board.Set("Seconds", 0);
+}
+
+[Tick] static void Clock()
+{
+    ticks++;
+    if (ticks % 20 != 0) return;
+    seconds++;
+    board.Set("Seconds", seconds);
+    m.Console.WriteLine($"seconds = {seconds}");
+}

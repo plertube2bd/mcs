@@ -85,6 +85,10 @@ Runtime.Sudo($"ban {name} 규칙 위반");                           // 실행 �
 - `/mcs trace`·`profile` 중에는 꺼집니다(바닐라 함수를 그대로 측정). `config/mcs-runtime.properties`의 `jit.enabled=false`로 완전히 끌 수 있습니다.
 - 다른 모드나 도구가 개별 명령 실행을 가로채는 경우(명령 로깅 등), 네이티브 함수 안의 명령은 보이지 않습니다. `/debug function`도 끈 상태에서 쓰세요.
 
+## 팩 제거
+
+`/mcs remove <ns>` (OP 레벨 4, 함수에서는 실행 불가): 팩의 tick을 멈추고 [`<ns>:__uninstall`](language.md#제거-ns__uninstall)을 실행한 뒤 storage를 비우고 **데이터팩을 비활성화**합니다. 파일은 `datapacks` 폴더에 남으므로 `/datapack enable`로 다시 켤 수 있습니다(데이터는 새로 시작). 지원 이전에 빌드한 팩은 다시 빌드해 `/reload`한 뒤 제거하세요.
+
 ## 함수 숏컷
 
 ```

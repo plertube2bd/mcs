@@ -1,0 +1,12 @@
+[t0] > bossbar add r01_countdown:countdown "Get ready"
+[t0] > bossbar set r01_countdown:countdown name "Get ready"
+[t0] > bossbar set r01_countdown:countdown max 3
+[t0] > bossbar set r01_countdown:countdown players @a
+[t0] > bossbar set r01_countdown:countdown value 3  (stored)
+[t0] 3...
+[t20] > bossbar set r01_countdown:countdown value 2  (stored)
+[t20] 2...
+[t40] > bossbar set r01_countdown:countdown value 1  (stored)
+[t40] 1...
+[t60] > bossbar set r01_countdown:countdown players
+[t60] Go!

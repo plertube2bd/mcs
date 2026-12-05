@@ -1,0 +1,32 @@
+// Tutorial 9: waiting, one entity at a time
+// @mc 1.20.5-26.3
+// @do 0 join Steve
+// @do 2 join Alex
+// @do 4 use Steve carrot_on_a_stick
+// @do 6 use Steve carrot_on_a_stick
+// @do 30 use Steve carrot_on_a_stick
+// @ticks 50
+use PlayerLib;
+
+static int joined;
+
+[OnFirstJoin] static void Welcome(Player p)
+{
+    joined++;
+    int number = joined;                       // kept for this player
+    p.SendMessage($"You are number {number}");
+    Wait(10);
+    p.SendMessage($"Still number {number}");
+}
+
+[OnRightClick("carrot_on_a_stick")] static void Skill(Player p)
+{
+    if (p.HasTag("cooldown")) { p.SendMessage("Not ready"); return; }
+    p.AddTag("cooldown");
+    p.SendMessage("Skill!");
+    Wait(20);                                  // only this player waits
+    p.RemoveTag("cooldown");
+    p.SendMessage("Ready");
+}
+
+public static void Main() { }

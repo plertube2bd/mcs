@@ -1,5 +1,7 @@
 # MC# (MCS)
 
+English · [한국어](README.ko.md)
+
 A C#-like language that compiles to a Minecraft datapack (`.mcfunction`). Current language version: **MC# 1.0** ([specification](docs/ko/spec.md), `mcs --version`).
 
 - **Front end:** Roslyn (the C# compiler) handles parsing, type checking, and constant folding.
@@ -7,14 +9,27 @@ A C#-like language that compiles to a Minecraft datapack (`.mcfunction`). Curren
 - **Dependencies:** none. The output uses only vanilla commands. Optionally, the [MC# runtime](docs/runtime.md) (`mcs.jar` for Fabric / NeoForge / Paper, 26.1+) adds fast paths, permission level 3–4 commands, `/<ns>:<function>` shortcuts, a debugger and an interpreter.
 
 ## Documentation
-- **Development:** `python3 tests/run.py` runs the test suite in a simulator, and `--real` also on real Minecraft servers ([details](docs/compiling.md#9-tests-and-the-simulator)); `python3 editors/vscode/install.py` installs the VS Code extension (highlighting and errors while you type).
-- [Compiling](docs/compiling.md)
-- [Library reference](docs/libraries.md)
-- [Resource packs and post effects](docs/resourcepack.md) — `"resourcepack"`, `[PostEffect]` + GLSL checks (26.3 `/posteffect`), `--deploy` / `mcs watch`
-- [Runtime (mcs.jar)](docs/runtime.md) — the optional server mod: fast paths, `Runtime.Sudo`, shortcuts, debugger, `/mcsi` interpreter
-- [API reference](docs/api.md) — every built-in type, member, default value and enum value (generated from the compiler)
-- [Language guide](docs/language.md) — entity classes, queries, `switch`, `[Inline]`/`Unroll`, tables, `asm $""`
-- 한국어: **[튜토리얼](docs/ko/tutorial/README.md)** · **[언어 명세](docs/ko/spec.md)** · [컴파일하기](docs/ko/compiling.md) · [리소스팩·후처리](docs/ko/resourcepack.md) · [런타임 (mcs.jar)](docs/ko/runtime.md) · [라이브러리 레퍼런스](docs/ko/libraries.md) · [언어 가이드](docs/ko/language.md)
+
+| | English | 한국어 |
+|---|---|---|
+| Introduction | [overview](docs/intro.md) · [for developers](docs/intro-advanced.md) | [소개](docs/ko/intro.md) · [전문가용](docs/ko/intro-advanced.md) |
+| Learn | **[tutorial](docs/tutorial/README.md)** · [cookbook](docs/cookbook/README.md) | **[튜토리얼](docs/ko/tutorial/README.md)** · [레시피](docs/ko/cookbook/README.md) |
+| Rules | [language specification](docs/spec.md) | [언어 명세](docs/ko/spec.md) |
+| Guides | [language](docs/language.md) · [libraries](docs/libraries.md) · [compiling](docs/compiling.md) | [언어](docs/ko/language.md) · [라이브러리](docs/ko/libraries.md) · [컴파일](docs/ko/compiling.md) |
+| Extras | [runtime (mcs.jar)](docs/runtime.md) · [resource packs](docs/resourcepack.md) | [런타임](docs/ko/runtime.md) · [리소스팩](docs/ko/resourcepack.md) |
+| Reference | [API reference](docs/api.md) (generated from the compiler, English) | |
+
+**Development:** `python3 tests/run.py` runs the test suite in a simulator, `--real` also on real Minecraft servers ([details](docs/compiling.md#9-tests-and-the-simulator)). `python3 editors/vscode/install.py` installs the VS Code extension.
+
+## Install
+
+| System | In a checkout of this repository | Without downloading it first |
+|---|---|---|
+| Linux | `./install.sh` | `curl -fsSL https://raw.githubusercontent.com/plertube2bd/mcs/main/install.sh \| bash` |
+| macOS | `./install.zsh` | `curl -fsSL https://raw.githubusercontent.com/plertube2bd/mcs/main/install.zsh \| zsh` |
+| Windows | `install.cmd` (or double-click it) | download `install.cmd` and run it |
+
+The installer checks requirements, builds `mcs` and sets up `PATH`; [options and update check](docs/compiling.md#3-compiling).
 
 ## Usage
 
@@ -23,10 +38,11 @@ A C#-like language that compiles to a Minecraft datapack (`.mcfunction`). Curren
 ./mcs build examples/mcs.json                # build from a project file
 ./mcs hello.mcs --mc 1.21.4                  # single target version
 ./mcs a.mcs b.mcs -n mypack --emit-csharp    # print the preprocessed C#
+./mcs hello.mcs -o out/hello -O0             # without the command optimizer
 ./mcs run hello.mcs --do "0 join Steve"      # build, then run it in the simulator (no Minecraft)
 ```
 
-Needs the .NET 8 SDK (installed at `~/.dotnet`).
+`./mcs` works from the repository without installing. Needs the .NET 8 SDK; `mcs run` also needs Python 3.
 
 ## Syntax
 
@@ -71,7 +87,7 @@ Methods and fields can be written at the top level without a class. They are wra
 | `Position` | execute prefix (`at …` / `positioned …`) |
 
 ### Supported constructs
-`if/else`, `while`, `for`, `do-while`, `break`, `continue`, `return` (with a value), `?:`, `&&`/`||` (short-circuit), `+ - * / %` (C# semantics: `/` rounds toward zero, `%` takes the dividend's sign — or Minecraft's faster floor division with `[MinecraftDivision]` / `"division": "minecraft"`), compound assignment, `++/--`, static method calls, string interpolation (`Console.WriteLine`), `Wait()` (pause the method for a tick), arrays (`int[] a = new int[10]; a[i] += 1;`), classes with constructors / methods / inheritance / virtual calls, generic methods and classes, calls into other datapacks (`[External("ns:fn")] static extern void F();`).
+`if/else`, `while`, `for`, `do-while`, `break`, `continue`, `return` (with a value), `?:`, `&&`/`||` (short-circuit), `+ - * / %` (C# semantics: `/` rounds toward zero, `%` takes the dividend's sign — or Minecraft's faster floor division with `[MinecraftDivision]` / `"division": "minecraft"`), compound assignment, `++/--`, static method calls, string interpolation (`Console.WriteLine`), `Wait()` (also per entity and per player), `[Upgrade(n)]` / `[OnUninstall]`, arrays (`int[] a = new int[10]; a[i] += 1;`), classes with constructors / methods / inheritance / virtual calls, generic methods and classes, calls into other datapacks (`[External("ns:fn")] static extern void F();`).
 
 ### Built-in libraries
 | Library | Contents |
@@ -93,13 +109,19 @@ Methods and fields can be written at the top level without a class. They are wra
 
 Block/item/entity/effect IDs are validated per target version. See the [library reference](docs/libraries.md).
 
+## Updating, removing, optimizing
+
+- `[Upgrade(n)]` methods convert saved data once when an older world loads a new version.
+- Every pack has `<ns>:__uninstall`; with the runtime mod, `/mcs remove <ns>` runs it and disables the datapack.
+- The compiler removes redundant commands by default (temporary copies, `if` flags, a function call per loop iteration); results are unchanged. `-O0` turns it off.
+
 ## Limitations (current version)
 - Recursion works through a storage stack, but every recursive call costs a few commands per variable; deep recursion can hit `maxCommandChainLength`.
 - Class references are fixed at compile time (no `null`, no choosing an object with `if`), and objects in fields are embedded (a class cannot contain itself). `T[]` arrays have a compile-time length; use `NArray<T>` for a runtime length.
 - Joining `NString`s and runtime indexes into `NArray`s use function macros (1.20.2+).
 - Runtime attribute values (`x.maxHealth = hp;`) need 1.20.2+ (macros).
 - Objects (entity / block / item) are single use: spawning, placing or giving one twice is a compile error (or skipped at run time in loops); use `.Clone()`.
-- `Wait()` loses the execution context (`@s`, position): the rest of the method runs from `/schedule`.
+- `Wait()` in a static method loses the execution context (`@s`, position): the rest runs from `/schedule`. In entity methods, entity loops and player events each entity waits on its own, keeping only its number locals.
 - `GetWorldSpawn()` uses a marker placed at load time. If `/setworldspawn` changes the spawn, run `/reload`.
 
 ## License

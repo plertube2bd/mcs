@@ -83,7 +83,9 @@ execute if score $main#ctl mcs.zombie matches 0 run function zombie:main/_cont1
 - **스코어 연결:** `m.Mount(hello, "test.hello")`로 필드를 기존 스코어에, `class test : dummy {}` + `m.Mount(test, "test")`로 클래스를 objective에 연결합니다 (컴파일 타임 바인딩).
 - **플레이어 이벤트:** `[OnJoin]`, `[OnFirstJoin]`, `[OnDeath]`, `[OnRespawn]`, `[OnKill]`, `[OnRightClick]`, `[OnTrigger]`, `[OnStat]`. 이벤트 objective를 틱마다 확인해 해당 플레이어로 실행합니다.
 - **오브젝트:** 엔티티·블록·아이템 오브젝트는 한 번만 소환·설치·지급할 수 있습니다 (컴파일 타임 + 반복문은 실행 시간 검사, `Clone()` / `Dispose()`). 아이템 오브젝트는 `[OnRightClickObject]`로 우클릭을 감지합니다.
-- **틱 대기:** `Wait()` / `Wait(n)`. 메서드를 continuation 함수로 쪼개 `/schedule`로 이어 실행합니다 (if/while/for/do-while 안에서도 동작).
+- **틱 대기:** `Wait()` / `Wait(n)`. 메서드를 continuation 함수로 쪼개 `/schedule`로 이어 실행합니다 (if/while/for/do-while 안에서도 동작). 엔티티·플레이어 맥락에서는 엔티티마다 따로 기다립니다.
+- **업데이트와 제거:** `[Upgrade(n)]`, `<ns>:__uninstall`, `/mcs remove`
+- **최적화:** 임시 스코어 제거, 분기 플래그 제거, 반복문 호출 축소 (`-O0`으로 끔)
 - **진입점:** `Main()`(load 시 실행), `[Load]`, `[Tick]`. 모든 메서드는 `/function <ns>:<snake_case>`로도 호출할 수 있습니다.
 
 ## 버전 대응
@@ -127,7 +129,7 @@ macro.mcs(5,19): error MCS: [1.20.1] Setting maxHealth from a runtime value need
 | `T[]` 길이는 컴파일 타임 상수 (가변 길이는 `NArray<T>`) | 원소마다 스코어를 미리 할당 |
 | 런타임 값 속성 설정은 1.20.2+ | 함수 매크로 필요 |
 | `Milli` 소수 3자리, `Q16` 1/65536 (범위 ±32768) | 고정소수점 스코어 표현 |
-| `Wait()` 뒤에는 `@s`·위치가 이어지지 않음 | `/schedule`은 서버·월드 스폰에서 실행 |
+| static 메서드의 `Wait()` 뒤에는 `@s`·위치가 없음 | `/schedule`은 서버·월드 스폰에서 실행. 엔티티·이벤트 메서드는 엔티티별로 상태를 저장해 이어감 |
 | `GetWorldSpawn()`은 load 시점 마커 기준 | `/setworldspawn` 후 `/reload` 필요 |
 
 ## 구조와 확장
@@ -137,6 +139,7 @@ macro.mcs(5,19): error MCS: [1.20.1] Setting maxHealth from a runtime value need
 | `Preprocessor.cs` | MC# 확장 문법 → C# |
 | `Prelude.cs` | 내장 라이브러리의 C# 선언 |
 | `Codegen.cs`, `Codegen.*.cs` | 구문 트리 → mcfunction |
+| `Optimizer.cs` | 생성된 명령 최적화 |
 | `Versions.cs` | 버전 표와 `TargetProfile` (버전 분기는 전부 여기) |
 | `McData.cs`, `Data/mcdata.json` | 버전별 레지스트리 데이터, 블록 클래스 생성 |
 | `Datapack.cs` | 분기 병합, 오버레이, `pack.mcmeta`, 출력 |
