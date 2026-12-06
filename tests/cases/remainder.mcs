@@ -1,0 +1,32 @@
+static int h;
+static int x;
+static int y;
+static int calls;
+static int Next(int v) { calls++; return v; }
+
+public static void Main()
+{
+    int[] ds = new int[] { -7, -3, -2, -1, 1, 2, 3, 7, 2147483647 };
+    int[] ns = new int[] { -2147483647, -21, -8, -7, -6, -1, 0, 1, 6, 7, 8, 21, 2147483647 };
+    foreach (int n in ns)
+    {
+        x = n;
+        foreach (int d in ds)
+        {
+            y = d;
+            h = h * 31 + (x % y == 0 ? 1 : 2);
+            h = h * 31 + (0 != x % y ? 1 : 2);
+        }
+        h = h * 31 + (x % 3 == 0 ? 1 : 2);
+        h = h * 31 + (x % -4 != 0 ? 1 : 2);
+        h = h * 31 + ((Next(x) % Next(7)) == 0 ? 1 : 2);
+        x = n - 1;
+        if (x % 2 == 0 && x % 5 != 0) h++;
+    }
+    int m0 = -2147483647 - 1;
+    x = m0;
+    y = -1;
+    h = h * 31 + (x % y == 0 ? 1 : 2);
+    h = h * 31 + (x % 3 == 0 ? 1 : 2);
+    m.Console.WriteLine($"h={h} calls={calls}");
+}

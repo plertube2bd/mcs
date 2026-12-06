@@ -1,5 +1,5 @@
 {
-  "language": "1.0",
+  "language": "2.0",
   "namespace": "versions",
   "sources": ["versions.mcs"],
   "output": "../out/versions",

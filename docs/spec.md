@@ -3,7 +3,7 @@
 | Item | Content |
 |---|---|
 | Document | MC# Language Specification (MCS-SPEC) |
-| Language version | **MC# 1.0** |
+| Language version | **MC# 2.0** |
 | Edition | 1st edition, 2026-11-28 |
 | Implementation covered | the `mcs` compiler (this repository), Minecraft Java Edition 1.20.1 – 26.3 |
 | Status | Normative. Annexes B–E are informative |
@@ -199,6 +199,10 @@ Rules about observable behaviour are checked by tests. Which test checks which r
 8.1.2 By default `/` and `%` behave as in C#: the quotient is truncated toward zero and the remainder takes the sign of the dividend. `-7 / 2` → −3, `-7 % 2` → −1.
 
 8.1.3 In methods and classes marked `[MinecraftDivision]`, and in projects with `"division": "minecraft"`, `/` rounds toward negative infinity and `%` takes the sign of the divisor. `-7 / 2` → −4, `-7 % 2` → 1. `[CSharpDivision]` restores 8.1.2.
+
+8.1.3a `a #/ b` is always the C# division of 8.1.2, even in the situations of 8.1.3 and 8.1.3b. `a ~/ b` (and `~/=`, `#/=`) is always the floor division of 8.1.3, on `int` operands only; a constant `~/` whose C# value differs from the floor value is a compile-time error. A zero divisor leaves the dividend, and the game reports an error for the underlying command.
+
+8.1.3b A plain `/` or `%` on `int` operands (without `[MinecraftDivision]`, with optimization on) compiles to the scoreboard operation only when the dividend is provably >= 0 and the divisor provably >= 1 for every value, including 32-bit wrap-around; otherwise it is the C# division of 8.1.2. The result never differs from 8.1.2. Provable are constants, `for (int i = C; i < E; i++)` counters (C >= 0 constant, E an int, `i` not written elsewhere), and `+ - * / %` of provable values whose range cannot leave the int range.
 
 8.1.4 Division by zero **leaves the dividend** (`x / 0` → `x`, `x % 0` → `x`). There is no exception.
 
@@ -508,9 +512,9 @@ A method becomes one function; parameters and the return value are passed in fix
 
 14.4 IDs in namespaces other than `minecraft:` are an error.
 
-14.5 This document defines **MC# language 1.0**. A language version is `<major>.<minor>`. A new minor version adds features without changing the meaning of conforming programs; only a new major version may change it.
+14.5 This document defines **MC# language 2.0** (2.0 adds the `#/` and `~/` division operators and changes the recursion frame layout of generated packs; every 1.0 program still compiles and keeps its meaning). A language version is `<major>.<minor>`. A new minor version adds features without changing the meaning of conforming programs; only a new major version may change it.
 
-14.6 An implementation defines `MCS_<major>_<minor>_OR_GREATER` for every language version up to the one it implements (`MCS_1_0_OR_GREATER` for 1.0). `mcs --version` prints the language version.
+14.6 An implementation defines `MCS_<major>_<minor>_OR_GREATER` for every language version up to the one it implements (`MCS_1_0_OR_GREATER` and `MCS_2_0_OR_GREATER` for 2.0). `mcs --version` prints the language version.
 
 14.7 `"language"` in `mcs.json` (or `--language`) is the language version a project requires. It is an error if higher than the implementation's, or not of the form `<major>.<minor>`.
 
@@ -612,7 +616,7 @@ Each is checked by `tests/cases/regressions.mcs`.
 | 6.2.2, 9.2.1–9.2.2 static names | `regressions.mcs`, `tutorial/examples/t02_names.mcs` |
 | 7.1, 8.1.1 integer wrapping | `numbers.mcs`, `basics.mcs` |
 | 7.4 unset scores | `regressions.mcs`, `tutorial/examples/t03_order.mcs` |
-| 8.1.2–8.1.4 division | `division.mcs`, `mcdivision.mcs`, `tutorial/examples/t08_testing.mcs` |
+| 8.1.2–8.1.4 division | `division.mcs`, `mcdivision.mcs`, `division_ops.mcs`, `errors/division_floor_const.mcs`, `errors/division_floor_milli.mcs`, `tutorial/examples/t08_testing.mcs` |
 | 8.2 Milli | `regressions.mcs`, `numbers.mcs`, `tutorial/examples/t04_decimals.mcs` |
 | 8.3 Q16 | `numbers.mcs`, `math.mcs` |
 | 9.3 lifetimes, 10.1 load order | `tutorial/examples/t02_lifetime.mcs` |
@@ -620,7 +624,7 @@ Each is checked by `tests/cases/regressions.mcs`.
 | 10.4 events | `events.mcs`, `tutorial/examples/t06_context.mcs` |
 | 10.5 Wait | `wait.mcs`, `wait_entity.mcs`, `wait_event.mcs`, `wait_cooldown.mcs` |
 | 10.8 upgrading and removing | `lifecycle.mcs`, `runtime/test/rtremove.mcs` |
-| 10.7 recursion | `recursion.mcs` |
+| 10.7 recursion | `recursion.mcs`, `recursion_frames.mcs`, `recursion_frames_o0.mcs` |
 | 12 classes | `classes.mcs`, `generics.mcs`, `regressions.mcs`, `tutorial/examples/t05_classes.mcs` |
 | 12.8 single-use objects | `objects.mcs` |
 | 13.2–13.4 compile time | `tables.mcs`, `regressions.mcs`, `tutorial/examples/t07_inline.mcs` |

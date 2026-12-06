@@ -17,6 +17,9 @@ namespace Mcs.Compiler;
 public static class Preprocessor
 {
     public const string GlobalClass = "__Global";
+    /// Comments left after the operator token of `#/` (C# division) and `~/` (Minecraft division).
+    public const string CSharpDivMarker = "/*mcs:c*/";
+    public const string FloorDivMarker = "/*mcs:f*/";
     public const string MountFieldPrefix = "__mount_";
     public const string TopAsmPrefix = "__topasm_";
 
@@ -24,6 +27,7 @@ public static class Preprocessor
     {
         src = src.Replace("\r\n", "\n");
         src = RewriteAsm(src);
+        src = RewriteDivisionOps(src);
         src = RewriteTokens(src);
         src = WrapTopLevel(src);
         return src;
@@ -151,6 +155,78 @@ public static class Preprocessor
             { i = SkipLiteral(s, i); continue; }
             if (c == '{') depth++;
             else if (c == '}' && --depth == 0) return i + 1;
+            i++;
+        }
+        return i;
+    }
+
+    // ---------------------------------------------------------------- #/ and ~/
+    /// `a #/ b`  ->  `a / /*mcs:c*/ b`,  `a ~/ b`  ->  `a / /*mcs:f*/ b`  (also `#/=` and `~/=`). The marker is a comment right
+    /// after the operator, so precedence and line numbers stay as they are. Comments, strings and chars are left alone;
+    /// the holes of interpolated strings are rewritten.
+    static string RewriteDivisionOps(string s)
+    {
+        var sb = new StringBuilder();
+        ScanDivision(s, 0, sb, false);
+        return sb.ToString();
+    }
+
+    static char At(string s, int i) => i >= 0 && i < s.Length ? s[i] : '\0';
+
+    static int ScanDivision(string s, int i, StringBuilder sb, bool hole)
+    {
+        int depth = 0;
+        while (i < s.Length)
+        {
+            char c = s[i];
+            if (c == '/' && At(s, i + 1) == '/') { int e = s.IndexOf('\n', i); e = e < 0 ? s.Length : e; sb.Append(s, i, e - i); i = e; continue; }
+            if (c == '/' && At(s, i + 1) == '*') { int e = s.IndexOf("*/", i + 2); e = e < 0 ? s.Length : e + 2; sb.Append(s, i, e - i); i = e; continue; }
+            if (c == '"' || c == '\'' || (c == '@' || c == '$') && At(s, i + 1) is '"' or '@' or '$') { i = CopyLiteral(s, i, sb); continue; }
+            if (hole)
+            {
+                if (c == '{') depth++;
+                else if (c == '}' && depth-- == 0) return i;
+            }
+            if ((c == '#' || c == '~') && At(s, i + 1) == '/' && At(s, i + 2) != '*' && At(s, i + 2) != '/')
+            {
+                sb.Append('/');
+                i += 2;
+                if (At(s, i) == '=') { sb.Append('='); i++; }
+                sb.Append(' ').Append(c == '#' ? CSharpDivMarker : FloorDivMarker);
+                continue;
+            }
+            sb.Append(c);
+            i++;
+        }
+        return i;
+    }
+
+    static int CopyLiteral(string s, int i, StringBuilder sb)
+    {
+        bool verbatim = false, interp = false;
+        while (s[i] == '@' || s[i] == '$') { if (s[i] == '@') verbatim = true; else interp = true; sb.Append(s[i]); i++; }
+        char q = s[i];
+        sb.Append(q);
+        i++;
+        while (i < s.Length)
+        {
+            char c = s[i];
+            if (!verbatim && c == '\\') { int n = Math.Min(2, s.Length - i); sb.Append(s, i, n); i += n; continue; }
+            if (c == q)
+            {
+                if (verbatim && At(s, i + 1) == q) { sb.Append(q).Append(q); i += 2; continue; }
+                sb.Append(c);
+                return i + 1;
+            }
+            if (interp && c == '{')
+            {
+                if (At(s, i + 1) == '{') { sb.Append("{{"); i += 2; continue; }
+                sb.Append('{');
+                i = ScanDivision(s, i + 1, sb, true);
+                if (i < s.Length) { sb.Append('}'); i++; }
+                continue;
+            }
+            sb.Append(c);
             i++;
         }
         return i;

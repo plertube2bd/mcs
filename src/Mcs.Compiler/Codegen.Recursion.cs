@@ -6,13 +6,15 @@ namespace Mcs.Compiler;
 
 /// Recursion. Every method keeps its locals, parameters and temporaries in fixed scores ($f.x, $f#t0, …), so a
 /// call that can come back into the caller (a cycle in the call graph) would overwrite them. For those calls
-/// only, the caller's frame is pushed onto a storage stack before the call and popped after it:
-///   function <ns>:__frame/f/save       (append {} to <ns>:mcs stack, copy every score of f into it)
+/// only, the values still needed after the call are pushed onto a storage stack before it and popped after it.
+/// Each call site gets its own pair (language 2.0; 1.x saved the whole frame at every site):
+///   function <ns>:__frame/f/save<k>       (append {} to <ns>:mcs stack, copy the live scores into it)
 ///   function <ns>:f
-///   function <ns>:__frame/f/restore    (copy them back, remove the entry)
-/// The frame is every score of the method except its return value, and every storage value of the method
-/// (NString / NArray locals and temporaries); it is known only after the method has
-/// been generated, so the save / restore functions are filled in at the end.
+///   function <ns>:__frame/f/restore<k>    (copy them back, remove the entry)
+/// What is live is known only after the method has been generated: FinishFrames runs a liveness analysis over the
+/// method's final lines (ComputeLive), fills in the pairs and, with optimization on, splices them into the caller.
+/// A frame also holds every storage value of the method (NString / NArray locals and temporaries). The return
+/// value is never part of it. With -O0 every site saves every score of the method.
 public sealed partial class Codegen
 {
     readonly Dictionary<IMethodSymbol, int> sccOf = new(SymbolEqualityComparer.Default);
@@ -73,11 +75,11 @@ public sealed partial class Codegen
 
     readonly HashSet<FnInfo> framed = new();
 
-    /// Save / restore functions of the current method (filled in by FinishFrames).
-    string FrameFn(string op)
+    /// Marker for the save (or restore) of one recursive call site of the current method; FinishFrames fills it in.
+    string FrameFn(string op, int site)
     {
         framed.Add(cur.Info);
-        return $"{ns}:__frame/{cur.Info.Prefix.Replace('.', '/')}/{op}";
+        return $"{ns}:__frame/{cur.Info.Prefix.Replace('.', '/')}/{op}{site}";
     }
 
     /// Storage values of a method: v.<prefix>.<local> and the temporaries v.<prefix>_s0 / _cmp / _w / _it0
@@ -102,41 +104,199 @@ public sealed partial class Codegen
         return paths;
     }
 
-    /// The frame is every score of the method (in all its functions) except its return value, and its storage values.
+    static readonly Regex TokenRx = new(@"(?<![\w$])\$[\w.#]+", RegexOptions.Compiled);
+
+    /// Every recursive call site gets its own save / restore pair that holds only what is still read after the call
+    /// (liveness over the method's functions; see ComputeLive). With optimization on, a pair whose marker line stands
+    /// alone is spliced into the caller; -O0 keeps the whole frame (every score of the method) at every site.
     void FinishFrames(List<string> load)
     {
         foreach (var info in framed)
         {
             var rx = new Regex(@"(?<![^\s])(\$" + Regex.Escape(info.Prefix) + @"[.#]\S*) " + Regex.Escape(Obj) + @"(?!\S)");
+            var own = new Regex(@"(?<![\w$])\$" + Regex.Escape(info.Prefix) + @"[.#][\w.#]*");
+            var members = pack.Functions.Keys.Where(p => p == info.Path || p.StartsWith(info.Path + "/")).ToList();
             var holders = new SortedSet<string>(StringComparer.Ordinal);
-            foreach (var (path, lines) in pack.Functions)
-                if (path == info.Path || path.StartsWith(info.Path + "/"))
-                    foreach (var l in lines)
-                        foreach (Match m in rx.Matches(l)) holders.Add(m.Groups[1].Value);
+            foreach (var p in members)
+                foreach (var l in pack.Functions[p])
+                {
+                    foreach (Match m in rx.Matches(l)) holders.Add(m.Groups[1].Value);
+                    foreach (Match m in own.Matches(l)) holders.Add(m.Value);
+                }
             holders.Remove($"${info.Prefix}#ret");
-            var frame = holders.ToList();
             string dir = $"{ns}:__frame/{info.Prefix.Replace('.', '/')}";
-            var save = new List<string> { $"data modify storage {Storage} stack append value {{}}" };
-            var restore = new List<string>();
-            for (int k = 0; k < frame.Count; k++)
+            var siteRx = new Regex(Regex.Escape(dir) + @"/(save|restore)(\d+)(?!\d)");
+            var sites = new SortedSet<int>();
+            foreach (var lines in pack.Functions.Values)
+                foreach (var l in lines)
+                    foreach (Match m in siteRx.Matches(l)) sites.Add(int.Parse(m.Groups[2].Value));
+
+            var storage = StorageLocals(info).ToList();
+            Dictionary<int, SortedSet<string>>? live = opts.Optimize ? ComputeLive(info, members, holders, own, siteRx) : null;
+            var inlineAt = new Dictionary<string, List<string>>();   // marker line → commands
+            foreach (int k in sites)
             {
-                save.Add($"execute store result storage {Storage} stack[-1].k{k} int 1 run scoreboard players get {frame[k]} {Obj}");
-                restore.Add($"execute store result score {frame[k]} {Obj} run data get storage {Storage} stack[-1].k{k}");
+                var frame = live != null && live.TryGetValue(k, out var lv) ? lv.ToList() : holders.ToList();
+                var save = new List<string>();
+                var restore = new List<string>();
+                if (frame.Count > 0 || storage.Count > 0)
+                {
+                    save.Add($"data modify storage {Storage} stack append value {{}}");
+                    for (int j = 0; j < frame.Count; j++)
+                    {
+                        save.Add($"execute store result storage {Storage} stack[-1].k{j} int 1 run scoreboard players get {frame[j]} {Obj}");
+                        restore.Add($"execute store result score {frame[j]} {Obj} run data get storage {Storage} stack[-1].k{j}");
+                    }
+                    int s = 0;
+                    foreach (var p in storage)
+                    {
+                        // a value that does not exist yet at the call must not exist after it either
+                        save.Add($"execute if data storage {Storage} {p} run data modify storage {Storage} stack[-1].s{s} set from storage {Storage} {p}");
+                        restore.Add($"data remove storage {Storage} {p}");
+                        restore.Add($"execute if data storage {Storage} stack[-1].s{s} run data modify storage {Storage} {p} set from storage {Storage} stack[-1].s{s}");
+                        s++;
+                    }
+                    restore.Add($"data remove storage {Storage} stack[-1]");
+                }
+                // every saved score exists from load on, so saving never reads an unset score
+                foreach (var h in frame) load.Add($"scoreboard players add {h} {Obj} 0");
+                pack.Functions[$"{dir}/save{k}"] = save;
+                pack.Functions[$"{dir}/restore{k}"] = restore;
+                if (opts.Optimize)
+                {
+                    inlineAt[$"function {dir}/save{k}"] = save;
+                    inlineAt[$"function {dir}/restore{k}"] = restore;
+                }
             }
-            int s = 0;
-            foreach (var p in StorageLocals(info))
+            if (!opts.Optimize) continue;
+            foreach (var p in pack.Functions.Keys.ToList())
             {
-                // a value that does not exist yet at the call must not exist after it either
-                save.Add($"execute if data storage {Storage} {p} run data modify storage {Storage} stack[-1].s{s} set from storage {Storage} {p}");
-                restore.Add($"data remove storage {Storage} {p}");
-                restore.Add($"execute if data storage {Storage} stack[-1].s{s} run data modify storage {Storage} {p} set from storage {Storage} stack[-1].s{s}");
-                s++;
+                var lines = pack.Functions[p];
+                if (!lines.Any(inlineAt.ContainsKey)) continue;
+                var outLines = new List<string>(lines.Count);
+                foreach (var l in lines)
+                    if (inlineAt.TryGetValue(l, out var repl)) outLines.AddRange(repl); else outLines.Add(l);
+                pack.Functions[p] = outLines;
             }
-            restore.Add($"data remove storage {Storage} stack[-1]");
-            // every frame score exists from load on, so saving never reads an unset score
-            foreach (var h in frame) load.Add($"scoreboard players add {h} {Obj} 0");
-            pack.Functions[$"{dir}/save"] = save;
-            pack.Functions[$"{dir}/restore"] = restore;
+            // drop the functions nothing calls any more
+            foreach (int k in sites)
+                foreach (var op in new[] { "save", "restore" })
+                {
+                    string path = $"{dir}/{op}{k}";
+                    if (!pack.Functions.Any(kv => kv.Key != path && kv.Value.Any(l => l.Contains(path)))) pack.Functions.Remove(path);
+                }
         }
     }
+
+    /// Per call site: the scores of the method that something still reads after the call returns.
+    /// Backward liveness over every function of the method (control flow: fall-through, 'function' calls with their
+    /// returns, return commands). The recursive call itself changes nothing, the restore puts the values back.
+    /// A score that anything outside the method mentions, or any method that is scheduled or tagged, is saved everywhere.
+    Dictionary<int, SortedSet<string>> ComputeLive(FnInfo info, List<string> members, SortedSet<string> holders, Regex own, Regex siteRx)
+    {
+        var memberSet = new HashSet<string>(members);
+        var result = new Dictionary<int, SortedSet<string>>();
+        // anything that is not plain data flow: save the whole frame
+        bool all = pack.TickTag.Concat(pack.LoadTag).Any(memberSet.Contains);
+        var callRx = new Regex(@"function (" + Regex.Escape(ns) + @":\S+)");
+        var setRx = new Regex(@"^scoreboard players set (\$\S+) " + Regex.Escape(Obj) + @" -?\d+$");
+        var opRx = new Regex(@"^scoreboard players operation (\$\S+) " + Regex.Escape(Obj) + @" = (\$\S+) " + Regex.Escape(Obj) + "$");
+        var storeRx = new Regex(@"^execute store (?:result|success) score (\$\S+) " + Regex.Escape(Obj) + " run ");
+        var forced = new HashSet<string>();
+        foreach (var (path, lines) in pack.Functions)
+        {
+            if (memberSet.Contains(path) || path.StartsWith($"{ns}:__frame/", StringComparison.Ordinal) || path == $"{ns}:__load") continue;
+            foreach (var l in lines)
+            {
+                // another method only writing a parameter (to call this one) does not read this method's frame
+                int target = setRx.Match(l) is { Success: true } a1 ? a1.Groups[1].Index
+                    : opRx.Match(l) is { Success: true } a2 && a2.Groups[1].Value != a2.Groups[2].Value ? a2.Groups[1].Index
+                    : storeRx.Match(l) is { Success: true } a3 ? a3.Groups[1].Index : -1;
+                foreach (Match m in TokenRx.Matches(l)) if (m.Index != target && holders.Contains(m.Value)) forced.Add(m.Value);
+                if (l.Contains("schedule function") && members.Any(l.Contains)) all = true;
+                // returns of a call from outside into the method's sub-functions are not modelled
+                if (members.Any(p => p != info.Path && l.Contains("function " + p))) all = true;
+            }
+        }
+        foreach (var l in pack.Functions.Values.SelectMany(x => x))
+            if (l.Contains("schedule function") && members.Any(p => l.Contains(p))) all = true;
+
+        // nodes: every line, plus one return node per function
+        var baseOf = new Dictionary<string, int>();
+        int total = 0;
+        foreach (var p in members) { baseOf[p] = total; total += pack.Functions[p].Count; }
+        int Ret(string p) => total + members.IndexOf(p);
+        int n = total + members.Count;
+        var succ = new List<int>[n];
+        for (int i = 0; i < n; i++) succ[i] = new();
+        var uses = new List<string>[n];
+        var kill = new string?[n];
+        var restoreNode = new Dictionary<int, int>();
+        foreach (var p in members)
+        {
+            var lines = pack.Functions[p];
+            for (int i = 0; i < lines.Count; i++)
+            {
+                string l = lines[i];
+                int me = baseOf[p] + i;
+                int next = i + 1 < lines.Count ? me + 1 : Ret(p);
+                succ[me].Add(next);
+                var toks = TokenRx.Matches(l).Where(m => holders.Contains(m.Value)).ToList();
+                uses[me] = toks.Select(m => m.Value).ToList();
+                bool calls = l.Contains("function ");
+                if (!calls)
+                {
+                    Match m;
+                    if ((m = setRx.Match(l)).Success && holders.Contains(m.Groups[1].Value)) { kill[me] = m.Groups[1].Value; uses[me] = new(); }
+                    else if ((m = opRx.Match(l)).Success && holders.Contains(m.Groups[1].Value) && m.Groups[1].Value != m.Groups[2].Value)
+                    { kill[me] = m.Groups[1].Value; uses[me] = holders.Contains(m.Groups[2].Value) ? new() { m.Groups[2].Value } : new(); }
+                    else if ((m = storeRx.Match(l)).Success && holders.Contains(m.Groups[1].Value))
+                    {
+                        kill[me] = m.Groups[1].Value;
+                        uses[me] = toks.Where(t => t.Index != m.Groups[1].Index).Select(t => t.Value).ToList();
+                    }
+                }
+                if (IsReturnLine(l)) succ[me].Add(Ret(p));
+                foreach (Match c in callRx.Matches(l))
+                {
+                    string target = c.Groups[1].Value;
+                    if (target == info.Path) continue;                       // the recursive call
+                    if (!memberSet.Contains(target)) continue;
+                    succ[me].Add(baseOf[target]);
+                    succ[Ret(target)].Add(next);
+                }
+                var rm = siteRx.Match(l);
+                if (rm.Success && rm.Groups[1].Value == "restore") restoreNode[int.Parse(rm.Groups[2].Value)] = me;
+            }
+        }
+        var liveIn = new HashSet<string>[n];
+        for (int i = 0; i < n; i++) liveIn[i] = new();
+        for (bool changed = true; changed;)
+        {
+            changed = false;
+            for (int i = n - 1; i >= 0; i--)
+            {
+                var cur = new HashSet<string>();
+                foreach (int s in succ[i]) cur.UnionWith(liveIn[s]);
+                if (kill[i] != null) cur.Remove(kill[i]!);
+                if (uses[i] != null) cur.UnionWith(uses[i]);
+                if (cur.Count != liveIn[i].Count) { liveIn[i] = cur; changed = true; }
+            }
+        }
+        foreach (var (k, node) in restoreNode)
+        {
+            var set = new SortedSet<string>(StringComparer.Ordinal);
+            if (all) set.UnionWith(holders);
+            else
+            {
+                foreach (int s in succ[node]) set.UnionWith(liveIn[s]);
+                set.UnionWith(forced);
+            }
+            set.Remove($"${info.Prefix}#ret");
+            result[k] = set;
+        }
+        return result;
+    }
+
+    static bool IsReturnLine(string l) => l.StartsWith("return ", StringComparison.Ordinal) || l.Contains(" run return ", StringComparison.Ordinal);
 }

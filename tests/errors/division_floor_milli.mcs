@@ -1,0 +1,8 @@
+// '~/' is for ints.
+// @error '~/' only works on int
+static Milli f = 1.5f;
+
+public static void Main()
+{
+    f = f ~/ 2;
+}

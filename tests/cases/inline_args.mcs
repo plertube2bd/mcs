@@ -1,0 +1,14 @@
+// An [Inline] argument is evaluated once, where it is written (its side effects happen once).
+static int calls;
+static int Next(int v) { calls++; return v; }
+
+[Inline] static int Mix(int a, int b) => a * 2 + b;
+[Inline] static int Twice(int a) => a + a;
+
+public static void Main() {
+    int r = Mix(Next(1), Next(2));
+    m.Console.WriteLine($"mix {r} calls {calls}");
+    calls = 0;
+    int t = Twice(Next(5));
+    m.Console.WriteLine($"twice {t} calls {calls}");
+}

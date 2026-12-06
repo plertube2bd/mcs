@@ -2,6 +2,7 @@ package mcs.runtime.jit;
 
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import mcs.runtime.Fast;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.execution.ExecutionContext;
 import net.minecraft.commands.execution.Frame;
@@ -132,6 +133,7 @@ final class Vm {
 
     private Op[] code(Op op) {
         if (op.kind == Op.Kind.CALL) return lib.code(op.function);
+        if (op.args != null) return lib.expand(op.function, op.args);
         CompoundTag args = null;
         try {
             CompoundTag storage = server.getCommandStorage().get(op.from.storage());
@@ -295,6 +297,13 @@ final class Vm {
             }
             case COMMAND -> {
                 return direct(op);
+            }
+            case FAST -> {
+                try {
+                    return Fast.run(server, op.command, op.fastArgs);
+                } catch (RuntimeException e) {   // as McsCommands: the command fails
+                    return fail();
+                }
             }
             default -> {
                 return fail();

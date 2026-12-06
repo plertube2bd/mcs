@@ -3,6 +3,7 @@ package mcs.runtime.jit;
 import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.NbtPathArgument.NbtPath;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.scores.Objective;
@@ -41,6 +42,7 @@ final class Op {
         SET, ADD, REMOVE, GET, OPERATION,
         DATA_VALUE, DATA_FROM, DATA_REMOVE, DATA_GET,
         CALL, CALL_MACRO,
+        FAST,       // mcs fast <op> …: run in Java
         RETURN, RETURN_FAIL, RETURN_RUN,
         COMMAND     // a whitelisted vanilla command, parsed once and run directly
     }
@@ -60,6 +62,8 @@ final class Op {
     double scale = 1;
     boolean scaled;
     Identifier function;
+    CompoundTag args;        // CALL_MACRO with literal arguments (else they come from `from`)
+    String[] fastArgs;       // FAST (the op name is in `command`)
     Op inner;                // RETURN_RUN
     String command;
     CommandContext<CommandSourceStack> parsed;

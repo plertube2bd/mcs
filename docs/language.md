@@ -249,6 +249,7 @@ m.Console.WriteLine($"{Math.FloorDiv(a, 2)} {Math.FloorMod(a, 2)}"); // -4 1  (u
 ```
 
 - Scoreboard `/=` and `%=` round toward negative infinity, so the compiler adds sign handling: dividing by a constant takes 4 commands, a runtime divisor calls a shared helper (`<ns>:__math/idiv` / `irem`).
+- A plain `/` or `%` uses the single scoreboard command by itself where it is provably the same result: the dividend is known to be non-negative and the divisor at least 1 (constants, `for (int i = 0; i < n; i++)` counters, and arithmetic on those that cannot overflow). Variables, statics, parameters and anything that might be negative keep the C# behaviour above. `-O0` turns this off.
 - `Math.FloorDiv` / `Math.FloorMod` (MathLib) are the raw single-command floor versions — use them in hot code when the values are known to be non-negative, or when you want floor semantics.
 - `Milli` / `Q16` division also rounds toward zero (to the last fixed-point digit), and `%` works the same way. `(int)x` on a `Milli`/`Q16` truncates toward zero, like C#.
 - Division by zero cannot throw: the value is left unchanged.
@@ -262,6 +263,17 @@ C# division needs extra commands for the sign. If floor semantics are fine, let 
 [CSharpDivision] static int Exact(int x) => x / 16;        // opt out again
 ```
 
+Two operators choose per division, whatever the settings say:
+
+```csharp
+int a = x #/ y;     // always C# division (truncating); never turned into the scoreboard command
+int b = x ~/ y;     // always Minecraft division: one scoreboard command, rounds toward -infinity
+x ~/= 16;  x #/= 3; // compound forms
+int c = x / y;      // automatic: the scoreboard command when it is provably the same, C# division otherwise
+```
+
+`~/` is for values you know are non-negative (grid cells, indices, scaled values): it is as fast as it gets. `~/` works on `int` only (a constant `-7 ~/ 2` with a negative operand is an error, because Roslyn would fold it as C#). A zero divisor makes the game report "Cannot divide by zero" and leaves the dividend unchanged. There is no operator form for `%` yet; `%` follows the automatic rule.
+
 For the whole project, set `"division": "minecraft"` in `mcs.json` (or `--division minecraft`). `Q16 / Q16` keeps its exact helper either way.
 
 ## Recursion
@@ -274,8 +286,8 @@ static bool IsEven(int n) => n == 0 ? true : IsOdd(n - 1);
 static bool IsOdd(int n) => n == 0 ? false : IsEven(n - 1);
 ```
 
-- **How:** a method's variables live in fixed scores, so the compiler finds the cycles in the call graph and, for the calls inside a cycle only, saves the caller's scores (parameters, locals, temporaries) and its `NString` / `NArray` values on a storage stack (`<ns>:mcs stack`) before the call and restores them after it. Other calls are unchanged.
-- **Cost:** about two commands per score of the method on every recursive call (save and restore). Everything runs in one tick, so deep recursion can hit `maxCommandChainLength` (65536 commands by default) — prefer loops for large inputs.
+- **How:** a method's variables live in fixed scores, so the compiler finds the cycles in the call graph and, for the calls inside a cycle only, saves the caller's values on a storage stack (`<ns>:mcs stack`) before the call and restores them after it. Each call site saves only what is still read after that call (a liveness analysis; e.g. `Fib` pushes `n` at the first call and the partial sum at the second), plus the `NString` / `NArray` values of the method. Other calls are unchanged. `-O0` saves every score of the method at every site.
+- **Cost:** about two commands per value that is live across the call, on every recursive call (save and restore), plus two for the stack entry. Everything runs in one tick, so deep recursion can hit `maxCommandChainLength` (65536 commands by default) — prefer loops for large inputs.
 - Recursive methods cannot use `Wait()`. Entity parameters (tags) are not saved, so don't rely on an entity parameter after a recursive call.
 
 ## Wait()

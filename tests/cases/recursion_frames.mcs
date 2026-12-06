@@ -1,0 +1,19 @@
+// Recursion frames hold only what is read after each call: loops, ternaries, nested calls, locals, mutual recursion.
+static int[] xs = { 2, 3, 1 };
+static int Add(int a, int b) => (a * 10 + b) % 1000;
+static int F(int n) => n < 2 ? n : Add(F(n - 1), F(n - 2));
+static int T(int n) { if (n == 0) return 1; int s = 0; for (int i = 1; i <= 3; i++) { int c = T(n - 1); s += c * i; } return s; }
+static int W(int n) { int k = n; int acc = 0; while (k > 0) { acc += W(k - 1) + k; k -= 2; } return acc; }
+static int Tern(int n) => n <= 0 ? 1 : (n % 2 == 0 ? Tern(n - 1) + 1 : Tern(n - 1) * 2 + Tern(n - 2));
+static int Loc(int n) { int before = n * 7; if (n == 0) return 0; int r = Loc(n - 1); return r + before + n; }
+static int Say(int n) { if (n == 0) return 0; int r = Say(n - 1); m.Console.WriteLine($"say {n} r={r}"); return r + n; }
+static int Mix(int a, int b) => a * 100 + b;
+static int Fe(int d) { if (d == 0) return 1; int t = 0; foreach (int x in xs) t += x * Fe(d - 1); return t; }
+static int Ping(int n, int acc) { if (n == 0) return acc; int a = Pong(n - 1, acc + n); return a * 2 + n; }
+static int Pong(int n, int acc) { if (n == 0) return acc; int a = Ping(n - 1, acc - n); return a + n * 3; }
+
+public static void Main() {
+    m.Console.WriteLine($"F={F(9)} T={T(3)} W={W(6)} Tern={Tern(7)}");
+    m.Console.WriteLine($"Loc={Loc(5)} Fe={Fe(3)} Ping={Ping(6, 1)}");
+    m.Console.WriteLine($"Say={Say(3)} Mix={Mix(1, Mix(2, 3))}");
+}

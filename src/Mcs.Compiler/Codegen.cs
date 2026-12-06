@@ -57,6 +57,7 @@ sealed class FnInfo
     public required string Obj;
     public string Ret => $"${Prefix}#ret {Obj}";
     public string Ctl => $"${Prefix}#ctl {Obj}";
+    public int Sites;                // recursive call sites emitted so far (frame save / restore pairs)
     public ObjVar? ThisObj;          // instance methods / constructors of plain classes: the `this` frame
     public Var? RetVal;              // class / NString / NArray return value
     public Dictionary<ITypeParameterSymbol, ITypeSymbol>? Subst;   // generic instance: type parameter → type
@@ -209,6 +210,9 @@ public sealed partial class Codegen
         FinishGui(load);
         FinishObjects(load);
         FinishFrames(load);
+        foreach (var l in pack.Functions.Values.SelectMany(x => x))
+            foreach (System.Text.RegularExpressions.Match fm in System.Text.RegularExpressions.Regex.Matches(l, "function (" + System.Text.RegularExpressions.Regex.Escape(ns) + @":__frame/\S+)"))
+                if (!pack.Functions.ContainsKey(fm.Groups[1].Value)) throw new InvalidOperationException($"internal error: missing frame function {fm.Groups[1].Value}");
         CollectEvents();
         FinishEvents(load);
         foreach (var obj in mountObjectives) load.Add($"scoreboard objectives add {obj} dummy");
@@ -856,7 +860,7 @@ public sealed partial class Codegen
                         SyntaxKind.ModuloAssignmentExpression => '%',
                         _ => throw new UnsupportedException(a, $"Unsupported assignment operator: {a.OperatorToken.Text}"),
                     };
-                    ApplyOp(sv.Holder, op, EvalNum(a.Right, sv.Kind), sv.Kind);
+                    ApplyOp(sv.Holder, op, EvalNum(a.Right, sv.Kind), sv.Kind, HintFor(a, a.OperatorToken, op, sv.Kind, null, null));
                 }
                 return sv;
             case NStrVar nsv:
@@ -922,7 +926,7 @@ public sealed partial class Codegen
 
     string ConstHolder(int c) { consts.Add(c); return H($"#{c}"); }
 
-    void ApplyOp(string h, char op, Operand r, VK kind)
+    void ApplyOp(string h, char op, Operand r, VK kind, DivHint hint = default)
     {
         // += / -= of a score that has no value fail and change nothing (= adding 0); * / % must see the 0
         if (op is not ('+' or '-') && r is ScoreOp ur && MayBeUnset(ur.Holder)) r = new ScoreOp(ToTemp(r));
@@ -943,7 +947,7 @@ public sealed partial class Codegen
                 else CallMath2("dmul", h, r);
                 break;
             case '/' when kind == VK.Double:
-                if (r is ConstOp dd && dd.Value != 0 && dd.Value % DScale == 0) TruncOp(h, '/', new ConstOp(dd.Value / DScale));
+                if (r is ConstOp dd && dd.Value != 0 && dd.Value % DScale == 0) TruncOp(h, '/', new ConstOp(dd.Value / DScale), hint);
                 else CallMath2("ddiv", h, r);
                 break;
             case '*' when kind == VK.Fixed:
@@ -952,27 +956,29 @@ public sealed partial class Codegen
                 else CallMath2("mmul", h, r);
                 break;
             case '/' when kind == VK.Fixed:
-                if (r is ConstOp fd && fd.Value != 0 && fd.Value % Scale == 0) TruncOp(h, '/', new ConstOp(fd.Value / Scale));
+                if (r is ConstOp fd && fd.Value != 0 && fd.Value % Scale == 0) TruncOp(h, '/', new ConstOp(fd.Value / Scale), hint);
                 else CallMath2("mdiv", h, r);
                 break;
             case '*':
                 Emit($"scoreboard players operation {h} *= {Holder(r)}");
                 break;
             case '/':
-                TruncOp(h, '/', r);
+                TruncOp(h, '/', r, hint);
                 break;
             case '%':
                 // same scale on both sides, so the C# remainder works on the raw scores for every numeric type
-                TruncOp(h, '%', r);
+                TruncOp(h, '%', r, hint);
                 break;
         }
     }
 
     /// h = h / r or h % r with C# semantics: the quotient rounds toward zero and the remainder takes the
     /// sign of the dividend. (Scoreboard /= and %= floor instead: -7 / 2 = -4, -7 % 2 = 1.)
-    void TruncOp(string h, char op, Operand r)
+    void TruncOp(string h, char op, Operand r, DivHint hint = default)
     {
-        if (McDivision()) { Emit($"scoreboard players operation {h} {op}= {Holder(r)}"); return; }
+        // #/ is always C#; ~/ is always the scoreboard operation; / uses it when the result is the same anyway
+        bool floor = hint.Mode == DivMode.Floor || hint.Mode == DivMode.Auto && (McDivision() || opts.Optimize && hint.NonNeg);
+        if (floor) { Emit($"scoreboard players operation {h} {op}= {Holder(r)}"); return; }
         if (r is ConstOp c && c.Value != 0 && c.Value != int.MinValue)
         {
             int d = Math.Abs(c.Value);
@@ -1016,7 +1022,7 @@ public sealed partial class Codegen
     Operand EvalNum(ExpressionSyntax e, VK target)
     {
         var cv = cur.Model.GetConstantValue(e);
-        if (cv.HasValue) return new ConstOp(ScaleConst(cv.Value, target));
+        if (cv.HasValue) { CheckConstFloor(e); return new ConstOp(ScaleConst(cv.Value, target)); }
         var src = Kind(cur.Model.GetTypeInfo(e).Type);
         return Convert(EvalRaw(e, src), src, target, e);
     }
@@ -1101,15 +1107,17 @@ public sealed partial class Codegen
                     SyntaxKind.DivideExpression => '/', SyntaxKind.ModuloExpression => '%',
                     _ => throw new UnsupportedException(b, $"Unsupported operator: {b.OperatorToken.Text}"),
                 };
+                var hint = HintFor(b, b.OperatorToken, op, kind, b.Left, b.Right);
                 var lv = EvalNum(b.Left, kind);
                 if (lv is ConstOp lc)
                 {
                     var rv = EvalNum(b.Right, kind);
-                    if (rv is ConstOp rc && Fold(lc.Value, op, rc.Value, kind) is int folded) return new ConstOp(folded);
-                    var t0 = ToTemp(lc); ApplyOp(t0, op, rv, kind); return new ScoreOp(t0);
+                    if (rv is ConstOp rc && hint.Mode == DivMode.Floor && rc.Value != 0) return new ConstOp(FloorDiv(lc.Value, rc.Value) is var fq && fq is >= int.MinValue and <= int.MaxValue ? (int)fq : lc.Value);
+                    if (rv is ConstOp rc2 && Fold(lc.Value, op, rc2.Value, kind) is int folded) return new ConstOp(folded);
+                    var t0 = ToTemp(lc); ApplyOp(t0, op, rv, kind, hint); return new ScoreOp(t0);
                 }
                 var t = ToTemp(lv);
-                ApplyOp(t, op, EvalNum(b.Right, kind), kind);
+                ApplyOp(t, op, EvalNum(b.Right, kind), kind, hint);
                 return new ScoreOp(t);
             }
             case ElementAccessExpressionSyntax wea when ElemTarget(wea) is var (ra, ri):
@@ -1217,6 +1225,7 @@ public sealed partial class Codegen
         }
         var k = Kind(cur.Model.GetTypeInfo(b.Left).ConvertedType);
         if (k is not (VK.Int or VK.Fixed or VK.Double or VK.Bool)) throw new UnsupportedException(b, $"Comparisons are only supported between numbers/bools ({k}).");
+        if (k == VK.Int && RemainderZeroTest(b) is Cond rz) return rz;
         var L = EvalNum(b.Left, k);
         if (L is ScoreOp && !IsPure(b.Right)) L = new ScoreOp(ToTemp(L));
         var R = EvalNum(b.Right, k);
@@ -1252,6 +1261,22 @@ public sealed partial class Codegen
             "!=" => Cond.Of($"unless score {lh} = {rh}"),
             _ => Cond.Of($"if score {lh} {op} {rh}"),
         };
+    }
+
+    /// `a % b == 0` / `!= 0`: whether the remainder is zero does not depend on its sign, so the floored scoreboard
+    /// %= answers it directly, without the sign handling of C# division. (By zero, both leave a unchanged.)
+    Cond? RemainderZeroTest(BinaryExpressionSyntax b)
+    {
+        if (!b.IsKind(SyntaxKind.EqualsExpression) && !b.IsKind(SyntaxKind.NotEqualsExpression)) return null;
+        bool IsZero(ExpressionSyntax e) => cur.Model.GetConstantValue(e) is { HasValue: true, Value: 0 };
+        var side = IsZero(b.Right) ? b.Left : IsZero(b.Left) ? b.Right : null;
+        while (side is ParenthesizedExpressionSyntax p) side = p.Expression;
+        if (side is not BinaryExpressionSyntax m || !m.IsKind(SyntaxKind.ModuloExpression)
+            || Kind(cur.Model.GetTypeInfo(m).Type) != VK.Int || cur.Model.GetConstantValue(m).HasValue) return null;
+        string t = ToTemp(EvalNum(m.Left, VK.Int));
+        var divisor = EvalNum(m.Right, VK.Int);
+        Emit($"scoreboard players operation {t} %= {Holder(divisor)}");
+        return Cond.Of($"{(b.IsKind(SyntaxKind.EqualsExpression) ? "if" : "unless")} score {t} matches 0");
     }
 
     static bool IsPure(ExpressionSyntax e) => !e.DescendantNodesAndSelf().Any(n =>
@@ -1361,9 +1386,13 @@ public sealed partial class Codegen
             return new ScoreOp(ToTemp(new ScoreOp(callee.Ret)));
         }
         bool rec = IsRecursiveCall(callee.Sym);
-        if (rec)
+        int site = 0;
+        // an argument that calls a method (maybe this one) would overwrite the parameters already set
+        bool spill = !rec && args.Count > 1 && args.Skip(1).Any(a => a.Expression.DescendantNodesAndSelf().OfType<InvocationExpressionSyntax>()
+            .Any(i => cur.Model.GetSymbolInfo(i).Symbol is IMethodSymbol ms && Intrinsic(ms) == null));
+        if (rec || spill)
         {
-            if (cur.Info.Decl.Body != null && ContainsWait(cur.Info.Decl.Body) || callee.Decl.Body != null && ContainsWait(callee.Decl.Body))
+            if (rec && (cur.Info.Decl.Body != null && ContainsWait(cur.Info.Decl.Body) || callee.Decl.Body != null && ContainsWait(callee.Decl.Body)))
                 throw new UnsupportedException(inv, "Recursive methods cannot use Wait().");
             // Arguments first (they may read the parameters this call overwrites), then save this frame
             var vals = new Operand?[args.Count];
@@ -1373,7 +1402,8 @@ public sealed partial class Codegen
                     if (sv.Kind == VK.Bool) { string t = Temp(); StoreCond(t, EvalCond(args[i].Expression)); vals[i] = new ScoreOp(t); }
                     else { var v = EvalNum(args[i].Expression, sv.Kind); vals[i] = v is ScoreOp so ? new ScoreOp(ToTemp(so)) : v; }
                 }
-            Emit($"function {FrameFn("save")}");
+            if (rec) site = cur.Info.Sites++;
+            if (rec) Emit($"function {FrameFn("save", site)}");
             for (int i = 0; i < args.Count; i++)
                 if (vals[i] != null) SetHolder(((ScoreVar)callee.Params[sym.Parameters[i].OriginalDefinition]).Holder, vals[i]!);
         }
@@ -1382,7 +1412,7 @@ public sealed partial class Codegen
             var p = sym.Parameters[i];
             switch (callee.Params[p.OriginalDefinition])
             {
-                case ScoreVar sv: if (!rec) AssignHolder(sv, args[i].Expression); break;
+                case ScoreVar sv: if (!rec && !spill) AssignHolder(sv, args[i].Expression); break;
                 case EntVar ev:
                     var src = GetEnt(args[i].Expression);
                     Emit($"tag @e[tag={ev.Tag}] remove {ev.Tag}");
@@ -1400,7 +1430,7 @@ public sealed partial class Codegen
             var recv = inv.Expression is MemberAccessExpressionSyntax rma ? GetRef(rma.Expression) : ThisRef(inv);
             Emit(recv.Selector == "@s" ? $"function {callee.Path}" : $"execute as {recv.Selector} at @s run function {callee.Path}");
         }
-        if (rec) Emit($"function {FrameFn("restore")}");
+        if (rec) Emit($"function {FrameFn("restore", site)}");
         if (!want || sym.ReturnsVoid || Kind(sym.ReturnType) == VK.Ref) return null;
         return new ScoreOp(ToTemp(new ScoreOp(callee.Ret)));
     }

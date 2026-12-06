@@ -2,7 +2,7 @@
 
 [English](README.md) · 한국어
 
-C#처럼 생긴 언어로 쓰면 마인크래프트 **바닐라 데이터팩**(`.mcfunction`)으로 컴파일합니다. 현재 언어 버전은 **MC# 1.0**입니다([명세](docs/ko/spec.md), `mcs --version`).
+C#처럼 생긴 언어로 쓰면 마인크래프트 **바닐라 데이터팩**(`.mcfunction`)으로 컴파일합니다. 현재 언어 버전은 **MC# 2.0**입니다([명세](docs/ko/spec.md), `mcs --version`).
 
 - **대상:** Minecraft Java **1.20.1 – 26.3**. 버전마다 다른 명령은 컴파일러가 맞춥니다.
 - **의존성 없음:** 바닐라 명령만 출력합니다. 선택 사항인 [MC# 런타임](docs/ko/runtime.md)(`mcs.jar`, Fabric / NeoForge / Paper, 26.1+)을 설치하면 계산이 빨라지고 디버거·인터프리터 등이 생깁니다.

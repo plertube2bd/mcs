@@ -163,7 +163,7 @@ sealed class Optimizer
             if (IsFrame(target))
             {
                 // save reads the method's scores and restore writes them back: nothing may move across either
-                bool saves = target.EndsWith("/save", StringComparison.Ordinal);
+                bool saves = target[(target.LastIndexOf('/') + 1)..].StartsWith("save", StringComparison.Ordinal);
                 if (pack.Functions.TryGetValue(target, out var frame))
                     foreach (var r in frame.SelectMany(Refs)) (saves ? e.Reads : e.Writes).Add(r.Holder);
                 return e;

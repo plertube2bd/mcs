@@ -54,8 +54,8 @@
     "language": {
       "type": "string",
       "pattern": "^\\d+\\.\\d+$",
-      "default": "1.0",
-      "description": "MC# language version this project needs, e.g. \"1.0\" (a newer version than the compiler is an error)"
+      "default": "2.0",
+      "description": "MC# language version this project needs, e.g. \"2.0\" (a newer version than the compiler is an error)"
     },
     "resourcepack": {
       "type": "string",

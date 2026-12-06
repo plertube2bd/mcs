@@ -56,10 +56,10 @@ public sealed record TargetProfile(McVersion First, McVersion Last)
 /// <summary>The MC# language version this compiler implements (docs/ko/spec.md). The single source of truth.</summary>
 public static class Language
 {
-    public const int Major = 1, Minor = 0;
+    public const int Major = 2, Minor = 0;
     public static string Version => $"{Major}.{Minor}";
     /// #if symbols: MCS_<major>_<minor>_OR_GREATER for every language version up to this one
-    public static IEnumerable<string> Symbols => new[] { "MCS_1_0_OR_GREATER" };
+    public static IEnumerable<string> Symbols => new[] { "MCS_1_0_OR_GREATER", "MCS_2_0_OR_GREATER" };
 
     /// "language" in mcs.json / --language: the version a project needs. Newer than this compiler is an error.
     public static void Require(string spec)

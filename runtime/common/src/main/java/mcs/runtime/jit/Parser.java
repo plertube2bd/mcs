@@ -2,11 +2,13 @@ package mcs.runtime.jit;
 
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import net.minecraft.commands.arguments.CompoundTagArgument;
 import net.minecraft.commands.arguments.NbtPathArgument;
 import net.minecraft.commands.arguments.NbtTagArgument;
 import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -85,6 +87,15 @@ final class Parser {
             case "scoreboard": return scoreboard(op);
             case "data": return dataCommand(op);
             case "function": return function(op);
+            case "mcs": {   // only the shared helpers; probe, sudo and actor stay with the game
+                if (!word().equals("fast")) return false;
+                String[] a = rest().trim().split(" +");
+                if (a.length < 2) return false;
+                op.kind = Op.Kind.FAST;
+                op.command = a[0];
+                op.fastArgs = Arrays.copyOfRange(a, 1, a.length);
+                return true;
+            }
             case "return": {
                 String first = word();
                 if (first.equals("fail")) { op.kind = Op.Kind.RETURN_FAIL; return true; }
@@ -269,6 +280,15 @@ final class Parser {
         op.function = Identifier.parse(id);
         op.kind = Op.Kind.CALL;
         if (end()) return true;
+        while (pos < s.length() && s.charAt(pos) == ' ') pos++;
+        if (s.charAt(pos) == '{') {   // function id {literal arguments}
+            StringReader reader = new StringReader(s);
+            reader.setCursor(pos);
+            op.args = CompoundTagArgument.compoundTag().parse(reader);
+            op.kind = Op.Kind.CALL_MACRO;
+            pos = reader.getCursor();
+            return true;
+        }
         if (!word().equals("with") || !word().equals("storage")) return false;
         op.kind = Op.Kind.CALL_MACRO;
         Identifier storage = Identifier.parse(word());

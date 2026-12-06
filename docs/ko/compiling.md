@@ -62,7 +62,7 @@ public static void Main() {
 | `description` | `pack.mcmeta` 설명 | `MC# datapack: <ns> (...)` |
 | `division` | `csharp`: `/`와 `%`가 C#과 같음(0 방향). `minecraft`: 스코어보드 연산 하나, 음의 무한대 방향(더 빠름, [나눗셈](language.md#마인크래프트-나눗셈-더-빠름) 참고) | `csharp` |
 | `runtime` | MC# 런타임 모드(mcs.jar, 26.1+): `optional`(설치되어 있으면 빠른 경로, 없으면 처음 접속한 플레이어에게 경고 한 번), `required`(모드가 있어야 팩이 시작됨, `Runtime.Sudo` 사용 가능), `off`. [런타임](runtime.md) 참고 | `optional` |
-| `language` | 프로젝트가 요구하는 MC# 언어 버전 (`"1.0"`). 컴파일러보다 높으면 오류 | — |
+| `language` | 프로젝트가 요구하는 MC# 언어 버전 (`"2.0"`, `"1.0"`도 컴파일됨). 컴파일러보다 높으면 오류 | — |
 | `resourcepack` | 리소스팩 원본 폴더(`assets/…`). 데이터팩과 함께 `[PostEffect]` 효과까지 넣어 빌드. [리소스팩](resourcepack.md) 참고 | — |
 | `resourcepackOutput` / `resourcepackZip` | 리소스팩 출력 폴더 / `.zip`도 만들기 | `<출력>_rp` / `false` |
 | `deploy` / `world` | 빌드할 때마다 Prism Launcher 인스턴스(또는 게임 폴더)와 월드에 복사 | — |
@@ -239,8 +239,11 @@ dotnet bin/Release/net8.0/mcs.dll ../../examples/hello.mcs -o ../../out/hello
 | `--prefix <폴더>` | 설치 위치 변경 (기본 `~/.local`, Windows는 `%LOCALAPPDATA%\mcs`) |
 | `--uninstall` | 제거 (설치할 때와 같은 `--prefix`) |
 | `--no-path` | `PATH`와 셸 설정 파일을 건드리지 않음 |
+| `--no-vscode` | VS Code 확장을 설치하지 않음 |
 | `--no-update-check` | 하루 한 번 업데이트 확인을 끔 |
 | `--from-github` | 로컬 소스 대신 GitHub `main`을 설치 |
+
+**VS Code 확장:** VS Code(Insiders, VSCodium 포함)가 있으면 설치 도구가 [확장](../../editors/vscode/README.md)의 빌드와 설치를 제안합니다. 빌드에는 Python 3과 Node.js가 필요합니다. 이것들이나 VS Code가 없으면 이 단계는 건너뜁니다.
 
 업데이트하려면 설치 도구를 다시 실행합니다. **업데이트 확인:** `mcs update-check`는 GitHub `main`에 내 빌드에 없는 커밋이 있는지 알려 줍니다. 설치할 때 허용하면, 설치된 `mcs`가 터미널에서 빌드한 뒤 하루 한 번 스스로 확인합니다. 커밋 ID만 전송하며, 인터넷이 없으면 아무것도 하지 않습니다. `--check`(편집기), 출력을 넘겨받는 경우, CI에서는 실행되지 않고, `MCS_NO_UPDATE_CHECK=1`로 끌 수 있습니다.
 

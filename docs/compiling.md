@@ -62,7 +62,7 @@ There are two ways to build. Both produce the same result. `run` instead of `bui
 | `description` | `pack.mcmeta` description | `MC# datapack: <ns> (...)` |
 | `division` | `csharp`: `/` and `%` like C# (toward zero). `minecraft`: one scoreboard operation, toward −∞ (faster; see [division](language.md#minecraft-division-faster)) | `csharp` |
 | `runtime` | MC# runtime mod (mcs.jar, 26.1+): `optional` (fast paths when installed; without it, a warning to the first player once), `required` (the pack only starts with it; enables `Runtime.Sudo`), `off`. See [runtime](runtime.md) | `optional` |
-| `language` | MC# language version the project needs (`"1.0"`). A newer version than the compiler is an error | — |
+| `language` | MC# language version the project needs (`"2.0"`; `"1.0"` still compiles). A newer version than the compiler is an error | — |
 | `resourcepack` | Resource pack source folder (`assets/…`), built next to the datapack with the `[PostEffect]` effects; see [resource packs](resourcepack.md) | — |
 | `resourcepackOutput` / `resourcepackZip` | Resource pack output folder / also write a `.zip` | `<output>_rp` / `false` |
 | `deploy` / `world` | Copy the packs into a Prism Launcher instance (or game folder) and world after each build | — |
@@ -239,8 +239,11 @@ dotnet bin/Release/net8.0/mcs.dll ../../examples/hello.mcs -o ../../out/hello
 | `--prefix <folder>` | install somewhere else (default `~/.local`; Windows `%LOCALAPPDATA%\mcs`) |
 | `--uninstall` | remove (use the same `--prefix`) |
 | `--no-path` | leave `PATH` and shell files alone |
+| `--no-vscode` | do not install the VS Code extension |
 | `--no-update-check` | no daily update check |
 | `--from-github` | install GitHub `main` instead of the local source |
+
+**VS Code extension:** if VS Code (or Insiders, VSCodium) is found, the installer offers to build and install the [extension](../editors/vscode/README.md). Building needs Python 3 and Node.js; without them, or without VS Code, the step is skipped.
 
 Run the installer again to update. **Update check:** `mcs update-check` says whether GitHub `main` has commits your build lacks. If you allow it during installation, the installed `mcs` also looks once a day after a build in a terminal. Only the commit ID is sent; without internet it does nothing. It never runs for `--check` (editors), redirected output or CI, and `MCS_NO_UPDATE_CHECK=1` turns it off.
 

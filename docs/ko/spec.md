@@ -3,7 +3,7 @@
 | 항목 | 내용 |
 |---|---|
 | 문서 | MC# 언어 명세 (MCS-SPEC) |
-| 언어 버전 | **MC# 1.0** |
+| 언어 버전 | **MC# 2.0** |
 | 판 | 1판, 2026-11-28 |
 | 대상 구현 | `mcs` 컴파일러 (이 저장소), Minecraft Java Edition 1.20.1 – 26.3 |
 | 상태 | 규정(normative). 부속서 B–E는 참고(informative) |
@@ -199,6 +199,10 @@
 8.1.2 `/`와 `%`는 기본적으로 C#과 같습니다: 몫은 0 쪽으로 버리고, 나머지는 피제수의 부호를 따릅니다. `-7 / 2` → −3, `-7 % 2` → −1.
 
 8.1.3 `[MinecraftDivision]`이 붙은 메서드·클래스 안, 또는 `"division": "minecraft"`인 프로젝트에서는 `/`가 음의 무한대 쪽으로 버리고 `%`가 제수의 부호를 따릅니다. `-7 / 2` → −4, `-7 % 2` → 1. `[CSharpDivision]`은 이를 다시 8.1.2로 되돌립니다.
+
+8.1.3a `a #/ b`는 8.1.3·8.1.3b의 상황에서도 항상 8.1.2의 C# 나눗셈입니다. `a ~/ b`(그리고 `~/=`, `#/=`)는 항상 8.1.3의 내림 나눗셈이며 `int` 피연산자에서만 쓸 수 있습니다. C# 값이 내림 값과 다른 상수 `~/`는 컴파일 오류입니다. 제수가 0이면 피제수가 남고, 게임은 해당 명령의 오류를 알립니다.
+
+8.1.3b `int` 피연산자의 그냥 `/`, `%`(`[MinecraftDivision]` 없이, 최적화 켜짐)는 피제수가 모든 값에서(32비트 감김 포함) 0 이상이고 제수가 1 이상임이 증명될 때만 스코어보드 연산으로 컴파일되고, 아니면 8.1.2의 C# 나눗셈입니다. 결과는 8.1.2와 절대 달라지지 않습니다. 증명 가능한 것은 상수, `for (int i = C; i < E; i++)` 카운터(C는 0 이상 상수, E는 int, `i`를 다른 곳에서 쓰지 않음), 그리고 int 범위를 벗어날 수 없는 이들의 `+ - * / %`입니다.
 
 8.1.4 0으로 나누면 피제수가 **그대로 남습니다** (`x / 0` → `x`, `x % 0` → `x`). 예외는 없습니다.
 
@@ -504,9 +508,9 @@
 
 14.2 각 팩 포맷 그룹의 첫 버전마다 `MC_<버전>_OR_GREATER` 기호가 정의됩니다 (`mcs --versions`). `#if`로 분기할 수 있습니다.
 
-14.5 이 문서는 **MC# 언어 1.0**을 정합니다. 언어 버전은 `<주>.<부>`입니다. 부 버전이 오르면 기능이 추가되고 기존 적합 프로그램의 의미는 바뀌지 않습니다. 주 버전이 오를 때만 기존 프로그램의 의미가 바뀔 수 있습니다.
+14.5 이 문서는 **MC# 언어 2.0**을 정합니다 (2.0은 `#/`, `~/` 나눗셈 연산자를 더하고 생성되는 팩의 재귀 프레임 구조를 바꿉니다. 1.0 프로그램은 모두 그대로 컴파일되고 의미도 같습니다). 언어 버전은 `<주>.<부>`입니다. 부 버전이 오르면 기능이 추가되고 기존 적합 프로그램의 의미는 바뀌지 않습니다. 주 버전이 오를 때만 기존 프로그램의 의미가 바뀔 수 있습니다.
 
-14.6 구현은 자신이 구현하는 언어 버전까지의 모든 버전에 대해 `MCS_<주>_<부>_OR_GREATER` 기호를 정의합니다 (1.0에서는 `MCS_1_0_OR_GREATER`). `mcs --version`이 언어 버전을 출력합니다.
+14.6 구현은 자신이 구현하는 언어 버전까지의 모든 버전에 대해 `MCS_<주>_<부>_OR_GREATER` 기호를 정의합니다 (2.0에서는 `MCS_1_0_OR_GREATER`, `MCS_2_0_OR_GREATER`). `mcs --version`이 언어 버전을 출력합니다.
 
 14.7 `mcs.json`의 `"language"`(또는 `--language`)는 프로젝트가 요구하는 언어 버전입니다. 구현의 언어 버전보다 높으면 오류 진단입니다. 형식이 `<주>.<부>`가 아니어도 오류 진단입니다.
 
@@ -612,7 +616,7 @@
 | 6.2.2, 9.2.1–9.2.2 정적 이름 | `regressions.mcs`, `tutorial/examples/t02_names.mcs` |
 | 7.1, 8.1.1 정수 감쌈 | `numbers.mcs`, `basics.mcs` |
 | 7.4 미설정 스코어 | `regressions.mcs`, `tutorial/examples/t03_order.mcs` |
-| 8.1.2–8.1.4 나눗셈 | `division.mcs`, `mcdivision.mcs`, `tutorial/examples/t08_testing.mcs` |
+| 8.1.2–8.1.4 나눗셈 | `division.mcs`, `mcdivision.mcs`, `division_ops.mcs`, `errors/division_floor_const.mcs`, `errors/division_floor_milli.mcs`, `tutorial/examples/t08_testing.mcs` |
 | 8.2 Milli | `regressions.mcs`, `numbers.mcs`, `tutorial/examples/t04_decimals.mcs` |
 | 8.3 Q16 | `numbers.mcs`, `math.mcs` |
 | 9.3 수명, 10.1 로드 순서 | `tutorial/examples/t02_lifetime.mcs` |
@@ -620,7 +624,7 @@
 | 10.4 이벤트 | `events.mcs`, `tutorial/examples/t06_context.mcs` |
 | 10.5 Wait | `wait.mcs`, `wait_entity.mcs`, `wait_event.mcs`, `wait_cooldown.mcs` |
 | 10.8 업그레이드와 제거 | `lifecycle.mcs`, `runtime/test/rtremove.mcs` |
-| 10.7 재귀 | `recursion.mcs` |
+| 10.7 재귀 | `recursion.mcs`, `recursion_frames.mcs`, `recursion_frames_o0.mcs` |
 | 12 클래스 | `classes.mcs`, `generics.mcs`, `regressions.mcs`, `tutorial/examples/t05_classes.mcs` |
 | 12.8 일회용 객체 | `objects.mcs` |
 | 13.2–13.4 컴파일 타임 | `tables.mcs`, `regressions.mcs`, `tutorial/examples/t07_inline.mcs` |

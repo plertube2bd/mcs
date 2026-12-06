@@ -1,5 +1,5 @@
 {
-  "language": "1.0",
+  "language": "2.0",
   "namespace": "fx",
   "sources": ["fx.mcs"],
   "output": "../../out/fx",

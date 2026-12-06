@@ -1,0 +1,32 @@
+// #/ is C# division, ~/ is Minecraft (floor) division, a plain / is C# division unless both sides are provably >= 0.
+static int sink;
+
+static void Run(int a, int b)
+{
+    int c = a;
+    c #/= b;
+    int d = a;
+    d ~/= b;
+    int w = a
+        #/ b;
+    m.Console.WriteLine($"{a} {b}: {a #/ b} {a ~/ b} {a / b} rem {a % b} | {c} {d} {w}");
+}
+
+static void Zero(int a, int z)
+{
+    int c = a;
+    c #/= z;
+    m.Console.WriteLine($"by zero {a}: {a #/ z} {a / z} {a % z} {c}");
+}
+
+public static void Main()
+{
+    Run(-7, 2); Run(-7, -2); Run(7, -2); Run(7, 2); Run(-6, 3); Run(0, 5); Run(-1, 5); Run(2147483647, -1);
+    Zero(7, 0); Zero(-7, 0);
+    m.Console.WriteLine("text ~/Desktop #/x /*not an operator*/");
+    int s1 = 0, s2 = 0, s3 = 0;
+    for (int i = 0; i < 20; i++) s1 += i / 3 + i % 4 + (i * 7) / 5;
+    for (int i = -5; i < 5; i++) s2 += i / 2 + i % 3;
+    for (int i = 0; i < 8; i++) { int k = i - 4; s3 += k / 3 + k % 3; }
+    m.Console.WriteLine($"loops {s1} {s2} {s3}");
+}

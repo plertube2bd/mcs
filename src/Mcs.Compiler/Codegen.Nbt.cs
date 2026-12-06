@@ -546,7 +546,7 @@ public sealed partial class Codegen
             throw new UnsupportedException(asg, "Use a[i] = a[i] + value for NArray<NString>.");
         }
         string t = ((ScoreOp)NArrGet(a, idx, asg)).Holder;
-        ApplyOp(t, op.Value, EvalNum(asg.Right, a.Elem), a.Elem);
+        ApplyOp(t, op.Value, EvalNum(asg.Right, a.Elem), a.Elem, HintFor(asg, asg.OperatorToken, op.Value, a.Elem, null, null));
         NArrSetNum(a, idx, new ScoreOp(t), asg);
         return true;
     }

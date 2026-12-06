@@ -14,7 +14,7 @@ import net.minecraft.world.scores.Scoreboard;
  * modulo, dividing by zero leaves the score unchanged, ints wrap), so results are bit-identical.
  * Registers: "$__m.<name>" in the pack's objective (inputs a, b, x; results a or r).
  */
-final class Fast {
+public final class Fast {
     private Fast() {}
 
     // Q15.16 constants (Codegen.Math.cs)
@@ -54,7 +54,7 @@ final class Fast {
     }
 
     /** Runs one op; returns the command result. */
-    static int run(MinecraftServer s, String op, String[] args) {
+    public static int run(MinecraftServer s, String op, String[] args) {
         if (op.equals("indexof")) return indexOf(s, args[0], args[1]);
         Regs r = new Regs(s, args[0]);
         switch (op) {

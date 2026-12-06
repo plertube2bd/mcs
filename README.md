@@ -2,7 +2,7 @@
 
 English · [한국어](README.ko.md)
 
-A C#-like language that compiles to a Minecraft datapack (`.mcfunction`). Current language version: **MC# 1.0** ([specification](docs/ko/spec.md), `mcs --version`).
+A C#-like language that compiles to a Minecraft datapack (`.mcfunction`). Current language version: **MC# 2.0** ([specification](docs/ko/spec.md), `mcs --version`).
 
 - **Front end:** Roslyn (the C# compiler) handles parsing, type checking, and constant folding.
 - **Target:** Minecraft **1.20.1 – 26.3**. The build branches per version (`--mc` / `mcs.json`), and code can branch with `#if MC_1_21_OR_GREATER`. Other versions are a build error.

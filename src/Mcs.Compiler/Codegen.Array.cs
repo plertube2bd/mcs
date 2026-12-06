@@ -187,7 +187,7 @@ public sealed partial class Codegen
         if (idx is ConstOp c)
         {
             var sv = new ScoreVar(ElemHolder(a, c.Value, asg), a.Elem);
-            if (op == null) AssignHolder(sv, asg.Right); else ApplyOp(sv.Holder, op.Value, EvalNum(asg.Right, a.Elem), a.Elem);
+            if (op == null) AssignHolder(sv, asg.Right); else ApplyOp(sv.Holder, op.Value, EvalNum(asg.Right, a.Elem), a.Elem, HintFor(asg, asg.OperatorToken, op.Value, a.Elem, null, null));
             return sv;
         }
         ScoreVar t;
@@ -195,7 +195,7 @@ public sealed partial class Codegen
         else
         {
             t = new ScoreVar(((ScoreOp)ArrGet(a, idx, asg)).Holder, a.Elem);
-            ApplyOp(t.Holder, op.Value, EvalNum(asg.Right, a.Elem), a.Elem);
+            ApplyOp(t.Holder, op.Value, EvalNum(asg.Right, a.Elem), a.Elem, HintFor(asg, asg.OperatorToken, op.Value, a.Elem, null, null));
         }
         ArrSet(a, idx, new ScoreOp(t.Holder), asg);
         return t;
