@@ -2,7 +2,7 @@
 
 English · [한국어](README.ko.md)
 
-A C#-like language that compiles to a Minecraft datapack (`.mcfunction`). Current language version: **MC# 2.0** ([specification](docs/ko/spec.md), `mcs --version`).
+A C#-like language that compiles to a Minecraft datapack (`.mcfunction`). Current language version: **MC# 3.0** ([specification](docs/spec.md), `mcs --version`).
 
 - **Front end:** Roslyn (the C# compiler) handles parsing, type checking, and constant folding.
 - **Target:** Minecraft **1.20.1 – 26.3**. The build branches per version (`--mc` / `mcs.json`), and code can branch with `#if MC_1_21_OR_GREATER`. Other versions are a build error.
@@ -78,7 +78,7 @@ Methods and fields can be written at the top level without a class. They are wra
 | `int`, `bool` | scoreboard (`mcs.<ns>` objective), or any score via `m.Mount` |
 | `Milli` | scoreboard, fixed-point ×1000 (1/1000 precision) — `float` still works but is deprecated |
 | `Q16` | scoreboard, Q15.16 fixed-point ×65536 (1/65536 precision, range ±32768) — `double` is deprecated |
-| `int[]`, `bool[]`, `Milli[]`, `Q16[]` | one score per element; runtime indexes via a lookup tree |
+| `int[]`, `bool[]`, `Milli[]`, `Q16[]` | one score per element; runtime indexes via a lookup tree (a function macro for long arrays on 1.20.2+) |
 | `NArray<T>` | runtime-length array in NBT storage (`Add`, `Insert`, `RemoveAt`, `foreach`, …) |
 | `string` | compile-time constants |
 | `NString` | runtime string in NBT storage (`+`, `$"…"`, `==`, `Substring`, `IndexOf`, …) |
@@ -87,7 +87,7 @@ Methods and fields can be written at the top level without a class. They are wra
 | `Position` | execute prefix (`at …` / `positioned …`) |
 
 ### Supported constructs
-`if/else`, `while`, `for`, `do-while`, `break`, `continue`, `return` (with a value), `?:`, `&&`/`||` (short-circuit), `+ - * / %` (C# semantics: `/` rounds toward zero, `%` takes the dividend's sign — or Minecraft's faster floor division with `[MinecraftDivision]` / `"division": "minecraft"`), compound assignment, `++/--`, static method calls, string interpolation (`Console.WriteLine`), `Wait()` (also per entity and per player), `[Upgrade(n)]` / `[OnUninstall]`, arrays (`int[] a = new int[10]; a[i] += 1;`), classes with constructors / methods / inheritance / virtual calls, generic methods and classes, calls into other datapacks (`[External("ns:fn")] static extern void F();`).
+`if/else`, `while`, `for`, `do-while`, `break`, `continue`, `return` (with a value), `?:`, `&&`/`||` (short-circuit), `+ - * / %` (`/` and `%` on `int` are Minecraft's floor division; C# division with `#/`, `[CSharpDivision]` or `"division": "csharp"`), compound assignment, `++/--`, `volatile` (static fields and locals), static method calls, string interpolation (`Console.WriteLine`), `Wait()` (also per entity and per player), `[Upgrade(n)]` / `[OnUninstall]`, arrays (`int[] a = new int[10]; a[i] += 1;`), classes with constructors / methods / inheritance / virtual calls, generic methods and classes, calls into other datapacks (`[External("ns:fn")] static extern void F();`).
 
 ### Built-in libraries
 | Library | Contents |
@@ -116,6 +116,7 @@ Block/item/entity/effect IDs are validated per target version. See the [library 
 - The compiler removes redundant commands by default (temporary copies, `if` flags, a function call per loop iteration); results are unchanged. `-O0` turns it off.
 
 ## Limitations (current version)
+- Arguments are copied: `ref` and `out` are compile errors (objects, `NArray` and entities still behave like references).
 - Recursion works through a storage stack, but every recursive call costs a few commands per variable; deep recursion can hit `maxCommandChainLength`.
 - Class references are fixed at compile time (no `null`, no choosing an object with `if`), and objects in fields are embedded (a class cannot contain itself). `T[]` arrays have a compile-time length; use `NArray<T>` for a runtime length.
 - Joining `NString`s and runtime indexes into `NArray`s use function macros (1.20.2+).

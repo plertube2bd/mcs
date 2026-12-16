@@ -371,7 +371,7 @@ public sealed partial class Codegen
 
     Var? TryGetVar(ExpressionSyntax e)
     {
-        try { return GetVar(e); } catch (UnsupportedException) { return null; }
+        try { return DeclaredVar(e); } catch (UnsupportedException) { return null; }   // only to find NString / NArray variables: reads nothing
     }
 
     NArrVar NewArrValue(ISymbol sym, ExpressionSyntax init)
@@ -498,7 +498,7 @@ public sealed partial class Codegen
         Var lv = a.Elem == VK.NStr ? new NStrVar(StoragePathOf(BaseOf(UniqueHolder(loopSym.Name)))) : new ScoreVar(UniqueHolder(loopSym.Name), a.Elem);
         cur.Locals[loopSym] = lv;
         Emit($"data modify storage {Storage} {it} set from storage {Storage} {a.Path}");
-        EmitLoop(() => Cond.Of($"if data storage {Storage} {it}[0]"),
+        EmitLoop(body => cur.Sink.Add($"execute if data storage {Storage} {it}[0] run function {body}"),
             () =>
             {
                 if (lv is NStrVar sv) Emit($"data modify storage {Storage} {sv.Path} set from storage {Storage} {it}[0]");

@@ -37,7 +37,7 @@ Output:
 | `a + b`, `a += 1` | 1–2 commands |
 | `table[7]` (constant index) | 1 command |
 | `table[i]` (run-time index) | a tree of lookup functions; a few more commands each time the length doubles |
-| `/`, `%` | one `compute` on 26.3+, several sign-fixing commands before (one with `[MinecraftDivision]`) |
+| `/`, `%` | one command (C# division: one `compute` on 26.3+, several sign-fixing commands before) |
 | recursive call | saving and restoring variables (storage access) |
 | `NString`, `NArray` | storage access; macros for run-time indexes |
 | entity `foreach`, selectors | repeats per entity |
@@ -47,7 +47,7 @@ Output:
 1. **Read an element once** into a local.
 2. **Spread** big computations over ticks with `Wait(1)`.
 3. In `[Tick]`, work **only when needed**: `if (ticks % 20 != 0) return;`.
-4. With many divisions of non-negative numbers, use `[MinecraftDivision]`.
+4. Keep the default floor division in hot code; C# division (`#/`, `[CSharpDivision]`) costs more.
 5. Compute fixed values at compile time with `[Inline]` and `Unroll` ([chapter 7](07-compile-time.md)).
 6. If you can install it, [mcs.jar](../runtime.md) runs compute-only functions in Java.
 

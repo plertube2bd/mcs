@@ -12,5 +12,5 @@ public static void Main()
     Expect("가운데", Clamp(5, 0, 10), 5);
     Expect("아래", Clamp(-3, 0, 10), 0);
     Expect("위", Clamp(99, 0, 10), 10);
-    Expect("나눗셈", -7 / 2, -3);
+    Expect("나눗셈", -7 / 2, -4);
 }

@@ -196,7 +196,7 @@ public static void Main()
 
 - **Storage:** each element is a score (`$static.grid[3]`, `$main.a[0]`), so you can inspect it with `/scoreboard players get`.
 - **Constant index** (`grid[3]`, or anything that folds to a constant): a direct score access — no extra cost. Out of range is a compile error.
-- **Runtime index** (`grid[i]`): a lookup through a binary tree of `execute if score … matches` functions (about log₂(n)+8 commands; no macros, so it works on 1.20.1). Out of range: reads give `0`, writes are ignored.
+- **Runtime index** (`grid[i]`): a lookup through a binary tree of `execute if score … matches` functions (about log₂(n)+8 commands; no macros, so it works on 1.20.1). On 1.20.2+, arrays longer than 32 use one function macro that picks the element directly. Out of range: reads give `0`, writes are ignored.
 - **Supported:** `a[i]`, `=`, `+= -= *= /= %=`, `++`/`--`, `a.Length`, `foreach` (with `break`/`continue`), printing (`{a}` → `[1, 2, 3]`, `string.Join(sep, a)`).
 - **Static arrays** are initialized once and keep their values across `/reload`, like other static fields. Their elements must be constants. **Local arrays** are created each time the declaration runs.
 - **Length:** a compile-time constant, at most 16384. `new int[n]` with a runtime `n` is not supported.
@@ -240,41 +240,68 @@ switch (bld)
 
 ## Division and remainder
 
-`/` and `%` follow C#: the quotient rounds toward zero and the remainder has the sign of the dividend.
+`/` and `%` on `int` are Minecraft's own scoreboard division (since MC# 3.0): one command, the quotient rounds toward −∞ and the remainder takes the sign of the divisor.
 
 ```csharp
 int a = -7;
-m.Console.WriteLine($"{a / 2} {a % 2}");                          // -3 -1  (as in C#)
-m.Console.WriteLine($"{Math.FloorDiv(a, 2)} {Math.FloorMod(a, 2)}"); // -4 1  (use MathLib;)
+m.Console.WriteLine($"{a / 2} {a % 2}");      // -4 1   (C# would give -3 -1)
+m.Console.WriteLine($"{a #/ 2}");             // -3     (C# division, this time only)
 ```
 
-- Scoreboard `/=` and `%=` round toward negative infinity, so the compiler adds sign handling: dividing by a constant takes 4 commands, a runtime divisor calls a shared helper (`<ns>:__math/idiv` / `irem`).
-- A plain `/` or `%` uses the single scoreboard command by itself where it is provably the same result: the dividend is known to be non-negative and the divisor at least 1 (constants, `for (int i = 0; i < n; i++)` counters, and arithmetic on those that cannot overflow). Variables, statics, parameters and anything that might be negative keep the C# behaviour above. `-O0` turns this off.
-- `Math.FloorDiv` / `Math.FloorMod` (MathLib) are the raw single-command floor versions — use them in hot code when the values are known to be non-negative, or when you want floor semantics.
-- `Milli` / `Q16` division also rounds toward zero (to the last fixed-point digit), and `%` works the same way. `(int)x` on a `Milli`/`Q16` truncates toward zero, like C#.
-- Division by zero cannot throw: the value is left unchanged.
+Both ways give the same result unless exactly one operand is negative and the division has a remainder. Constants are computed the same way as values in game.
 
-### Minecraft division (faster)
-
-C# division needs extra commands for the sign. If floor semantics are fine, let `/` and `%` compile to Minecraft's own single scoreboard operation — they then round toward −∞ and `%` takes the divisor's sign (`-7 / 2 = -4`, `-7 % 2 = 1`):
+For C# division, mark a method or class, or set the whole project (`"division": "csharp"` in `mcs.json`, or `--division csharp`):
 
 ```csharp
-[MinecraftDivision] static int Cell(int x) => x / 16;      // one method (or a whole class)
-[CSharpDivision] static int Exact(int x) => x / 16;        // opt out again
+[CSharpDivision] static int Exact(int x) => x / 16;        // one method (or a whole class)
+[MinecraftDivision] static int Cell(int x) => x / 16;      // back to floor inside it
 ```
 
 Two operators choose per division, whatever the settings say:
 
 ```csharp
-int a = x #/ y;     // always C# division (truncating); never turned into the scoreboard command
-int b = x ~/ y;     // always Minecraft division: one scoreboard command, rounds toward -infinity
+int a = x #/ y;     // always C# division (truncating)
+int b = x ~/ y;     // always Minecraft division
 x ~/= 16;  x #/= 3; // compound forms
-int c = x / y;      // automatic: the scoreboard command when it is provably the same, C# division otherwise
 ```
 
-`~/` is for values you know are non-negative (grid cells, indices, scaled values): it is as fast as it gets. `~/` works on `int` only (a constant `-7 ~/ 2` with a negative operand is an error, because Roslyn would fold it as C#). A zero divisor makes the game report "Cannot divide by zero" and leaves the dividend unchanged. There is no operator form for `%` yet; `%` follows the automatic rule.
+- C# division needs sign handling: dividing by a constant takes 4 commands, a run-time divisor calls a shared helper (`<ns>:__math/idiv` / `irem`). Where the dividend is provably non-negative and the divisor at least 1, the compiler uses the single command anyway.
+- `~/` and `#/` work on `int` only. There is no operator form for `%`.
+- `Milli` / `Q16` division always rounds toward zero (to the last fixed-point digit), and `%` works the same way. `(int)x` on a `Milli`/`Q16` truncates toward zero, like C#.
+- Division by zero cannot throw: the value is left unchanged, and the game reports "Cannot divide by zero" for the command.
 
-For the whole project, set `"division": "minecraft"` in `mcs.json` (or `--division minecraft`). `Q16 / Q16` keeps its exact helper either way.
+### Upgrading from 2.x
+
+Programs that divide negative numbers behave differently. A project whose `mcs.json` says `"language": "2.0"` (or lower) keeps C# division; otherwise set `"division": "csharp"` to keep the old results.
+
+## Passing arguments
+
+Values are copied into the method, so `ref` and `out` parameters, `ref` locals and `ref` returns are compile errors. Return the result, or use a static field.
+
+```csharp
+static int Doubled(int x) => x * 2;         // instead of: static void Double(ref int x)
+score = Doubled(score);
+```
+
+Objects, `NArray` and entities already behave like references: changes made in the method are visible to the caller. `in` is allowed.
+
+## volatile
+
+As in C, `volatile` marks a variable whose score may change behind the compiler's back: another datapack, a command block, a player with `/scoreboard`, or your own `asm`.
+
+```csharp
+static volatile int signal;                 // score $static.signal in mcs.<namespace>
+
+volatile int local = 0;                     // local variables too
+int twice = signal + signal;                // reads the score twice
+signal = twice * 2 + 1;                     // computes aside, writes the score once
+```
+
+- Every read written in the source is one command that reads the score, and every write is one command that writes the finished value, in source order. The optimizer does not reuse, move or merge them.
+- A score that has no value (`/scoreboard players reset`) reads as `0`.
+- `int`, `bool`, `Milli` and `Q16` static fields and local variables only; anything else is a compile error.
+- It costs commands. There are no threads in a datapack, so `volatile` is only about changes made by commands.
+- `m.Mount` fields are read from their score every time already.
 
 ## Recursion
 

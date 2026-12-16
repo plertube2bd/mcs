@@ -1,3 +1,4 @@
+// @args --division csharp
 // `/` and `%` follow C#: truncate toward zero, remainder has the dividend's sign.
 use MathLib;
 static int a = -7;

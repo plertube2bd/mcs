@@ -11,7 +11,7 @@ namespace Mcs.Compiler;
 ///   4. recursion frames only save the temporaries that are live across a call.
 /// Anything the pass does not understand is treated as reading and writing everything.
 /// </summary>
-sealed class Optimizer
+sealed partial class Optimizer
 {
     enum Role { Use, Def, UseDef, Opaque }
 
@@ -27,11 +27,13 @@ sealed class Optimizer
     readonly CompiledPack pack;
     readonly string ns, obj;
     readonly Regex holder, operation, players, storeScore, condScore, condMatches, computeRef, call, temp;
+    readonly HashSet<string> volatiles;            // 'volatile' variables: one command per access written in the source
     Dictionary<string, Effects> effects = new();
     Dictionary<string, string?> owner = new();   // temp → the only function that uses it (null: several)
 
-    public Optimizer(CompiledPack pack, string ns, string objective)
+    public Optimizer(CompiledPack pack, string ns, string objective, IEnumerable<string> volatileScores)
     {
+        volatiles = volatileScores.Select(s => s[..s.IndexOf(' ')]).ToHashSet();
         this.pack = pack;
         this.ns = ns;
         obj = objective;
@@ -61,9 +63,20 @@ sealed class Optimizer
         foreach (var path in pack.Functions.Keys.ToList())
             if (pack.Functions[path].Any(SelfCopy))
                 pack.Functions[path] = pack.Functions[path].Where(l => !SelfCopy(l)).ToList();
+        MergeMacroReads();
         InlineSingleCommands();
+        // a temporary that was shared with a function nothing calls any more can now be optimized away
+        if (DropInlined())
+        {
+            Analyze();
+            foreach (var path in pack.Functions.Keys.ToList())
+                if (!IsFrame(path)) Temporaries(path);
+            InlineSingleCommands();
+            DropInlined();
+        }
         Analyze();
         TrimFrames();
+        TightenFrames();
     }
 
     // ================================================================ analysis
@@ -154,6 +167,13 @@ sealed class Optimizer
         {
             if (r.Role != Role.Def) e.Reads.Add(r.Holder);
             if (r.Role != Role.Use) e.Writes.Add(r.Holder);
+        }
+        // `$function dir/$(i)` (a long array) runs one of the functions of that folder
+        if (line.StartsWith("$function ", StringComparison.Ordinal) && line.EndsWith("/$(i)", StringComparison.Ordinal))
+        {
+            string prefix = line["$function ".Length..^"$(i)".Length];
+            e.Calls.UnionWith(pack.Functions.Keys.Where(k => k.StartsWith(prefix, StringComparison.Ordinal)));
+            return e;
         }
         if (line.StartsWith('$')) { e.Top = true; return e; }   // a macro line can be any command
         var c = call.Match(line);
@@ -247,7 +267,7 @@ sealed class Optimizer
     }
 
     // ================================================================ temporaries
-    bool SelfCopy(string line) => Copy(line) is { } m && m.Groups[1].Value == m.Groups[3].Value;
+    bool SelfCopy(string line) => Copy(line) is { } m && m.Groups[1].Value == m.Groups[3].Value && !volatiles.Contains(m.Groups[1].Value);
 
     static string Replace(string line, IEnumerable<Ref> refs, string with)
     {
@@ -356,7 +376,7 @@ sealed class Optimizer
         {
             if (Copy(lines[i]) is not { } m || m.Groups[1].Value != t) continue;
             string x = m.Groups[3].Value;
-            if (x == t) continue;
+            if (x == t || volatiles.Contains(x)) continue;
             for (int j = i + 1; j < lines.Count; j++)
             {
                 var refs = Refs(lines[j]).Where(r => r.Holder == t).ToList();
@@ -365,7 +385,9 @@ sealed class Optimizer
                 bool callWritesX = e.Calls.Any(c => effects[c].Top || effects[c].Writes.Contains(x));
                 var uses = refs.Where(r => r.Role == Role.Use).ToList();
                 bool inPlace = refs.Any(r => r.Role is Role.UseDef or Role.Opaque);
-                if (uses.Count > 0 && !inPlace && !(callWritesX && call.IsMatch(lines[j])))
+                // a condition's operands are read before the function it guards runs
+                bool conditionOnly = lines[j].StartsWith("execute ", StringComparison.Ordinal) && uses.All(u => u.At < lines[j].IndexOf(" run ", StringComparison.Ordinal));
+                if (uses.Count > 0 && !inPlace && (conditionOnly || !(callWritesX && call.IsMatch(lines[j]))))
                 {
                     lines[j] = Replace(lines[j], uses, x);
                     NowReads(path, x);
@@ -384,7 +406,7 @@ sealed class Optimizer
         {
             if (Copy(lines[c]) is not { } m || m.Groups[3].Value != t) continue;
             string d = m.Groups[1].Value;
-            if (d == t || d.StartsWith('#')) continue;
+            if (d == t || d.StartsWith('#') || volatiles.Contains(d)) continue;   // a volatile gets its value in one write
             if (lines.Skip(c + 1).Any(l => Mentions(l, t))) continue;
             int first = lines.FindIndex(l => Mentions(l, t));
             if (first >= c) continue;
@@ -445,6 +467,71 @@ sealed class Optimizer
                 if (line != lines[i]) (result ??= lines.ToList())[i] = line;
             }
             if (result != null) pack.Functions[path] = result;
+        }
+    }
+
+    /// Removes the loop-head functions whose one command was copied into every caller.
+    bool DropInlined()
+    {
+        var head = new Regex(@"/_while\d+$");
+        var unused = pack.Functions.Where(f => f.Value.Count == 1 && head.IsMatch(f.Key)).Select(f => f.Key).ToList();
+        if (unused.Count == 0) return false;
+        var named = new Regex(Regex.Escape(ns) + @":[a-z0-9_./\-]+");
+        var mentioned = pack.Functions.Values.SelectMany(f => f).SelectMany(l => named.Matches(l).Select(m => m.Value))
+            .Concat(pack.TickTag).Concat(pack.LoadTag).ToHashSet();
+        unused.RemoveAll(mentioned.Contains);
+        foreach (var path in unused) pack.Functions.Remove(path);
+        return unused.Count > 0;
+    }
+
+    // ================================================================ around recursive calls
+    /// Between two recursive calls the frame of the first is popped and the frame of the second pushed: keep the entry.
+    /// And an argument computed into a temporary so that the frame can still be saved is computed afterwards instead.
+    void TightenFrames()
+    {
+        string stack = Regex.Escape($"storage {ns}:mcs stack");
+        var push = new Regex($@"^data modify {stack} append value \{{\}}$");
+        var pop = new Regex($@"^data remove {stack}\[-1\]$");
+        var keep = new Regex($@"^execute store result {stack}\[-1\]\.k\d+ int 1 run scoreboard players get (\S+) {Regex.Escape(obj)}$");
+        foreach (var path in pack.Functions.Keys.ToList())
+        {
+            if (IsFrame(path)) continue;
+            var lines = pack.Functions[path].ToList();
+            if (!lines.Any(push.IsMatch)) continue;
+            // frames that hold storage values (.sN) are left as they are: a kept entry could leak one into the next
+            if (lines.Any(l => l.Contains("stack[-1].s", StringComparison.Ordinal))) continue;
+            bool changed = false;
+            for (int i = 0; i < lines.Count; i++)
+            {
+                if (!pop.IsMatch(lines[i])) continue;
+                int j = i + 1;
+                while (j < lines.Count && lines[j].StartsWith("scoreboard players ", StringComparison.Ordinal)) j++;
+                if (j >= lines.Count || !push.IsMatch(lines[j])) continue;
+                lines.RemoveAt(j);
+                lines.RemoveAt(i);
+                i--;
+                changed = true;
+            }
+            // t = x; t ± n…; <save x>; x = t   →   <save x>; x ± n…
+            for (int i = 0; i < lines.Count; i++)
+            {
+                if (Copy(lines[i]) is not { } m || !temp.IsMatch(m.Groups[1].Value)) continue;
+                string t = m.Groups[1].Value, x = m.Groups[3].Value;
+                if (volatiles.Contains(x)) continue;
+                var step = new Regex($@"^scoreboard players (add|remove) {Regex.Escape(t)} {Regex.Escape(obj)} (\d+)$");
+                int j = i + 1;
+                var steps = new List<Match>();
+                while (j < lines.Count && step.Match(lines[j]) is { Success: true } s) { steps.Add(s); j++; }
+                int saves = j;
+                while (j < lines.Count && (push.IsMatch(lines[j]) || keep.IsMatch(lines[j]) && !Mentions(lines[j], t))) j++;
+                if (j == saves || j >= lines.Count || lines[j] != $"scoreboard players operation {x} {obj} = {t} {obj}") continue;
+                if (pack.Functions.Sum(f => f.Value.Count(l => Mentions(l, t))) != steps.Count + 2) continue;
+                lines.RemoveAt(j);
+                lines.InsertRange(j, steps.Select(s => $"scoreboard players {s.Groups[1].Value} {x} {obj} {s.Groups[2].Value}"));
+                lines.RemoveRange(i, 1 + steps.Count);
+                changed = true;
+            }
+            if (changed) pack.Functions[path] = lines;
         }
     }
 

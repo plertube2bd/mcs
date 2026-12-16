@@ -60,9 +60,9 @@ public static void Main() {
 | `minecraft` | 대상 버전 또는 범위 (아래 참고) | `1.20.1-26.3` |
 | `resources` | 데이터팩에 그대로 복사할 폴더 (월드 생성, 태그 등) | — |
 | `description` | `pack.mcmeta` 설명 | `MC# datapack: <ns> (...)` |
-| `division` | `csharp`: `/`와 `%`가 C#과 같음(0 방향). `minecraft`: 스코어보드 연산 하나, 음의 무한대 방향(더 빠름, [나눗셈](language.md#마인크래프트-나눗셈-더-빠름) 참고) | `csharp` |
+| `division` | `csharp`: `/`와 `%`가 C#과 같음(0 방향). `minecraft`: 스코어보드 연산 하나, 음의 무한대 방향(기본값, [나눗셈](language.md#나눗셈과-나머지) 참고) | `minecraft` |
 | `runtime` | MC# 런타임 모드(mcs.jar, 26.1+): `optional`(설치되어 있으면 빠른 경로, 없으면 처음 접속한 플레이어에게 경고 한 번), `required`(모드가 있어야 팩이 시작됨, `Runtime.Sudo` 사용 가능), `off`. [런타임](runtime.md) 참고 | `optional` |
-| `language` | 프로젝트가 요구하는 MC# 언어 버전 (`"2.0"`, `"1.0"`도 컴파일됨). 컴파일러보다 높으면 오류 | — |
+| `language` | 프로젝트가 요구하는 MC# 언어 버전 (`"3.0"`, `"1.0"`도 컴파일됨. 3.0 미만이면 `division` 기본값이 `csharp`). 컴파일러보다 높으면 오류 | — |
 | `resourcepack` | 리소스팩 원본 폴더(`assets/…`). 데이터팩과 함께 `[PostEffect]` 효과까지 넣어 빌드. [리소스팩](resourcepack.md) 참고 | — |
 | `resourcepackOutput` / `resourcepackZip` | 리소스팩 출력 폴더 / `.zip`도 만들기 | `<출력>_rp` / `false` |
 | `deploy` / `world` | 빌드할 때마다 Prism Launcher 인스턴스(또는 게임 폴더)와 월드에 복사 | — |
@@ -77,7 +77,7 @@ public static void Main() {
 |---|---|---|
 | `<file.mcs ...>` | 소스 파일. 여러 개를 넘기면 하나의 데이터팩으로 묶입니다. | (필수) |
 | `--mc <버전>` / `--mc <최소>-<최대>` | 대상 마인크래프트 버전 또는 범위 | `1.20.1-26.3` |
-| `--division csharp\|minecraft` | `/`와 `%`의 반올림 방식 (`mcs.json`의 `division`과 같음) | `csharp` |
+| `--division csharp\|minecraft` | `/`와 `%`의 반올림 방식 (`mcs.json`의 `division`과 같음) | `minecraft` |
 | `-O0`, `--no-optimize` | 명령 최적화를 끕니다. 데이터팩 동작이 이상할 때 최적화 때문인지 확인하는 용도 | 최적화 켬 |
 | `--runtime optional\|required\|off` | MC# 런타임 모드 의존성 (`mcs.json`의 `runtime`과 같음, [런타임](runtime.md) 참고) | `optional` |
 | `--language <x.y>` | 프로젝트가 요구하는 MC# 언어 버전 (`mcs.json`의 `language`와 같음) | — |
@@ -256,7 +256,11 @@ dotnet bin/Release/net8.0/mcs.dll ../../examples/hello.mcs -o ../../out/hello
 | `Codegen.Libs.cs` | BlockLib / PlayerLib / TuiLib / SpawnEntity / SetWorldSpawn |
 | `Codegen.Math.cs` | `Q16`(Q15.16) 곱셈/나눗셈 헬퍼, C# 정수 나눗셈 헬퍼, MathLib (sin/cos/tan 룩업 테이블) |
 | `Codegen.Gui.cs` | GuiLib (표시 슬롯, `Board`, `BossBar`) |
-| `Codegen.Array.cs` | 쓰기 가능한 배열 (원소 스코어, 런타임 인덱스 탐색 트리) |
+| `Codegen.Array.cs` | 쓰기 가능한 배열 (원소 스코어, 런타임 인덱스 탐색 트리와 매크로) |
+| `Codegen.ByReference.cs` | `ref` / `out` 거부 (값은 복사됨) |
+| `Codegen.Volatile.cs` | `volatile` 변수 |
+| `ConstDivision.cs` | C#과 반올림이 다른 상수 나눗셈을 미리 계산 |
+| `Optimizer.Macro.cs` | 연속된 함수 매크로 점수 읽기를 하나로 합침 |
 | `Codegen.Objects.cs` | ItemLib, 오브젝트 한 번만 사용 규칙 (`Clone`, `Dispose`, 실행 시간 검사) |
 | `Codegen.Events.cs` | 플레이어 이벤트 (`[OnJoin]`, `[OnDeath]`, …) |
 | `Codegen.Mount.cs`, `Mount.cs` | `m.Mount` 연결, 스코어보드 클래스 (`class X : dummy`, 필드 자동 선언) |

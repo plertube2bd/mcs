@@ -154,12 +154,12 @@ final class Interpreter {
             case Binary b -> binary(b);
             case Assign a -> {
                 Object v = eval(a.value());
-                if (!a.op().equals("=")) v = arith(a.op().substring(0, 1), read(a.target(), a.line()), v, a.line());
+                if (!a.op().equals("=")) v = arith(a.op().substring(0, 1), read(a.target(), a.line()), v, a.line(), floorDivision());
                 yield write(a.target(), v, a.line());
             }
             case IncDec d -> {
                 Object old = read(d.target(), d.line());
-                Object now = arith(d.op().equals("++") ? "+" : "-", old, 1, d.line());
+                Object now = arith(d.op().equals("++") ? "+" : "-", old, 1, d.line(), false);
                 now = write(d.target(), now, d.line());
                 yield d.prefix() ? now : old;
             }
@@ -180,7 +180,7 @@ final class Interpreter {
             case ">": return num(l, b.line()) > num(r, b.line());
             case "<=": return num(l, b.line()) <= num(r, b.line());
             case ">=": return num(l, b.line()) >= num(r, b.line());
-            default: return arith(op, l, r, b.line());
+            default: return arith(op, l, r, b.line(), floorDivision());
         }
     }
 
@@ -189,16 +189,21 @@ final class Interpreter {
         return l == null ? r == null : l.equals(r);
     }
 
-    /** + - * / % with C# semantics: ints wrap, / and % truncate toward zero, decimals otherwise. */
-    private static Object arith(String op, Object l, Object r, int line) {
+    /** Like compiled code of the linked pack (no pack: the MC# default, floor division). */
+    private boolean floorDivision() {
+        return pack == null || pack.floorDivision();
+    }
+
+    /** + - * / % : ints wrap; int / and % round toward -infinity (floor) or toward zero like C#; decimals otherwise. */
+    private static Object arith(String op, Object l, Object r, int line, boolean floor) {
         if (op.equals("+") && (l instanceof String || r instanceof String)) return Symbols.format(l) + Symbols.format(r);
         if (l instanceof Integer a && r instanceof Integer b) {
             return switch (op) {
                 case "+" -> a + b;
                 case "-" -> a - b;
                 case "*" -> a * b;
-                case "/" -> { if (b == 0) throw new Error("division by zero", line); yield a / b; }
-                case "%" -> { if (b == 0) throw new Error("division by zero", line); yield a % b; }
+                case "/" -> { if (b == 0) throw new Error("division by zero", line); yield floor ? Math.floorDiv(a, b) : a / b; }
+                case "%" -> { if (b == 0) throw new Error("division by zero", line); yield floor ? Math.floorMod(a, b) : a % b; }
                 default -> throw new Error("unknown operator " + op, line);
             };
         }

@@ -30,11 +30,11 @@ Mods have far more power at run time, but need a loader on clients and server an
 | classes, structs, generics | fields flattened into scores; methods are functions; generics per type argument |
 | `Entity`, entity classes | tags |
 | `Position` | execute prefix |
-| `T[]` | one score per element; run-time index by binary search over functions |
+| `T[]` | one score per element; run-time index by binary search over functions (a function macro for long arrays on 1.20.2+) |
 | `static readonly` arrays | compile-time tables |
 | `static` fields | `$static.<class path>.<field>`, initialized once, kept across reloads |
 
-`/` and `%` give C# results (sign fixes are added); `Math.FloorDiv` / `FloorMod` are the floor versions.
+`/` and `%` on `int` are the scoreboard's floor division; `#/`, `[CSharpDivision]` or `"division": "csharp"` give C# results (sign fixes are added).
 
 ## Features
 

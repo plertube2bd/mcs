@@ -1,0 +1,7 @@
+// A project that asks for MC# 2.0 keeps C# division.
+// @args --language 2.0
+public static void Main()
+{
+    int a = -7;
+    m.Console.WriteLine($"{a / 2} {a % 2} {-7 / 2}");
+}

@@ -1,7 +1,0 @@
-// A constant '~/' with a negative operand would be folded as C# division.
-// @error constant '~/'
-public static void Main()
-{
-    int x = -7 ~/ 2;
-    m.Console.WriteLine($"{x}");
-}

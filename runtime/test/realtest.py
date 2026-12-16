@@ -28,9 +28,9 @@ import mcsim  # noqa: E402
 CACHE = os.path.join(os.path.expanduser('~'), '.cache', 'mcs', 'runtime-servers')
 DLL = os.path.join(ROOT, 'src', 'Mcs.Compiler', 'bin', 'Release', 'net8.0', 'mcs.dll')
 FORMATS = {'26.1': 101, '26.1.1': 101, '26.1.2': 101, '26.2': 107, '26.3': 121}
-JARS = {'fabric': 'runtime/fabric/build/libs/mcs-fabric-1.0.0.jar',
-        'neoforge': 'runtime/neoforge/build/libs/mcs-neoforge-1.0.0.jar',
-        'paper': 'runtime/paper/build/libs/mcs-paper-1.0.0.jar'}
+JARS = {'fabric': 'runtime/fabric/build/libs/mcs-fabric-2.0.0.jar',
+        'neoforge': 'runtime/neoforge/build/libs/mcs-neoforge-2.0.0.jar',
+        'paper': 'runtime/paper/build/libs/mcs-paper-2.0.0.jar'}
 
 
 def fetch(url, dest):
@@ -262,6 +262,8 @@ def run_checks(srv, v, packs):
         check('mcsi run (locals, pack statics, pack methods)', True)
     except TimeoutError as e:
         check('mcsi run (locals, pack statics, pack methods)', False, str(e))
+    r = cmd('mcsi run print($"div={-7 / 2} {-7 % 2} {ia / ib}")', r'div=-4 1 -4')   # like the compiled pack
+    check('mcsi division follows the pack', isinstance(r, str), str(r))
     r = cmd('mcsi run /say from-mcsi', r'from-mcsi')
     check('mcsi command line', isinstance(r, str), str(r))
     r = cmd('mcsi run int y = 1 / 0;', r'mcsi: .*division by zero')

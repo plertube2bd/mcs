@@ -12,5 +12,5 @@ public static void Main()
     Expect("middle", Clamp(5, 0, 10), 5);
     Expect("below", Clamp(-3, 0, 10), 0);
     Expect("above", Clamp(99, 0, 10), 10);
-    Expect("division", -7 / 2, -3);
+    Expect("division", -7 / 2, -4);
 }

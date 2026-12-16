@@ -38,8 +38,8 @@
         "csharp",
         "minecraft"
       ],
-      "default": "csharp",
-      "description": "How / and % round: csharp (toward zero, like C#) or minecraft (one scoreboard operation, toward −∞ — faster)"
+      "default": "minecraft",
+      "description": "How / and % round: minecraft (default: one scoreboard operation, toward −∞) or csharp (toward zero, like C#)"
     },
     "runtime": {
       "type": "string",
@@ -54,8 +54,8 @@
     "language": {
       "type": "string",
       "pattern": "^\\d+\\.\\d+$",
-      "default": "2.0",
-      "description": "MC# language version this project needs, e.g. \"2.0\" (a newer version than the compiler is an error)"
+      "default": "3.0",
+      "description": "MC# language version this project needs, e.g. \"3.0\" (a newer version than the compiler is an error; below 3.0, division defaults to csharp)"
     },
     "resourcepack": {
       "type": "string",

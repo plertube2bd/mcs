@@ -15,7 +15,7 @@ readonly record struct DivHint(DivMode Mode, bool NonNeg);
 public sealed partial class Codegen
 {
     /// The Preprocessor writes these comments right after the operator token of `#/`, `~/`, `#/=` and `~/=`.
-    static DivMode ModeOf(SyntaxToken op)
+    internal static DivMode ModeOf(SyntaxToken op)
     {
         foreach (var t in op.TrailingTrivia)
         {
@@ -38,21 +38,6 @@ public sealed partial class Codegen
         return new DivHint(mode, nonNeg);
     }
 
-    /// A constant `a ~/ b` is folded by Roslyn as C# division. When that differs from floor division (a negative
-    /// operand with a remainder) the result would be silently wrong, so it is an error.
-    void CheckConstFloor(ExpressionSyntax e)
-    {
-        foreach (var d in e.DescendantNodesAndSelf().OfType<BinaryExpressionSyntax>())
-        {
-            if (!d.IsKind(SyntaxKind.DivideExpression) || ModeOf(d.OperatorToken) != DivMode.Floor) continue;
-            if (cur.Model.GetConstantValue(d.Left).Value is not int a || cur.Model.GetConstantValue(d.Right).Value is not int b || b == 0) continue;
-            if (FloorDiv(a, b) != a / b)
-                throw new UnsupportedException(d, $"'{d}': a constant '~/' with a negative operand would be folded as C# division ({a / b}) instead of floor division ({FloorDiv(a, b)}). Write the constant yourself, or use '#/' for C# division.");
-        }
-    }
-
-    Var ConstOfChecked(ExpressionSyntax x, object? value, VK k) { CheckConstFloor(x); return ConstOf(value, k); }
-
     // ---------------------------------------------------------------- non-negative proof
     // Facts are only used when they hold for every possible value, including 32-bit wrap-around: an interval
     // that could leave the int range is "unknown".
@@ -72,7 +57,7 @@ public sealed partial class Codegen
             case PrefixUnaryExpressionSyntax u when u.IsKind(SyntaxKind.UnaryPlusExpression): return IntRange(u.Operand);
             case PrefixUnaryExpressionSyntax u when u.IsKind(SyntaxKind.UnaryMinusExpression):
                 return IntRange(u.Operand) is { } r ? Fit(-r.hi, -r.lo) : null;
-            case IdentifierNameSyntax id when cur.Model.GetSymbolInfo(id).Symbol is ILocalSymbol local:
+            case IdentifierNameSyntax id when cur.Model.GetSymbolInfo(id).Symbol is ILocalSymbol local && !volatileSymbols.Contains(local):
                 return LoopCounterRange(id, local);
             case BinaryExpressionSyntax b:
             {

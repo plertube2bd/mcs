@@ -15,11 +15,15 @@ sealed class ArrVar(string baseName, int length, VK elem) : Var
 }
 
 /// Writable arrays. Constant indexes are plain score accesses; runtime indexes go through a per-array binary
-/// dispatch tree (`execute if score $__arr.i matches …`), so no macros are needed (works on every version).
+/// dispatch tree (`execute if score $__arr.i matches …`, works on every version) or, for long arrays on versions
+/// with function macros, through one macro call.
 /// Out-of-range runtime reads give 0 and writes are ignored (Minecraft cannot throw).
 public sealed partial class Codegen
 {
     const int MaxArrayLength = 16384, ArrLeaf = 8;
+    /// Longer arrays are indexed through a function macro (1.20.2+): `$function …/g/$(i)` picks one of one function
+    /// per element. A dispatch tree this deep costs more than instantiating the macro.
+    const int ArrMacroAbove = 32;
     readonly Dictionary<IFieldSymbol, ArrVar> arrFields = new(SymbolEqualityComparer.Default);
     int arrTreeCounter;
 
@@ -121,12 +125,32 @@ public sealed partial class Codegen
         return (a, new ScoreOp(ToTemp(idx)));
     }
 
+    bool UseArrayMacro(ArrVar a) => opts.Optimize && prof.Macros && a.Length > ArrMacroAbove;
+
+    /// The command that runs the element function of a long array for the index in `index` (in range only).
+    string ArrayMacroCall(ArrVar a, string op, string index)
+    {
+        Emit($"execute store result storage {Storage} arr.i int 1 run scoreboard players get {index}");
+        return $"execute if score {index} matches 0..{a.Length - 1} run function {ns}:__arr/a{a.TreeId}/{op}_m with storage {Storage} arr";
+    }
+
     void EnsureTrees(ArrVar a)
     {
         if (a.TreeId >= 0) return;
         a.TreeId = arrTreeCounter++;
         string dir = $"{ns}:__arr/a{a.TreeId}";
         string Elem(int k) => H($"{a.Base}[{k}]");
+        if (UseArrayMacro(a))
+        {
+            for (int k = 0; k < a.Length; k++)
+            {
+                pack.Functions[$"{dir}/g/{k}"] = new() { $"scoreboard players operation {ArrV} = {Elem(k)}" };
+                pack.Functions[$"{dir}/s/{k}"] = new() { $"scoreboard players operation {Elem(k)} = {ArrV}" };
+            }
+            pack.Functions[$"{dir}/get_m"] = new() { $"$function {dir}/g/$(i)" };
+            pack.Functions[$"{dir}/set_m"] = new() { $"$function {dir}/s/$(i)" };
+            return;
+        }
         void Node(string op, int lo, int hi)
         {
             var cmds = new List<string>();
@@ -156,9 +180,13 @@ public sealed partial class Codegen
     {
         if (idx is ConstOp c) return new ScoreOp(ElemHolder(a, c.Value, at));
         EnsureTrees(a);
-        SetHolder(ArrI, idx);
         Emit($"scoreboard players set {ArrV} 0");   // out of range → 0
-        Emit($"function {ns}:__arr/a{a.TreeId}/get_0_{a.Length - 1}");
+        if (UseArrayMacro(a) && idx is ScoreOp g) Emit(ArrayMacroCall(a, "get", g.Holder));
+        else
+        {
+            SetHolder(ArrI, idx);
+            Emit($"function {ns}:__arr/a{a.TreeId}/get_0_{a.Length - 1}");
+        }
         return new ScoreOp(ToTemp(new ScoreOp(ArrV)));
     }
 
@@ -167,8 +195,12 @@ public sealed partial class Codegen
         if (idx is ConstOp c) { SetHolder(ElemHolder(a, c.Value, at), value); return; }
         EnsureTrees(a);
         SetHolder(ArrV, value);
-        SetHolder(ArrI, idx);
-        Emit($"function {ns}:__arr/a{a.TreeId}/set_0_{a.Length - 1}");
+        if (UseArrayMacro(a) && idx is ScoreOp s) Emit(ArrayMacroCall(a, "set", s.Holder));
+        else
+        {
+            SetHolder(ArrI, idx);
+            Emit($"function {ns}:__arr/a{a.TreeId}/set_0_{a.Length - 1}");
+        }
     }
 
     static char? CompoundOp(AssignmentExpressionSyntax a) => a.Kind() switch
@@ -226,7 +258,7 @@ public sealed partial class Codegen
         var lv = new ScoreVar(UniqueHolder(loopSym.Name), a.Elem);
         cur.Locals[loopSym] = lv;
         Emit($"scoreboard players set {i} 0");
-        EmitLoop(() => Cond.Of($"if score {i} matches ..{a.Length - 1}"),
+        EmitLoop(body => cur.Sink.Add($"execute if score {i} matches ..{a.Length - 1} run function {body}"),
             () => { SetHolder(lv.Holder, ArrGet(a, new ScoreOp(i), fe)); EmitStmt(fe.Statement); },
             MayAbort(fe.Statement),
             () => Emit($"scoreboard players add {i} 1"));

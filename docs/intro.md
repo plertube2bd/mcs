@@ -7,6 +7,14 @@
 **Minecraft# (MC#)** lets you write in a syntax almost identical to C# and turns it into a **vanilla datapack**.
 No mods, no Fabric or Forge: put the result into the world folder and it works.
 
+## Why was it made?
+
+> **Q.** Why not just write a mod? It has variables, plenty of libraries and optimization.
+> **A.** With a mod every player has to install Fabric or Forge, and it is hard to ship it with a map.
+>
+> **Q.** ...Then make a language that wraps datapacks.
+> **A.** So we did.
+
 ## Compare
 
 **Summon a zombie with 100 health and print its health to chat.**

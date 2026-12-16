@@ -60,9 +60,9 @@ There are two ways to build. Both produce the same result. `run` instead of `bui
 | `minecraft` | Target version or range (see below) | `1.20.1-26.3` |
 | `resources` | Folder copied into the datapack unchanged (worldgen, tags, …) | — |
 | `description` | `pack.mcmeta` description | `MC# datapack: <ns> (...)` |
-| `division` | `csharp`: `/` and `%` like C# (toward zero). `minecraft`: one scoreboard operation, toward −∞ (faster; see [division](language.md#minecraft-division-faster)) | `csharp` |
+| `division` | `csharp`: `/` and `%` like C# (toward zero). `minecraft`: one scoreboard operation, toward −∞ (the default; see [division](language.md#division-and-remainder)) | `minecraft` |
 | `runtime` | MC# runtime mod (mcs.jar, 26.1+): `optional` (fast paths when installed; without it, a warning to the first player once), `required` (the pack only starts with it; enables `Runtime.Sudo`), `off`. See [runtime](runtime.md) | `optional` |
-| `language` | MC# language version the project needs (`"2.0"`; `"1.0"` still compiles). A newer version than the compiler is an error | — |
+| `language` | MC# language version the project needs (`"3.0"`; `"1.0"` still compiles, and below 3.0 `division` defaults to `csharp`). A newer version than the compiler is an error | — |
 | `resourcepack` | Resource pack source folder (`assets/…`), built next to the datapack with the `[PostEffect]` effects; see [resource packs](resourcepack.md) | — |
 | `resourcepackOutput` / `resourcepackZip` | Resource pack output folder / also write a `.zip` | `<output>_rp` / `false` |
 | `deploy` / `world` | Copy the packs into a Prism Launcher instance (or game folder) and world after each build | — |
@@ -77,7 +77,7 @@ There are two ways to build. Both produce the same result. `run` instead of `bui
 |---|---|---|
 | `<file.mcs ...>` | Source files. If you pass several files, they compile into one datapack. | (required) |
 | `--mc <version>` / `--mc <min>-<max>` | Target Minecraft version or range | `1.20.1-26.3` |
-| `--division csharp\|minecraft` | How `/` and `%` round (same as `division` in `mcs.json`) | `csharp` |
+| `--division csharp\|minecraft` | How `/` and `%` round (same as `division` in `mcs.json`) | `minecraft` |
 | `-O0`, `--no-optimize` | Turns the command optimizer off: to find out whether it changed what a datapack does | optimizer on |
 | `--runtime optional\|required\|off` | MC# runtime mod dependency (same as `runtime` in `mcs.json`, see [runtime](runtime.md)) | `optional` |
 | `--language <x.y>` | MC# language version the project needs (same as `language` in `mcs.json`) | — |
@@ -256,7 +256,11 @@ Run the installer again to update. **Update check:** `mcs update-check` says whe
 | `Codegen.Libs.cs` | BlockLib / PlayerLib / TuiLib / SpawnEntity / SetWorldSpawn |
 | `Codegen.Math.cs` | `Q16` (Q15.16) multiply/divide helpers, C# integer division helpers, MathLib (sin/cos/tan lookup table) |
 | `Codegen.Gui.cs` | GuiLib (display slots, `Board`, `BossBar`) |
-| `Codegen.Array.cs` | Writable arrays (element scores, runtime-index lookup trees) |
+| `Codegen.Array.cs` | Writable arrays (element scores, runtime-index lookup trees and macros) |
+| `Codegen.ByReference.cs` | Rejects `ref` / `out` (values are copied) |
+| `Codegen.Volatile.cs` | `volatile` variables |
+| `ConstDivision.cs` | Folds constant divisions that C# would round differently |
+| `Optimizer.Macro.cs` | Merges consecutive function-macro score reads |
 | `Codegen.Objects.cs` | ItemLib, object single-use rule (`Clone`, `Dispose`, run-time guard) |
 | `Codegen.Events.cs` | Player events (`[OnJoin]`, `[OnDeath]`, …) |
 | `Codegen.Mount.cs`, `Mount.cs` | `m.Mount` bindings; scoreboard classes (`class X : dummy`, auto-declared fields) |

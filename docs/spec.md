@@ -3,7 +3,7 @@
 | Item | Content |
 |---|---|
 | Document | MC# Language Specification (MCS-SPEC) |
-| Language version | **MC# 2.0** |
+| Language version | **MC# 3.0** |
 | Edition | 1st edition, 2026-11-28 |
 | Implementation covered | the `mcs` compiler (this repository), Minecraft Java Edition 1.20.1 – 26.3 |
 | Status | Normative. Annexes B–E are informative |
@@ -196,15 +196,15 @@ Rules about observable behaviour are checked by tests. Which test checks which r
 
 8.1.1 `+`, `-`, `*`, `++`, `--` and compound assignment wrap in 32-bit two's complement. `2147483647 + 1` → −2147483648.
 
-8.1.2 By default `/` and `%` behave as in C#: the quotient is truncated toward zero and the remainder takes the sign of the dividend. `-7 / 2` → −3, `-7 % 2` → −1.
+8.1.2 By default `/` and `%` on `int` are Minecraft's scoreboard division: the quotient rounds toward negative infinity and the remainder takes the sign of the divisor. `-7 / 2` → −4, `-7 % 2` → 1. Constant expressions evaluate the same way.
 
-8.1.3 In methods and classes marked `[MinecraftDivision]`, and in projects with `"division": "minecraft"`, `/` rounds toward negative infinity and `%` takes the sign of the divisor. `-7 / 2` → −4, `-7 % 2` → 1. `[CSharpDivision]` restores 8.1.2.
+8.1.3 In methods and classes marked `[CSharpDivision]`, and in projects with `"division": "csharp"`, they behave as in C#: the quotient is truncated toward zero and the remainder takes the sign of the dividend (`-7 / 2` → −3, `-7 % 2` → −1). `[MinecraftDivision]` restores 8.1.2.
 
-8.1.3a `a #/ b` is always the C# division of 8.1.2, even in the situations of 8.1.3 and 8.1.3b. `a ~/ b` (and `~/=`, `#/=`) is always the floor division of 8.1.3, on `int` operands only; a constant `~/` whose C# value differs from the floor value is a compile-time error. A zero divisor leaves the dividend, and the game reports an error for the underlying command.
+8.1.3a `a #/ b` is always the C# division of 8.1.3 and `a ~/ b` always the floor division of 8.1.2 (also `#/=`, `~/=`), on `int` operands only.
 
-8.1.3b A plain `/` or `%` on `int` operands (without `[MinecraftDivision]`, with optimization on) compiles to the scoreboard operation only when the dividend is provably >= 0 and the divisor provably >= 1 for every value, including 32-bit wrap-around; otherwise it is the C# division of 8.1.2. The result never differs from 8.1.2. Provable are constants, `for (int i = C; i < E; i++)` counters (C >= 0 constant, E an int, `i` not written elsewhere), and `+ - * / %` of provable values whose range cannot leave the int range.
+8.1.3b Where C# division applies, an implementation may use the single scoreboard operation when the dividend is provably >= 0 and the divisor provably >= 1 for every value. The result is the same.
 
-8.1.4 Division by zero **leaves the dividend** (`x / 0` → `x`, `x % 0` → `x`). There is no exception.
+8.1.4 Division by zero **leaves the dividend** (`x / 0` → `x`, `x % 0` → `x`). There is no exception; the game may report an error for the command.
 
 ### 8.2 Milli
 
@@ -303,7 +303,7 @@ A method becomes one function; parameters and the return value are passed in fix
 | top-level `Half(Q16 x)` | `half` | `<ns>:half` |
 | `static class Geo { static int AddTwo(int a, int b) }` | `geo.add_two` | `<ns>:geo/add_two` |
 
-9.4.2 **Score parameters.** A parameter `x` of type `int`, `bool`, `Milli` or `Q16` is the holder `$<p>.x` (objective `mcs.<ns>`), represented as in 7.1 (`bool` 0/1, `Milli` ×1000, `Q16` ×65536). The caller sets all parameter holders, including those with default values, then runs the function. The function is not guaranteed to leave them unchanged.
+9.4.2 **Score parameters.** A parameter `x` of type `int`, `bool`, `Milli` or `Q16` is the holder `$<p>.x` (objective `mcs.<ns>`), represented as in 7.1 (`bool` 0/1, `Milli` ×1000, `Q16` ×65536). The caller sets all parameter holders, including those with default values, then runs the function. The function is not guaranteed to leave them unchanged. Arguments are passed by value: `ref` and `out` parameters, `ref` locals and `ref` returns are errors (`in` is allowed).
 
 9.4.3 **Score return value.** For a return type of `int`, `bool`, `Milli` or `Q16`, the result is in `$<p>#ret` when the function ends. The function's `/return` value is unspecified.
 
@@ -332,6 +332,12 @@ A method becomes one function; parameters and the return value are passed in fix
 9.4.11 (informative) Built with the MC# runtime (`"runtime"` not `off`, 26.1+), `data/<ns>/mcs/symbols.json` records each method's name, function path, parameters and return holder.
 
 ---
+
+### 9.5 volatile
+
+9.5.1 A static field or local variable of type `int`, `bool`, `Milli` or `Q16` may be declared `volatile`: its score may be changed or reset from outside the program. `volatile` on anything else is an error.
+
+9.5.2 Each read of it in the source reads the score once, and each assignment writes the finished value once, in the order of evaluation. A score without a value reads as 0. `++` and `--` are one command each.
 
 ## 10 Execution model
 
@@ -512,11 +518,11 @@ A method becomes one function; parameters and the return value are passed in fix
 
 14.4 IDs in namespaces other than `minecraft:` are an error.
 
-14.5 This document defines **MC# language 2.0** (2.0 adds the `#/` and `~/` division operators and changes the recursion frame layout of generated packs; every 1.0 program still compiles and keeps its meaning). A language version is `<major>.<minor>`. A new minor version adds features without changing the meaning of conforming programs; only a new major version may change it.
+14.5 This document defines **MC# language 3.0**. 3.0 changes the default meaning of `int` `/` and `%` to floor division (the 2.x behaviour is `"division": "csharp"`); 3.0 also adds `volatile` (9.5). 2.0 added the `#/` and `~/` operators. A language version is `<major>.<minor>`. A new minor version adds features without changing the meaning of conforming programs; only a new major version may change it.
 
-14.6 An implementation defines `MCS_<major>_<minor>_OR_GREATER` for every language version up to the one it implements (`MCS_1_0_OR_GREATER` and `MCS_2_0_OR_GREATER` for 2.0). `mcs --version` prints the language version.
+14.6 An implementation defines `MCS_<major>_<minor>_OR_GREATER` for every language version up to the one it implements (`MCS_1_0_OR_GREATER`, `MCS_2_0_OR_GREATER` and `MCS_3_0_OR_GREATER` for 3.0). `mcs --version` prints the language version.
 
-14.7 `"language"` in `mcs.json` (or `--language`) is the language version a project requires. It is an error if higher than the implementation's, or not of the form `<major>.<minor>`.
+14.7 `"language"` in `mcs.json` (or `--language`) is the language version a project requires. It is an error if higher than the implementation's, or not of the form `<major>.<minor>`. If `"division"` is not set and the required version is below 3.0, `int` `/` and `%` are the C# division of 8.1.3.
 
 ---
 
@@ -589,7 +595,7 @@ The simulator marks commands Minecraft would reject with `! <error>`. The `--rea
 
 ## Annex D (informative) Defects fixed in this edition
 
-Each is checked by `tests/cases/regressions.mcs`.
+Each is checked by `tests/cases/regressions.mcs` (D.7 by `tests/errors/by_reference.mcs`).
 
 | # | Defect | Previous behaviour | Rule |
 |---|---|---|---|
@@ -599,6 +605,7 @@ Each is checked by `tests/cases/regressions.mcs`.
 | D.4 | reading an unset external score | assignment kept the old value; `==0` and `!=0` disagreed | 7.4 |
 | D.5 | `Milli` `*`, `/` | raw values were multiplied first and overflowed above about 2147 (`3000f * 2` → 1705.032) | 8.2 |
 | D.6 | constant `Milli`/`Q16` arguments of `[Inline]` in commands | the raw score was inserted (`0.37f` → `370`) | 13.3.2 |
+| D.7 | `ref` / `out` parameters | compiled, and what the method wrote was lost | 9.4.2 |
 
 **Upgrading from an earlier edition:** D.3 changed the holder names of static fields in **nested** classes (for example `$static.state.lit` → `$static.lamps.state.lit`). Static fields of top-level classes and top-level fields are unchanged. In an existing world, renamed fields start again from their initial value (9.3.1).
 
@@ -612,13 +619,16 @@ Each is checked by `tests/cases/regressions.mcs`.
 |---|---|
 | 9.4.1–9.4.3 calling convention | `callconv.mcs`, `interact.mcs` |
 | 9.4.5–9.4.7, 10.7 objects, entities, recursion | `classes.mcs`, `entities.mcs`, `recursion.mcs` |
-| 14.5–14.7 language version | `language.mcs`, `errors/language.mcs` |
+| 14.5–14.7 language version | `language.mcs`, `errors/language.mcs`, `division_language2.mcs` |
 | 6.2.2, 9.2.1–9.2.2 static names | `regressions.mcs`, `tutorial/examples/t02_names.mcs` |
 | 7.1, 8.1.1 integer wrapping | `numbers.mcs`, `basics.mcs` |
 | 7.4 unset scores | `regressions.mcs`, `tutorial/examples/t03_order.mcs` |
-| 8.1.2–8.1.4 division | `division.mcs`, `mcdivision.mcs`, `division_ops.mcs`, `errors/division_floor_const.mcs`, `errors/division_floor_milli.mcs`, `tutorial/examples/t08_testing.mcs` |
+| 8.1.2–8.1.4 division | `division.mcs`, `mcdivision.mcs`, `division_ops.mcs`, `division_floor.mcs`, `errors/division_floor_milli.mcs`, `tutorial/examples/t08_testing.mcs` |
 | 8.2 Milli | `regressions.mcs`, `numbers.mcs`, `tutorial/examples/t04_decimals.mcs` |
 | 8.3 Q16 | `numbers.mcs`, `math.mcs` |
+| 9.4.2 no passing by reference | `errors/by_reference.mcs` |
+| 9.5 volatile | `volatile.mcs`, `errors/volatile.mcs` |
+| array and macro-read optimizations (no change in behaviour) | `opt_arrays.mcs`, `opt_reads.mcs` |
 | 9.3 lifetimes, 10.1 load order | `tutorial/examples/t02_lifetime.mcs` |
 | 10.3 tick order | `tick.mcs`, `tutorial/examples/t03_order.mcs` |
 | 10.4 events | `events.mcs`, `tutorial/examples/t06_context.mcs` |

@@ -556,7 +556,7 @@ public sealed partial class Codegen
                 val = k switch
                 {
                     VK.String => new StrVar(ConstString(x)),
-                    VK.Int or VK.Bool or VK.Fixed or VK.Double => cur.Model.GetConstantValue(x) is { HasValue: true } xc ? ConstOfChecked(x, xc.Value, k)
+                    VK.Int or VK.Bool or VK.Fixed or VK.Double => cur.Model.GetConstantValue(x) is { HasValue: true } xc ? ConstOf(xc.Value, k)
                         : EvalNum(x, k) is var ev && ev is ConstOp c ? new ConstVar(c.Value, k) : new ScoreVar(ToTemp(ev), k),
                     VK.Position => new PosVar(EvalPos(x)),
                     VK.Ref => Resolve(GetRef(x)),

@@ -1,0 +1,49 @@
+// volatile: the score can be changed from outside, so every access is one real read or write.
+static volatile int hp;
+static volatile bool flag;
+static volatile Milli speed;
+
+public static void Main()
+{
+    asm $"scoreboard players set $static.hp mcs.volatile 7"
+    int a = hp;
+    asm $"scoreboard players set $static.hp mcs.volatile 20"
+    int b = hp;
+    m.Console.WriteLine($"outside write {a} {b}");
+
+    // a score that was reset reads as 0
+    asm $"scoreboard players reset $static.hp mcs.volatile"
+    int c = hp + 5;
+    bool zero = hp == 0;
+    m.Console.WriteLine($"reset {c} {zero} {hp}");
+
+    hp = c * 2 + 1;
+    hp += 3;
+    hp -= c;
+    hp *= hp;
+    hp /= -3;
+    hp++;
+    int d = hp++;
+    int e = ++hp;
+    int f = (hp = 40);
+    m.Console.WriteLine($"writes {hp} {d} {e} {f}");
+
+    hp = hp;
+    flag = hp > 10 && !flag;
+    speed = speed + 1.5f;
+    speed *= 2;
+    m.Console.WriteLine($"flag {flag} speed {speed}");
+
+    volatile int local = 1;
+    for (volatile int i = 0; i < 3; i++) local = local * 3;
+    int twice = local + local;
+    m.Console.WriteLine($"local {local} {twice}");
+    switch (hp)
+    {
+        case 40: hp = 41; break;
+        case 41: m.Console.WriteLine("not twice"); break;
+    }
+    if (hp > 40) hp = 0; else m.Console.WriteLine("not reached");
+    while (hp < 3) hp++;
+    m.Console.WriteLine($"end {hp}");
+}

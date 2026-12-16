@@ -9,7 +9,7 @@ static void Fast() {
     m.Console.WriteLine($"fast: {q} {r} {f} {a / 3} {a % -3}");
 }
 
-static void Normal() => m.Console.WriteLine($"csharp: {a / b} {a % b} {a / 3} {a % -3}");
+[CSharpDivision] static void Normal() => m.Console.WriteLine($"csharp: {a / b} {a % b} {a / 3} {a % -3}");
 
 [MinecraftDivision]
 static class Grid {

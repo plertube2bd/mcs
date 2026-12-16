@@ -1,0 +1,46 @@
+// Long arrays with run-time indexes (macro dispatch where the version has macros, a tree before 1.20.2),
+// '&&' conditions that need commands of their own, and recursion with two calls per level.
+static int[] big = new int[40];
+static int n = 40, calls;
+
+static bool Count() { calls++; return true; }
+static int Fib(int k) => k < 2 ? k : Fib(k - 1) + Fib(k - 2);
+static int Weighted(int k, int w)
+{
+    if (k <= 0) return w;
+    int left = Weighted(k - 1, w + 1);
+    int right = Weighted(k - 2, w * 2);
+    return left - right + k;
+}
+
+public static void Main()
+{
+    for (int i = 0; i < n; i++) big[i] = (i * 37 + 11) % n;
+    // insertion sort: the inner loop's condition reads the array
+    for (int i = 1; i < n; i++)
+    {
+        int v = big[i], j = i - 1;
+        while (j >= 0 && big[j] > v) { big[j + 1] = big[j]; j--; }
+        big[j + 1] = v;
+    }
+    int sum = 0;
+    for (int i = 0; i < n; i++) sum = sum * 3 + big[i];
+    m.Console.WriteLine($"sorted {big[0]} {big[1]} {big[39]} sum {sum}");
+
+    int outside = n + 5, below = -1;
+    big[outside] = 99;
+    big[below] = 98;
+    m.Console.WriteLine($"outside {big[outside]} {big[below]}");
+    big[n / 2] += 100;
+    big[n / 2]++;
+    m.Console.WriteLine($"compound {big[n / 2]}");
+
+    int k = 3;
+    if (k > 5 && Count()) m.Console.WriteLine("no");
+    if (k > 1 && Count() && k < 9) m.Console.WriteLine($"yes {calls}");
+    if (Count() && Count() && big[k] > 100 && Count()) m.Console.WriteLine("no");
+    m.Console.WriteLine($"calls {calls}");
+    while (k > 0 && big[k] >= 0 && Count()) k--;
+    m.Console.WriteLine($"loop {k} {calls}");
+    m.Console.WriteLine($"fib {Fib(12)} weighted {Weighted(7, 1)}");
+}

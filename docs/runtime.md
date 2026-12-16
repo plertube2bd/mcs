@@ -135,7 +135,7 @@ int n = cmd("data get storage game:mcs v");   // a command's result
 - **Supported:** `int` `bool` `Q16` `Milli` `string` `var` locals, operators, `if` `while` `for` `do` `break` `continue`, `?:`, casts, `$"…{expr}…"`, `Math.*`, `m.Random`.
 - **Linked to the pack:** read and write statics (`int`/`bool`/`Milli`/`Q16`/`NString`), call static methods with `int`/`bool`/`Milli`/`Q16` parameters and results. A method runs to completion (as `@s` = you) before the next statement.
 - **Not supported:** classes and objects, `new`, `foreach`, `switch`, `Wait()`, library objects (`Player`, `Entity` …). Use `/commands` or the pack's methods for those.
-- Numbers behave like C# (`int` wraps, `/` and `%` round toward zero). Values written to pack variables are rounded to the variable's precision.
+- `int` wraps; `/` and `%` round as in the linked pack (toward −∞ by default, toward zero with `"division": "csharp"`). Values written to pack variables are rounded to the variable's precision.
 - Commands run with your own permissions; the interpreter never raises them.
 
 ## Tests

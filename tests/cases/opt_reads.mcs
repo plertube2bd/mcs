@@ -1,0 +1,26 @@
+// Macro reads in a row are merged into one macro function.
+// @mc 1.20.2-26.3
+static int x = 2, y = 3;
+
+static int Corner(int a, int b)
+{
+    int c00 = m.Result($"scoreboard players get #{a}_{b} grid");
+    int c10 = m.Result($"scoreboard players get #{a + 1}_{b} grid");
+    int c01 = m.Result($"scoreboard players get #{a}_{b + 1} grid");
+    int c11 = m.Result($"scoreboard players get #{a + 1}_{b + 1} grid");
+    return c00 * 1000 + c10 * 100 + c01 * 10 + c11;
+}
+
+public static void Main()
+{
+    asm scoreboard objectives add grid dummy
+    asm scoreboard players set #2_3 grid 1
+    asm scoreboard players set #3_3 grid 2
+    asm scoreboard players set #2_4 grid 3
+    asm scoreboard players set #3_4 grid 4
+    m.Console.WriteLine($"corners {Corner(x, y)} missing {Corner(y, x)}");
+    // the second read's argument depends on the first read's result
+    int first = m.Result($"scoreboard players get #{x}_{y} grid");
+    int second = m.Result($"scoreboard players get #{x + first}_{y} grid");
+    m.Console.WriteLine($"chain {first} {second}");
+}

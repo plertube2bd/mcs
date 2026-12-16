@@ -1,0 +1,5 @@
+[t0] ! No score for #3_2 in grid  ← scoreboard players get #3_2 grid
+[t0] ! No score for #4_2 in grid  ← scoreboard players get #4_2 grid
+[t0] ! No score for #4_3 in grid  ← scoreboard players get #4_3 grid
+[t0] corners 1234 missing 20
+[t0] chain 1 2

@@ -503,7 +503,7 @@ Milli  c = Math.Cos(1.0f);       // Milli 오버로드 → Milli 결과
 |---|---|
 | `Math.Sin(x)`, `Math.Cos(x)`, `Math.Tan(x)` | 라디안 단위. `Q16`, `Milli` 오버로드 |
 | `Math.PI`, `Math.Tau`, `Math.Deg2Rad`, `Math.Rad2Deg` | 상수 (컴파일 타임에 계산) |
-| `Math.FloorDiv(a, b)`, `Math.FloorMod(a, b)` | `int` 내림 나눗셈 / 제수 부호를 따르는 나머지. 각각 스코어보드 명령어 하나 (`/`, `%` 연산자는 C#을 따릅니다 — [언어 가이드](language.md#나눗셈과-나머지) 참고) |
+| `Math.FloorDiv(a, b)`, `Math.FloorMod(a, b)` | `int` 내림 나눗셈 / 제수 부호를 따르는 나머지. 각각 스코어보드 명령어 하나 (기본 `/`, `%` 연산자와 같지만 나눗셈 설정의 영향을 받지 않습니다 — [언어 가이드](language.md#나눗셈과-나머지) 참고) |
 
 동작 방식:
 - **수 형식:** `Q16`은 Q15.16 고정소수점입니다 (스코어 = 값 × 65536, 정밀도 1/65536, 범위 약 ±32768). `Milli`은 그대로 ×1000입니다. 섞어 쓰면 자동 변환되고, `Q16` → `Milli` 대입은 C#처럼 캐스트가 필요합니다.

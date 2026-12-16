@@ -503,7 +503,7 @@ Milli  c = Math.Cos(1.0f);       // Milli overload → Milli result
 |---|---|
 | `Math.Sin(x)`, `Math.Cos(x)`, `Math.Tan(x)` | Radians. `Q16` and `Milli` overloads |
 | `Math.PI`, `Math.Tau`, `Math.Deg2Rad`, `Math.Rad2Deg` | Constants (folded at compile time) |
-| `Math.FloorDiv(a, b)`, `Math.FloorMod(a, b)` | `int` division rounded down / remainder with the divisor's sign. One scoreboard command each (the `/` and `%` operators follow C# instead — see the [language guide](language.md#division-and-remainder)) |
+| `Math.FloorDiv(a, b)`, `Math.FloorMod(a, b)` | `int` division rounded down / remainder with the divisor's sign. One scoreboard command each (the same as the `/` and `%` operators by default, but unaffected by the division setting — see the [language guide](language.md#division-and-remainder)) |
 
 How it works:
 - **Number format:** `Q16` is Q15.16 fixed point (score = value × 65536, precision 1/65536, range about ±32768). `Milli` stays ×1000. Mixing them converts automatically; a `Q16` → `Milli` assignment needs a cast, as in C#.

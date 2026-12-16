@@ -66,11 +66,11 @@ execute if score $main#ctl mcs.zombie matches 0 run function zombie:main/_cont1
 | 클래스, 구조체, 제네릭 | 필드를 스코어로 펼침. 메서드는 함수, 제네릭은 타입 인자별로 컴파일 |
 | `Entity`, 엔티티 클래스 | 태그 (`@e[tag=…,limit=1]`) |
 | `Position` | execute 접두사 (`at …` / `positioned …`) |
-| `int[]` 등 배열 | 원소마다 스코어 하나. 런타임 인덱스는 이진 탐색 함수 트리 |
+| `int[]` 등 배열 | 원소마다 스코어 하나. 런타임 인덱스는 이진 탐색 함수 트리(1.20.2+의 긴 배열은 함수 매크로) |
 | `static readonly` 배열 | 컴파일 타임 표. 런타임 인덱스는 스토리지 + 매크로 (1.20.2+) |
 | `static` 필드 | `$static.<클래스 경로>.<필드>` 스코어. 처음 한 번만 초기화되고 리로드 후에도 유지 |
 
-스코어보드 나눗셈은 음의 무한대 방향으로 내림하지만, 컴파일러가 부호 처리를 덧붙여 `/`와 `%`는 C#과 같은 결과를 냅니다. 내림 버전은 `Math.FloorDiv`/`FloorMod`입니다.
+`int`의 `/`와 `%`는 스코어보드의 내림 나눗셈입니다. C# 결과가 필요하면 `#/`, `[CSharpDivision]`, `"division": "csharp"`를 쓰며, 컴파일러가 부호 처리를 덧붙입니다.
 
 ## 언어 기능
 

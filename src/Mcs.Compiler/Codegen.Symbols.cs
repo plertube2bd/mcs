@@ -47,6 +47,7 @@ public sealed partial class Codegen
             w.WriteStartObject();
             w.WriteNumber("format", 1);
             w.WriteString("language", Language.Version);
+            w.WriteString("division", opts.MinecraftDivision ? "minecraft" : "csharp");   // the in-game interpreter follows it
             w.WriteString("namespace", ns);
             w.WriteString("objective", Obj);
             w.WriteString("storage", Storage);

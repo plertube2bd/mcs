@@ -1,0 +1,14 @@
+// Nothing can be passed by reference; 'ref' and 'out' used to compile and lose the written value.
+// @error 'ref' parameters are not supported
+// @error 'out' parameters are not supported
+// @error 'ref' locals and returns are not supported
+static int q;
+static void F(ref int x) { x = 1; }
+static void G(out int x) { x = 2; }
+
+public static void Main()
+{
+    F(ref q);
+    G(out q);
+    ref int r = ref q;
+}

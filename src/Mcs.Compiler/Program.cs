@@ -21,8 +21,8 @@ public static class Program
           --runtime <mode>         MC# runtime mod (mcs.jar, Minecraft 26.1+): optional (default: faster paths when
                                    the mod is installed; without it, a warning to the first player once),
                                    required (the pack only starts with the mod; enables Runtime.Sudo) or off
-          --division <mode>        csharp (default: / rounds toward zero) or minecraft (one scoreboard
-                                   operation, rounds toward −∞ — faster)
+          --division <mode>        minecraft (default: / and % are one scoreboard operation, rounding
+                           toward −∞) or csharp (toward zero, like C#)
                                    e.g. --mc 1.21.4, --mc 1.20.2-1.21.11
           -o, --out <dir>          Output datapack folder (default: out/<namespace>)
           -n, --namespace <ns>     Datapack namespace (default: name of the first file)
@@ -53,7 +53,7 @@ public static class Program
 
         mcs.json:
           { "namespace": "hello", "sources": ["src/*.mcs"], "output": "out/hello", "minecraft": "1.20.1-26.3", "resources": "res",
-            "division": "csharp", "runtime": "optional", "language": "{LANG}",
+            "division": "minecraft", "runtime": "optional", "language": "{LANG}",
             "resourcepack": "rp", "resourcepackOutput": "out/hello_rp", "resourcepackZip": false, "deploy": "My Instance", "world": "New World" }
         """;
 
@@ -180,7 +180,9 @@ public static class Program
         string? stdinText = stdinFile != null ? Console.In.ReadToEnd() : null;
         bool IsStdin(string f) => stdinFile != null && Path.GetFullPath(f) == Path.GetFullPath(stdinFile);
         if (stdinFile != null && !files.Any(IsStdin)) files.Add(stdinFile);   // a new file not in the project yet
-        var opts = new CompileOptions(MinecraftDivision: (division ?? "csharp").ToLowerInvariant() switch
+        // a project written for MC# 1.x / 2.x keeps C# division unless it says otherwise
+        division ??= language != null && int.TryParse(language.Trim().Split('.')[0], out int major) && major < 3 ? "csharp" : "minecraft";
+        var opts = new CompileOptions(MinecraftDivision: division.ToLowerInvariant() switch
         {
             "csharp" or "c#" => false,
             "minecraft" or "floor" => true,
@@ -368,6 +370,8 @@ public static class Compiler
             trees.AddRange(preludeTrees);
             var comp = CSharpCompilation.Create("mcs_user", trees, refs,
                 new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Disable));
+
+            (comp, userTrees) = ConstDivision.Apply(comp, userTrees, opts ?? new CompileOptions());
 
             // Only check user code (binding every generated block class would be slow)
             var errs = userTrees.SelectMany(t => comp.GetSemanticModel(t).GetDiagnostics()).Where(d => d.Severity == DiagnosticSeverity.Error).Select(d =>

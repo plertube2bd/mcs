@@ -1,0 +1,24 @@
+// The default division is Minecraft's (floor). Constants must divide exactly like values computed in game.
+static int seven = -7, two = 2, three = 3;
+const int Q = -7 / 2;
+const int R = -7 % 2;
+const int Chain = Q / 3;
+static readonly int[] Table = { -7 / 2, -7 % 2, 7 / -2, 7 % -2 };
+
+[Inline] static int Half(int x) => x / 2;
+[Inline] static int Odd(int x) => x % 2;
+[CSharpDivision] static int CsConst() => -7 / 2 * 10 + -7 % 2;
+
+public static void Main() {
+    int a = seven, b = two;
+    m.Console.WriteLine($"run {a / b} {a % b} {(a / b) / three}");
+    m.Console.WriteLine($"const {Q} {R} {Chain}");
+    m.Console.WriteLine($"table {Table[0]} {Table[1]} {Table[2]} {Table[3]}");
+    m.Console.WriteLine($"inline {Half(-7)} {Odd(-7)} tilde {-7 ~/ 2} hash {-7 #/ 2}");
+    int c = seven; c /= -2; int d = seven; d %= -2;
+    m.Console.WriteLine($"compound {c} {d} csharp {CsConst()}");
+    Milli f = -7.5f;
+    int zero = c - 3;
+    m.Console.WriteLine($"by zero {a / zero} {a % zero}");
+    m.Console.WriteLine($"casts {(int)f} {f / 2}");
+}

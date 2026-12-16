@@ -15,7 +15,7 @@ public sealed record Diag(string File, int Line, int Col, string Message, bool W
 
 /// Project-wide options (mcs.json / command line).
 public enum RuntimeMode { Off, Optional, Required }
-public sealed record CompileOptions(bool MinecraftDivision = false, RuntimeMode Runtime = RuntimeMode.Optional, bool Optimize = true);
+public sealed record CompileOptions(bool MinecraftDivision = true, RuntimeMode Runtime = RuntimeMode.Optional, bool Optimize = true);
 
 sealed class UnsupportedException(SyntaxNode node, string message) : Exception(message)
 {
@@ -159,6 +159,8 @@ public sealed partial class Codegen
         CollectMounts();
 
         // 1. Collect declarations
+        CollectVolatiles();
+        RejectByReference();
         foreach (var tree in userTrees)
         {
             var model = comp.GetSemanticModel(tree);
@@ -257,7 +259,7 @@ public sealed partial class Codegen
         foreach (var f in fns.Values.Where(f => HasAttr(f.Sym, "TickAttribute"))) pack.TickTag.Add(f.Path);
         FinishRuntime(load);
         FinishPostEffects();
-        if (opts.Optimize) new Optimizer(pack, ns, Obj).Run();
+        if (opts.Optimize) new Optimizer(pack, ns, Obj, volatileScores).Run();
         FinishUninstall(load);
         FinishSymbols();
         return pack;
@@ -289,6 +291,7 @@ public sealed partial class Codegen
         string cls = StaticPrefix(f);
         var sv = new ScoreVar(H($"$static.{cls}{f.Name}"), k);
         statics[f] = sv;
+        if (volatileSymbols.Contains(f)) volatileScores.Add(sv.Holder);
         int init = 0;
         if (v.Initializer != null)
         {
@@ -601,6 +604,7 @@ public sealed partial class Codegen
             case VK.Int or VK.Bool or VK.Fixed or VK.Double:
                 var sv = new ScoreVar(UniqueHolder(sym.Name), k);
                 cur.Locals[sym] = sv;
+                if (volatileSymbols.Contains(sym)) volatileScores.Add(sv.Holder);
                 if (init != null) AssignHolder(sv, init);
                 break;
             case VK.Array:
@@ -696,7 +700,12 @@ public sealed partial class Codegen
         {
             var k = Kind(cur.Info.Sym.ReturnType);
             if (k is not (VK.Int or VK.Bool or VK.Fixed or VK.Double)) throw new UnsupportedException(rs, $"Unsupported return type: {cur.Info.Sym.ReturnType}");
-            AssignHolder(new ScoreVar(cur.Info.Ret, k), rs.Expression);
+            var value = rs.Expression;
+            while (value is ParenthesizedExpressionSyntax p) value = p.Expression;
+            // 'return c ? a : b' writes the return score in each branch, without a temporary in between
+            if (opts.Optimize && k != VK.Bool && value is ConditionalExpressionSyntax ce && !cur.Model.GetConstantValue(ce).HasValue)
+                TernaryInto(cur.Info.Ret, ce, k);
+            else AssignHolder(new ScoreVar(cur.Info.Ret, k), rs.Expression);
         }
         bool isTail = rs.Parent == cur.Info.Decl.Body && cur.Info.Decl.Body!.Statements.Last() == rs;
         if (!isTail)
@@ -707,8 +716,53 @@ public sealed partial class Codegen
     }
 
     // ================================================================ control flow
+    /// `if (a && b && c) body` without else: every operand that needs commands of its own runs only when the ones
+    /// before it hold, in a function nested under their condition. No flag scores.
+    void EmitWhen(ExpressionSyntax cond, Func<List<string>> body, string kind)
+    {
+        var operands = new List<ExpressionSyntax>();
+        void Flatten(ExpressionSyntax e)
+        {
+            while (e is ParenthesizedExpressionSyntax p) e = p.Expression;
+            if (e is BinaryExpressionSyntax b && b.IsKind(SyntaxKind.LogicalAndExpression) && !cur.Model.GetConstantValue(b).HasValue)
+            {
+                Flatten(b.Left);
+                Flatten(b.Right);
+            }
+            else operands.Add(e);
+        }
+        Flatten(cond);
+        void Step(int i, Cond sofar)
+        {
+            while (i < operands.Count)
+            {
+                Cond c = null!;
+                var setup = Capture(() => c = EvalCond(operands[i]));
+                if (c.Const == false && setup.Count == 0) return;
+                Cond next = c.Const == true ? new(new(), true) : c;
+                i++;
+                if (setup.Count == 0)
+                {
+                    if (next.Const != true) sofar = new(sofar.Parts.Concat(next.Parts).ToList(), null);
+                    continue;
+                }
+                int after = i;
+                var inner = Capture(() => { cur.Sink.AddRange(setup); Step(after, next.Const is bool k ? (k ? new(new(), null) : next) : next); });
+                EmitGuarded(sofar, inner, "and");
+                return;
+            }
+            EmitGuarded(sofar, body(), kind);
+        }
+        Step(0, new(new(), null));
+    }
+
     void EmitIf(IfStatementSyntax s)
     {
+        if (s.Else == null && !cur.Model.GetConstantValue(s.Condition).HasValue && s.Condition.DescendantNodesAndSelf().Any(n => n.IsKind(SyntaxKind.LogicalAndExpression)))
+        {
+            EmitWhen(s.Condition, () => Capture(() => EmitStmt(s.Statement)), "if");
+            return;
+        }
         var c = EvalCond(s.Condition);
         if (c.Const == false && s.Else == null) return;          // compile-time false: body is not generated
         if (c.Const == true) { EmitStmt(s.Statement); return; }
@@ -731,14 +785,16 @@ public sealed partial class Codegen
     }
 
     void EmitWhile(ExpressionSyntax? cond, StatementSyntax stmt, SeparatedSyntaxList<ExpressionSyntax>? incrementors) =>
-        EmitLoop(() => cond == null ? Cond.Of(true) : EvalCond(cond), () => EmitStmt(stmt), MayAbort(stmt),
+        EmitLoop(body => { if (cond == null) cur.Sink.Add($"function {body}"); else EmitWhen(cond, () => new() { $"function {body}" }, "x"); },
+            () => EmitStmt(stmt), MayAbort(stmt),
             incrementors == null ? null : () => { foreach (var inc in incrementors) EmitExprStatement(inc); });
 
-    void EmitLoop(Func<Cond> cond, Action emitBody, bool abortable, Action? incr)
+    /// `head` emits the commands that run `body` when the loop goes on.
+    void EmitLoop(Action<string> headCond, Action emitBody, bool abortable, Action? incr)
     {
         var loop = new LoopCtx();
         string head = ReservePath("while"), body = ReservePath("loop");
-        var headCmds = Capture(() => EmitGuarded(cond(), new() { $"function {body}" }, "x"));
+        var headCmds = Capture(() => headCond(body));
         cur.Loops.Push(loop);
         var bodyCmds = Capture(() =>
         {
@@ -860,7 +916,9 @@ public sealed partial class Codegen
                         SyntaxKind.ModuloAssignmentExpression => '%',
                         _ => throw new UnsupportedException(a, $"Unsupported assignment operator: {a.OperatorToken.Text}"),
                     };
-                    ApplyOp(sv.Holder, op, EvalNum(a.Right, sv.Kind), sv.Kind, HintFor(a, a.OperatorToken, op, sv.Kind, null, null));
+                    string target = volatileScores.Contains(sv.Holder) ? ReadVolatile(sv.Holder) : sv.Holder;
+                    ApplyOp(target, op, EvalNum(a.Right, sv.Kind), sv.Kind, HintFor(a, a.OperatorToken, op, sv.Kind, null, null));
+                    if (target != sv.Holder) SetHolder(sv.Holder, new ScoreOp(target));
                 }
                 return sv;
             case NStrVar nsv:
@@ -906,7 +964,14 @@ public sealed partial class Codegen
 
     void AssignHolder(ScoreVar v, ExpressionSyntax e)
     {
-        if (v.Kind == VK.Bool) StoreCond(v.Holder, EvalCond(e));
+        // the value of a volatile is computed aside and written once
+        if (volatileScores.Contains(v.Holder) && !cur.Model.GetConstantValue(e).HasValue)
+        {
+            var t = new ScoreVar(Temp(), v.Kind);
+            AssignHolder(t, e);
+            SetHolder(v.Holder, new ScoreOp(t.Holder));
+        }
+        else if (v.Kind == VK.Bool) StoreCond(v.Holder, EvalCond(e));
         else SetHolder(v.Holder, EvalNum(e, v.Kind));
     }
 
@@ -922,7 +987,7 @@ public sealed partial class Codegen
     }
 
     /// Holders the compiler writes itself ($locals, $static…, #constants) always have a value before they are read.
-    static bool MayBeUnset(string holder) => !(holder.StartsWith('$') || System.Text.RegularExpressions.Regex.IsMatch(holder, @"^#-?\d+ "));
+    bool MayBeUnset(string holder) => volatileScores.Contains(holder) || !(holder.StartsWith('$') || System.Text.RegularExpressions.Regex.IsMatch(holder, @"^#-?\d+ "));
 
     string ConstHolder(int c) { consts.Add(c); return H($"#{c}"); }
 
@@ -947,7 +1012,7 @@ public sealed partial class Codegen
                 else CallMath2("dmul", h, r);
                 break;
             case '/' when kind == VK.Double:
-                if (r is ConstOp dd && dd.Value != 0 && dd.Value % DScale == 0) TruncOp(h, '/', new ConstOp(dd.Value / DScale), hint);
+                if (r is ConstOp dd && dd.Value != 0 && dd.Value % DScale == 0) TruncOp(h, '/', new ConstOp(dd.Value / DScale), Truncating);
                 else CallMath2("ddiv", h, r);
                 break;
             case '*' when kind == VK.Fixed:
@@ -956,7 +1021,7 @@ public sealed partial class Codegen
                 else CallMath2("mmul", h, r);
                 break;
             case '/' when kind == VK.Fixed:
-                if (r is ConstOp fd && fd.Value != 0 && fd.Value % Scale == 0) TruncOp(h, '/', new ConstOp(fd.Value / Scale), hint);
+                if (r is ConstOp fd && fd.Value != 0 && fd.Value % Scale == 0) TruncOp(h, '/', new ConstOp(fd.Value / Scale), Truncating);
                 else CallMath2("mdiv", h, r);
                 break;
             case '*':
@@ -967,18 +1032,23 @@ public sealed partial class Codegen
                 break;
             case '%':
                 // same scale on both sides, so the C# remainder works on the raw scores for every numeric type
-                TruncOp(h, '%', r, hint);
+                TruncOp(h, '%', r, kind == VK.Int ? hint : Truncating);
                 break;
         }
     }
+
+    /// Whether `/` and `%` with this hint are Minecraft's own (floor) division.
+    bool Floors(DivHint hint) => hint.Mode == DivMode.Floor || hint.Mode == DivMode.Auto && McDivision();
+
+    /// Fixed-point division and number conversions always round toward zero.
+    static readonly DivHint Truncating = new(DivMode.CSharp, false);
 
     /// h = h / r or h % r with C# semantics: the quotient rounds toward zero and the remainder takes the
     /// sign of the dividend. (Scoreboard /= and %= floor instead: -7 / 2 = -4, -7 % 2 = 1.)
     void TruncOp(string h, char op, Operand r, DivHint hint = default)
     {
         // #/ is always C#; ~/ is always the scoreboard operation; / uses it when the result is the same anyway
-        bool floor = hint.Mode == DivMode.Floor || hint.Mode == DivMode.Auto && (McDivision() || opts.Optimize && hint.NonNeg);
-        if (floor) { Emit($"scoreboard players operation {h} {op}= {Holder(r)}"); return; }
+        if (Floors(hint) || hint.Mode == DivMode.Auto && opts.Optimize && hint.NonNeg) { Emit($"scoreboard players operation {h} {op}= {Holder(r)}"); return; }
         if (r is ConstOp c && c.Value != 0 && c.Value != int.MinValue)
         {
             int d = Math.Abs(c.Value);
@@ -1022,7 +1092,7 @@ public sealed partial class Codegen
     Operand EvalNum(ExpressionSyntax e, VK target)
     {
         var cv = cur.Model.GetConstantValue(e);
-        if (cv.HasValue) { CheckConstFloor(e); return new ConstOp(ScaleConst(cv.Value, target)); }
+        if (cv.HasValue) return new ConstOp(ScaleConst(cv.Value, target));
         var src = Kind(cur.Model.GetTypeInfo(e).Type);
         return Convert(EvalRaw(e, src), src, target, e);
     }
@@ -1038,7 +1108,7 @@ public sealed partial class Codegen
         if (IsFrac(from) && to == VK.Int)
         {
             if (op is ConstOp c) return new ConstOp(c.Value / ScaleOf(from));
-            var t = ToTemp(op); ApplyOp(t, '/', new ConstOp(ScaleOf(from)), VK.Int); return new ScoreOp(t);
+            var t = ToTemp(op); ApplyOp(t, '/', new ConstOp(ScaleOf(from)), VK.Int, Truncating); return new ScoreOp(t);
         }
         // float (×1000) ↔ double (×65536): 65536/1000 = 8192/125
         if (from == VK.Fixed && to == VK.Double) return MulDiv(op, 8192, 125);
@@ -1112,7 +1182,12 @@ public sealed partial class Codegen
                 if (lv is ConstOp lc)
                 {
                     var rv = EvalNum(b.Right, kind);
-                    if (rv is ConstOp rc && hint.Mode == DivMode.Floor && rc.Value != 0) return new ConstOp(FloorDiv(lc.Value, rc.Value) is var fq && fq is >= int.MinValue and <= int.MaxValue ? (int)fq : lc.Value);
+                    // constants that are not Roslyn constants (arguments of [Inline] methods) divide like run-time values
+                    if (rv is ConstOp rc && op is '/' or '%' && kind == VK.Int && rc.Value != 0 && Floors(hint))
+                    {
+                        long fq = FloorDiv(lc.Value, rc.Value);
+                        return new ConstOp(unchecked((int)(op == '/' ? fq : lc.Value - fq * rc.Value)));
+                    }
                     if (rv is ConstOp rc2 && Fold(lc.Value, op, rc2.Value, kind) is int folded) return new ConstOp(folded);
                     var t0 = ToTemp(lc); ApplyOp(t0, op, rv, kind, hint); return new ScoreOp(t0);
                 }
@@ -1134,7 +1209,7 @@ public sealed partial class Codegen
             }
             case PrefixUnaryExpressionSyntax u when u.IsKind(SyntaxKind.UnaryPlusExpression): return EvalNum(u.Operand, kind);
             case PrefixUnaryExpressionSyntax u when u.IsKind(SyntaxKind.PreIncrementExpression) || u.IsKind(SyntaxKind.PreDecrementExpression):
-                return new ScoreOp(IncDec(u.Operand, u.IsKind(SyntaxKind.PreIncrementExpression)).Holder);
+                return AfterWrite(IncDec(u.Operand, u.IsKind(SyntaxKind.PreIncrementExpression)).Holder);
             case PostfixUnaryExpressionSyntax u when ElemTarget(u.Operand) is var (pa, pi):
                 return ElemIncDec(pa, pi, u.IsKind(SyntaxKind.PostIncrementExpression), true, u);
             case PostfixUnaryExpressionSyntax u:
@@ -1145,7 +1220,7 @@ public sealed partial class Codegen
                 return new ScoreOp(t);
             }
             case AssignmentExpressionSyntax a:
-                return EmitAssignment(a) is ScoreVar asv ? new ScoreOp(asv.Holder) : throw new UnsupportedException(a, "This assignment expression cannot be used as a value.");
+                return EmitAssignment(a) is ScoreVar asv ? AfterWrite(asv.Holder) : throw new UnsupportedException(a, "This assignment expression cannot be used as a value.");
             case InvocationExpressionSyntax inv:
                 return EmitInvocation(inv, true) ?? throw new UnsupportedException(inv, "This method does not return a value.");
             case ConditionalExpressionSyntax ce:
@@ -1154,11 +1229,7 @@ public sealed partial class Codegen
                 var ccmds = Capture(() => cc = EvalCond(ce.Condition));
                 if (ccmds.Count == 0 && cc!.Const is bool cb) return EvalNum(cb ? ce.WhenTrue : ce.WhenFalse, kind);
                 var t = Temp();
-                var ct = Materialize(EvalCond(ce.Condition));
-                var whenTrue = Capture(() => SetHolder(t, EvalNum(ce.WhenTrue, kind)));
-                var whenFalse = Capture(() => SetHolder(t, EvalNum(ce.WhenFalse, kind)));
-                EmitGuarded($"if score {ct} matches 1", whenTrue, "if");
-                EmitGuarded($"if score {ct} matches 0", whenFalse, "else");
+                TernaryInto(t, ce, kind);
                 return new ScoreOp(t);
             }
             case CastExpressionSyntax c:
@@ -1169,6 +1240,16 @@ public sealed partial class Codegen
         }
         if (kind == VK.Bool) { var bc = EvalCond(e); return bc.Const is bool cb ? new ConstOp(cb ? 1 : 0) : new ScoreOp(Materialize(bc)); }
         throw new UnsupportedException(e, $"Unsupported expression: {e.Kind()}");
+    }
+
+    /// h = c ? a : b. Neither branch writes h before its value is complete.
+    void TernaryInto(string h, ConditionalExpressionSyntax ce, VK kind)
+    {
+        var ct = Materialize(EvalCond(ce.Condition));
+        var whenTrue = Capture(() => SetHolder(h, EvalNum(ce.WhenTrue, kind)));
+        var whenFalse = Capture(() => SetHolder(h, EvalNum(ce.WhenFalse, kind)));
+        EmitGuarded($"if score {ct} matches 1", whenTrue, "if");
+        EmitGuarded($"if score {ct} matches 0", whenFalse, "else");
     }
 
     // ================================================================ conditions
@@ -1301,7 +1382,7 @@ public sealed partial class Codegen
         : $"execute store success score {h} {string.Join(" ", c.Parts)}";
 
     // ================================================================ variables
-    Var GetVar(ExpressionSyntax e)
+    Var DeclaredVar(ExpressionSyntax e)
     {
         if (ElemTarget(e) is var (ga, gi))
             return gi is ConstOp gc ? new ScoreVar(ElemHolder(ga, gc.Value, e), ga.Elem) : throw new UnsupportedException(e, "A runtime array index cannot be used here.");

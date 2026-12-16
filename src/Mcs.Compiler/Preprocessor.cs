@@ -20,6 +20,8 @@ public static class Preprocessor
     /// Comments left after the operator token of `#/` (C# division) and `~/` (Minecraft division).
     public const string CSharpDivMarker = "/*mcs:c*/";
     public const string FloorDivMarker = "/*mcs:f*/";
+    /// What `volatile` is replaced by: Roslyn rejects it on locals and on Milli / Q16, so the compiler reads the comment instead.
+    public const string VolatileMarker = "/*mcsv*/";
     public const string MountFieldPrefix = "__mount_";
     public const string TopAsmPrefix = "__topasm_";
 
@@ -243,6 +245,8 @@ public static class Preprocessor
             var t = toks[k];
             if (t.IsKind(SyntaxKind.OpenBraceToken)) depth++;
             else if (t.IsKind(SyntaxKind.CloseBraceToken)) depth--;
+
+            if (t.IsKind(SyntaxKind.VolatileKeyword)) { edits.Add((t.SpanStart, t.Span.Length, VolatileMarker)); continue; }
 
             // use A.B;  ->  using A.B;
             if (depth == 0 && t.IsKind(SyntaxKind.IdentifierToken) && t.ValueText == "use"

@@ -1,0 +1,10 @@
+// @error 'volatile' works on int, bool, Milli and Q16 static fields and local variables only.
+static volatile int[] table = new int[4];
+static void F(volatile int p) { }
+
+public static void Main()
+{
+    volatile string s = "x";
+    volatile const int k = 1;
+    F(1);
+}

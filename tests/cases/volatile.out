@@ -1,0 +1,9 @@
+[t0] outside write 7 20
+[t0] ! No score for $static.hp in mcs.volatile  ← scoreboard players get $static.hp mcs.volatile
+[t0] ! No score for $static.hp in mcs.volatile  ← scoreboard players get $static.hp mcs.volatile
+[t0] ! No score for $static.hp in mcs.volatile  ← scoreboard players get $static.hp mcs.volatile
+[t0] reset 5 True 0
+[t0] writes 40 -26 -24 40
+[t0] flag True speed 3.000
+[t0] local 27 54
+[t0] end 3
