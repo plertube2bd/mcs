@@ -913,7 +913,9 @@ public enum Ease { Linear, In, Out, InOut }
 ### Timer
 
 ```csharp
-/// Actions that run later. They run from the server (no entity, no player): use constants and static variables.
+/// Actions that run later. They run from the server (no entity, no player). They may use constants, static variables and the
+/// int / bool / Milli / Q16 local variables of the method around the call: each call keeps a copy of their values as of
+/// that call (After needs a constant delay for this; a runtime delay with locals is a compile error).
 public static class Timer
 {
     /// Runs action once after `ticks` ticks. Several pending calls are allowed. name: lets Cancel stop them (one name per call site).
@@ -945,6 +947,7 @@ public static class Cooldown
 ```csharp
 /// Changes a number over time. Each tick onUpdate runs as the target; read the value with Tween.Value (and 0–1000 progress with Tween.Progress).
 /// Starting the same Tween call again on the same target restarts it. ticks and ease must be constants.
+/// The handlers may read the int / bool / Milli / Q16 locals of the method that started the tween (values as of Tween.Start).
 public static class Tween
 {
     /// target: an entity, an entity reference or a player.
@@ -979,7 +982,8 @@ public enum InteractInput
 ```csharp
 /// Something a player can look at (hover) and press. One look ray per player per tick finds it, however many
 /// there are; nothing runs while none exists. Handlers run as the interactable (hover, unhover) or as the player (press).
-/// Handlers may use constants, static variables and Data, not local variables of the method that spawns them.
+/// Handlers may use constants, static variables and Data. Local variables of the method that spawns them are a compile error
+/// (every object of the call shares the handler).
 public sealed class Interactable : EntityObject
 {
     /// Spawns an invisible marker at pos. reach: how far players can look (blocks); radius: how close the line of sight

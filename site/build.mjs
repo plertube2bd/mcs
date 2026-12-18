@@ -51,6 +51,20 @@ const slugger = () => {
   };
 };
 
+const SAFE_TAGS = new Set(['details', 'summary', 'kbd', 'sub', 'sup', 'br']);
+function safeHtml(text) {
+  const tags = [...text.matchAll(/<(\/?)([A-Za-z][\w-]*)([^<>]*)>/g)];
+  if (!tags.length) return false;
+  // everything that looks like a tag must be allowed, and a tag may carry no attributes (an a tag only an id or name)
+  if (/<[A-Za-z\/]/.test(text.replace(/<(\/?)([A-Za-z][\w-]*)([^<>]*)>/g, ''))) return false;
+  return tags.every(([, , name, attrs]) => {
+    const n = name.toLowerCase();
+    if (SAFE_TAGS.has(n)) return /^\s*\/?$/.test(attrs);
+    if (n === 'a') return /^\s+(id|name)="[\w-]+"\s*$/.test(attrs) || /^$/.test(attrs.trim());
+    return false;
+  });
+}
+
 function pageFor(lang) {
   const docsDir = join(ROOT, lang.docsDir);
   const files = listFiles(docsDir);
@@ -114,7 +128,9 @@ function pageFor(lang) {
         const t = title ? ' title="' + esc(title) + '"' : '';
         return '<a href="' + esc(resolveLink(href, p.rel, p.url)) + '"' + t + '>' + inner + '</a>';
       },
-      html({ text }) { return esc(text); },   // the docs use no raw HTML: "<T>" in a heading is text
+      // raw HTML: only <details>, <summary>, <kbd>, <sub>, <sup>, <br> and <a id="…"></a> anchors pass through;
+      // anything else ("<T>" in a heading, a stray tag) is shown as text
+      html({ text }) { return safeHtml(text) ? text : esc(text); },
       table(token) {
         const al = (i) => (token.align[i] ? ' style="text-align:' + token.align[i] + '"' : '');
         const head = token.header.map((c, i) => '<th' + al(i) + '>' + this.parser.parseInline(c.tokens) + '</th>').join('');
