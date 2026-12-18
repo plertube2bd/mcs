@@ -11,6 +11,6 @@ Changes from upstream (keep them when updating):
 
 - Command, setting and view ids are `mcsTexter.*` / `mcsItems.*`, so the originals can be installed beside MC#.
 - Documents are read through `../src/mcsView.ts`, which shows a `.mcs` file as a function file (`asm`, `Text.Raw`, `new Item`, `Give`, `SetSlot`) and writes edits back in the literal's spelling.
-- `.mcs` files take their Minecraft version from the lowest version in `mcs.json`'s `"mc"`.
+- `.mcs` files take their Minecraft version from the lowest version in `mcs.json`'s `"minecraft"`.
 
 After updating: `python3 ../scripts/manifest.py`, then `npm test` in `editors/vscode`.

@@ -20,6 +20,10 @@ An MC# project builds a **resource pack** next to its datapack. Since 26.3 the s
 
 `pack.mcmeta` gets the **resource pack format** of the target range (not the datapack format; 26.3 = 97.1), unless the source folder has its own. A pack is also built when there are `[PostEffect]` methods but no folder.
 
+## Actor skins
+
+[CutsceneLib](libraries.md#cutscenelib) actors can wear a texture from this pack: `Actor.Spawn(pos, "skins/guide")` uses `rp/assets/<ns>/textures/skins/guide.png` (a 64×64 player skin). The build warns when the file is missing.
+
 ## Defining post effects
 
 ```csharp

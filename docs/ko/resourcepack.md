@@ -29,6 +29,10 @@ mygame/
 - `pack.mcmeta`는 대상 버전 범위의 **리소스팩 포맷**으로 만들어집니다 (데이터팩 포맷과 번호가 다릅니다. 26.3 = 97.1). 원본 폴더에 `pack.mcmeta`가 있으면 그것을 씁니다.
 - `[PostEffect]` 메서드가 있으면 `resourcepack` 폴더가 없어도 리소스팩이 만들어집니다.
 
+## 액터 스킨
+
+[CutsceneLib](libraries.md#cutscenelib)의 액터는 이 팩의 텍스처를 입을 수 있습니다: `Actor.Spawn(pos, "skins/guide")`는 `rp/assets/<ns>/textures/skins/guide.png`(64×64 플레이어 스킨)를 씁니다. 파일이 없으면 빌드가 경고합니다.
+
 ## 후처리 효과 정의하기
 
 ```csharp

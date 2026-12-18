@@ -21,6 +21,7 @@ set "PREFIX=%LOCALAPPDATA%\mcs"
 set "MODE=install"
 set "YES=0"
 set "NOPATH=0"
+set "NOVSCODE=0"
 set "AUTOCHECK="
 set "FROMGITHUB=0"
 set "RESULT=1"
@@ -36,6 +37,7 @@ if /i "%~1"=="-y" set "YES=1" & goto next
 if /i "%~1"=="--yes" set "YES=1" & goto next
 if /i "%~1"=="--uninstall" set "MODE=uninstall" & goto next
 if /i "%~1"=="--no-path" set "NOPATH=1" & goto next
+if /i "%~1"=="--no-vscode" set "NOVSCODE=1" & goto next
 if /i "%~1"=="--no-update-check" set "AUTOCHECK=0" & goto next
 if /i "%~1"=="--from-github" set "FROMGITHUB=1" & goto next
 if /i "%~1"=="-h" goto usage
@@ -67,7 +69,7 @@ echo     Install folder: "%PREFIX%"   (no administrator rights needed)
 
 rem ------------------------------------------------------------------ 1. requirements
 echo.
-echo [1/5] Checking requirements
+echo [1/6] Checking requirements
 call :find_dotnet
 if defined DOTNET goto dotnet_ok
 echo   [!] The .NET 8 SDK was not found. MC# needs it to build and run.
@@ -94,7 +96,7 @@ echo   [ok] Python 3 (for "mcs run")
 
 rem ------------------------------------------------------------------ 2. source
 echo.
-echo [2/5] Getting the source
+echo [2/6] Getting the source
 set "COMMIT="
 if "%FROMGITHUB%"=="1" goto download
 if not exist "%HERE%src\Mcs.Compiler\Mcs.Compiler.csproj" goto download
@@ -139,7 +141,7 @@ if defined COMMIT for /f "delims=0123456789abcdefABCDEF" %%X in ("%COMMIT%") do 
 
 rem ------------------------------------------------------------------ 3. update check
 echo.
-echo [3/5] Update check
+echo [3/6] Update check
 if defined COMMIT goto check_known
 set "AUTOCHECK=0"
 echo   [!] The version of this source is unknown, so updates cannot be checked.
@@ -157,7 +159,7 @@ if "%AUTOCHECK%"=="0" echo   [ok] Daily update check: off ("mcs update-check" ch
 
 rem ------------------------------------------------------------------ 4. build
 echo.
-echo [4/5] Building and installing
+echo [4/6] Building and installing
 if not exist "%LIB%" goto lib_free
 if exist "%LIB%\mcs.dll" goto lib_free
 echo   [x] "%LIB%" exists but is not an MC# installation; it was left alone. Use --prefix.
@@ -174,6 +176,7 @@ setlocal EnableDelayedExpansion
 >> "!LIB!.new\install.info" echo update=!UPDATE!
 endlocal
 >> "%LIB%.new\install.info" echo auto=%AUTOCHECK%
+if exist "%LIB%\vscode.txt" copy /y "%LIB%\vscode.txt" "%LIB%.new\" >nul
 if exist "%LIB%" rmdir /s /q "%LIB%"
 if exist "%LIB%" echo   [x] The old version is in use. Close programs running mcs (VS Code?) and try again.& goto fail
 move "%LIB%.new" "%LIB%" >nul || goto fail
@@ -200,7 +203,7 @@ echo   [ok] A test program compiles
 
 rem ------------------------------------------------------------------ 5. PATH
 echo.
-echo [5/5] PATH
+echo [5/6] PATH
 set "MCS_BIN=%BINDIR%"
 if "%NOPATH%"=="1" goto path_manual
 call :ask "Add the mcs folder to your user PATH?" y
@@ -213,6 +216,29 @@ goto path_done
 :path_manual
 echo       Add this folder to PATH yourself: "%BINDIR%"
 :path_done
+
+rem ------------------------------------------------------------------ 6. VS Code extension
+rem Optional: whatever goes wrong here, MC# itself stays installed.
+echo.
+echo [6/6] VS Code extension
+if "%NOVSCODE%"=="1" echo       Skipped (--no-vscode).& goto vscode_done
+call :find_editor code "%LOCALAPPDATA%\Programs\Microsoft VS Code\bin\code.cmd" "%ProgramFiles%\Microsoft VS Code\bin\code.cmd"
+set "ED1=%EDITOR%"
+call :find_editor code-insiders "%LOCALAPPDATA%\Programs\Microsoft VS Code Insiders\bin\code-insiders.cmd" "%ProgramFiles%\Microsoft VS Code Insiders\bin\code-insiders.cmd"
+set "ED2=%EDITOR%"
+call :find_editor codium "%LOCALAPPDATA%\Programs\VSCodium\bin\codium.cmd" "%ProgramFiles%\VSCodium\bin\codium.cmd"
+set "ED3=%EDITOR%"
+if not defined ED1 if not defined ED2 if not defined ED3 echo       VS Code was not found: skipped.& goto vscode_done
+if not defined PYTHON goto vscode_tools
+where npm >nul 2>&1 || goto vscode_tools
+if defined ED1 call :add_extension "%ED1%"
+if defined ED2 call :add_extension "%ED2%"
+if defined ED3 call :add_extension "%ED3%"
+goto vscode_done
+:vscode_tools
+echo   [!] Building the extension needs Python 3 and Node.js (npm): skipped.
+echo       later: winget install Python.Python.3.12 OpenJS.NodeJS.LTS, then run this installer again
+:vscode_done
 
 echo.
 echo Done!
@@ -243,6 +269,8 @@ rem ------------------------------------------------------------------ uninstall
 echo.
 echo [1/1] Removing MC#
 set "FOUND=0"
+rem only the editors this installer put the extension into
+if exist "%LIB%\vscode.txt" for /f "usebackq delims=" %%E in ("%LIB%\vscode.txt") do call :remove_extension "%%E"
 if exist "%LIB%\mcs.dll" rmdir /s /q "%LIB%" & set "FOUND=1"
 if exist "%BINDIR%\mcs.cmd" del /q "%BINDIR%\mcs.cmd" & set "FOUND=1"
 if exist "%BINDIR%" rmdir "%BINDIR%" 2>nul
@@ -284,6 +312,46 @@ python -c "import sys; sys.exit(0 if sys.version_info[0]==3 else 1)" >nul 2>&1 &
 python3 -c "import sys" >nul 2>&1 && set "PYTHON=python3"
 exit /b 0
 
+rem call :find_editor name fallback1 fallback2   -> EDITOR is its .cmd, or undefined
+:find_editor
+set "EDITOR="
+for /f "delims=" %%P in ('where %1.cmd 2^>nul') do if not defined EDITOR set "EDITOR=%%P"
+if not defined EDITOR if exist "%~2" set "EDITOR=%~2"
+if not defined EDITOR if exist "%~3" set "EDITOR=%~3"
+exit /b 0
+
+:add_extension
+call :ask "Install the MC# extension (errors as you type, text and item editors) with %~nx1?" y
+if errorlevel 1 exit /b 0
+if exist "%TMPD%\mcs.vsix" goto vsix_ready
+echo     Building the extension (about a minute the first time)...
+%PYTHON% "%SRC%\editors\vscode\install.py" --package --out "%TMPD%\mcs.vsix" > "%TMPD%\vscode.log" 2>&1
+if errorlevel 1 goto vsix_failed
+:vsix_ready
+rem `call`: code is a batch file, without it this installer would not continue
+call "%~1" --install-extension "%TMPD%\mcs.vsix" --force > "%TMPD%\vscode.log" 2>&1
+if errorlevel 1 goto vsix_failed
+echo   [ok] Extension installed ("%~1"). Restart VS Code.
+if exist "%LIB%\vscode.txt" for /f "usebackq delims=" %%L in ("%LIB%\vscode.txt") do if /i "%%L"=="%~1" exit /b 0
+setlocal EnableDelayedExpansion
+set "ENTRY=%~1"
+>> "!LIB!\vscode.txt" echo !ENTRY!
+endlocal
+exit /b 0
+:vsix_failed
+type "%TMPD%\vscode.log"
+echo   [!] The extension was not installed. MC# itself is installed.
+exit /b 0
+
+:remove_extension
+if not exist "%~1" exit /b 0
+call :ask "Remove the MC# extension with %~nx1?" y
+if errorlevel 1 exit /b 0
+call "%~1" --uninstall-extension mcs.mcs-language >nul 2>&1
+if errorlevel 1 echo   [!] The extension could not be removed with "%~1".& exit /b 0
+echo   [ok] Removed the extension ("%~1")
+exit /b 0
+
 rem call :ask "question" y   -> errorlevel 0 = yes, 1 = no
 :ask
 if "%YES%"=="1" exit /b 0
@@ -312,6 +380,7 @@ echo   -y, --yes             answer yes to every question
 echo   --prefix DIR          where to install (default: %%LOCALAPPDATA%%\mcs)
 echo   --uninstall           remove MC#
 echo   --no-path             do not change the user PATH
+echo   --no-vscode           do not install the VS Code extension
 echo   --no-update-check     turn off the once-a-day update check
 echo   --from-github         install GitHub main instead of the source next to this script
 echo   -h, --help            this help

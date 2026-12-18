@@ -28,14 +28,14 @@ export function follow(doc: vscode.TextDocument, real: number, changes: readonly
 	return { real: r, offset: viewOffset(view(doc), r) };
 }
 
-/** The lowest Minecraft version the project of a .mcs file builds for (mcs.json "mc"), or undefined. */
+/** The lowest Minecraft version the project of a .mcs file builds for (mcs.json "minecraft"), or undefined. */
 export function projectVersion(uri: vscode.Uri): string | undefined {
 	if (uri.scheme !== 'file' || !isMcs(uri)) return undefined;
 	for (let dir = path.dirname(uri.fsPath); ; dir = path.dirname(dir)) {
 		const file = path.join(dir, 'mcs.json');
 		if (fs.existsSync(file)) {
 			try {
-				const mc: unknown = JSON.parse(fs.readFileSync(file, 'utf8')).mc;
+				const mc: unknown = JSON.parse(fs.readFileSync(file, 'utf8')).minecraft;
 				return typeof mc === 'string' ? mc.split('-')[0].trim() : undefined;
 			} catch { return undefined; }
 		}

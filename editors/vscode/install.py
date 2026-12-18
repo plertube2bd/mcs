@@ -4,9 +4,11 @@
   python3 editors/vscode/install.py              # package + install with `code`
   python3 editors/vscode/install.py --code codium
   python3 editors/vscode/install.py --package    # only write mcs-language-<version>.vsix
+  python3 editors/vscode/install.py --package --out FILE.vsix
 """
 import json
 import os
+import shutil
 import subprocess
 import sys
 import zipfile
@@ -32,6 +34,8 @@ def package():
     build()
     pkg = json.load(open(os.path.join(HERE, 'package.json')))
     out = os.path.join(HERE, f"{pkg['name']}-{pkg['version']}.vsix")
+    if '--out' in sys.argv:
+        out = os.path.abspath(sys.argv[sys.argv.index('--out') + 1])
     manifest = f"""<?xml version="1.0" encoding="utf-8"?>
 <PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011">
   <Metadata>
@@ -66,6 +70,7 @@ def main():
     if '--package' in sys.argv:
         return
     code = sys.argv[sys.argv.index('--code') + 1] if '--code' in sys.argv else 'code'
+    code = shutil.which(code) or code            # on Windows `code` is code.cmd
     subprocess.run([code, '--install-extension', vsix, '--force'], check=True)
     print('installed — run "Developer: Reload Window" in VS Code to pick it up')
 

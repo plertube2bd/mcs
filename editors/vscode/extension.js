@@ -80,7 +80,22 @@ function compilerCommand(doc) {
             const dll = path.join(root, 'src', 'Mcs.Compiler', 'bin', cfg, 'net8.0', 'mcs.dll');
             if (fs.existsSync(dll)) return [dotnet, dll];
         }
-    return ['mcs'];
+    const installed = installedCompiler();
+    return installed ? [dotnet, installed] : ['mcs'];
+}
+
+/** mcs.dll of an installation by install.sh / install.zsh / install.cmd. The launcher is not started itself:
+ *  spawn does not run mcs.cmd on Windows, and VS Code started from the desktop may not have it on PATH. */
+function installedCompiler() {
+    const windows = process.platform === 'win32';
+    const lib = windows ? ['lib'] : ['share', 'mcs'];
+    // next to the launcher on PATH (any --prefix), then the default places
+    const prefixes = (process.env.PATH || '').split(path.delimiter)
+        .filter(dir => dir && fs.existsSync(path.join(dir, windows ? 'mcs.cmd' : 'mcs')))
+        .map(dir => path.dirname(dir));
+    prefixes.push(windows ? path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'mcs')
+        : path.join(os.homedir(), '.local'));
+    return prefixes.map(p => path.join(p, ...lib, 'mcs.dll')).find(dll => fs.existsSync(dll));
 }
 
 function check(doc) {
@@ -125,7 +140,7 @@ function missing(cmd, err) {
     warnedMissing = true;
     output.appendLine(`Could not start the MC# compiler (${cmd}): ${err.message}`);
     vscode.window.showWarningMessage(
-        'MC#: the compiler was not found, so errors are not shown while you type. Build it (dotnet build src/Mcs.Compiler -c Release) or set "mcs.compiler".',
+        'MC#: the compiler was not found, so errors are not shown while you type. Run the MC# installer (install.sh, install.zsh or install.cmd), build it (dotnet build src/Mcs.Compiler -c Release) or set "mcs.compiler".',
         'Open Settings').then(c => { if (c) vscode.commands.executeCommand('workbench.action.openSettings', 'mcs.compiler'); });
 }
 

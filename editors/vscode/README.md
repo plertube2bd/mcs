@@ -14,11 +14,13 @@ Errors while you type, syntax highlighting, snippets, `mcs.json` validation and 
 |---|---|---|
 | `mcs.diagnostics` | `onType` | `onType`, `onSave` or `off` |
 | `mcs.delay` | `600` | ms after the last keystroke before checking |
-| `mcs.compiler` | (auto) | Command that starts the compiler, e.g. `dotnet /path/to/mcs.dll`. Auto: `src/Mcs.Compiler/bin/Release/net8.0/mcs.dll` in the workspace (run with `dotnet`, also `~/.dotnet/dotnet`), else `mcs` on the PATH |
+| `mcs.compiler` | (auto) | Command that starts the compiler, e.g. `dotnet /path/to/mcs.dll`. Auto: `src/Mcs.Compiler/bin/Release/net8.0/mcs.dll` in the workspace (run with `dotnet`, also `~/.dotnet/dotnet`), else the compiler the installers put in place, else `mcs` on the PATH |
 
 Commands: **MC#: Check for errors**, **MC#: Show compiler output**.
 
 ## Install
+
+The MC# installers (`install.sh`, `install.zsh`, `install.cmd`) offer to install this extension. By hand:
 
 ```sh
 python3 editors/vscode/install.py              # packages a .vsix and runs `code --install-extension`

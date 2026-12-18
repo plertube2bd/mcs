@@ -71,6 +71,7 @@ usage() {
   --prefix 폴더         설치 위치 (기본: ~/.local → ~/.local/bin/mcs)
   --uninstall           제거
   --no-path             셸 설정 파일(PATH)을 건드리지 않음
+  --no-vscode           VS Code 확장을 설치하지 않음
   --no-update-check     하루 한 번 업데이트 확인을 끔
   --from-github         이 폴더의 소스 대신 GitHub main을 내려받아 설치
   -h, --help            이 도움말"
@@ -83,6 +84,7 @@ usage() {
   --prefix DIR          where to install (default: ~/.local → ~/.local/bin/mcs)
   --uninstall           remove MC#
   --no-path             do not touch shell configuration (PATH)
+  --no-vscode           do not install the VS Code extension
   --no-update-check     turn off the once-a-day update check
   --from-github         install GitHub main instead of the source next to this script
   -h, --help            this help"
@@ -165,6 +167,68 @@ find_source() {
     return 0
 }
 
+# ------------------------------------------------------------------ VS Code extension
+
+# the command line tools of VS Code and its variants; on macOS `code` is often not on PATH
+find_editors() {
+    local name app apps
+    typeset -ga EDITORS_FOUND=()
+    typeset -A inside=(
+        code "Visual Studio Code.app" code-insiders "Visual Studio Code - Insiders.app" codium "VSCodium.app")
+    for name in code code-insiders codium; do
+        if (( $+commands[$name] )); then
+            EDITORS_FOUND+=($commands[$name])
+            continue
+        fi
+        for apps in /Applications $HOME/Applications; do
+            app="$apps/${inside[$name]}/Contents/Resources/app/bin/${name%-insiders}"
+            if [[ -x $app ]]; then EDITORS_FOUND+=($app); break; fi
+        done
+    done
+}
+
+# Optional: whatever goes wrong here, MC# itself stays installed.
+vscode_extension() {
+    local editor vsix=$TMP/mcs.vsix log=$TMP/vscode.log
+    if (( NO_VSCODE )); then say "Skipped (--no-vscode)." "건너뜀 (--no-vscode)."; return 0; fi
+    find_editors
+    if (( ! $#EDITORS_FOUND )); then say "VS Code was not found: skipped." "VS Code가 없어 건너뜁니다."; return 0; fi
+    if ! usable python3 || ! usable npm; then
+        warn "Building the extension needs Python 3 and Node.js (npm): skipped." "확장을 빌드하려면 Python 3과 Node.js(npm)가 필요해 건너뜁니다."
+        say "later: install them and run this installer again" "나중에: 설치한 뒤 이 설치 도구를 다시 실행하세요"
+        return 0
+    fi
+    for editor in $EDITORS_FOUND; do
+        ask "Install the MC# extension (errors as you type, highlighting, text and item editors) into $editor?" "MC# 확장(입력 중 오류 표시, 문법 강조, 텍스트·아이템 편집기)을 $editor 에 설치할까요?" y || continue
+        if [[ ! -f $vsix ]]; then
+            say "Building the extension (about a minute the first time)…" "확장 빌드 중 (처음에는 1분 정도)…"
+            if ! python3 $SRC/editors/vscode/install.py --package --out $vsix >$log 2>&1 </dev/null; then
+                tail -n 10 $log >&2
+                warn "The extension could not be built: skipped. MC# itself is installed." "확장을 빌드하지 못해 건너뜁니다. MC# 자체는 설치되었습니다."
+                return 0
+            fi
+        fi
+        if $editor --install-extension $vsix --force >$log 2>&1 </dev/null; then
+            grep -qxF -- $editor $LIB/vscode.txt 2>/dev/null || print -r -- $editor >>$LIB/vscode.txt
+            ok "Extension installed ($editor). Restart VS Code." "확장 설치 완료 ($editor). VS Code를 다시 시작해 주세요."
+        else
+            tail -n 10 $log >&2
+            warn "$editor could not install the extension." "$editor 에 확장을 설치하지 못했습니다."
+        fi
+    done
+}
+
+remove_extension() {
+    local editor
+    [[ -f $LIB/vscode.txt ]] || return 0                 # only what this installer put there
+    for editor in ${(f)"$(<$LIB/vscode.txt)"}; do
+        [[ -x $editor ]] || continue
+        ask "Remove the MC# extension from $editor?" "$editor 에서 MC# 확장을 제거할까요?" y || continue
+        if $editor --uninstall-extension mcs.mcs-language >/dev/null 2>&1 </dev/null; then ok "removed the extension from $editor" "$editor 에서 확장 제거"
+        else warn "$editor could not remove the extension." "$editor 에서 확장을 제거하지 못했습니다."; fi
+    done
+}
+
 # ------------------------------------------------------------------ install
 
 build_and_install() {
@@ -184,6 +248,7 @@ build_and_install() {
     fi
     mv $TMP/publish $LIB.new
     print -rl -- "commit=$COMMIT" "update=$UPDATE_HINT" "auto=$AUTO_CHECK" >$LIB.new/install.info
+    if [[ -f $LIB/vscode.txt ]]; then cp $LIB/vscode.txt $LIB.new/; fi
     rm -rf $LIB
     mv $LIB.new $LIB
 
@@ -254,7 +319,7 @@ setup_path() {
 uninstall() {
     step 1/1 "Removing MC#" "MC# 제거"
     local found=0 rc
-    if [[ -f $LIB/mcs.dll ]]; then rm -rf $LIB; found=1; ok "removed $LIB" "$LIB 삭제"; fi
+    if [[ -f $LIB/mcs.dll ]]; then remove_extension; rm -rf $LIB; found=1; ok "removed $LIB" "$LIB 삭제"; fi
     if [[ -f $BINDIR/mcs ]] && grep -q 'mcs.dll' $BINDIR/mcs; then rm -f $BINDIR/mcs; found=1; ok "removed $BINDIR/mcs" "$BINDIR/mcs 삭제"; fi
     rm -f "$HOME/Library/Application Support/mcs-update-check"
     for rc in ${ZDOTDIR:-$HOME}/.zprofile $HOME/.bash_profile; do
@@ -275,7 +340,7 @@ main() {
     emulate -L zsh
     setopt err_exit pipe_fail no_unset
     local mode=install
-    typeset -g ASSUME_YES=0 NO_PATH=0 FROM_GITHUB=0 AUTO_CHECK=""
+    typeset -g ASSUME_YES=0 NO_PATH=0 NO_VSCODE=0 FROM_GITHUB=0 AUTO_CHECK=""
     typeset -g PREFIX=${PREFIX:-$HOME/.local} LIB BINDIR
     detect_language
     while (( $# )); do
@@ -285,6 +350,7 @@ main() {
             --prefix=*) PREFIX=${1#--prefix=} ;;
             --uninstall) mode=uninstall ;;
             --no-path) NO_PATH=1 ;;
+            --no-vscode) NO_VSCODE=1 ;;
             --no-update-check) AUTO_CHECK=0 ;;
             --from-github) FROM_GITHUB=1 ;;
             -h|--help) usage; return 0 ;;
@@ -308,14 +374,14 @@ install_steps() {
     fi
     say "Install folder: $PREFIX   (no password needed)" "설치 위치: $PREFIX   (암호가 필요 없습니다)"
 
-    step 1/5 "Checking requirements" "필요한 프로그램 확인"
+    step 1/6 "Checking requirements" "필요한 프로그램 확인"
     ensure_dotnet
     check_python
 
-    step 2/5 "Getting the source" "소스 준비"
+    step 2/6 "Getting the source" "소스 준비"
     find_source
 
-    step 3/5 "Update check" "업데이트 확인 설정"
+    step 3/6 "Update check" "업데이트 확인 설정"
     if [[ -z $COMMIT ]]; then
         AUTO_CHECK=0
         warn "The version of this source is unknown, so updates cannot be checked." "이 소스의 버전을 알 수 없어 업데이트를 확인할 수 없습니다."
@@ -325,12 +391,15 @@ install_steps() {
     fi
     if [[ $AUTO_CHECK == 1 ]]; then ok "Daily update check: on" "매일 업데이트 확인: 켬"; else ok "Daily update check: off (\`mcs update-check\` checks by hand)" "매일 업데이트 확인: 끔 (\`mcs update-check\`로 직접 확인)"; fi
 
-    step 4/5 "Building and installing" "빌드와 설치"
+    step 4/6 "Building and installing" "빌드와 설치"
     build_and_install
     verify
 
-    step 5/5 "PATH" "PATH 설정"
+    step 5/6 "PATH" "PATH 설정"
     setup_path
+
+    step 6/6 "VS Code extension" "VS Code 확장"
+    vscode_extension
 
     print -r -- $'\n'"${G}${B}$(t 'Done!' '설치가 끝났습니다!')${N}"
     say "Try it:" "이렇게 써 보세요:"
