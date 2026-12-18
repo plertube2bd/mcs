@@ -2,13 +2,13 @@ import { posix } from 'node:path';
 import { highlight, esc } from './highlight.mjs';
 
 const REPO = 'https://github.com/plertube2bd/mcs';
-const CH = ['01-first-pack', '02-variables', '03-order', '04-decimals', '05-classes', '06-context', '07-compile-time', '08-testing', '09-waiting', '10-update', '11-speed'].map((c) => 'tutorial/' + c + '.md');
+const CH = ['01-first-pack', '02-variables', '03-order', '04-decimals', '05-classes', '06-context', '07-compile-time', '08-testing', '09-waiting', '10-update', '11-speed', '12-later'].map((c) => 'tutorial/' + c + '.md');
 
 const navFor = (t) => [
   { title: t.nStart, items: ['intro.md', 'intro-advanced.md'] },
   { title: t.nTutorial, items: ['tutorial/README.md', ...CH] },
   { title: t.nReference, items: ['language.md', 'libraries.md', 'api.md', 'spec.md'] },
-  { title: t.nTools, items: ['compiling.md', 'runtime.md', 'resourcepack.md'] },
+  { title: t.nTools, items: ['compiling.md', 'runtime.md', 'resourcepack.md', 'benchmarks.md'] },
   { title: t.nCookbook, items: ['cookbook/README.md'] },
 ];
 
@@ -27,17 +27,19 @@ const en = {
     firstRun: 'echo \'public static void Main() { m.Console.WriteLine("hi"); }\' > hello.mcs && mcs run hello.mcs',
     readTitle: 'Read the docs',
     entries: [
-      ['tutorial/README.md', 'Tutorial', 'Eleven chapters, from your first pack to fast datapacks. Every example is a test.'],
+      ['tutorial/README.md', 'Tutorial', 'Twelve chapters, from your first pack to timers and zones. Every example is a test.'],
       ['intro.md', 'Introduction', 'What MC# is and how a program becomes a datapack.'],
       ['language.md', 'Language guide', 'Types, classes, entities, execute chains, waiting.'],
       ['libraries.md', 'Libraries', 'Players, displays, cutscenes, text and more.'],
       ['api.md', 'API reference', 'Every method and enum value, generated from the compiler.'],
+      ['benchmarks.md', 'Benchmarks', 'Speed on par with JMC and Sandstone, with about half the source code.'],
       ['spec.md', 'Specification', 'The exact rules of the language.'],
       ['compiling.md', 'Compiling and testing', 'Project files, options, the simulator and the test runner.'],
       ['runtime.md', 'Runtime mod', 'The optional mod that makes packs faster on 26.1+.'],
       ['resourcepack.md', 'Resource packs', 'Post effects and shaders from your project.'],
       ['cookbook/README.md', 'Cookbook', 'Complete small programs: countdowns, shops, waves.'],
     ],
+    communityTitle: 'Recommended community tools', community: [['MC# Library Support', 'A VS Code extension by commandberry: syntax highlighting, Core API completion and documentation on hover. Made by a community member, not by this project. Needs Microsoft\'s VS Code 1.150 or newer.', 'https://marketplace.visualstudio.com/items?itemName=commandberry.mcsharpsupport']],
     footer: 'MC# is open source.', navLabel: { 'intro.md': 'Introduction', 'intro-advanced.md': 'Technical overview' },
   },
   homeUrl: 'index.html', code: 'en', docsDir: 'docs',
@@ -59,18 +61,20 @@ const ko = {
     firstRun: 'echo \'public static void Main() { m.Console.WriteLine("hi"); }\' > hello.mcs && mcs run hello.mcs',
     readTitle: '문서 읽기',
     entries: [
-      ['tutorial/README.md', '튜토리얼', '첫 데이터팩부터 빠른 데이터팩까지 11장. 모든 예제가 테스트입니다.'],
+      ['tutorial/README.md', '튜토리얼', '첫 데이터팩부터 타이머와 구역까지 12장. 모든 예제가 테스트입니다.'],
       ['intro.md', '소개', 'MC#이 무엇이고, 프로그램이 어떻게 데이터팩이 되는지.'],
       ['language.md', '언어 가이드', '타입, 클래스, 엔티티, execute 체인, 기다리기.'],
       ['libraries.md', '라이브러리', '플레이어, 디스플레이, 컷신, 텍스트 등.'],
       ['api.md', 'API 레퍼런스', '모든 메서드와 enum 값. 컴파일러에서 생성합니다.'],
+      ['benchmarks.md', '벤치마크', 'JMC, Sandstone과 비슷한 속도, 절반 정도의 소스 코드.'],
       ['spec.md', '명세', '언어의 정확한 규칙.'],
       ['compiling.md', '컴파일과 테스트', '프로젝트 파일, 옵션, 시뮬레이터, 테스트 러너.'],
       ['runtime.md', '런타임 모드', '26.1+에서 팩을 더 빠르게 하는 선택 모드.'],
       ['resourcepack.md', '리소스팩', '프로젝트에서 후처리 효과와 셰이더 만들기.'],
       ['cookbook/README.md', '쿡북', '카운트다운, 상점, 웨이브 같은 작은 완성 프로그램.'],
     ],
-    footer: 'MC#은 오픈 소스입니다.', navLabel: { 'intro.md': '소개', 'intro-advanced.md': '기술 개요' },
+    communityTitle: '추천하는 커뮤니티 도구', community: [['MC# Library Support', 'commandberry님이 만든 VS Code 확장: 문법 강조, Core API 자동 완성, 마우스를 올리면 나오는 문서. 이 프로젝트가 아니라 커뮤니티 구성원이 만들었습니다. Microsoft VS Code 1.150 이상이 필요합니다.', 'https://marketplace.visualstudio.com/items?itemName=commandberry.mcsharpsupport']],
+    footer: 'MC#은 오픈 소스입니다.', navLabel: { 'intro.md': '소개', 'intro-advanced.md': '기술 개요', 'api.md': 'API (영어)' }, apiNote: '이 문서는 컴파일러가 생성하는 영어 문서입니다. 한국어판은 없습니다.',
   },
   homeUrl: 'ko/index.html', code: 'ko', docsDir: 'docs/ko',
 };
@@ -86,7 +90,7 @@ function header({ lang, other, url, counterpart }) {
   const t = lang.t;
   const docsHome = lang.code === 'en' ? 'docs/intro.html' : 'ko/docs/intro.html';
   const tut = lang.code === 'en' ? 'docs/tutorial/index.html' : 'ko/docs/tutorial/index.html';
-  const api = 'docs/api.html';   // generated from the compiler: English only
+  const api = lang.code === 'en' ? 'docs/api.html' : 'ko/docs/api.html';   // generated from the compiler: English text, in each language's navigation
   const switchTo = counterpart ?? other.homeUrl;
   return '<header class="top"><div class="top-in">' +
     '<a class="brand" href="' + r + lang.homeUrl + '"><img src="' + r + 'logo.png" alt="" width="32" height="32"><span>MC#</span></a>' +
@@ -106,16 +110,15 @@ function head({ lang, title, url, description }) {
 export function pageShell({ lang, other, page, nav, counterpart }) {
   const t = lang.t;
   const r = rootOf(page.url);
-  const link = (relDoc) => relDoc === 'api.md' ? r + 'docs/api.html' : r + (lang.code === 'en' ? 'docs/' : 'ko/docs/') + (relDoc.endsWith('README.md') ? relDoc.slice(0, -9) + 'index.html' : relDoc.replace(/\.md$/, '.html'));
-  const navWithApi = nav.map((g) => g.title === t.nReference && !g.items.some((i) => i.rel === 'api.md') ? { ...g, items: [...g.items.slice(0, 2), { rel: 'api.md', title: 'API (English)' }, ...g.items.slice(2)] } : g);
-  const side = navWithApi.map((g) => g.items.length ? '<div class="nav-group"><p class="nav-title">' + esc(g.title) + '</p><ul>' + g.items.map((i) => {
+  const link = (relDoc) => r + (lang.code === 'en' ? 'docs/' : 'ko/docs/') + (relDoc.endsWith('README.md') ? relDoc.slice(0, -9) + 'index.html' : relDoc.replace(/\.md$/, '.html'));
+  const side = nav.map((g) => g.items.length ? '<div class="nav-group"><p class="nav-title">' + esc(g.title) + '</p><ul>' + g.items.map((i) => {
     const here = i.rel === page.rel;
     const label = i.rel === 'tutorial/README.md' ? t.tutorial : i.rel === 'cookbook/README.md' ? t.nCookbook : t.navLabel?.[i.rel] ?? i.title;
     return '<li><a href="' + link(i.rel) + '"' + (here ? ' aria-current="page"' : '') + '>' + esc(label) + '</a></li>';
   }).join('') + '</ul></div>' : '').join('');
   const toc = page.toc.length > 1 ? '<aside class="toc" aria-label="' + esc(t.onThisPage) + '"><p class="nav-title">' + esc(t.onThisPage) + '</p><ul>' +
     page.toc.map((h) => '<li class="d' + h.depth + '"><a href="#' + h.id + '">' + esc(h.text) + '</a></li>').join('') + '</ul></aside>' : '<aside class="toc"></aside>';
-  const gh = REPO + '/blob/main/' + lang.docsDir + '/' + page.rel;
+  const gh = REPO + '/blob/main/' + (page.rel === 'api.md' ? 'docs' : lang.docsDir) + '/' + page.rel;
   return head({ lang, title: page.title + ' — MC#', url: page.url, description: t.tagline }) +
     '<body><a class="skip" href="#main">' + esc(t.skip) + '</a>' + header({ lang, other, url: page.url, counterpart }) +
     '<div class="doc"><details class="side" open><summary>' + esc(t.menu) + '</summary><nav aria-label="' + esc(t.menu) + '">' + side + '</nav></details>' +
@@ -138,7 +141,7 @@ export function homePage({ lang, other, demo, nav }) {
     return '<div class="cmd-group" data-g="' + k + '">' + files.map((f) => '<p class="cmd-file">' + esc(f) + '</p>' +
       '<pre class="cmds">' + g.cmds.filter((c) => c.file === f).map((c) => highlight(c.line, 'mcfunction')).join('\n') + '</pre>').join('') + '</div>';
   }).join('');
-  const docLink = (relDoc) => relDoc === 'api.md' ? r + 'docs/api.html' : r + (lang.code === 'en' ? 'docs/' : 'ko/docs/') + (relDoc.endsWith('README.md') ? relDoc.slice(0, -9) + 'index.html' : relDoc.replace(/\.md$/, '.html'));
+  const docLink = (relDoc) => r + (lang.code === 'en' ? 'docs/' : 'ko/docs/') + (relDoc.endsWith('README.md') ? relDoc.slice(0, -9) + 'index.html' : relDoc.replace(/\.md$/, '.html'));
   const entries = t.entries.map(([relDoc, title, desc]) => '<li><a href="' + docLink(relDoc) + '">' + esc(title) + '</a><span>' + esc(desc) + '</span></li>').join('');
   const installs = t.install.map(([os, cmd]) => '<div class="install-row"><span class="os">' + esc(os) + '</span><code>' + esc(cmd) + '</code></div>').join('');
   return head({ lang, title: 'MC# — ' + t.tagline, url, description: t.heroLede }) +
@@ -148,6 +151,7 @@ export function homePage({ lang, other, demo, nav }) {
     '<div class="demo-col"><p class="demo-head">' + esc(t.demoOut) + '</p><div class="out">' + cmds + '</div></div></div>' +
     '<p class="demo-foot"><span class="hint">' + esc(t.demoHint) + '</span><span class="run">' + esc(t.demoRun) + ' <code>' + esc(demo.result) + '</code></span></p></section>' +
     '<section class="install"><h2>' + esc(t.installTitle) + '</h2>' + installs + '<p class="note">' + esc(t.installNote) + '</p><pre class="code first"><code>' + highlight(t.firstRun, 'sh') + '</code></pre></section>' +
-    '<section class="read"><h2>' + esc(t.readTitle) + '</h2><ul class="entries">' + entries + '</ul></section></main>' +
+    '<section class="read"><h2>' + esc(t.readTitle) + '</h2><ul class="entries">' + entries + '</ul></section>' +
+    '<section class="read"><h2>' + esc(t.communityTitle) + '</h2><ul class="entries">' + t.community.map(([name, desc, href]) => '<li><a href="' + href + '">' + esc(name) + '</a><span>' + esc(desc) + '</span></li>').join('') + '</ul></section></main>' +
     '<footer class="site-foot"><span>' + esc(t.footer) + '</span><a href="' + REPO + '">GitHub</a></footer><script src="' + r + 'app.js" defer></script></body></html>';
 }

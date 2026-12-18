@@ -72,6 +72,8 @@ function pageFor(lang) {
       if (examples.includes(r)) return relUrl(outUrl(lang, r)) + hash;
     } else if (lang.code === 'en' && target.startsWith('docs/ko/') && target.endsWith('.md')) {
       return relUrl(outUrl(LANGS.ko, target.slice('docs/ko/'.length))) + hash;
+    } else if (lang.code === 'ko' && target === 'docs/api.md') {
+      return relUrl(outUrl(lang, 'api.md')) + hash;                           // shown inside the Korean navigation
     } else if (lang.code === 'ko' && target.startsWith('docs/') && target.endsWith('.md')) {
       return relUrl(outUrl(LANGS.en, target.slice('docs/'.length))) + hash;   // an English-only page
     }
@@ -80,8 +82,12 @@ function pageFor(lang) {
   }
 
   // pass 1: titles (links need to know which pages exist)
-  for (const rel of mds) {
-    const src = readFileSync(join(docsDir, rel), 'utf8');
+  // the API reference is generated from the compiler and exists in English only: the Korean site shows it too,
+  // inside the Korean navigation, so that reading it does not switch the site to English
+  const sources = new Map(mds.map((rel) => [rel, join(docsDir, rel)]));
+  if (lang.code !== 'en' && !sources.has('api.md')) sources.set('api.md', join(ROOT, 'docs', 'api.md'));
+  for (const [rel, file] of sources) {
+    const src = readFileSync(file, 'utf8');
     const title = (/^#\s+(.+)$/m.exec(src)?.[1] ?? basename(rel, '.md')).replace(/[\x60*_]/g, '');
     pages.set(rel, { rel, url: outUrl(lang, rel), title, src, html: '', toc: [], sections: [] });
   }
@@ -122,6 +128,7 @@ function pageFor(lang) {
       },
     };
     p.html = new Marked({ gfm: true, renderer }).parse(p.src);
+    if (p.rel === 'api.md' && lang.code !== 'en') p.html = '<p class="file-note">' + esc(lang.t.apiNote) + '</p>' + p.html;
     delete p.src;
   }
 
