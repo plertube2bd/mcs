@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync, existsSy
 import { join, dirname, relative, posix, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { highlight, esc } from './lib/highlight.mjs';
-import { LANGS, homePage, pageShell } from './lib/templates.mjs';
+import { LANGS, SITE_URL, homePage, pageShell, notFoundPage } from './lib/templates.mjs';
 
 const SITE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(SITE, '..');
@@ -50,6 +50,24 @@ const slugger = () => {
     return n ? s + '-' + n : s;
   };
 };
+
+// the first paragraph of a page as plain text (for <meta name="description"> and the link preview), at most 160 characters
+function describe(src) {
+  const lines = src.split('\n');
+  let para = [], fence = false;
+  for (const raw of lines) {
+    const l = raw.trim();
+    if (l.startsWith('```')) { fence = !fence; continue; }
+    if (fence) continue;
+    const skip = !l || l.startsWith('#') || l.startsWith('|') || l.startsWith('<') || l.startsWith('- ') || l.startsWith('>') || /^\d+\. /.test(l);
+    if (skip) { if (para.length) break; continue; }
+    para.push(l);
+  }
+  const text = para.join(' ').replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[`*_]/g, '').replace(/\s+/g, ' ').trim();
+  if (text.length <= 160) return text;
+  const cut = text.slice(0, 157);
+  return cut.slice(0, cut.lastIndexOf(' ') > 80 ? cut.lastIndexOf(' ') : 157) + '…';
+}
 
 const SAFE_TAGS = new Set(['details', 'summary', 'kbd', 'sub', 'sup', 'br']);
 function safeHtml(text) {
@@ -103,7 +121,7 @@ function pageFor(lang) {
   for (const [rel, file] of sources) {
     const src = readFileSync(file, 'utf8');
     const title = (/^#\s+(.+)$/m.exec(src)?.[1] ?? basename(rel, '.md')).replace(/[\x60*_]/g, '');
-    pages.set(rel, { rel, url: outUrl(lang, rel), title, src, html: '', toc: [], sections: [] });
+    pages.set(rel, { rel, url: outUrl(lang, rel), title, description: describe(src), src, html: '', toc: [], sections: [] });
   }
   // pass 2: render
   for (const p of pages.values()) {
@@ -193,6 +211,33 @@ for (const code of Object.keys(built)) {
 }
 write('search-en.json', JSON.stringify(searchIndex.en));
 write('search-ko.json', JSON.stringify(searchIndex.ko));
+
+// ---------------------------------------------------------------- for crawlers: sitemap.xml, robots.txt, 404.html
+{
+  const abs = (url) => SITE_URL + url.replace(/index\.html$/, '');
+  const entries = [];
+  for (const code of Object.keys(built)) {
+    const { pages } = built[code];
+    const otherB = built[code === 'en' ? 'ko' : 'en'];
+    entries.push({ code, url: built[code].lang.homeUrl, alt: { en: 'index.html', ko: 'ko/index.html' } });
+    for (const p of pages.values()) {
+      // the Korean copy of the English-only API reference is not listed: its canonical page is the English one
+      if (p.rel === 'api.md' && code !== 'en') continue;
+      const alt = otherB.pages.has(p.rel) && !(p.rel === 'api.md') ? { [code]: p.url, [otherB.lang.code]: otherB.pages.get(p.rel).url } : null;
+      entries.push({ code, url: p.url, alt });
+    }
+  }
+  const xml = ['<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">'];
+  for (const e of entries.sort((a, b) => a.url.localeCompare(b.url))) {
+    xml.push('  <url><loc>' + abs(e.url) + '</loc>' + (e.alt
+      ? [...Object.entries(e.alt), ['x-default', e.alt.en]].map(([c, u]) => '<xhtml:link rel="alternate" hreflang="' + c + '" href="' + abs(u) + '"/>').join('') : '') + '</url>');
+  }
+  xml.push('</urlset>', '');
+  write('sitemap.xml', xml.join('\n'));
+  write('robots.txt', 'User-agent: *\nAllow: /\n\nSitemap: ' + SITE_URL + 'sitemap.xml\n');
+  write('404.html', notFoundPage());
+}
 
 // ---------------------------------------------------------------- assets
 for (const f of ['style.css', 'app.js', 'logo.png']) copyFileSync(join(SITE, 'src', f), join(DIST, f));

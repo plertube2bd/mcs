@@ -100,10 +100,30 @@ function header({ lang, other, url, counterpart }) {
     '</div></header>';
 }
 
-function head({ lang, title, url, description }) {
+export const SITE_URL = 'https://plertube2bd.github.io/mcs/';
+const LOCALES = { en: 'en_US', ko: 'ko_KR' };
+const absUrl = (url) => SITE_URL + url.replace(/index\.html$/, '');          // the directory form of an index page
+
+// canonical, language alternates, Open Graph / Twitter card, robots: what search engines and link previews read
+function seoTags({ lang, title, description, url, canonicalUrl, alternates, type, noindex }) {
+  const m = (k, v, attr = 'property') => '<meta ' + attr + '="' + k + '" content="' + esc(v) + '">';
+  let s = '<link rel="canonical" href="' + absUrl(canonicalUrl) + '">';
+  if (alternates) {
+    for (const [code, u] of Object.entries(alternates)) s += '<link rel="alternate" hreflang="' + code + '" href="' + absUrl(u) + '">';
+    s += '<link rel="alternate" hreflang="x-default" href="' + absUrl(alternates.en) + '">';
+  }
+  s += m('og:type', type) + m('og:site_name', 'MC#') + m('og:title', title) + m('og:description', description) +
+    m('og:url', absUrl(canonicalUrl)) + m('og:image', SITE_URL + 'logo.png') + m('og:locale', LOCALES[lang.code]) +
+    m('twitter:card', 'summary', 'name') + m('twitter:title', title, 'name') + m('twitter:description', description, 'name') + m('twitter:image', SITE_URL + 'logo.png', 'name');
+  if (noindex) s += '<meta name="robots" content="noindex,follow">';
+  return s;
+}
+
+function head({ lang, title, url, description, canonicalUrl = url, alternates = null, type = 'article', noindex = false, extra = '' }) {
   const r = rootOf(url);
   return '<!doctype html><html lang="' + lang.t.htmlLang + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
     '<title>' + esc(title) + '</title><meta name="description" content="' + esc(description) + '">' +
+    seoTags({ lang, title, description, url, canonicalUrl, alternates, type, noindex }) + extra +
     '<meta name="color-scheme" content="light dark"><link rel="icon" type="image/png" href="' + r + 'logo.png"><link rel="stylesheet" href="' + r + 'style.css"></head>';
 }
 
@@ -119,11 +139,25 @@ export function pageShell({ lang, other, page, nav, counterpart }) {
   const toc = page.toc.length > 1 ? '<aside class="toc" aria-label="' + esc(t.onThisPage) + '"><p class="nav-title">' + esc(t.onThisPage) + '</p><ul>' +
     page.toc.map((h) => '<li class="d' + h.depth + '"><a href="#' + h.id + '">' + esc(h.text) + '</a></li>').join('') + '</ul></aside>' : '<aside class="toc"></aside>';
   const gh = REPO + '/blob/main/' + (page.rel === 'api.md' ? 'docs' : lang.docsDir) + '/' + page.rel;
-  return head({ lang, title: page.title + ' — MC#', url: page.url, description: t.tagline }) +
+  const alternates = counterpart ? { [lang.code]: page.url, [other.code]: counterpart } : null;
+  // the generated API reference is English only: the Korean copy points at the English page
+  const canonicalUrl = page.rel === 'api.md' && lang.code !== 'en' && counterpart ? counterpart : page.url;
+  return head({ lang, title: page.title + ' — MC#', url: page.url, description: page.description || t.tagline,
+    canonicalUrl, alternates, noindex: !!page.example }) +
     '<body><a class="skip" href="#main">' + esc(t.skip) + '</a>' + header({ lang, other, url: page.url, counterpart }) +
     '<div class="doc"><details class="side" open><summary>' + esc(t.menu) + '</summary><nav aria-label="' + esc(t.menu) + '">' + side + '</nav></details>' +
     '<main id="main" class="article" tabindex="-1">' + page.html + '<footer class="page-foot"><a href="' + gh + '">' + esc(t.editOnGithub) + '</a></footer></main>' + toc + '</div>' +
     '<script src="' + r + 'app.js" defer></script></body></html>';
+}
+
+export function notFoundPage() {
+  const a = (path, text) => '<a href="' + SITE_URL + path + '">' + esc(text) + '</a>';
+  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<title>Page not found — MC#</title><meta name="robots" content="noindex"><meta name="color-scheme" content="light dark">' +
+    '<link rel="icon" type="image/png" href="' + SITE_URL + 'logo.png"><link rel="stylesheet" href="' + SITE_URL + 'style.css"></head>' +
+    '<body><main id="main" class="article" style="max-width:40rem;margin:4rem auto;padding:0 1rem"><h1>Page not found</h1>' +
+    '<p>This page does not exist (any more). Try ' + a('', 'the MC# home page') + ', ' + a('docs/intro.html', 'the documentation') + ' or ' + a('docs/tutorial/index.html', 'the tutorial') + '.</p>' +
+    '<p>페이지를 찾을 수 없습니다. ' + a('ko/', 'MC# 홈') + ', ' + a('ko/docs/intro.html', '문서') + ', ' + a('ko/docs/tutorial/index.html', '튜토리얼') + '로 가 보세요.</p></main></body></html>';
 }
 
 export function homePage({ lang, other, demo, nav }) {
@@ -144,7 +178,14 @@ export function homePage({ lang, other, demo, nav }) {
   const docLink = (relDoc) => r + (lang.code === 'en' ? 'docs/' : 'ko/docs/') + (relDoc.endsWith('README.md') ? relDoc.slice(0, -9) + 'index.html' : relDoc.replace(/\.md$/, '.html'));
   const entries = t.entries.map(([relDoc, title, desc]) => '<li><a href="' + docLink(relDoc) + '">' + esc(title) + '</a><span>' + esc(desc) + '</span></li>').join('');
   const installs = t.install.map(([os, cmd]) => '<div class="install-row"><span class="os">' + esc(os) + '</span><code>' + esc(cmd) + '</code></div>').join('');
-  return head({ lang, title: 'MC# — ' + t.tagline, url, description: t.heroLede }) +
+  const ld = JSON.stringify({
+    '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: 'MC#', description: t.heroLede,
+    url: SITE_URL + (lang.code === 'en' ? '' : 'ko/'), inLanguage: t.htmlLang, applicationCategory: 'DeveloperApplication',
+    operatingSystem: 'Linux, macOS, Windows', license: 'https://opensource.org/licenses/MIT', codeRepository: REPO,
+    programmingLanguage: 'C#', offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  }).replace(/</g, '\\' + 'u003c');
+  return head({ lang, title: 'MC# — ' + t.tagline, url, description: t.heroLede, type: 'website',
+    alternates: { [lang.code]: url, [other.code]: other.homeUrl }, extra: '<script type="application/ld+json">' + ld + '</script>' }) +
     '<body class="home"><a class="skip" href="#main">' + esc(t.skip) + '</a>' + header({ lang, other, url, counterpart: null }) +
     '<main id="main" tabindex="-1"><section class="hero"><h1>' + esc(t.heroTitle) + '</h1><p class="lede">' + esc(t.heroLede) + '</p>' +
     '<div class="demo" aria-label="' + esc(t.demoHint) + '"><div class="demo-col"><p class="demo-head">' + esc(t.demoSource) + '</p><pre class="code src"><code>' + code + '</code></pre></div>' +
