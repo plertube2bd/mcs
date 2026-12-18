@@ -1,0 +1,14 @@
+{
+  "name": "mcs-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "gen": "node tools/gen-home.mjs",
+    "build": "node build.mjs",
+    "check": "node tools/check-links.mjs",
+    "serve": "npx --yes http-server dist -p 8080 -c-1"
+  },
+  "dependencies": {
+    "marked": "^18.4.2"
+  }
+}

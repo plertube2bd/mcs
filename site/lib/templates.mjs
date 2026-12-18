@@ -1,0 +1,153 @@
+import { posix } from 'node:path';
+import { highlight, esc } from './highlight.mjs';
+
+const REPO = 'https://github.com/plertube2bd/mcs';
+const CH = ['01-first-pack', '02-variables', '03-order', '04-decimals', '05-classes', '06-context', '07-compile-time', '08-testing', '09-waiting', '10-update', '11-speed'].map((c) => 'tutorial/' + c + '.md');
+
+const navFor = (t) => [
+  { title: t.nStart, items: ['intro.md', 'intro-advanced.md'] },
+  { title: t.nTutorial, items: ['tutorial/README.md', ...CH] },
+  { title: t.nReference, items: ['language.md', 'libraries.md', 'api.md', 'spec.md'] },
+  { title: t.nTools, items: ['compiling.md', 'runtime.md', 'resourcepack.md'] },
+  { title: t.nCookbook, items: ['cookbook/README.md'] },
+];
+
+const en = {
+  t: {
+    htmlLang: 'en', siteName: 'MC#', tagline: 'C#-style code that compiles to a vanilla Minecraft datapack',
+    docs: 'Docs', tutorial: 'Tutorial', api: 'API', github: 'GitHub', search: 'Search the docs', searchLabel: 'Search',
+    noResults: 'Nothing found. Try a shorter word, or a command or type name.', otherLang: '한국어', menu: 'Contents', onThisPage: 'On this page',
+    viewOnGithub: 'View on GitHub', editOnGithub: 'Open this page on GitHub', more: 'More', skip: 'Skip to content',
+    nStart: 'Start', nTutorial: 'Tutorial', nReference: 'Reference', nTools: 'Build and run', nCookbook: 'Cookbook',
+    heroTitle: 'Write C#-style code. Get a vanilla Minecraft datapack.',
+    heroLede: 'MC# compiles to plain .mcfunction files for Minecraft Java 1.20.1 – 26.3. What it builds runs on a vanilla server, with no mod.',
+    demoSource: 'hello.mcs', demoOut: 'Generated commands', demoHint: 'Select a line of code to see the commands it became.', demoRun: 'mcs run prints',
+    installTitle: 'Install and run', installNote: 'The installer builds MC# from source and sets up the .NET 8 SDK if it is missing. Python 3 is only needed for mcs run.',
+    install: [['Linux', 'git clone https://github.com/plertube2bd/mcs && cd mcs && ./install.sh'], ['macOS', 'git clone https://github.com/plertube2bd/mcs && cd mcs && ./install.zsh'], ['Windows', 'git clone https://github.com/plertube2bd/mcs && cd mcs && install.cmd']],
+    firstRun: 'echo \'public static void Main() { m.Console.WriteLine("hi"); }\' > hello.mcs && mcs run hello.mcs',
+    readTitle: 'Read the docs',
+    entries: [
+      ['tutorial/README.md', 'Tutorial', 'Eleven chapters, from your first pack to fast datapacks. Every example is a test.'],
+      ['intro.md', 'Introduction', 'What MC# is and how a program becomes a datapack.'],
+      ['language.md', 'Language guide', 'Types, classes, entities, execute chains, waiting.'],
+      ['libraries.md', 'Libraries', 'Players, displays, cutscenes, text and more.'],
+      ['api.md', 'API reference', 'Every method and enum value, generated from the compiler.'],
+      ['spec.md', 'Specification', 'The exact rules of the language.'],
+      ['compiling.md', 'Compiling and testing', 'Project files, options, the simulator and the test runner.'],
+      ['runtime.md', 'Runtime mod', 'The optional mod that makes packs faster on 26.1+.'],
+      ['resourcepack.md', 'Resource packs', 'Post effects and shaders from your project.'],
+      ['cookbook/README.md', 'Cookbook', 'Complete small programs: countdowns, shops, waves.'],
+    ],
+    footer: 'MC# is open source.', navLabel: { 'intro.md': 'Introduction', 'intro-advanced.md': 'Technical overview' },
+  },
+  homeUrl: 'index.html', code: 'en', docsDir: 'docs',
+};
+en.nav = navFor(en.t);
+
+const ko = {
+  t: {
+    htmlLang: 'ko', siteName: 'MC#', tagline: 'C#처럼 쓰면 마인크래프트 바닐라 데이터팩이 되는 언어',
+    docs: '문서', tutorial: '튜토리얼', api: 'API', github: 'GitHub', search: '문서 검색', searchLabel: '검색',
+    noResults: '찾지 못했습니다. 더 짧은 단어나 명령어, 타입 이름으로 찾아 보세요.', otherLang: 'English', menu: '목차', onThisPage: '이 문서에서',
+    viewOnGithub: 'GitHub에서 보기', editOnGithub: 'GitHub에서 이 문서 열기', more: '기타', skip: '본문으로 건너뛰기',
+    nStart: '시작', nTutorial: '튜토리얼', nReference: '레퍼런스', nTools: '빌드와 실행', nCookbook: '쿡북',
+    heroTitle: 'C#처럼 쓰면, 바닐라 마인크래프트 데이터팩이 됩니다.',
+    heroLede: 'MC#은 Minecraft Java 1.20.1 – 26.3용 평범한 .mcfunction 파일로 컴파일됩니다. 결과물은 모드 없이 바닐라 서버에서 돌아갑니다.',
+    demoSource: 'hello.mcs', demoOut: '생성된 명령어', demoHint: '코드의 한 줄을 선택하면 그 줄이 만든 명령어가 강조됩니다.', demoRun: 'mcs run 출력',
+    installTitle: '설치하고 실행하기', installNote: '설치 스크립트가 소스에서 MC#을 빌드하고, .NET 8 SDK가 없으면 함께 설치합니다. Python 3은 mcs run에만 필요합니다.',
+    install: [['Linux', 'git clone https://github.com/plertube2bd/mcs && cd mcs && ./install.sh'], ['macOS', 'git clone https://github.com/plertube2bd/mcs && cd mcs && ./install.zsh'], ['Windows', 'git clone https://github.com/plertube2bd/mcs && cd mcs && install.cmd']],
+    firstRun: 'echo \'public static void Main() { m.Console.WriteLine("hi"); }\' > hello.mcs && mcs run hello.mcs',
+    readTitle: '문서 읽기',
+    entries: [
+      ['tutorial/README.md', '튜토리얼', '첫 데이터팩부터 빠른 데이터팩까지 11장. 모든 예제가 테스트입니다.'],
+      ['intro.md', '소개', 'MC#이 무엇이고, 프로그램이 어떻게 데이터팩이 되는지.'],
+      ['language.md', '언어 가이드', '타입, 클래스, 엔티티, execute 체인, 기다리기.'],
+      ['libraries.md', '라이브러리', '플레이어, 디스플레이, 컷신, 텍스트 등.'],
+      ['api.md', 'API 레퍼런스', '모든 메서드와 enum 값. 컴파일러에서 생성합니다.'],
+      ['spec.md', '명세', '언어의 정확한 규칙.'],
+      ['compiling.md', '컴파일과 테스트', '프로젝트 파일, 옵션, 시뮬레이터, 테스트 러너.'],
+      ['runtime.md', '런타임 모드', '26.1+에서 팩을 더 빠르게 하는 선택 모드.'],
+      ['resourcepack.md', '리소스팩', '프로젝트에서 후처리 효과와 셰이더 만들기.'],
+      ['cookbook/README.md', '쿡북', '카운트다운, 상점, 웨이브 같은 작은 완성 프로그램.'],
+    ],
+    footer: 'MC#은 오픈 소스입니다.', navLabel: { 'intro.md': '소개', 'intro-advanced.md': '기술 개요' },
+  },
+  homeUrl: 'ko/index.html', code: 'ko', docsDir: 'docs/ko',
+};
+ko.nav = navFor(ko.t);
+
+export const LANGS = { en, ko };
+
+const rootOf = (url) => '../'.repeat(url.split('/').length - 1);
+const rel = (from, to) => posix.relative(posix.dirname(from), to) || posix.basename(to);
+
+function header({ lang, other, url, counterpart }) {
+  const r = rootOf(url);
+  const t = lang.t;
+  const docsHome = lang.code === 'en' ? 'docs/intro.html' : 'ko/docs/intro.html';
+  const tut = lang.code === 'en' ? 'docs/tutorial/index.html' : 'ko/docs/tutorial/index.html';
+  const api = 'docs/api.html';   // generated from the compiler: English only
+  const switchTo = counterpart ?? other.homeUrl;
+  return '<header class="top"><div class="top-in">' +
+    '<a class="brand" href="' + r + lang.homeUrl + '"><img src="' + r + 'logo.png" alt="" width="32" height="32"><span>MC#</span></a>' +
+    '<nav class="top-nav" aria-label="Site"><a href="' + r + docsHome + '">' + t.docs + '</a><a href="' + r + tut + '">' + t.tutorial + '</a><a href="' + r + api + '">' + t.api + '</a><a href="' + REPO + '">' + t.github + '</a></nav>' +
+    '<div class="search" role="search"><label class="sr" for="q">' + t.searchLabel + '</label><input id="q" type="search" placeholder="' + esc(t.search) + '" autocomplete="off" data-index="' + r + 'search-' + lang.code + '.json" data-root="' + r + '" data-none="' + esc(t.noResults) + '"><div id="results" class="results" hidden></div></div>' +
+    '<a class="lang" hreflang="' + other.t.htmlLang + '" lang="' + other.t.htmlLang + '" href="' + r + switchTo + '">' + t.otherLang + '</a>' +
+    '</div></header>';
+}
+
+function head({ lang, title, url, description }) {
+  const r = rootOf(url);
+  return '<!doctype html><html lang="' + lang.t.htmlLang + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<title>' + esc(title) + '</title><meta name="description" content="' + esc(description) + '">' +
+    '<meta name="color-scheme" content="light dark"><link rel="icon" type="image/png" href="' + r + 'logo.png"><link rel="stylesheet" href="' + r + 'style.css"></head>';
+}
+
+export function pageShell({ lang, other, page, nav, counterpart }) {
+  const t = lang.t;
+  const r = rootOf(page.url);
+  const link = (relDoc) => relDoc === 'api.md' ? r + 'docs/api.html' : r + (lang.code === 'en' ? 'docs/' : 'ko/docs/') + (relDoc.endsWith('README.md') ? relDoc.slice(0, -9) + 'index.html' : relDoc.replace(/\.md$/, '.html'));
+  const navWithApi = nav.map((g) => g.title === t.nReference && !g.items.some((i) => i.rel === 'api.md') ? { ...g, items: [...g.items.slice(0, 2), { rel: 'api.md', title: 'API (English)' }, ...g.items.slice(2)] } : g);
+  const side = navWithApi.map((g) => g.items.length ? '<div class="nav-group"><p class="nav-title">' + esc(g.title) + '</p><ul>' + g.items.map((i) => {
+    const here = i.rel === page.rel;
+    const label = i.rel === 'tutorial/README.md' ? t.tutorial : i.rel === 'cookbook/README.md' ? t.nCookbook : t.navLabel?.[i.rel] ?? i.title;
+    return '<li><a href="' + link(i.rel) + '"' + (here ? ' aria-current="page"' : '') + '>' + esc(label) + '</a></li>';
+  }).join('') + '</ul></div>' : '').join('');
+  const toc = page.toc.length > 1 ? '<aside class="toc" aria-label="' + esc(t.onThisPage) + '"><p class="nav-title">' + esc(t.onThisPage) + '</p><ul>' +
+    page.toc.map((h) => '<li class="d' + h.depth + '"><a href="#' + h.id + '">' + esc(h.text) + '</a></li>').join('') + '</ul></aside>' : '<aside class="toc"></aside>';
+  const gh = REPO + '/blob/main/' + lang.docsDir + '/' + page.rel;
+  return head({ lang, title: page.title + ' — MC#', url: page.url, description: t.tagline }) +
+    '<body><a class="skip" href="#main">' + esc(t.skip) + '</a>' + header({ lang, other, url: page.url, counterpart }) +
+    '<div class="doc"><details class="side" open><summary>' + esc(t.menu) + '</summary><nav aria-label="' + esc(t.menu) + '">' + side + '</nav></details>' +
+    '<main id="main" class="article" tabindex="-1">' + page.html + '<footer class="page-foot"><a href="' + gh + '">' + esc(t.editOnGithub) + '</a></footer></main>' + toc + '</div>' +
+    '<script src="' + r + 'app.js" defer></script></body></html>';
+}
+
+export function homePage({ lang, other, demo, nav }) {
+  const t = lang.t;
+  const url = lang.homeUrl;
+  const r = rootOf(url);
+  const groupOf = new Map();
+  demo.groups.forEach((g, k) => g.src.forEach((i) => groupOf.set(i, k)));
+  const code = demo.source.map((line, i) => {
+    const k = groupOf.get(i);
+    return '<span class="ln"' + (k !== undefined ? ' data-g="' + k + '" tabindex="0"' : '') + '>' + highlight(line, 'csharp') + '\n</span>';
+  }).join('');
+  const cmds = demo.groups.map((g, k) => {
+    const files = [...new Set(g.cmds.map((c) => c.file))];
+    return '<div class="cmd-group" data-g="' + k + '">' + files.map((f) => '<p class="cmd-file">' + esc(f) + '</p>' +
+      '<pre class="cmds">' + g.cmds.filter((c) => c.file === f).map((c) => highlight(c.line, 'mcfunction')).join('\n') + '</pre>').join('') + '</div>';
+  }).join('');
+  const docLink = (relDoc) => relDoc === 'api.md' ? r + 'docs/api.html' : r + (lang.code === 'en' ? 'docs/' : 'ko/docs/') + (relDoc.endsWith('README.md') ? relDoc.slice(0, -9) + 'index.html' : relDoc.replace(/\.md$/, '.html'));
+  const entries = t.entries.map(([relDoc, title, desc]) => '<li><a href="' + docLink(relDoc) + '">' + esc(title) + '</a><span>' + esc(desc) + '</span></li>').join('');
+  const installs = t.install.map(([os, cmd]) => '<div class="install-row"><span class="os">' + esc(os) + '</span><code>' + esc(cmd) + '</code></div>').join('');
+  return head({ lang, title: 'MC# — ' + t.tagline, url, description: t.heroLede }) +
+    '<body class="home"><a class="skip" href="#main">' + esc(t.skip) + '</a>' + header({ lang, other, url, counterpart: null }) +
+    '<main id="main" tabindex="-1"><section class="hero"><h1>' + esc(t.heroTitle) + '</h1><p class="lede">' + esc(t.heroLede) + '</p>' +
+    '<div class="demo" aria-label="' + esc(t.demoHint) + '"><div class="demo-col"><p class="demo-head">' + esc(t.demoSource) + '</p><pre class="code src"><code>' + code + '</code></pre></div>' +
+    '<div class="demo-col"><p class="demo-head">' + esc(t.demoOut) + '</p><div class="out">' + cmds + '</div></div></div>' +
+    '<p class="demo-foot"><span class="hint">' + esc(t.demoHint) + '</span><span class="run">' + esc(t.demoRun) + ' <code>' + esc(demo.result) + '</code></span></p></section>' +
+    '<section class="install"><h2>' + esc(t.installTitle) + '</h2>' + installs + '<p class="note">' + esc(t.installNote) + '</p><pre class="code first"><code>' + highlight(t.firstRun, 'sh') + '</code></pre></section>' +
+    '<section class="read"><h2>' + esc(t.readTitle) + '</h2><ul class="entries">' + entries + '</ul></section></main>' +
+    '<footer class="site-foot"><span>' + esc(t.footer) + '</span><a href="' + REPO + '">GitHub</a></footer><script src="' + r + 'app.js" defer></script></body></html>';
+}
