@@ -92,7 +92,7 @@ There are two ways to build. Both produce the same result. `run` instead of `bui
 | `--stdin <file>` | Reads the text of `<file>` from standard input instead of the disk (unsaved editor buffers) | — |
 | `--api-docs` | Prints the built-in API reference ([docs/api.md](api.md)) | — |
 
-Only for `mcs run`: `--ticks <n>` (ticks to simulate), `--do "<tick> <action>"` (scripted action, repeatable), `--format <n>` (pack format layer to run).
+Only for `mcs run`: `--ticks <n>` (ticks to simulate), `--do "<tick> <action>"` (scripted action, repeatable), `--format <n>` (pack format layer to run). `mcs run file.mcs` (single files, no `mcs.json`) builds for the newest release only unless you pass `--mc`, so runtime values (function macros) work without extra flags; `mcs build` and projects keep the default range 1.20.1 – 26.3.
 
 ## Optimization
 
@@ -299,7 +299,7 @@ python3 tools/mcsim.py out/hello --ticks 100
 - **Simulated:** scoreboards (32-bit wraparound, floor division), data storage and function macros, `compute` (26.3: 32-bit float math and the game's sine table, bit-for-bit), `function` / `schedule` / `#tick` / `#load`, `execute` (`if`/`unless score|entity|data`, `as`, `store …`), `tellraw` / `say`, a small entity model (`summon`, `tag`, `kill`, selectors with `type=`, `tag=`, `name=`, `scores=`, `limit=`), and scripted players. `maxCommandChainLength` is enforced, so endless loops show up.
 - **Not simulated:** blocks, positions, entity NBT (players exist only when scripted). Such commands are printed as `> <command>`, so the output doubles as a trace. Commands that Minecraft would reject print as `! <error>`.
 - Tick order follows the game: `#tick` functions first, then scheduled functions.
-- **Scripted players** (`--do "TICK ACTION"` or `// @do` in tests; tick 0 = before load): `reload` (runs `#load` again, keeping scores, storage and schedules), `join NAME`, `leave NAME`, `die NAME`, `respawn NAME`, `kill NAME` (NAME killed something), `use NAME ITEM`, `stat NAME CRITERION [N]`, `trigger NAME OBJECTIVE [set|add N]`, `click NAME` (right-click with the held item), `hold NAME SLOT`, `offhand NAME SLOT`. Players have inventories (`/give` fills them; `if items` and `nbt={SelectedItem:…}` read them). Statistics update every objective with that criterion, `/trigger` needs `enable`, `@e` skips dead players, and messages to specific players print as `to Steve: …`.
+- **Scripted players** (`--do "TICK ACTION"` or `// @do` in tests; tick 0 = before load): `reload` (runs `#load` again, keeping scores, storage and schedules), `join NAME`, `leave NAME`, `die NAME`, `respawn NAME`, `kill NAME` (NAME killed something), `use NAME ITEM`, `stat NAME CRITERION [N]`, `trigger NAME OBJECTIVE [set|add N]`, `click NAME` (right-click with the held item), `hold NAME SLOT`, `offhand NAME SLOT`, `move NAME X Y Z`, `look NAME YAW PITCH` (yaw 0 faces south, -90 east; pitch -90 looks up). Entities and players have a position and rotation: `positioned`, `rotated`, `facing`, `anchored eyes`, `align`, `~`/`^` coordinates, `tp`, `distance=` and `sort=` work (a player's eyes are 1.62 above its feet); there are no blocks, collision or movement of their own. Players have inventories (`/give` fills them; `if items` and `nbt={SelectedItem:…}` read them). Statistics update every objective with that criterion, `/trigger` needs `enable`, `@e` skips dead players, and messages to specific players print as `to Steve: …`.
 
 ### Real Minecraft servers
 

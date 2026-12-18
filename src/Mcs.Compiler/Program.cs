@@ -17,7 +17,7 @@ public static class Program
           mcs update-check                             Is GitHub main newer than this compiler? (skipped without a network)
 
         options:
-          --mc <version|min-max>   Target Minecraft version (default: 1.20.1-26.3)
+          --mc <version|min-max>   Target Minecraft version (default: 1.20.1-26.3; 'mcs run file.mcs': newest)
           --runtime <mode>         MC# runtime mod (mcs.jar, Minecraft 26.1+): optional (default: faster paths when
                                    the mod is installed; without it, a warning to the first player once),
                                    required (the pack only starts with the mod; enables Runtime.Sudo) or off
@@ -120,11 +120,13 @@ public static class Program
         bool simulate = false;
         var simArgs = new List<string>();
 
+        bool runSingleFiles = false;
         if (argv.Length > 0 && argv[0] == "run")
         {
             simulate = true;
             argv = argv[1..];
             if (!argv.Any(a => a.EndsWith(".mcs", StringComparison.OrdinalIgnoreCase))) argv = ["build", .. argv];   // a project
+            else runSingleFiles = true;
         }
 
         if (argv.Length > 0 && argv[0] == "build")
@@ -175,6 +177,9 @@ public static class Program
         ns ??= Regex.Replace(Path.GetFileNameWithoutExtension(files[0]).ToLowerInvariant(), "[^a-z0-9_.-]", "_");
         if (!Regex.IsMatch(ns, "^[a-z0-9_.-]+$")) throw new CompileException($"Invalid namespace '{ns}' (only a-z0-9_.- allowed)");
         outDir ??= Path.Combine("out", ns);
+        // "mcs run file.mcs" tests one pack in the simulator, so it targets the newest release (function macros,
+        // runtime values) unless --mc says otherwise; a build or a project keeps the wide default range
+        mc ??= runSingleFiles ? Versions.Releases[^1].Id : null;
         var (min, max) = Versions.ParseRange(mc ?? Versions.DefaultRange);
 
         string? stdinText = stdinFile != null ? Console.In.ReadToEnd() : null;
@@ -235,7 +240,7 @@ public static class Program
                              Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "tools", "mcsim.py") }
             .Select(Path.GetFullPath).FirstOrDefault(File.Exists)
             ?? throw new CompileException("The simulator (tools/mcsim.py) was not found next to the compiler. Run the installer (install.sh, install.zsh or install.cmd) again.");
-        Console.WriteLine($"Simulating {pack} (scores, storage, functions, schedule; blocks and positions are not simulated)");
+        Console.WriteLine($"Simulating {pack} (scores, storage, functions, schedule, entity positions and rotation; blocks are not simulated)");
         var python = FindPython() ?? throw new CompileException("mcs run needs Python 3 for the simulator (python3, python or py).");
         var psi = new System.Diagnostics.ProcessStartInfo(python[0]) { UseShellExecute = false };
         foreach (var a in python[1..]) psi.ArgumentList.Add(a);

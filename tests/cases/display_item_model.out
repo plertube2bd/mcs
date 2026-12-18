@@ -1,0 +1,20 @@
+=== format 61 ===
+[t0] > summon minecraft:item_display ~ ~ ~ {Tags:["mcs.display_item_model.main.dot","mcs.display_item_model.owned"]}
+[t0] > data modify entity @e[tag=mcs.display_item_model.main.dot,limit=1] item set value {id:"minecraft:paper",count:1,components:{"minecraft:item_model":"mypack:dot"}}
+[t0] > data modify entity @e[tag=mcs.display_item_model.main.dot,limit=1] item_display set value "ground"
+[t0] > summon minecraft:item_display ~ ~ ~ {Tags:["mcs.display_item_model.main.plain","mcs.display_item_model.owned"]}
+[t0] > data modify entity @e[tag=mcs.display_item_model.main.plain,limit=1] item set value {id:"minecraft:diamond",count:1}
+=== format 88 ===
+[t0] > forceload add ~ ~
+[t0] > summon minecraft:item_display ~ ~ ~ {Tags:["mcs.display_item_model.main.dot","mcs.display_item_model.owned"]}
+[t0] > data modify entity @e[tag=mcs.display_item_model.main.dot,limit=1] item set value {id:"minecraft:paper",count:1,components:{"minecraft:item_model":"mypack:dot"}}
+[t0] > data modify entity @e[tag=mcs.display_item_model.main.dot,limit=1] item_display set value "ground"
+[t0] > summon minecraft:item_display ~ ~ ~ {Tags:["mcs.display_item_model.main.plain","mcs.display_item_model.owned"]}
+[t0] > data modify entity @e[tag=mcs.display_item_model.main.plain,limit=1] item set value {id:"minecraft:diamond",count:1}
+=== format 101 ===
+[t0] > forceload add ~ ~
+[t0] > summon minecraft:item_display ~ ~ ~ {Tags:["mcs.display_item_model.main.dot","mcs.display_item_model.owned"]}
+[t0] > data modify entity @e[tag=mcs.display_item_model.main.dot,limit=1] item set value {id:"minecraft:paper",count:1,components:{"minecraft:item_model":"mypack:dot"}}
+[t0] > data modify entity @e[tag=mcs.display_item_model.main.dot,limit=1] item_display set value "ground"
+[t0] > summon minecraft:item_display ~ ~ ~ {Tags:["mcs.display_item_model.main.plain","mcs.display_item_model.owned"]}
+[t0] > data modify entity @e[tag=mcs.display_item_model.main.plain,limit=1] item set value {id:"minecraft:diamond",count:1}

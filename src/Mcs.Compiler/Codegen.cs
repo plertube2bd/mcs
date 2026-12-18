@@ -1401,8 +1401,11 @@ public sealed partial class Codegen
         }
         if (sym is IFieldSymbol { IsStatic: false } ef && IsEntityClass(ef.ContainingType))
         {
+            var fk = Kind(ef.Type);
+            if (fk is not (VK.Int or VK.Bool or VK.Fixed or VK.Double))
+                throw new UnsupportedException(e, $"The field '{ef.Name}' of the entity class '{ef.ContainingType.Name}' has the type '{ef.Type.ToDisplayString()}', but entity fields are scoreboard scores (int, bool, Milli, Q16, double). Use a score field, or keep run-time strings (NString) in a static field, an NArray or storage.");
             var recv = e is MemberAccessExpressionSyntax ma ? GetRef(ma.Expression) : ThisRef(e);
-            return new ScoreVar(FieldHolder(recv, ef), Kind(ef.Type));
+            return new ScoreVar(FieldHolder(recv, ef), fk);
         }
         if (sym is IFieldSymbol f && statics.TryGetValue(f, out var sv)) return sv;
         if (sym is IFieldSymbol gf && guiStatics.TryGetValue(gf, out var gv)) return gv;

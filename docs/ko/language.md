@@ -107,7 +107,7 @@ public static void Main() {
 
 컴파일 방식:
 
-- **필드는 스코어입니다.** 객체의 필드는 스코어로 펼쳐지므로(`$main.a.X`) 필드 읽기·쓰기는 스코어보드 명령어 하나입니다. NBT도 매크로도 필요 없고 모든 버전에서 동작합니다. NString / NArray 필드는 storage에 둡니다.
+- **필드는 스코어입니다.** 객체의 필드는 스코어로 펼쳐지므로(`$main.a.X`) 필드 읽기·쓰기는 스코어보드 명령어 하나입니다. NBT도 매크로도 필요 없고 모든 버전에서 동작합니다. 일반 클래스의 NString / NArray 필드는 storage에 둡니다. **엔티티 클래스**(`[Entity]`)의 필드는 그 엔티티의 스코어보드 점수라서 `int`, `bool`, `Milli`, `Q16`, `double`만 되고, `NString` 필드는 컴파일 오류입니다.
 - **메서드는 함수입니다.** 메서드마다 `this` 프레임이 있어서, `a.Add(o)`는 `a`를 프레임에 복사하고 `<ns>:vec/add`를 실행한 뒤 다시 복사해 옵니다(메서드가 객체를 바꿀 수 있을 때만). 생성자도 각각 함수입니다.
 - **참조는 컴파일 타임에 정해집니다.** `Vec b = a;`는 `b`를 같은 객체로 만들고, 객체를 메서드에 넘기면 메서드가 그 객체를 바꿀 수 있습니다. 조건에 따라 변수가 다른 객체를 가리킬 수는 없습니다(`if (c) b = other;`는 오류 — 필드를 대입하세요). `null`도 없습니다.
 - **필드 안의 객체는 내장됩니다.** `class Rect { public Vec Min; }`는 `Vec`의 필드를 `Rect` 안에 저장하고, `r.Min = v`는 `v`의 필드를 복사합니다. 그래서 클래스는 자기 자신의 타입을 담을 수 없습니다(연결 리스트 불가).
@@ -470,7 +470,7 @@ use PlayerLib;
 | `bool ok = m.Success("...")` | 명령어 성공 여부 |
 | `m.Random(0, 99)` | `random value 0..99` |
 | `m.Schedule(Method, 20)` / `m.ClearSchedule(Method)` | `schedule function` |
-| `Exec.Run("anchored eyes positioned ^ ^ ^", Step)` | 임의의 execute 하위 명령 + 람다 또는 메서드 |
+| `Exec.Run("anchored eyes positioned ^ ^ ^", Step)` | 임의의 execute 하위 명령 + 람다 또는 메서드. 문자열에 실행 중 값을 보간할 수 있습니다: `$"as @a[scores={{id={who}}}]"` (함수 매크로, 1.20.2+) |
 | `Exec.At(pos, () => { ... })` | 해당 위치에서 실행 (좌표에 실행 중 값 사용 가능) |
 | `new Position(x, y, z)` | 좌표에 실행 중 값 사용 가능 (매크로) |
 

@@ -115,6 +115,17 @@ public sealed partial class Codegen
         return name.Contains(':') ? name : "minecraft:" + name;
     }
 
+    /// "item_model=\"fp:x\"" → "minecraft:item_model":"fp:x"  ("!food" → "!minecraft:food":{}), the NBT form of a command component.
+    static string ComponentNbt(string component)
+    {
+        string c = component.Trim();
+        bool remove = c.StartsWith('!');
+        string name = ComponentName(c);
+        if (remove) return $"\"!{name}\":{{}}";
+        string[] kv = c.Split('=', 2);
+        return $"\"{name}\":{(kv.Length > 1 ? kv[1].Trim() : "{}")}";
+    }
+
     /// An item written as in /give: "diamond_sword" or "diamond_sword[damage=5,unbreakable={}]".
     (string id, List<string> components) ItemSpec(string raw, SyntaxNode at)
     {

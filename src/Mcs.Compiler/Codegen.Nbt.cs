@@ -146,6 +146,19 @@ public sealed partial class Codegen
     string StrPath(ExpressionSyntax e)
     {
         e = Unparen(e);
+        // a field of an entity class is a score: DeclaredVar explains why it cannot hold a string (TryGetVar would swallow that)
+        if (e is MemberAccessExpressionSyntax or IdentifierNameSyntax && cur.Model.GetSymbolInfo(e).Symbol is IFieldSymbol { IsStatic: false } ef && IsEntityClass(ef.ContainingType))
+            DeclaredVar(e);
+        // StrPath → StrInto → StrParts → StrPath on the same expression would never end (and a stack overflow cannot be caught)
+        if (!strPathActive.Add(e)) throw new UnsupportedException(e, "This expression cannot be used as an NString.");
+        try { return StrPathCore(e); }
+        finally { strPathActive.Remove(e); }
+    }
+
+    readonly HashSet<ExpressionSyntax> strPathActive = new();
+
+    string StrPathCore(ExpressionSyntax e)
+    {
         if (e is IdentifierNameSyntax or MemberAccessExpressionSyntax && cur.Model.GetSymbolInfo(e).Symbol is not IPropertySymbol { IsStatic: true }
             && cur.Model.GetSymbolInfo(e).Symbol is not IMethodSymbol && TryGetVar(e) is NStrVar v)
             return v.Path;

@@ -1,0 +1,10 @@
+// @error entity fields are scoreboard scores
+[Entity("minecraft:marker", "t.obj")]
+public partial class Obj : EntityObject
+{
+    public NString Cmd;
+}
+public static void Main() {
+    var o = Entities.Spawn<Obj>(Position.Here);
+    o.Cmd = "say hi";
+}

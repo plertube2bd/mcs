@@ -188,7 +188,16 @@ public sealed partial class Codegen
             }
             case "schedule": Emit($"schedule function {FunctionOf(args[0].Expression)} {ConstSlot(args[1].Expression)}t"); return null;
             case "schedule.clear": Emit($"schedule clear {FunctionOf(args[0].Expression)}"); return null;
-            case "exec.run": Emit($"execute {ConstStr(args[0].Expression)} run {ActionCommand(args[1].Expression, true)}"); return null;
+            case "exec.run":
+            {
+                // the subcommands may contain runtime values ($"as @a[scores={{pid={who}}}]"): they go through a function macro, like asm $"..."
+                var (pre, margs, force) = BuildTemplate(args[0].Expression);
+                string inner = ActionCommand(args[1].Expression, true);
+                if (margs.Length == 0 && !force) { Emit($"execute {pre} run {inner}"); return null; }
+                if (inner.Contains("$(")) inner = $"function {NewSub("fn", new List<string> { inner })}";   // keep its own macros out of this template
+                cur.Sink.AddRange(MacroCmd($"execute {pre} run {inner}", inv, margs, force));
+                return null;
+            }
             case "exec.at":
             {
                 var pos = EvalPos(args[0].Expression);

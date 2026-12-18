@@ -309,7 +309,7 @@ var gem = new ItemDisplay("diamond") { Mode = ItemDisplayMode.Ground };
 
 **TextDisplay**: `Text`(문자열, 쓰기 전용), `LineWidth`(`int`), `Background`(`int` ARGB, 예: `0x40000000`), `TextOpacity`(`int` 0–255), `Shadow`, `SeeThrough`, `DefaultBackground`(`bool`), `Alignment`(`TextAlignment.Center/Left/Right`).
 **BlockDisplay**: `Block`([블록 오브젝트](#blocklib), 쓰기 전용. 생성자는 `"oak_stairs[facing=east]"` 같은 ID 문자열도 받음).
-**ItemDisplay**: `Item`(아이템 ID, 쓰기 전용), `Mode`(`ItemDisplayMode`: `None`, `Head`, `Gui`, `Ground`, `Fixed`, `ThirdPersonLeftHand`, …).
+**ItemDisplay**: `Item`(아이템 ID, 쓰기 전용. 1.20.5+에서는 /give처럼 컴포넌트를 붙일 수 있음, 예: `"paper[item_model=\"mypack:dot\"]"`로 리소스팩 모델 표시), `Mode`(`ItemDisplayMode`: `None`, `Head`, `Gui`, `Ground`, `Fixed`, `ThirdPersonLeftHand`, …).
 
 - **실행 중 텍스트:** 텍스트 디스플레이는 점수 컴포넌트를 계산하지 않으므로, `$"…{x}…"`를 현재 값을 글자에 직접 넣는 함수 매크로로 바꿉니다 (숫자 형식은 `m.Console.WriteLine`과 같음). 1.20.2+가 필요하고, 상수 텍스트는 모든 버전에서 됩니다. 대입한 시점의 값이 표시되니, 갱신하려면 다시 대입하세요.
 - **실행 중 회전값**(`model.RotationY = angle;`)도 매크로를 씁니다 (1.20.2+). 다른 속성은 모든 버전에서 실행 중 값을 쓸 수 있습니다.

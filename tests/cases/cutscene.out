@@ -15,7 +15,7 @@
 [t0] > data get entity @e[type=minecraft:marker,tag=mcs.cutscene.act.tmp,limit=1] Pos[2] 1000
 [t0] > kill @e[type=minecraft:marker,tag=mcs.cutscene.act.tmp]
 [t0] actors: 2 guides: 1 lines: 1 walking: False
-[t1] > tp @s ~ ~ ~
+[t1] > tp @s ^ ^ ^0.25 ~ 0
 [t1] > data get entity @s playerGameType
 [t1] > data get entity @s Pos[0] 1000
 [t1] > data get entity @s Pos[1] 1000
@@ -36,19 +36,26 @@
 [t1] > tp @e[tag=mcs.cutscene.cam.new,limit=1] ~ ~ ~ ~ ~
 [t2] > gamemode spectator @s
 [t2] > spectate @e[tag=mcs.cutscene.cam.found,limit=1] @s
+[t2] > tp @s ^ ^ ^0.25 ~ 0
 [t2] > tp @e[tag=mcs.cutscene.cam.found,tag=mcs.cutscene.cam.ent,limit=1] @s
 [t2] > kill @s
 [t3] > gamemode spectator @s
 [t3] > spectate @e[tag=mcs.cutscene.cam.found,limit=1] @s
+[t3] > tp @s ^ ^ ^0.25 ~ 0
 [t3] > kill @e[tag=mcs.cutscene.cam.found,tag=mcs.cutscene.cam.ent]
 [t3] > gamemode spectator @s
 [t3] > spectate @e[tag=mcs.cutscene.cam.found,limit=1] @s
 [t4] > gamemode spectator @s
 [t4] > spectate @e[tag=mcs.cutscene.cam.found,limit=1] @s
+[t4] > tp @s ^ ^ ^0.25 ~ 0
 [t5] > gamemode spectator @s
 [t5] > spectate @e[tag=mcs.cutscene.cam.found,limit=1] @s
+[t5] > tp @s ^ ^ ^0.25 ~ 0
 [t5] > kill @e[tag=mcs.cutscene.cam.found,tag=mcs.cutscene.cam.ent]
 [t5] > spectate
 [t5] > gamemode survival @s
 [t5] > tp @s 0.5 64.0 0.5 0.0 0.0
 [t5] cam: False
+[t6] > tp @s ^ ^ ^0.25 ~ 0
+[t7] > tp @s ^ ^ ^0.25 ~ 0
+[t8] > tp @s ~ ~ ~

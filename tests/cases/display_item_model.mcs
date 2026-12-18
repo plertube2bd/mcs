@@ -1,0 +1,10 @@
+// An ItemDisplay shows a resource pack model: the components of "id[...]" go into the item's NBT.
+// @mc 1.21.4-26.3
+use DisplayLib;
+
+public static void Main() {
+    var dot = new ItemDisplay("paper[item_model=\"mypack:dot\"]") { Mode = ItemDisplayMode.Ground };
+    m.SpawnEntityObject(dot, Position.Here);
+    var plain = new ItemDisplay("diamond");
+    m.SpawnEntityObject(plain, Position.Here);
+}

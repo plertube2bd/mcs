@@ -1,0 +1,38 @@
+// The simulator knows positions: distance=, sort=, positioned ^ ^ ^, anchored eyes, rotated / facing, tp and
+// runtime values in Exec.Run (function macros, 1.20.2+).
+// @mc 1.20.2-26.3
+// @do 0 join Steve
+// @do 1 move Steve 10 64 10
+// @do 1 look Steve -90 0
+// @ticks 6
+use PlayerLib;
+
+static int who = 7;
+
+public static void Main() {
+    // two markers in front of the player (east = yaw -90), one behind
+    asm summon minecraft:marker 12 65.62 10 {Tags:["near"]}
+    asm summon minecraft:marker 14 65.62 10 {Tags:["far"]}
+    asm summon minecraft:marker 6 65.62 10 {Tags:["behind"]}
+    asm scoreboard objectives add pos.pid dummy
+    asm scoreboard players set @p pos.pid 7
+    Wait(3);
+    // 2 blocks along the view line from the eyes: only "near" is within 0.6 of that point
+    asm execute as @p at @s anchored eyes positioned ^ ^ ^2 as @e[type=minecraft:marker,distance=..0.6,sort=nearest,limit=1] run say hit near
+    asm execute as @p at @s anchored eyes positioned ^ ^ ^4 as @e[type=minecraft:marker,distance=..0.6] run say hit far
+    asm execute as @p at @s anchored eyes positioned ^ ^ ^-4 as @e[type=minecraft:marker,distance=..0.6] run say hit behind
+    asm execute as @p at @s anchored eyes positioned ^ ^ ^4 as @e[type=minecraft:marker,tag=near,distance=..0.6] run say never
+    // the nearest marker to the player, and distance ranges
+    asm execute as @p at @s as @e[type=minecraft:marker,sort=nearest,limit=1] run say nearest marker
+    asm execute as @p at @s if entity @e[type=minecraft:marker,distance=5..] run say some are 5+ away
+    asm execute as @p at @s unless entity @e[type=minecraft:marker,distance=..1] run say none within 1
+    // rotated / facing: "far" is straight ahead, "behind" is not
+    asm execute as @p at @s facing entity @e[tag=far,limit=1] feet positioned ^ ^ ^1 as @e[type=minecraft:marker,tag=far,distance=..4] run say facing far
+    // tp moves an entity; the position is kept for the next command
+    asm tp @e[tag=near,limit=1] 0 70 0
+    asm execute as @p at @s if entity @e[tag=near,distance=..3] run say near still close
+    asm execute at @e[tag=near,limit=1] if entity @e[tag=far,distance=..3] run say far is close to the moved one
+    asm execute at @e[tag=near,limit=1] if entity @p[distance=..100] run say player within 100 of the moved one
+    // runtime values in the subcommands of Exec.Run
+    Exec.Run($"as @p[scores={{pos.pid={who}}}]", () => { asm say pid matched; });
+}

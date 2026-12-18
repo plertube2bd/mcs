@@ -3,7 +3,7 @@
 | Item | Content |
 |---|---|
 | Document | MC# Language Specification (MCS-SPEC) |
-| Language version | **MC# 3.0** |
+| Language version | **MC# 3.1** |
 | Edition | 1st edition, 2026-11-28 |
 | Implementation covered | the `mcs` compiler (this repository), Minecraft Java Edition 1.20.1 – 26.3 |
 | Status | Normative. Annexes B–E are informative |
@@ -518,9 +518,9 @@ A method becomes one function; parameters and the return value are passed in fix
 
 14.4 IDs in namespaces other than `minecraft:` are an error.
 
-14.5 This document defines **MC# language 3.0**. 3.0 changes the default meaning of `int` `/` and `%` to floor division (the 2.x behaviour is `"division": "csharp"`); 3.0 also adds `volatile` (9.5). 2.0 added the `#/` and `~/` operators. A language version is `<major>.<minor>`. A new minor version adds features without changing the meaning of conforming programs; only a new major version may change it.
+14.5 This document defines **MC# language 3.1**. 3.1 lets `Exec.Run` take an interpolated string with run-time values (function macros, 1.20.2+), lets `ItemDisplay` items carry components (`"paper[item_model=\"ns:m\"]"`), and turns an `NString` field of an entity class into a compile error. 3.0 changes the default meaning of `int` `/` and `%` to floor division (the 2.x behaviour is `"division": "csharp"`); 3.0 also adds `volatile` (9.5). 2.0 added the `#/` and `~/` operators. A language version is `<major>.<minor>`. A new minor version adds features without changing the meaning of conforming programs; only a new major version may change it.
 
-14.6 An implementation defines `MCS_<major>_<minor>_OR_GREATER` for every language version up to the one it implements (`MCS_1_0_OR_GREATER`, `MCS_2_0_OR_GREATER` and `MCS_3_0_OR_GREATER` for 3.0). `mcs --version` prints the language version.
+14.6 An implementation defines `MCS_<major>_<minor>_OR_GREATER` for every language version up to the one it implements (`MCS_1_0_OR_GREATER`, `MCS_2_0_OR_GREATER` and `MCS_3_0_OR_GREATER` and `MCS_3_1_OR_GREATER` for 3.1). `mcs --version` prints the language version.
 
 14.7 `"language"` in `mcs.json` (or `--language`) is the language version a project requires. It is an error if higher than the implementation's, or not of the form `<major>.<minor>`. If `"division"` is not set and the required version is below 3.0, `int` `/` and `%` are the C# division of 8.1.3.
 

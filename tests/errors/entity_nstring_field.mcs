@@ -1,0 +1,14 @@
+// An NString field of an entity class used to crash the compiler (stack overflow); it is an error with a location now.
+// @error entity fields are scoreboard scores
+[Entity("minecraft:marker", "t.obj")]
+public partial class Obj : EntityObject
+{
+    public NString Cmd;
+    public int Kind;
+}
+public static void Main() {
+    foreach (var o in Entities.All<Obj>()) {
+        NString c = o.Cmd;
+        m.Console.WriteLine($"got {c}");
+    }
+}

@@ -107,7 +107,7 @@ public static void Main() {
 
 How it compiles:
 
-- **Fields are scores.** An object's fields are flattened into scores (`$main.a.X`), so reading or writing a field is one scoreboard command — no NBT, no macros, every version. NString / NArray fields live in storage.
+- **Fields are scores.** An object's fields are flattened into scores (`$main.a.X`), so reading or writing a field is one scoreboard command — no NBT, no macros, every version. NString / NArray fields of plain classes live in storage. Fields of an **entity class** (`[Entity]`) are scoreboard scores of that entity, so they can only be `int`, `bool`, `Milli`, `Q16` or `double`; an `NString` field there is a compile error.
 - **Methods are functions** with a `this` frame: calling `a.Add(o)` copies `a` into the frame, runs `<ns>:vec/add`, and copies it back (only if the method can change the object). Each constructor is a function too.
 - **References are fixed at compile time.** `Vec b = a;` makes `b` the same object, and passing an object to a method lets the method change it. A variable cannot point at a different object depending on a condition (`if (c) b = other;` is an error — assign the fields instead). There is no `null`.
 - **Objects in fields are embedded.** `class Rect { public Vec Min; }` stores the `Vec`'s fields inside the `Rect`; assigning `r.Min = v` copies `v`'s fields. A class therefore cannot contain its own type (no linked lists).
@@ -470,7 +470,7 @@ use PlayerLib;
 | `bool ok = m.Success("...")` | Command success |
 | `m.Random(0, 99)` | `random value 0..99` |
 | `m.Schedule(Method, 20)` / `m.ClearSchedule(Method)` | `schedule function` (see also [`Wait()`](#wait)) |
-| `Exec.Run("anchored eyes positioned ^ ^ ^", Step)` | Any execute subcommands + a lambda or method |
+| `Exec.Run("anchored eyes positioned ^ ^ ^", Step)` | Any execute subcommands + a lambda or method. The text may be interpolated with runtime values, `$"as @a[scores={{id={who}}}]"` (function macro: 1.20.2+) |
 | `Exec.At(pos, () => { ... })` | Run at a position (may have runtime coordinates) |
 | `new Position(x, y, z)` | Coordinates may be runtime values (macro) |
 

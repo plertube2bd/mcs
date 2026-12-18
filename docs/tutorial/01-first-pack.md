@@ -45,11 +45,9 @@ mcs run hello.mcs
 ```
 
 ```
-Build succeeded: out/hello (Minecraft 1.20.1 – 26.3)
-  base           1.20.1-1.20.6      5 functions
-  mcs_1_21       1.21-1.21.11       5 functions
-  mcs_26_1       26.1-26.3          7 functions
-Simulating out/hello (scores, storage, functions, schedule; blocks and positions are not simulated)
+Build succeeded: out/hello (Minecraft 26.3 – 26.3)
+  base           26.3               7 functions
+Simulating out/hello (scores, storage, functions, schedule, entity positions and rotation; blocks are not simulated)
 [t0] Sum of 1 to 10: 55
 ```
 

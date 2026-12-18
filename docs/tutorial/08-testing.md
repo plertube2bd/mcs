@@ -38,6 +38,7 @@ Add `--do "tick action"` to `mcs run`, or write `// @do tick action` at the top 
 | `trigger NAME objective [set\|add N]` | `/trigger` |
 | `use NAME item`, `click NAME` | use an item, right-click with the held item |
 | `hold NAME slot`, `offhand NAME slot` | select a hotbar slot, move to the off hand |
+| `move NAME x y z`, `look NAME yaw pitch` | put the player somewhere, turn them (yaw 0 = south, -90 = east) |
 
 Other options: `--ticks N` (ticks to run), `--format N` (the layer of a pack format).
 

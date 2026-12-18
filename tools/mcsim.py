@@ -4,13 +4,15 @@
 Simulates the parts of the game that MC# code mostly talks to:
   scoreboard (32-bit ints, floor division), data storage + function macros, function / schedule / #tick,
   execute (if/unless score|entity|data|loaded, as, store …), tellraw / say, and a small entity model
-  (summon / tag / kill / selectors with type= tag= name= scores= limit=), and scripted players.
-There are no blocks or positions.
+  (summon / tag / kill / tp / selectors with type= tag= name= scores= distance= sort= limit=), positions and
+  rotation (positioned / rotated / facing / anchored / align, ~ and ^ coordinates), and scripted players.
+There are no blocks. Entities have no collision, gravity or movement of their own: they stay where a command puts them.
 
 Players only exist when a script adds them. An action runs at the start of its tick (tick 0 = before load):
   reload (runs #load again) · join NAME · leave NAME · die NAME · respawn NAME · kill NAME (NAME killed something)
   use NAME ITEM (used / right-clicked an item) · stat NAME CRITERION [N] · trigger NAME OBJECTIVE [set|add N]
   click NAME (right-click with the held item) · hold NAME SLOT (select an inventory slot) · offhand NAME SLOT (swap into the off hand)
+  move NAME X Y Z (put the player there; feet position) · look NAME YAW PITCH (turn the player: yaw 0 = south, 90 = west; pitch -90 = up)
 Players have an inventory: /give fills it (NBT and item-component syntax), and `if items` / `nbt={SelectedItem:…}` read it.
 
 Everything it does not simulate (blocks, effects, bossbars, …) is printed as "> <command>", so the
@@ -22,13 +24,28 @@ output is a readable trace of what the datapack would do. Errors Minecraft would
   python3 tools/mcsim.py out/hello --do "0 join Steve" --do "5 die Steve" --do "8 respawn Steve"
 """
 import argparse
+import collections
 import itertools
 import json
 import os
 import math
+import random
 import re
 import struct
 import sys
+
+Here = collections.namedtuple('Here', 'x y z yaw pitch eyes')   # where a command runs: position, rotation, anchor (eyes?)
+EYE_HEIGHT = {'minecraft:player': 1.62}
+
+
+def eye_height(e):
+    return EYE_HEIGHT.get(e.type, 0.0) if e is not None else 0.0
+
+
+def wrap_degrees(d):
+    d %= 360.0
+    return d - 360.0 if d >= 180.0 else d
+
 
 MAX_CHAIN = 65536          # gamerule maxCommandChainLength
 DEFAULT_TICK_RUN = 20      # ticks to simulate when the pack has #tick functions and --ticks is not given
@@ -375,6 +392,8 @@ class Sim:
         self.storage = {}              # rl → compound
         self.bossbars = {}             # id → {value, max}
         self.entities = []
+        self.rng = random.Random(0)    # @r and sort=random: the same trace on every run
+        self.here = None               # the position the running command inherited from an execute chain (None: its entity's)
         self.schedule = []             # (due tick, seq, function)
         self.enabled = set()           # (player, trigger objective) that may /trigger
         self.offline = {}              # name → player entity that left
@@ -498,6 +517,8 @@ class Sim:
             who = (ctx.name or ctx.type) if ctx else 'Server'
             self.emit(f'[{who}] {cmd[4:]}')
             return 1
+        if head in ('tp', 'teleport'):
+            return self.teleport(t[1:], cmd, ctx)
         if head == 'summon':
             return self.summon(cmd, ctx)
         if head == 'tag':
@@ -874,14 +895,7 @@ class Sim:
         etype = m.group(1)
         tags, data = [], {}
         if m.group(2):
-            # positions are not simulated: relative / local coordinates count from 0 0 0
-            def coord(c):
-                c = c.lstrip('~^')
-                return float(c) if c else 0.0
-            try:
-                data['Pos'] = [coord(m.group(i)) for i in (2, 3, 4)]
-            except ValueError:
-                pass
+            data['Pos'] = list(self.coords([m.group(i) for i in (2, 3, 4)], ctx, self.here_of(ctx)))
         if m.group(5):
             nbt = Snbt.parse(m.group(5))
             if isinstance(nbt, dict):
@@ -897,6 +911,40 @@ class Sim:
         self.log(cmd)
         return 1
 
+    def teleport(self, t, cmd, ctx):
+        try:
+            return self._teleport(t, cmd, ctx)
+        except (ValueError, IndexError):
+            raise CommandError('unsupported tp form (use a destination entity or x y z [yaw pitch])')
+
+    def _teleport(self, t, cmd, ctx):
+        h = self.here_of(ctx)
+        is_coord = lambda k: re.match(r'[~^]|-?[\d.]', k) is not None
+        if t and not is_coord(t[0]):
+            sel, j = selector_at(t, 0)
+            targets, rest = self.select(sel, ctx), t[j:]
+        else:
+            targets, rest = ([ctx] if ctx is not None else []), t
+        if len(rest) == 1:                                   # tp [targets] <destination entity>
+            dest = self.select(rest[0], ctx)
+            if len(dest) != 1:
+                raise CommandError('tp needs exactly one destination entity')
+            d = self.entity_here(dest[0])
+            pos, rot = d[:3], [d.yaw, d.pitch]
+        elif len(rest) >= 3:                                 # tp [targets] x y z [yaw pitch]
+            pos, rot = self.coords(rest[:3], ctx, h), None
+            if len(rest) >= 5:
+                rot = [float(rest[3][1:] or 0) + h.yaw if rest[3].startswith('~') else float(rest[3]),
+                       float(rest[4][1:] or 0) + h.pitch if rest[4].startswith('~') else float(rest[4])]
+        else:
+            raise CommandError('unsupported tp form')
+        for e in targets:
+            e.data['Pos'] = list(pos)
+            if rot is not None:
+                e.data['Rotation'] = list(rot)
+        self.log(cmd)                                        # still part of the trace, like summon
+        return len(targets)
+
     def select(self, sel, ctx):
         m = re.match(r'@([aeprsn])(?:\[(.*)\])?$', sel)
         if not m:
@@ -909,13 +957,19 @@ class Sim:
         elif kind == 'a':
             pool = [e for e in self.entities if e.is_player]      # @a includes dead players
         else:
-            pool = [e for e in self.entities if e.is_player and e.alive][:1]
-        limit = None
+            pool = [e for e in self.entities if e.is_player and e.alive]    # @p / @r: filtered and sorted before the default limit=1
+        limit = 1 if kind in 'pnr' else None
+        sort = {'p': 'nearest', 'n': 'nearest', 'r': 'random'}.get(kind, 'arbitrary')
+        origin = self.here_of(ctx)
         for a in split_args(args):
             k, _, v = a.partition('=')
             neg = v.startswith('!')
             v = v[1:] if neg else v
-            if k == 'type':
+            if k == 'distance':
+                pool = [e for e in pool if self.dist_ok(v, math.dist(self.entity_here(e)[:3], origin[:3]))]
+            elif k == 'sort':
+                sort = v
+            elif k == 'type':
                 v = v if ':' in v else 'minecraft:' + v
                 pool = [e for e in pool if (e.type == v) != neg]
             elif k == 'tag':
@@ -931,11 +985,81 @@ class Sim:
                 pool = [e for e in pool if nbt_matches(pat, e.nbt()) != neg]
             elif k == 'limit':
                 limit = int(v)
+        if sort in ('nearest', 'furthest'):
+            pool = sorted(pool, key=lambda e: math.dist(self.entity_here(e)[:3], origin[:3]), reverse=sort == 'furthest')
+        elif sort == 'random':
+            self.rng.shuffle(pool)
         return pool[:limit] if limit is not None else pool
+
+    # ---- positions: the executing position, rotation and anchor (x, y, z, yaw, pitch, eyes)
+    @staticmethod
+    def entity_here(e):
+        pos = e.data.get('Pos') or [0.0, 0.0, 0.0]
+        rot = e.data.get('Rotation') or [0.0, 0.0]
+        return Here(float(pos[0]), float(pos[1]), float(pos[2]), float(rot[0]), float(rot[1]), False)
+
+    def here_of(self, c, p=None):
+        """The position a command runs at: the one execute built (p), else the one inherited from the caller,
+        else the executing entity's own."""
+        if p is not None:
+            return p
+        if self.here is not None:
+            return self.here
+        return self.entity_here(c) if c is not None else Here(0.0, 0.0, 0.0, 0.0, 0.0, False)
+
+    def select_at(self, sel, c, p):
+        old, self.here = self.here, self.here_of(c, p)
+        try:
+            return self.select(sel, c)
+        finally:
+            self.here = old
+
+    @staticmethod
+    def local_offset(h, left, up, fwd):
+        """^left ^up ^forward as a world offset (the game's LocalCoordinates)."""
+        r = math.radians
+        f, f1 = math.cos(r(h.yaw + 90)), math.sin(r(h.yaw + 90))
+        f2, f3 = math.cos(r(-h.pitch)), math.sin(r(-h.pitch))
+        f4, f5 = math.cos(r(-h.pitch + 90)), math.sin(r(-h.pitch + 90))
+        v1 = (f * f2, f3, f1 * f2)
+        v2 = (f * f4, f5, f1 * f4)
+        v3 = (-(v1[1] * v2[2] - v1[2] * v2[1]), -(v1[2] * v2[0] - v1[0] * v2[2]), -(v1[0] * v2[1] - v1[1] * v2[0]))
+        return tuple(v1[i] * fwd + v2[i] * up + v3[i] * left for i in range(3))
+
+    def coords(self, toks, c, h):
+        """Three coordinates (absolute, ~relative or ^local) → an absolute (x, y, z)."""
+        if toks[0].startswith('^') or toks[1].startswith('^') or toks[2].startswith('^'):
+            if not all(k.startswith('^') for k in toks):
+                raise CommandError('cannot mix world and local coordinates')
+            left, up, fwd = (float(k[1:]) if len(k) > 1 else 0.0 for k in toks)
+            oy = eye_height(c) if h.eyes else 0.0
+            dx, dy, dz = self.local_offset(h, left, up, fwd)
+            return (h.x + dx, h.y + oy + dy, h.z + dz)
+        out = []
+        for k, base in zip(toks, (h.x, h.y, h.z)):
+            out.append(base + (float(k[1:]) if len(k) > 1 else 0.0) if k.startswith('~') else float(k))
+        return tuple(out)
+
+    @staticmethod
+    def look_at(h, c, target):
+        """The rotation that looks from the anchor of h at target."""
+        oy = eye_height(c) if h.eyes else 0.0
+        dx, dy, dz = target[0] - h.x, target[1] - (h.y + oy), target[2] - h.z
+        flat = math.sqrt(dx * dx + dz * dz)
+        yaw = wrap_degrees(math.degrees(math.atan2(-dx, dz)))
+        pitch = wrap_degrees(-math.degrees(math.atan2(dy, flat)))
+        return yaw, pitch
+
+    @staticmethod
+    def dist_ok(spec, d):
+        lo, dots, hi = spec.partition('..')
+        if not dots:
+            return d == float(lo)
+        return (not lo or d >= float(lo)) and (not hi or d <= float(hi))
 
     # ---- execute
     def execute(self, t, cmd, ctx):
-        ctxs = [ctx]
+        ctxs = [(ctx, None)]                      # (executing entity, position built by this chain or None = inherited)
         stores = []
         i = 0
         while i < len(t):
@@ -946,57 +1070,94 @@ class Sim:
                 if kind == 'score':
                     h, obj = t[i + 2], t[i + 3]
                     if t[i + 4] == 'matches':
-                        test = lambda c, h=h, obj=obj, r=t[i + 5]: self.score_matches(h, obj, r, c)
+                        test = lambda c, p, h=h, obj=obj, r=t[i + 5]: self.score_matches(h, obj, r, c)
                         i += 6
                     else:
-                        test = lambda c, h=h, obj=obj, op=t[i + 4], h2=t[i + 5], o2=t[i + 6]: self.score_compare(h, obj, op, h2, o2, c)
+                        test = lambda c, p, h=h, obj=obj, op=t[i + 4], h2=t[i + 5], o2=t[i + 6]: self.score_compare(h, obj, op, h2, o2, c)
                         i += 7
                 elif kind == 'entity':
                     sel = t[i + 2]
                     if i + 3 >= len(t):                 # last subcommand: the result is the number of matches
-                        n = sum(len(self.select(sel, c)) for c in ctxs)
+                        n = sum(len(self.select_at(sel, c, p)) for c, p in ctxs)
                         r = n if want else (1 if n == 0 else 0)
                         return self.finish_stores(stores, r, r > 0)
-                    test = lambda c, s=sel: bool(self.select(s, c))
+                    test = lambda c, p, s=sel: bool(self.select_at(s, c, p))
                     i += 3
                 elif kind == 'data' and t[i + 2] == 'storage':
                     # a path starting with {…} is a filter on the whole storage
-                    test = lambda c, rl=t[i + 3], p=t[i + 4]: (nbt_matches(Snbt.parse(p), self.storage.get(rl, {})) if p.startswith('{')
-                                                              else nbt_get(self.storage.get(rl, {}), p) is not None)
+                    test = lambda c, p, rl=t[i + 3], pa=t[i + 4]: (nbt_matches(Snbt.parse(pa), self.storage.get(rl, {})) if pa.startswith('{')
+                                                                  else nbt_get(self.storage.get(rl, {}), pa) is not None)
                     i += 5
                 elif kind == 'items' and t[i + 2] == 'entity':
                     sel, j = selector_at(t, i + 3)
                     slot, pred = t[j], t[j + 1]
-                    test = lambda c, sel=sel, slot=slot, pred=pred: any(item_matches(e.slot_item(slot), pred) for e in self.select(sel, c))
+                    test = lambda c, p, sel=sel, slot=slot, pred=pred: any(item_matches(e.slot_item(slot), pred) for e in self.select_at(sel, c, p))
                     i = j + 2
                 elif kind == 'loaded':
-                    test = lambda c: True
+                    test = lambda c, p: True
                     i += 5
                 else:
                     self.log(cmd)                       # blocks, items, predicates…: not simulated
                     return 0
-                ctxs = [c for c in ctxs if test(c) == want]
+                ctxs = [(c, p) for c, p in ctxs if test(c, p) == want]
                 if i >= len(t):
                     return self.finish_stores(stores, len(ctxs), len(ctxs) > 0)
             elif w == 'as':
                 sel, i = selector_at(t, i + 1)
-                ctxs = [e for c in ctxs for e in self.select(sel, c)]
+                ctxs = [(e, self.here_of(c, p)) for c, p in ctxs for e in self.select_at(sel, c, p)]
             elif w == 'at':
                 sel, i = selector_at(t, i + 1)
-                ctxs = [c for c in ctxs if self.select(sel, c)]
-            elif w in ('positioned', 'rotated'):
+                ctxs = [(c, self.entity_here(e)._replace(eyes=self.here_of(c, p).eyes)) for c, p in ctxs for e in self.select_at(sel, c, p)]
+            elif w == 'positioned':
                 if t[i + 1] == 'as':
                     sel, i = selector_at(t, i + 2)
-                    ctxs = [c for c in ctxs if self.select(sel, c)]
+                    ctxs = [(c, self.here_of(c, p)._replace(**dict(zip('xyz', self.entity_here(e)[:3]))))
+                            for c, p in ctxs for e in self.select_at(sel, c, p)]
+                else:                                   # positioned <pos> also resets the anchor to the feet
+                    ctxs = [(c, self.here_of(c, p)._replace(eyes=False, **dict(zip('xyz', self.coords(t[i + 1:i + 4], c, self.here_of(c, p)))))) for c, p in ctxs]
+                    i += 4
+            elif w == 'rotated':
+                if t[i + 1] == 'as':
+                    sel, i = selector_at(t, i + 2)
+                    ctxs = [(c, self.here_of(c, p)._replace(yaw=self.entity_here(e).yaw, pitch=self.entity_here(e).pitch))
+                            for c, p in ctxs for e in self.select_at(sel, c, p)]
                 else:
-                    i += 4 if w == 'positioned' else 3
+                    def rot(k, base):
+                        return base + (float(k[1:]) if len(k) > 1 else 0.0) if k.startswith('~') else float(k)
+                    ctxs = [(c, self.here_of(c, p)._replace(yaw=rot(t[i + 1], self.here_of(c, p).yaw), pitch=rot(t[i + 2], self.here_of(c, p).pitch)))
+                            for c, p in ctxs]
+                    i += 3
             elif w == 'facing':
                 if t[i + 1] == 'entity':
                     sel, i = selector_at(t, i + 2)
+                    anchor = t[i]
                     i += 1
+                    new = []
+                    for c, p in ctxs:
+                        h = self.here_of(c, p)
+                        for e in self.select_at(sel, c, p):
+                            tp = self.entity_here(e)
+                            target = (tp.x, tp.y + (eye_height(e) if anchor == 'eyes' else 0.0), tp.z)
+                            yaw, pitch = self.look_at(h, c, target)
+                            new.append((c, h._replace(yaw=yaw, pitch=pitch)))
+                    ctxs = new
                 else:
+                    new = []
+                    for c, p in ctxs:
+                        h = self.here_of(c, p)
+                        yaw, pitch = self.look_at(h, c, self.coords(t[i + 1:i + 4], c, h))
+                        new.append((c, h._replace(yaw=yaw, pitch=pitch)))
+                    ctxs = new
                     i += 4
-            elif w in ('anchored', 'align', 'in', 'on'):
+            elif w == 'anchored':
+                ctxs = [(c, self.here_of(c, p)._replace(eyes=t[i + 1] == 'eyes')) for c, p in ctxs]
+                i += 2
+            elif w == 'align':
+                def al(h, axes):
+                    return h._replace(**{a: float(math.floor(getattr(h, a))) for a in axes})
+                ctxs = [(c, al(self.here_of(c, p), t[i + 1])) for c, p in ctxs]
+                i += 2
+            elif w in ('in', 'on'):
                 i += 2
             elif w == 'store':
                 mode = t[i + 1]
@@ -1019,8 +1180,12 @@ class Sim:
             elif w == 'run':
                 inner = ' '.join(t[i + 1:])
                 total, ok = 0, False
-                for c in ctxs:
-                    r = self.run(inner, c)
+                for c, p in ctxs:
+                    old, self.here = self.here, self.here_of(c, p)
+                    try:
+                        r = self.run(inner, c)
+                    finally:
+                        self.here = old
                     total, ok = r, ok or r != 0 or inner.startswith(('function', 'tellraw', 'say', 'summon', 'tag'))
                     self.finish_stores(stores, r, r != 0 or inner.startswith('summon'), c)
                 return total if ctxs else 0
@@ -1173,6 +1338,10 @@ class Sim:
                     for rw in hits:
                         self.run_function(rw, p)
                     break
+        elif verb == 'move':
+            p.data['Pos'] = [float(w[2]), float(w[3]), float(w[4])]
+        elif verb == 'look':
+            p.data['Rotation'] = [float(w[2]), float(w[3])]
         elif verb == 'hold':
             p.selected = int(w[2])
         elif verb == 'offhand':

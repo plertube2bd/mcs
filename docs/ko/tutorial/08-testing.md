@@ -38,6 +38,7 @@
 | `trigger NAME 목표 [set\|add N]` | `/trigger` |
 | `use NAME 아이템`, `click NAME` | 아이템 사용, 들고 있는 아이템으로 우클릭 |
 | `hold NAME 슬롯`, `offhand NAME 슬롯` | 핫바 선택, 왼손으로 옮기기 |
+| `move NAME x y z`, `look NAME yaw pitch` | 플레이어를 옮기고 돌리기 (yaw 0 = 남쪽, -90 = 동쪽) |
 
 그 밖의 옵션: `--ticks N` (실행할 틱 수), `--format N` (특정 팩 포맷의 층으로 실행).
 

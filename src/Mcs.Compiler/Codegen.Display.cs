@@ -90,8 +90,10 @@ public sealed partial class Codegen
             case "item":
             {
                 if (!cv.HasValue) throw new UnsupportedException(value, "The item must be a constant ID, e.g. \"minecraft:diamond\".");
-                string id = ResolveId("items", (string)cv.Value!, value);
-                EntityCmds(ev, [$"{set} {(prof.ItemPredicates ? $"{{id:{Json.Str(id)},count:1}}" : $"{{id:{Json.Str(id)},Count:1b}}")}"]);
+                // "paper[item_model=\"ns:model\"]": the components go into the item's NBT (a resource pack model needs no ID of its own)
+                var (id, parts) = ItemSpec((string)cv.Value!, value);
+                string comps = parts.Count == 0 ? "" : $",components:{{{string.Join(",", parts.Select(ComponentNbt))}}}";
+                EntityCmds(ev, [$"{set} {(prof.ItemPredicates ? $"{{id:{Json.Str(id)},count:1{comps}}}" : $"{{id:{Json.Str(id)},Count:1b}}")}"]);
                 return;
             }
             case "brightness":

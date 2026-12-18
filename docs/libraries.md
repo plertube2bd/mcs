@@ -309,7 +309,7 @@ The constructor argument sets the content (`Text`, `Block`, `Item`); the `{ … 
 
 **TextDisplay**: `Text` (string, write-only), `LineWidth` (`int`), `Background` (`int` ARGB, e.g. `0x40000000`), `TextOpacity` (`int` 0–255), `Shadow`, `SeeThrough`, `DefaultBackground` (`bool`), `Alignment` (`TextAlignment.Center/Left/Right`).
 **BlockDisplay**: `Block` (a [block object](#blocklib), write-only; the constructor also takes an ID string such as `"oak_stairs[facing=east]"`).
-**ItemDisplay**: `Item` (item ID, write-only), `Mode` (`ItemDisplayMode`: `None`, `Head`, `Gui`, `Ground`, `Fixed`, `ThirdPersonLeftHand`, …).
+**ItemDisplay**: `Item` (item ID, write-only; on 1.20.5+ with components as in /give, e.g. `"paper[item_model=\"mypack:dot\"]"` to show a resource pack model), `Mode` (`ItemDisplayMode`: `None`, `Head`, `Gui`, `Ground`, `Fixed`, `ThirdPersonLeftHand`, …).
 
 - **Runtime text:** text displays don't resolve score components, so `$"…{x}…"` is turned into a function macro that writes the current values into the text (numbers formatted like `m.Console.WriteLine`). This needs 1.20.2+; constant text works everywhere. It shows the value at the time of the assignment — assign again to update it.
 - **Runtime rotation** (`model.RotationY = angle;`) also uses a macro (1.20.2+). Other properties work with runtime values on every version.

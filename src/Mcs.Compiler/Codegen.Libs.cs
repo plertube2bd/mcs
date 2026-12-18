@@ -113,7 +113,7 @@ public sealed partial class Codegen
             return new() { s };
         }
         if (!prof.Macros)
-            throw new UnsupportedException(at, "Runtime values here need function macros (1.20.2+). Use '#if MC_1_20_2_OR_GREATER', a constant, or raise the minimum target version.");
+            throw new UnsupportedException(at, "Runtime values here need function macros (1.20.2+). Use '#if MC_1_20_2_OR_GREATER', a constant, or raise the minimum target version (--mc 1.20.2-26.3 / \"minecraft\" in mcs.json).");
         var cmds = new List<string>();
         foreach (var (name, op, kind) in args)
         {
