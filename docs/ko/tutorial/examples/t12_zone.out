@@ -1,0 +1,40 @@
+=== format 15 ===
+[t0] * join Alex
+[t0] * join Steve
+[t0] * move Alex 50 64 50
+[t0] * move Steve 50 64 50
+[t2] * move Steve 5 64 5
+[t2] to Steve: 금고에 어서 오세요
+[t4] * move Alex 6 64 6
+[t4] to Alex: 금고에 어서 오세요
+[t5] t5: 안에 2명
+[t7] * move Steve 50 64 50
+[t7] to Steve: 안녕히 가세요
+[t9] t9: 안에 1명
+=== format 48 ===
+[t0] * join Alex
+[t0] * join Steve
+[t0] * move Alex 50 64 50
+[t0] * move Steve 50 64 50
+[t2] * move Steve 5 64 5
+[t2] to Steve: 금고에 어서 오세요
+[t4] * move Alex 6 64 6
+[t4] to Alex: 금고에 어서 오세요
+[t5] t5: 안에 2명
+[t7] * move Steve 50 64 50
+[t7] to Steve: 안녕히 가세요
+[t9] t9: 안에 1명
+=== format 101 ===
+[t0] * join Alex
+[t0] * join Steve
+[t0] * move Alex 50 64 50
+[t0] * move Steve 50 64 50
+[t0] [mcsRuntimeServices] Warn: There is not MC# Runtime Server Mod. Performance may be reduced, but there are no issues with the datapack.
+[t2] * move Steve 5 64 5
+[t2] to Steve: 금고에 어서 오세요
+[t4] * move Alex 6 64 6
+[t4] to Alex: 금고에 어서 오세요
+[t5] t5: 안에 2명
+[t7] * move Steve 50 64 50
+[t7] to Steve: 안녕히 가세요
+[t9] t9: 안에 1명

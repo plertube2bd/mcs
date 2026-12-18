@@ -1,0 +1,38 @@
+=== format 18 ===
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.cap","mcs.timelib_capture.r0","mcs.timelib_capture.owned"]}
+[t4] tween bonus=7 tw=28
+[t7] every origin=100 beat=1
+[t10] later n=3 doubled=6
+[t10] later n=5 doubled=10
+[t10] later n=8 doubled=16
+[t14] every origin=100 beat=2
+[t15] sum=32
+=== format 48 ===
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.cap","mcs.timelib_capture.r0","mcs.timelib_capture.owned"]}
+[t4] tween bonus=7 tw=28
+[t7] every origin=100 beat=1
+[t10] later n=3 doubled=6
+[t10] later n=5 doubled=10
+[t10] later n=8 doubled=16
+[t14] every origin=100 beat=2
+[t15] sum=32
+=== format 88 ===
+[t0] > forceload add ~ ~
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.cap","mcs.timelib_capture.r0","mcs.timelib_capture.owned"]}
+[t4] tween bonus=7 tw=28
+[t7] every origin=100 beat=1
+[t10] later n=3 doubled=6
+[t10] later n=5 doubled=10
+[t10] later n=8 doubled=16
+[t14] every origin=100 beat=2
+[t15] sum=32
+=== format 101 ===
+[t0] > forceload add ~ ~
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.cap","mcs.timelib_capture.r0","mcs.timelib_capture.owned"]}
+[t4] tween bonus=7 tw=28
+[t7] every origin=100 beat=1
+[t10] later n=3 doubled=6
+[t10] later n=5 doubled=10
+[t10] later n=8 doubled=16
+[t14] every origin=100 beat=2
+[t15] sum=32

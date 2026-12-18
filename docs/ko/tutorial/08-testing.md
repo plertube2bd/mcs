@@ -6,9 +6,10 @@
 
 | 정확히 계산함 | 기록만 함 (`> 명령`으로 출력) |
 |---|---|
-| 스코어 (32비트 넘침, 나눗셈 규칙까지), 스토리지, 매크로 | 블록, 좌표 |
+| 스코어 (32비트 넘침, 나눗셈 규칙까지), 스토리지, 매크로 | 블록, 다른 차원 |
 | 함수 호출 순서, `/schedule`, `#tick`, `#load`, `/reload` | 소리, 파티클, 효과, 엔티티 NBT |
-| `execute if/unless/as/store`, 셀렉터 | |
+| `execute if/unless/as/store/at/positioned/rotated/facing`, 셀렉터(`distance`, `sort`, `gamemode`, `x y z dx dy dz` 포함) | |
+| 엔티티 위치와 회전(`@do move`, `@do look`, `tp`), `if dimension`(오버월드) | |
 | 대본 플레이어: 접속, 죽음, 통계, `/trigger`, 우클릭, 인벤토리 | |
 
 즉 **스코어 로직과 실행 순서는 게임 밖에서 확인할 수 있고**, 월드에 대한 명령은 "어떤 명령이 어떤 순서로 나갔는가"까지 확인할 수 있습니다.

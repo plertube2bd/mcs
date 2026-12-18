@@ -1,0 +1,15 @@
+// 레시피 7: 숫자를 5틱에 걸쳐 부드럽게 바꾸고 끝나면 무언가 하기
+// @do 0 join Steve
+// @ticks 12
+use TimeLib;
+use PlayerLib;
+
+static int level;
+
+public static void Main()
+{
+    int target = 100;
+    Tween.Start(Player.Named("Steve"), 0, target, 5, Ease.Out,
+        onUpdate: () => { level = Tween.Value; m.Console.WriteLine($"수준 {level}"); },
+        onDone: () => m.Console.WriteLine($"끝: {level} (목표 {target})"));
+}

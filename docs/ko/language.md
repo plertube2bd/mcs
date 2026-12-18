@@ -375,6 +375,25 @@ foreach (var p in Entities.All<Player>()) { p.SendMessage("준비"); Wait(40); p
 - **죽거나 사라지면 중단:** 재개할 시각에 그 엔티티가 없으면(죽음, 청크 언로드, 플레이어 접속 종료·사망 화면) 나머지는 실행되지 않습니다.
 - `Player` 매개변수가 있는 이벤트 메서드에 `Wait`가 있으면 코드에서 직접 호출할 수 없습니다.
 
+## 나중에 실행되는 람다
+
+`Timer.After`, `Timer.Every`, `Tween.Start`, `Zone.Box`, `Interactable.Spawn`은 스케줄이나 틱 함수에서 **나중에** 실행되는 람다를 받습니다([TimeLib, ZoneLib, InteractLib](libraries.md)).
+
+```csharp
+static void Reward(int level)
+{
+    int coins = level * 10;
+    Timer.After(10, () => total += coins);      // 호출마다 자기 coins를 간직
+}
+Reward(1); Reward(3);                           // 10틱 뒤: +10, 그다음 +30
+```
+
+- **`int`, `bool`, `Milli`, `Q16` 지역 변수와 매개변수**는 `Timer.After`(상수 지연), `Timer.Every`, `Tween` 핸들러에서 쓸 수 있습니다. 값은 **호출이 실행되는 시점에 복사**되어, 이후의 변경은 보이지 않고 람다 안에서 쓴 값도 바깥 변수를 바꾸지 않습니다.
+- **구역·인터랙터블 핸들러와 런타임 지연의 `Timer.After`**는 쓸 수 없고 컴파일 오류입니다(핸들러를 모든 오브젝트가 공유하거나 실행 순서가 뒤섞일 수 있기 때문). static 변수나 `data:`를 쓰세요.
+- 엔티티, 문자열, 배열은 캡처하지 않습니다. 바로 실행되는 람다(`Execute.As(…).Run`)는 예전처럼 변수 자체를 읽습니다.
+- 비용: 캡처하는 호출은 만들 때 4 + (변수 수), 실행될 때 3 + (변수 수) 명령이 듭니다. 캡처가 없는 람다는 추가 비용이 없습니다.
+- **3.2 이전**에는 이런 람다가 컴파일되지만 조용히 마지막 값을 읽었습니다. 이제는 맞게 동작하거나 오류가 납니다.
+
 ## 업데이트와 제거
 
 ### 데이터 이전: `[Upgrade(n)]`

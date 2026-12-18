@@ -104,6 +104,7 @@ public static class DatapackWriter
     /// pack.mcmeta rules:
     ///  - min_format/max_format: always written (required in 1.21.9+, ignored by older versions)
     ///  - range includes formats below 82: pack_format + supported_formats are also required, and every overlay needs formats
+    ///    (a list whose overlays all start above 82 gets an extra empty entry for the base layer, see below)
     ///  - range only covers 82+: pack_format/supported_formats/formats must not be present
     /// </summary>
     static string BuildMcmeta(string description, IReadOnlyList<Layer> layers)
@@ -120,17 +121,23 @@ public static class DatapackWriter
         }
         sb.Append($"    \"min_format\": {min},\n    \"max_format\": {max}\n  }}");
         var overlays = layers.Skip(1).ToList();
-        if (overlays.Count > 0)
+        // Old servers need "formats" on every overlay entry of a list, but 26.x servers reject "formats" on an entry
+        // that starts above 82 ("deprecated starting from pack format 82") unless the same list has an entry that starts at 82
+        // or below. So when every overlay is above 82, a legacy-range pack gets one more entry for the base layer's own
+        // formats (its directory does not exist: it holds no files), which makes the list valid for both.
+        var entries = overlays.Select(o => (OverlayDir(o), o.Min.Format, o.Max.Format)).ToList();
+        if (legacy && entries.Count > 0 && entries.All(e => e.Item2 > NewMcmetaFormat))
+            entries.Insert(0, ("mcs_base", layers[0].Min.Format, layers[0].Max.Format));
+        if (entries.Count > 0)
         {
             sb.Append(",\n  \"overlays\": {\n    \"entries\": [\n");
-            for (int i = 0; i < overlays.Count; i++)
+            for (int i = 0; i < entries.Count; i++)
             {
-                var o = overlays[i];
-                int lo = o.Min.Format, hi = o.Max.Format;
-                sb.Append($"      {{ \"directory\": \"{OverlayDir(o)}\", ");
+                var (dir, lo, hi) = entries[i];
+                sb.Append($"      {{ \"directory\": \"{dir}\", ");
                 if (legacy) sb.Append($"\"formats\": {{ \"min_inclusive\": {lo}, \"max_inclusive\": {hi} }}, ");
                 sb.Append($"\"min_format\": {lo}, \"max_format\": {hi} }}");
-                sb.Append(i + 1 < overlays.Count ? ",\n" : "\n");
+                sb.Append(i + 1 < entries.Count ? ",\n" : "\n");
             }
             sb.Append("    ]\n  }");
         }

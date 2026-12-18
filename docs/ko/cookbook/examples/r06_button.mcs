@@ -1,0 +1,17 @@
+// 레시피 6: 바라보고 당근 낚싯대로 우클릭하는 버튼
+// @do 0 join Steve
+// @do 0 move Steve 0 64 0
+// @do 1 look Steve 0 0
+// @do 3 use Steve carrot_on_a_stick
+// @do 5 look Steve 90 0
+// @ticks 8
+use InteractLib;
+use PlayerLib;
+
+public static void Main()
+{
+    Interactable.Spawn(new Position(0, 65.62, 3), reach: 4, radius: 0.6f,
+        onHover: () => m.Console.WriteLine("바라봄"),
+        onUnhover: () => m.Console.WriteLine("눈을 뗌"),
+        onPress: (Player p) => p.SendMessage($"{Interactable.Pressed.Presses}번째 눌림"));
+}

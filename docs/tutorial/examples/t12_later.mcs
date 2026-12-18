@@ -1,0 +1,31 @@
+// Tutorial 12: later, and over time
+// @do 0 join Steve
+// @ticks 30
+use TimeLib;
+use PlayerLib;
+
+static int total;
+static int ticks;
+
+static void Reward(int level)
+{
+    int coins = level * 10;                     // each call keeps its own copy
+    Timer.After(10, () => { total += coins; m.Console.WriteLine($"level {level}: +{coins}"); });
+}
+
+public static void Main()
+{
+    Reward(1);
+    Reward(3);
+    Timer.Every(8, () => m.Console.WriteLine("tick-tock"), name: "clock");
+    Timer.After(20, () => Timer.Cancel("clock"));
+    Cooldown.Start(Player.Named("Steve"), "dash", 15);
+}
+
+[Tick] static void Check()
+{
+    ticks++;
+    if (ticks == 5 || ticks == 18)
+        m.Console.WriteLine($"t{ticks}: dash ready = {Cooldown.Ready(Player.Named("Steve"), "dash")}");
+    if (ticks == 25) m.Console.WriteLine($"total = {total}");
+}

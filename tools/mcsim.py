@@ -961,12 +961,35 @@ class Sim:
         limit = 1 if kind in 'pnr' else None
         sort = {'p': 'nearest', 'n': 'nearest', 'r': 'random'}.get(kind, 'arbitrary')
         origin = self.here_of(ctx)
+        # x, y, z move the origin; dx, dy, dz select the entities whose hitbox touches the box [x, x+dx+1] …
+        pos_args = {}
+        for a in split_args(args):
+            k, _, v = a.partition('=')
+            if k in ('x', 'y', 'z', 'dx', 'dy', 'dz'):
+                pos_args[k] = float(v)
+        if any(k in pos_args for k in 'xyz'):
+            origin = origin._replace(**{k: pos_args[k] for k in 'xyz' if k in pos_args})
+        if any(k in pos_args for k in ('dx', 'dy', 'dz')):
+            lo = [pos_args.get(k, o) for k, o in zip('xyz', origin[:3])]
+            ext = [pos_args.get(k, 0.0) for k in ('dx', 'dy', 'dz')]
+            box = [(min(l, l + d), max(l, l + d) + 1.0) for l, d in zip(lo, ext)]
+            def touches(e, box=box):
+                px, py, pz = self.entity_here(e)[:3]
+                w, h = (0.3, 1.8) if e.is_player else (0.0, 0.0)
+                for (a0, a1), (b0, b1) in zip(box, ((px - w, px + w), (py, py + h), (pz - w, pz + w))):
+                    if b1 < a0 or b0 >= a1 + (1e-9 if b0 == b1 else 0.0):
+                        return False
+                return True
+            pool = [e for e in pool if touches(e)]
         for a in split_args(args):
             k, _, v = a.partition('=')
             neg = v.startswith('!')
             v = v[1:] if neg else v
             if k == 'distance':
                 pool = [e for e in pool if self.dist_ok(v, math.dist(self.entity_here(e)[:3], origin[:3]))]
+            elif k == 'gamemode':
+                modes = {'survival': 0, 'creative': 1, 'adventure': 2, 'spectator': 3}
+                pool = [e for e in pool if ((e.data.get('playerGameType', 0) == modes.get(v)) != neg)]
             elif k == 'sort':
                 sort = v
             elif k == 'type':
@@ -1093,6 +1116,9 @@ class Sim:
                     slot, pred = t[j], t[j + 1]
                     test = lambda c, p, sel=sel, slot=slot, pred=pred: any(item_matches(e.slot_item(slot), pred) for e in self.select_at(sel, c, p))
                     i = j + 2
+                elif kind == 'dimension':                # only the overworld exists in the simulator
+                    test = lambda c, p, d=t[i + 2]: d in ('overworld', 'minecraft:overworld')
+                    i += 3
                 elif kind == 'loaded':
                     test = lambda c, p: True
                     i += 5
@@ -1100,6 +1126,8 @@ class Sim:
                     self.log(cmd)                       # blocks, items, predicates…: not simulated
                     return 0
                 ctxs = [(c, p) for c, p in ctxs if test(c, p) == want]
+                if not ctxs and i < len(t):             # a failed condition ends the chain: only the stores before it get 0
+                    return self.finish_stores(stores, 0, False)
                 if i >= len(t):
                     return self.finish_stores(stores, len(ctxs), len(ctxs) > 0)
             elif w == 'as':

@@ -7,9 +7,6 @@
 [t0] > data get entity @s Pos[2] 1000
 [t0] > data get entity @s Rotation[0] 1000
 [t0] > data get entity @s Rotation[1] 1000
-[t0] > execute at @s if dimension minecraft:overworld run scoreboard players set @s mcs.camera_path.cam.d 0
-[t0] > execute at @s if dimension minecraft:the_nether run scoreboard players set @s mcs.camera_path.cam.d 1
-[t0] > execute at @s if dimension minecraft:the_end run scoreboard players set @s mcs.camera_path.cam.d 2
 [t0] > gamemode spectator @s
 [t0] > summon minecraft:item_display ~ ~ ~ {Tags:["mcs.camera_path.cam.ent","mcs.camera_path.cam.new"]}
 [t0] > tp @e[tag=mcs.camera_path.cam.new,limit=1] ~ ~ ~ ~ ~
@@ -111,9 +108,6 @@
 [t0] > data get entity @s Pos[2] 1000
 [t0] > data get entity @s Rotation[0] 1000
 [t0] > data get entity @s Rotation[1] 1000
-[t0] > execute at @s if dimension minecraft:overworld run scoreboard players set @s mcs.camera_path.cam.d 0
-[t0] > execute at @s if dimension minecraft:the_nether run scoreboard players set @s mcs.camera_path.cam.d 1
-[t0] > execute at @s if dimension minecraft:the_end run scoreboard players set @s mcs.camera_path.cam.d 2
 [t0] > gamemode spectator @s
 [t0] > summon minecraft:item_display ~ ~ ~ {Tags:["mcs.camera_path.cam.ent","mcs.camera_path.cam.new"]}
 [t0] > tp @e[tag=mcs.camera_path.cam.new,limit=1] ~ ~ ~ ~ ~

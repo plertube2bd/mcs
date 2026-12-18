@@ -21,6 +21,9 @@ MC# ships with built-in libraries. All of them compile into the datapack itself,
 | **NbtLib** | `use NbtLib;` | `Storage.Get`/`Set`/`Has`/`Remove`/…, `Nbt.Get`/`Set`/`Merge` for entities and block entities |
 | **TeamLib** | `use TeamLib;` | `Team` (colors, prefixes, members), `Objective` (`kills[player] += 1`) |
 | **CutsceneLib** | `use CutsceneLib;` | `Camera` (fixed / moving cameras, first-person view of an entity), `Actor` (skinned player-like characters that walk; pathfinding with [mcs.jar](runtime.md)) |
+| **InteractLib** | `use InteractLib;` | `Interactable` (look rays, hover / unhover / press handlers, remembers who pressed), `Player.Id`, `Player.ById` |
+| **ZoneLib** | `use ZoneLib;` | `Zone.Box` (named box zones with enter / leave handlers), `Contains`, `Count`, `Players` |
+| **TimeLib** | `use TimeLib;` | `Timer.After` / `Every` / `Cancel`, `Cooldown` (per-player countdowns), `Tween` (a number over time) |
 
 ### IDs are checked per version
 
@@ -309,7 +312,22 @@ The constructor argument sets the content (`Text`, `Block`, `Item`); the `{ … 
 
 **TextDisplay**: `Text` (string, write-only), `LineWidth` (`int`), `Background` (`int` ARGB, e.g. `0x40000000`), `TextOpacity` (`int` 0–255), `Shadow`, `SeeThrough`, `DefaultBackground` (`bool`), `Alignment` (`TextAlignment.Center/Left/Right`).
 **BlockDisplay**: `Block` (a [block object](#blocklib), write-only; the constructor also takes an ID string such as `"oak_stairs[facing=east]"`).
-**ItemDisplay**: `Item` (item ID, write-only; on 1.20.5+ with components as in /give, e.g. `"paper[item_model=\"mypack:dot\"]"` to show a resource pack model), `Mode` (`ItemDisplayMode`: `None`, `Head`, `Gui`, `Ground`, `Fixed`, `ThirdPersonLeftHand`, …).
+**ItemDisplay**: `Item` (item ID, write-only; on 1.20.5+ with components as in /give (`item_model` needs 1.21.2+: older targets are a compile error), e.g. `"paper[item_model=\"mypack:dot\"]"` to show a resource pack model), `Mode` (`ItemDisplayMode`: `None`, `Head`, `Gui`, `Ground`, `Fixed`, `ThirdPersonLeftHand`, …).
+
+**Display entity classes:** an `[Entity]` class can derive from `ItemDisplay`, `TextDisplay` or `BlockDisplay`, so per-entity `[Score]` fields and the display properties live in one class. The entity type comes from the base class; give the tag with `Tag`:
+
+```csharp
+[Entity(Tag = "my.inter")]
+public partial class Inter : ItemDisplay
+{
+    [Score] public int Kind;
+    public void Open() { this.Item = "paper[item_model=\"mypack:ring\"]"; this.Scale = 1.15f; this.Animate(6); }
+}
+var o = Entities.Spawn<Inter>(Position.Here);   // a reference, like every [Entity] class
+o.Kind = 2;  o.Billboard = Billboard.Center;  o.Open();
+```
+
+Such a class is a reference to entities in the world (not a single-use object like `new ItemDisplay(...)`): set properties with `this.` inside methods. `item_model` needs 1.21.2+ (older targets: compile error).
 
 - **Runtime text:** text displays don't resolve score components, so `$"…{x}…"` is turned into a function macro that writes the current values into the text (numbers formatted like `m.Console.WriteLine`). This needs 1.20.2+; constant text works everywhere. It shows the value at the time of the assignment — assign again to update it.
 - **Runtime rotation** (`model.RotationY = angle;`) also uses a macro (1.20.2+). Other properties work with runtime values on every version.
@@ -838,6 +856,112 @@ Everything from `EntityObject` works too (`Teleport`, `Kill`, `AddTag`, `Ride`, 
 | `null` | The default skin |
 
 **Walking with and without the runtime mod.** With [mcs.jar](runtime.md) (protocol 2) installed, `WalkTo` walks along an A* path: around walls, through doorways, up one-block steps, down drops of up to three blocks, turning smoothly. Without it (or with `"runtime": "off"`, or below 26.1) the datapack moves the actor in a **straight line** toward the goal every tick (a macro `tp`), through blocks, and snaps it onto the goal at the end. Both set the tag `mcs.walking` while walking. Put the camera so it does not matter, or require the mod (`"runtime": "required"`).
+
+---
+
+## InteractLib
+
+Things players can **look at and press**: a floating button, a door, a prop. It replaces the usual hand-written look rays (`anchored eyes positioned ^ ^ ^k as @e[...]` repeated 12–16 times, hover bookkeeping, remembering who pressed).
+
+```csharp
+use InteractLib;
+use PlayerLib;
+
+var o = Interactable.Spawn(Position.Here, reach: 4, radius: 0.6f, data: 7,
+    onHover:   () => { /* as the interactable: the first tick a player looks at it */ },
+    onUnhover: () => { /* as the interactable: the tick nobody looks at it any more */ },
+    onPress:   (Player p) => p.SendMessage($"Pressed!"));   // as the player who pressed
+
+o.Hovered; o.Data; o.Presses;            // read the state
+o.LastId; o.PrevId;                      // Player.Id of the last / the previous presser (0 = nobody)
+o.LastPresser.SendMessage("you again");  // the players themselves (nobody if offline)
+```
+
+| Member | |
+|---|---|
+| `Interactable.Spawn(pos, reach, radius, data, onHover, onUnhover, onPress, input)` | Summons an invisible `marker` and makes it interactable |
+| `Interactable.Attach(entity, …)` | Same for an existing entity (an `ItemDisplay`, an entity class object, …) |
+| `Interactable.Press(Player p)` | **Hook:** `p` pressed — presses what `p` is looking at |
+| `Interactable.IsLooking(Player p)` | **Hook:** is `p` looking at an interactable (as of the last tick)? |
+| `Interactable.Pressed` | Inside `onPress`: the interactable that was pressed |
+| `Hovered`, `Data`, `Presses`, `LastId`, `PrevId`, `LastPresser`, `PrevPresser` | State |
+| `Player.Id`, `Player.ById(n)` | A stable number per player (PlayerLib), used to remember who pressed |
+
+- **Input:** `input: InteractInput.Stick` (default) presses on a right-click with a `carrot_on_a_stick` or `warped_fungus_on_a_stick`. It shares the event with [`[OnRightClick]`](language.md) on the same item, so both run. `InteractInput.Hook` adds no input: your pack detects the press (a statistic, a trigger, …) and calls `Interactable.Press(player)`.
+- **Overlapping looks:** each player has their own line of sight and target. An object counts as hovered while at least one player looks at it, and unhover happens when the last one looks away. Handlers run only on the tick the state changes.
+- **Handlers** are fixed per `Spawn` call: objects made by the same call share them. They may use constants, `static` variables and what the handler can read of the interactable, but **not local variables** of the spawning method (a compile error: the handler is shared by every object of the call). `onHover`/`onUnhover` run **as the interactable** (`Entities.Self<Interactable>()`); `onPress` runs **as the player**, and `Interactable.Pressed` is the object (`Pressed.Presses`, `Pressed.PrevId`, …). Give per-object values with `data:`.
+- **Reach and radius:** the line of sight is sampled every `0.8 × radius` blocks up to `reach`; an object is hit when a sample comes within `radius` of it. The sight is **not blocked by blocks**. Different `reach`/`radius` pairs get separate rays; when two objects with different pairs overlap, the first pair's hit wins.
+- **Cost:** while no interactable exists the tick function is not scheduled: **0 commands per tick**. Otherwise, per tick with N interactables and P players (not in spectator mode): `1 + P × (2 + S) + 1` commands for the rays, with S = ceil(reach / (0.8 × radius)) (9 for reach 4 / radius 0.6; a player with nothing nearby only costs 2); plus `2N` for the hover check (only when you use `onHover`/`onUnhover`); plus the handlers for objects that changed. It does not grow with N for the rays.
+- **Versions:** 1.20.1 and above. No macros are needed.
+- `Entities.All<Interactable>()` finds the interactables of the pack (also attached ones).
+
+---
+
+## ZoneLib
+
+Named **box zones** with enter / leave handlers (a vault room, a safe zone, a trigger area).
+
+```csharp
+use ZoneLib;
+use PlayerLib;
+
+Zone.Box("vault", new Position(0, 60, 0), new Position(10, 70, 10),
+    onEnter: (Player p) => p.SendMessage("You entered the vault."),
+    onLeave: (Player p) => p.SendMessage("You left."));
+
+if (Zone.Contains("vault", Player.Self)) { … }
+int n = Zone.Count("vault");
+Zone.Players("vault").Effect("slowness", 5);
+Zone.Remove("vault");
+```
+
+| Member | |
+|---|---|
+| `Zone.Box(name, a, b, onEnter, onLeave, dimension)` | Declares and starts the zone. `a` and `b` are **absolute, constant** block positions, both corners included |
+| `Zone.Contains(name, p)`, `Zone.Count(name)`, `Zone.Players(name)` | Who is inside |
+| `Zone.Remove(name)` | Stops the zone (no `onLeave` calls) |
+
+- **Inside** means the player's hitbox touches the box (like the `dx`/`dy`/`dz` selector arguments). Spectators are never inside. `dimension` defaults to the Overworld; a player in another dimension is outside.
+- Handlers run **as the player**, only on the tick the state changes. A player who dies is still inside until they leave the box or change to spectator; a player who logs out is checked again when they come back.
+- Names use `a-z`, `0-9` and `_`. A zone is active once `Zone.Box` has run (calling it again does nothing) and stays active after `/reload`. Handlers cannot use local variables of the method that declares the zone (a compile error: they are shared by the whole zone), only constants and static variables.
+- **Cost:** while no zone is active the tick function is not scheduled: **0 commands per tick**. Otherwise **3 commands per active zone per tick**, however many players there are, plus the handlers when a player enters or leaves.
+- **Versions:** 1.20.1 and above.
+
+---
+
+## TimeLib
+
+Things that happen **later or over time**: timers, per-player cooldowns, and tweens.
+
+```csharp
+use TimeLib;
+use PlayerLib;
+
+Timer.After(100, () => m.Console.WriteLine("5 seconds later"));
+Timer.Every(20, () => { beats++; }, name: "beat");   // first run after 20 ticks
+Timer.Cancel("beat");
+
+if (Cooldown.Ready(p, "dash")) { Cooldown.Start(p, "dash", 60); /* … */ }
+int left = Cooldown.Left(p, "dash");
+
+Tween.Start(o, 700, 1150, 6, Ease.Out,
+    onUpdate: () => { o.Scale = Tween.Value / 1000f; },
+    onDone:   () => { … });
+```
+
+| Member | |
+|---|---|
+| `Timer.After(ticks, action, name)` | Runs once after `ticks`; several can be pending. A runtime `ticks` needs 1.20.2+ (macro) |
+| `Timer.Every(ticks, action, name)` | Repeats; `ticks` is a constant. Calling it again restarts it |
+| `Timer.Cancel(name)` | Stops the pending runs of a named timer (one name per call site) |
+| `Cooldown.Start(p, name, ticks)`, `Ready`, `Left`, `Clear` | A named countdown per player (`Player.All` works too) |
+| `Tween.Start(target, from, to, ticks, ease, onUpdate, onDone)` | Moves a number from `from` to `to` over `ticks` ticks. `ease`: `Linear`, `In`, `Out`, `InOut` |
+| `Tween.Value`, `Tween.Progress` | Inside the handlers: the current value, and 0–1000 progress before easing |
+
+- **Who runs the action:** timer actions run from the server (no entity or player). Tween handlers run **as the target** (so `Entities.Self<…>()`, `this`-style member access and relative commands work). **Local variables** (`int`, `bool`, `Milli`, `Q16`) of the method that made the call can be used in `Timer.After` (constant delay), `Timer.Every` and `Tween` handlers: the values are **copied when the call runs** (later changes are not seen), so `Later(3); Later(5);` runs each with its own value. Cost: a call that captures costs 4 + (variables) commands when it is made and 3 + (variables) when it fires (`Timer.After` keeps its values in a queue in `storage <ns>:timer`). `Timer.After` with a runtime delay, and zone / interactable handlers, cannot use local variables (compile error). Two calls of the same `Timer.After` that fire on the same tick **without** captured variables run once, because Minecraft merges identical `schedule` entries; with captured variables each call runs.
+- **Tween values are integers.** For decimals, scale them (the example uses thousandths: `700` is `0.7`). The difference between `from` and `to` may be up to ±2,000,000. For a display transformation, `Animate(ticks)` lets the client interpolate and costs nothing per tick; use `Tween` for scores and other values. Starting the same `Tween.Start` call again on the same target restarts it. `ticks` and `ease` must be constants.
+- **Cost:** `Timer` uses `schedule`, so it costs nothing while waiting. `Cooldown` and `Tween` tick functions run **only while a cooldown or tween is active**: a cooldown costs 2 commands per tick for each name in use; a tween costs 2 commands per tick for each `Tween.Start` call site plus about 15 for each running tween step.
+- **Versions:** 1.20.1 and above (runtime `Timer.After` ticks: 1.20.2+).
 
 ---
 

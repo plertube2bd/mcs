@@ -1,0 +1,23 @@
+// An [Entity] class can derive from a display: [Score] fields next to Scale / Animate / item_model.
+// @mc 1.21.4-26.3
+use DisplayLib;
+use EntityLib;
+
+[Entity(Tag = "t.inter")]
+public partial class Inter : ItemDisplay
+{
+    [Score("t.kind")] public int Kind;
+    public void Grow() { this.Scale = 1.5f; this.Animate(6); }
+}
+
+public static void Main() {
+    var o = Entities.Spawn<Inter>(Position.Here);
+    o.Kind = 3;
+    o.Item = "paper[item_model=\"fp:inter_dot\"]";
+    o.Scale = 0.7f;
+    o.Billboard = Billboard.Center;
+    o.Grow();
+    m.Console.WriteLine($"kind={o.Kind} scale={o.Scale} count={Entities.Count<Inter>()}");
+    foreach (var x in Entities.All<Inter>()) x.Kill();
+    m.Console.WriteLine($"after kill: {Entities.Count<Inter>()}");
+}

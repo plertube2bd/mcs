@@ -1,0 +1,26 @@
+// 튜토리얼 12: 누가 안에 있는지 아는 구역
+// @do 0 join Steve
+// @do 0 join Alex
+// @do 0 move Steve 50 64 50
+// @do 0 move Alex 50 64 50
+// @do 2 move Steve 5 64 5
+// @do 4 move Alex 6 64 6
+// @do 7 move Steve 50 64 50
+// @ticks 10
+use ZoneLib;
+use PlayerLib;
+
+static int ticks;
+
+public static void Main()
+{
+    Zone.Box("vault", new Position(0, 60, 0), new Position(10, 70, 10),
+        onEnter: (Player p) => p.SendMessage("금고에 어서 오세요"),
+        onLeave: (Player p) => p.SendMessage("안녕히 가세요"));
+}
+
+[Tick] static void Count()
+{
+    ticks++;
+    if (ticks == 5 || ticks == 9) m.Console.WriteLine($"t{ticks}: 안에 {Zone.Count("vault")}명");
+}

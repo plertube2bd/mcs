@@ -1,0 +1,8 @@
+// @error shared by every object
+use ZoneLib;
+use PlayerLib;
+
+public static void Main() {
+    int who = 3;
+    Zone.Box("a", new Position(0, 60, 0), new Position(5, 65, 5), onEnter: (Player p) => p.SendMessage($"hi {who}"));
+}

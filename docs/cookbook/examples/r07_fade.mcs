@@ -1,0 +1,15 @@
+// Cookbook 7: change a number smoothly over 5 ticks, then do something
+// @do 0 join Steve
+// @ticks 12
+use TimeLib;
+use PlayerLib;
+
+static int level;
+
+public static void Main()
+{
+    int target = 100;
+    Tween.Start(Player.Named("Steve"), 0, target, 5, Ease.Out,
+        onUpdate: () => { level = Tween.Value; m.Console.WriteLine($"level {level}"); },
+        onDone: () => m.Console.WriteLine($"done at {level} (target {target})"));
+}

@@ -39,7 +39,13 @@ public static class Prelude
 
             /// Marks a class as an entity class: instances are entities of this type (+ tag).
             [System.AttributeUsage(System.AttributeTargets.Class)]
-            public sealed class EntityAttribute : System.Attribute { public EntityAttribute(string type, string tag = null) { } }
+            public sealed class EntityAttribute : System.Attribute
+            {
+                public EntityAttribute(string type, string tag = null) { }
+                /// For classes that derive from a display (class Inter : ItemDisplay): the type comes from the base class; set the tag here.
+                public EntityAttribute() { }
+                public string Tag { get; set; }
+            }
 
             /// The member exists from this data pack format / version on (older targets are a compile error).
             [System.AttributeUsage(System.AttributeTargets.All)]
@@ -346,7 +352,7 @@ public static class Prelude
 
         namespace EntityLib
         {
-            public class Entity
+            public class Entity : MCS.EntityObject
             {
                 [MCS.Intrinsic("entity.new")] public Entity(EntityType type) { }
                 protected Entity() { }
@@ -610,24 +616,27 @@ public static class Prelude
                 [MCS.Intrinsic("display.animate")] public void Animate(int ticks) { }
             }
 
-            public sealed class BlockDisplay : Display
+            public class BlockDisplay : Display
             {
+                protected BlockDisplay() { }
                 [MCS.Intrinsic("display.new")] public BlockDisplay(BlockLib.Block block) { }
                 [MCS.Intrinsic("display.new")] public BlockDisplay(string block) { }
                 [MCS.Nbt("block_state", "block")] public BlockLib.Block Block { set { } }
                 [MCS.Intrinsic("obj.clone")] public new BlockDisplay Clone() => null;
             }
 
-            public sealed class ItemDisplay : Display
+            public class ItemDisplay : Display
             {
+                protected ItemDisplay() { }
                 [MCS.Intrinsic("display.new")] public ItemDisplay(string item) { }
                 [MCS.Nbt("item", "item")] public string Item { set { } }
                 [MCS.Nbt("item_display", "enum")] public ItemDisplayMode Mode { get; set; }
                 [MCS.Intrinsic("obj.clone")] public new ItemDisplay Clone() => null;
             }
 
-            public sealed class TextDisplay : Display
+            public class TextDisplay : Display
             {
+                protected TextDisplay() { }
                 [MCS.Intrinsic("display.new")] public TextDisplay(string text) { }
                 /// Constant text, or an interpolated string with runtime values ($"Score: {x}", needs 1.20.2+)
                 [MCS.Nbt("text", "text")] public string Text { set { } }
@@ -734,6 +743,10 @@ public static class Prelude
                 [MCS.Intrinsic("player.cleareffect")] public void ClearEffect(string effect) { }
                 [MCS.Intrinsic("player.cleareffects")] public void ClearEffects() { }
                 [MCS.Intrinsic("player.run")] public void Run(System.Action<Player> action) { }
+                /// A number that stays the same for this player (given on first use, 1, 2, 3 …; kept while the world exists, also offline).
+                [MCS.Intrinsic("ia.pid")] public int Id => 0;
+                /// The online player with this Id (nobody if offline).
+                [MCS.Intrinsic("ia.byid")] public static Player ById(int id) => null;
 
                 // Inventory
                 [MCS.Intrinsic("player.give")] public void Give(string item, int count = 1) { }
@@ -749,6 +762,117 @@ public static class Prelude
                 [MCS.Intrinsic("player.copyslot")] public void CopySlot(int from, int to) { }
                 [MCS.Intrinsic("player.moveslot")] public void MoveSlot(int from, int to) { }
                 [MCS.Intrinsic("player.swapslots")] public void SwapSlots(int a, int b) { }
+            }
+        }
+
+        namespace ZoneLib
+        {
+            /// Named box zones: handlers run when a player enters or leaves. Nothing runs while no zone is active.
+            public static class Zone
+            {
+                /// Declares and activates the zone "name": a box between two absolute positions (block coordinates, both included).
+                /// A player is inside while their hitbox touches the box (spectators are never inside). Handlers run as the player,
+                /// only on the tick the state changes. Calling Box again for an active zone does nothing.
+                [MCS.Intrinsic("zone.box")] public static void Box(string name, MCS.Position a, MCS.Position b,
+                    System.Action<PlayerLib.Player> onEnter = null, System.Action<PlayerLib.Player> onLeave = null,
+                    WorldLib.Dimension dimension = WorldLib.Dimension.Overworld) { }
+                /// Stops watching the zone (no onLeave calls; players are no longer inside).
+                [MCS.Intrinsic("zone.remove")] public static void Remove(string name) { }
+                /// Is the player inside the zone? (a selector with several players: any of them)
+                [MCS.Intrinsic("zone.contains")] public static bool Contains(string name, PlayerLib.Player p) => false;
+                /// How many players are inside.
+                [MCS.Intrinsic("zone.count")] public static int Count(string name) => 0;
+                /// The players inside.
+                [MCS.Intrinsic("zone.players")] public static PlayerLib.Player Players(string name) => null;
+            }
+        }
+
+        namespace TimeLib
+        {
+            public enum Ease { Linear, In, Out, InOut }
+
+            /// Actions that run later. They run from the server (no entity, no player): use constants and static variables.
+            public static class Timer
+            {
+                /// Runs action once after `ticks` ticks. Several pending calls are allowed. name: lets Cancel stop them (one name per call site).
+                [MCS.Intrinsic("timer.after")] public static void After(int ticks, System.Action action, string name = null) { }
+                /// Runs action every `ticks` ticks (the first time after `ticks`). Calling Every again restarts it. ticks must be a constant.
+                [MCS.Intrinsic("timer.every")] public static void Every(int ticks, System.Action action, string name = null) { }
+                /// Stops the pending runs of a named After / Every.
+                [MCS.Intrinsic("timer.cancel")] public static void Cancel(string name) { }
+            }
+
+            /// A per-player countdown by name, in ticks. Costs nothing while no cooldown is running.
+            public static class Cooldown
+            {
+                [MCS.Intrinsic("cooldown.start")] public static void Start(PlayerLib.Player p, string name, int ticks) { }
+                /// Has the cooldown run out (or never started)?
+                [MCS.Intrinsic("cooldown.ready")] public static bool Ready(PlayerLib.Player p, string name) => false;
+                /// Ticks left (0 when ready).
+                [MCS.Intrinsic("cooldown.left")] public static int Left(PlayerLib.Player p, string name) => 0;
+                [MCS.Intrinsic("cooldown.clear")] public static void Clear(PlayerLib.Player p, string name) { }
+            }
+
+            /// Changes a number over time. Each tick onUpdate runs as the target; read the value with Tween.Value (and 0–1000 progress with Tween.Progress).
+            /// Starting the same Tween call again on the same target restarts it. ticks and ease must be constants.
+            public static class Tween
+            {
+                /// target: an entity, an entity reference or a player.
+                [MCS.Intrinsic("tween.start")] public static void Start(object target, int from, int to, int ticks, Ease ease,
+                    System.Action onUpdate, System.Action onDone = null) { }
+                /// The current value (inside onUpdate / onDone). The difference between from and to may be up to ±2,000,000.
+                [MCS.Intrinsic("tween.value")] public static int Value => 0;
+                /// Progress 0–1000 before easing.
+                [MCS.Intrinsic("tween.progress")] public static int Progress => 0;
+            }
+        }
+
+        namespace InteractLib
+        {
+            /// How a player presses an interactable.
+            public enum InteractInput
+            {
+                /// Right-click with a carrot_on_a_stick / warped_fungus_on_a_stick (works on every version; shares the
+                /// event with [OnRightClick] on the same item).
+                Stick,
+                /// No built-in input: your pack detects the press itself and calls Interactable.Press(player).
+                Hook,
+            }
+
+            /// Something a player can look at (hover) and press. One look ray per player per tick finds it, however many
+            /// there are; nothing runs while none exists. Handlers run as the interactable (hover, unhover) or as the player (press).
+            /// Handlers may use constants, static variables and Data, not local variables of the method that spawns them.
+            [MCS.Entity("minecraft:marker", "mcs.ia")]
+            public sealed class Interactable : MCS.EntityObject
+            {
+                /// Spawns an invisible marker at pos. reach: how far players can look (blocks); radius: how close the line of sight
+                /// must pass to the center; data: a number the handlers can read with Data (e.g. a kind).
+                [MCS.Intrinsic("ia.spawn")] public static Interactable Spawn(MCS.Position pos, double reach = 4, double radius = 0.6, int data = 0,
+                    System.Action onHover = null, System.Action onUnhover = null, System.Action<PlayerLib.Player> onPress = null,
+                    InteractInput input = InteractInput.Stick) => null;
+                /// Makes an existing entity (a display, an entity class object …) interactable.
+                [MCS.Intrinsic("ia.attach")] public static Interactable Attach(object entity, double reach = 4, double radius = 0.6, int data = 0,
+                    System.Action onHover = null, System.Action onUnhover = null, System.Action<PlayerLib.Player> onPress = null,
+                    InteractInput input = InteractInput.Stick) => null;
+                /// Inside onPress: the interactable that was pressed (the handler itself runs as the player).
+                [MCS.Intrinsic("ia.pressed")] public static Interactable Pressed => null;
+                /// Hook: player p pressed — presses the interactable p is looking at (as of the last tick), if any.
+                [MCS.Intrinsic("ia.press")] public static void Press(PlayerLib.Player p) { }
+                /// Hook: is p looking at an interactable (as of the last tick)?
+                [MCS.Intrinsic("ia.looking")] public static bool IsLooking(PlayerLib.Player p) => false;
+
+                /// Is any player looking at it right now?
+                [MCS.Intrinsic("ia.hovered")] public bool Hovered => false;
+                /// The number given to Spawn / Attach.
+                [MCS.Intrinsic("ia.data")] public int Data => 0;
+                /// How many times it was pressed.
+                [MCS.Intrinsic("ia.presses")] public int Presses => 0;
+                /// The Player.Id of the player who pressed it last / before that (0 = nobody).
+                [MCS.Intrinsic("ia.lastid")] public int LastId => 0;
+                [MCS.Intrinsic("ia.previd")] public int PrevId => 0;
+                /// The player who pressed it last / before that (nobody if they are offline).
+                [MCS.Intrinsic("ia.lastpresser")] public PlayerLib.Player LastPresser => null;
+                [MCS.Intrinsic("ia.prevpresser")] public PlayerLib.Player PrevPresser => null;
             }
         }
 

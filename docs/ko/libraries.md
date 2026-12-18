@@ -21,6 +21,9 @@ MC#에는 여러 내장 라이브러리가 있습니다. 모두 데이터팩 안
 | **NbtLib** | `use NbtLib;` | `Storage.Get`/`Set`/`Has`/`Remove`/…, 엔티티·블록 엔티티용 `Nbt.Get`/`Set`/`Merge` |
 | **TeamLib** | `use TeamLib;` | `Team`(색, 접두사, 팀원), `Objective`(`kills[player] += 1`) |
 | **CutsceneLib** | `use CutsceneLib;` | `Camera`(고정·이동 카메라, 엔티티 1인칭 시점), `Actor`(스킨을 입은 플레이어 모양 캐릭터, 걷기; [mcs.jar](runtime.md)가 있으면 길찾기) |
+| **InteractLib** | `use InteractLib;` | `Interactable` (시선 레이, hover / unhover / press 핸들러, 누른 사람 기억), `Player.Id`, `Player.ById` |
+| **ZoneLib** | `use ZoneLib;` | `Zone.Box`(들어옴/나감 핸들러가 있는 이름 붙은 상자 구역), `Contains`, `Count`, `Players` |
+| **TimeLib** | `use TimeLib;` | `Timer.After` / `Every` / `Cancel`, `Cooldown`(플레이어별 카운트다운), `Tween`(시간에 따라 변하는 숫자) |
 
 ### ID는 버전별로 검사됩니다
 
@@ -309,12 +312,27 @@ var gem = new ItemDisplay("diamond") { Mode = ItemDisplayMode.Ground };
 
 **TextDisplay**: `Text`(문자열, 쓰기 전용), `LineWidth`(`int`), `Background`(`int` ARGB, 예: `0x40000000`), `TextOpacity`(`int` 0–255), `Shadow`, `SeeThrough`, `DefaultBackground`(`bool`), `Alignment`(`TextAlignment.Center/Left/Right`).
 **BlockDisplay**: `Block`([블록 오브젝트](#blocklib), 쓰기 전용. 생성자는 `"oak_stairs[facing=east]"` 같은 ID 문자열도 받음).
-**ItemDisplay**: `Item`(아이템 ID, 쓰기 전용. 1.20.5+에서는 /give처럼 컴포넌트를 붙일 수 있음, 예: `"paper[item_model=\"mypack:dot\"]"`로 리소스팩 모델 표시), `Mode`(`ItemDisplayMode`: `None`, `Head`, `Gui`, `Ground`, `Fixed`, `ThirdPersonLeftHand`, …).
+**ItemDisplay**: `Item`(아이템 ID, 쓰기 전용. 1.20.5+에서는 /give처럼 컴포넌트를 붙일 수 있음(`item_model`은 1.21.2+, 낮은 대상은 컴파일 오류), 예: `"paper[item_model=\"mypack:dot\"]"`로 리소스팩 모델 표시), `Mode`(`ItemDisplayMode`: `None`, `Head`, `Gui`, `Ground`, `Fixed`, `ThirdPersonLeftHand`, …).
 
 - **실행 중 텍스트:** 텍스트 디스플레이는 점수 컴포넌트를 계산하지 않으므로, `$"…{x}…"`를 현재 값을 글자에 직접 넣는 함수 매크로로 바꿉니다 (숫자 형식은 `m.Console.WriteLine`과 같음). 1.20.2+가 필요하고, 상수 텍스트는 모든 버전에서 됩니다. 대입한 시점의 값이 표시되니, 갱신하려면 다시 대입하세요.
 - **실행 중 회전값**(`model.RotationY = angle;`)도 매크로를 씁니다 (1.20.2+). 다른 속성은 모든 버전에서 실행 중 값을 쓸 수 있습니다.
 - **버전:** 텍스트는 JSON(≤1.21.4) / SNBT(1.21.5+), 아이템은 `Count`(≤1.20.4) / `count`, 블록 상태는 `{Name, Properties}`(≤26.2) / `{id, properties}`(26.3+)로 버전마다 알맞게 씁니다.
 - 숫자 속성은 읽을 수도 있습니다 (`model.ScaleX`, `label.LineWidth` 등). `Text`, `Block`, `Item`, 회전은 쓰기 전용입니다.
+**디스플레이를 상속하는 엔티티 클래스:** `[Entity]` 클래스가 `ItemDisplay`, `TextDisplay`, `BlockDisplay`를 상속할 수 있어서, 엔티티별 `[Score]` 필드와 디스플레이 속성을 한 클래스에 둘 수 있습니다. 엔티티 종류는 부모 클래스에서 정해지고 태그는 `Tag`로 줍니다.
+
+```csharp
+[Entity(Tag = "my.inter")]
+public partial class Inter : ItemDisplay
+{
+    [Score] public int Kind;
+    public void Open() { this.Item = "paper[item_model=\"mypack:ring\"]"; this.Scale = 1.15f; this.Animate(6); }
+}
+var o = Entities.Spawn<Inter>(Position.Here);   // 다른 [Entity] 클래스처럼 참조
+o.Kind = 2;  o.Billboard = Billboard.Center;  o.Open();
+```
+
+이 클래스는 월드의 엔티티를 가리키는 참조입니다(`new ItemDisplay(...)`처럼 한 번 쓰는 오브젝트가 아닙니다). 메서드 안에서는 `this.`를 붙여 속성을 씁니다. `item_model`은 1.21.2+이고 낮은 대상은 컴파일 오류입니다.
+
 
 ---
 
@@ -838,6 +856,112 @@ Blender에서:
 | `null` | 기본 스킨 |
 
 **런타임 모드가 있을 때와 없을 때의 걷기.** [mcs.jar](runtime.md)(프로토콜 2)가 설치되어 있으면 `WalkTo`는 A* 경로를 따라 걷습니다: 벽을 돌아가고, 문을 지나고, 한 칸 계단을 오르고, 세 칸까지 내려가며, 부드럽게 방향을 돕니다. 없으면(또는 `"runtime": "off"`, 26.1 미만) 데이터팩이 매 틱 목표를 향해 **직선으로** 옮기고(매크로 `tp`), 블록도 통과하며, 끝에서 목표 위치에 맞춥니다. 둘 다 걷는 동안 태그 `mcs.walking`을 붙입니다. 상관없도록 카메라를 배치하거나, 모드를 필수로 하세요(`"runtime": "required"`).
+
+---
+
+## InteractLib
+
+플레이어가 **바라보고 누를 수 있는** 것(공중에 뜬 버튼, 문, 소품)을 만듭니다. 손으로 쓰던 시선 레이(`anchored eyes positioned ^ ^ ^k as @e[...]`을 12~16번 반복), hover 상태 관리, 누른 사람 기억을 대신합니다.
+
+```csharp
+use InteractLib;
+use PlayerLib;
+
+var o = Interactable.Spawn(Position.Here, reach: 4, radius: 0.6f, data: 7,
+    onHover:   () => { /* 오브젝트로서 실행: 누군가 처음 바라본 틱 */ },
+    onUnhover: () => { /* 오브젝트로서 실행: 아무도 안 보게 된 틱 */ },
+    onPress:   (Player p) => p.SendMessage($"눌림!"));   // 누른 플레이어로서 실행
+
+o.Hovered; o.Data; o.Presses;            // 상태 읽기
+o.LastId; o.PrevId;                      // 마지막 / 그 전에 누른 사람의 Player.Id (0 = 아무도 없음)
+o.LastPresser.SendMessage("또 너구나");   // 그 플레이어(접속 중이 아니면 없음)
+```
+
+| 멤버 | |
+|---|---|
+| `Interactable.Spawn(pos, reach, radius, data, onHover, onUnhover, onPress, input)` | 보이지 않는 `marker`를 소환해 상호 작용 대상으로 만듦 |
+| `Interactable.Attach(entity, …)` | 이미 있는 엔티티(`ItemDisplay`, 엔티티 클래스 오브젝트 등)에 같은 기능을 붙임 |
+| `Interactable.Press(Player p)` | **훅:** `p`가 눌렀다 — `p`가 보고 있는 것을 누름 |
+| `Interactable.IsLooking(Player p)` | **훅:** `p`가 상호 작용 오브젝트를 보고 있는가(지난 틱 기준) |
+| `Interactable.Pressed` | `onPress` 안에서: 눌린 오브젝트 |
+| `Hovered`, `Data`, `Presses`, `LastId`, `PrevId`, `LastPresser`, `PrevPresser` | 상태 |
+| `Player.Id`, `Player.ById(n)` | 플레이어마다 바뀌지 않는 번호(PlayerLib). 누른 사람을 기억하는 데 씀 |
+
+- **입력:** `input: InteractInput.Stick`(기본)은 `carrot_on_a_stick`이나 `warped_fungus_on_a_stick`을 들고 우클릭하면 눌립니다. 같은 아이템의 [`[OnRightClick]`](language.md)과 이벤트를 공유하므로 둘 다 실행됩니다. `InteractInput.Hook`은 입력을 붙이지 않습니다. 팩이 직접 누름을 감지하고(통계, 트리거 등) `Interactable.Press(player)`를 부릅니다.
+- **시선이 겹칠 때:** 플레이어마다 자기 시선과 목표를 따로 가집니다. 한 명이라도 보고 있으면 hover 상태이고, 마지막 사람이 눈을 떼면 unhover입니다. 핸들러는 상태가 바뀐 틱에만 실행됩니다.
+- **핸들러**는 `Spawn` 호출마다 하나이고, 같은 호출로 만든 오브젝트가 공유합니다. 상수, `static` 변수는 쓸 수 있지만 만든 메서드의 **지역 변수는 쓸 수 없습니다**(호출로 만든 모든 오브젝트가 공유하므로 컴파일 오류). `onHover`/`onUnhover`는 **오브젝트로서**(`Entities.Self<Interactable>()`), `onPress`는 **누른 플레이어로서** 실행되고 눌린 오브젝트는 `Interactable.Pressed`(`Pressed.Presses`, `Pressed.PrevId` …)입니다. 오브젝트마다 다른 값은 `data:`로 줍니다.
+- **reach와 radius:** 시선을 `0.8 × radius`칸마다 `reach`까지 훑고, 어느 지점이든 오브젝트에서 `radius` 안이면 닿은 것입니다. 시선은 **블록에 가려지지 않습니다**. `reach`/`radius` 조합이 다르면 레이를 따로 쏘고, 서로 다른 조합의 오브젝트가 겹치면 먼저 등록된 조합이 이깁니다.
+- **비용:** 상호 작용 오브젝트가 없으면 틱 함수가 예약되지 않아 **틱당 0 명령**입니다. 있으면 오브젝트 N개, 플레이어(관전 제외) P명일 때 레이에 `1 + P × (2 + S) + 1`개(S = ceil(reach / (0.8 × radius)), reach 4 / radius 0.6이면 9, 근처에 아무것도 없는 플레이어는 2개), hover 검사에 `2N`개(`onHover`/`onUnhover`를 쓸 때만), 그리고 상태가 바뀐 오브젝트의 핸들러입니다. 레이 비용은 N에 비례하지 않습니다.
+- **버전:** 1.20.1 이상. 매크로는 필요 없습니다.
+- `Entities.All<Interactable>()`로 이 팩의 상호 작용 오브젝트(붙인 것 포함)를 찾을 수 있습니다.
+
+---
+
+## ZoneLib
+
+이름 붙인 **상자 구역**과 들어옴/나감 핸들러(금고방, 안전 구역, 트리거 영역)를 만듭니다.
+
+```csharp
+use ZoneLib;
+use PlayerLib;
+
+Zone.Box("vault", new Position(0, 60, 0), new Position(10, 70, 10),
+    onEnter: (Player p) => p.SendMessage("금고에 들어왔다."),
+    onLeave: (Player p) => p.SendMessage("나갔다."));
+
+if (Zone.Contains("vault", Player.Self)) { … }
+int n = Zone.Count("vault");
+Zone.Players("vault").Effect("slowness", 5);
+Zone.Remove("vault");
+```
+
+| 멤버 | |
+|---|---|
+| `Zone.Box(name, a, b, onEnter, onLeave, dimension)` | 구역을 선언하고 시작합니다. `a`, `b`는 **절대 좌표 상수**인 블록 위치이고 두 모서리를 모두 포함합니다 |
+| `Zone.Contains(name, p)`, `Zone.Count(name)`, `Zone.Players(name)` | 안에 있는 사람 |
+| `Zone.Remove(name)` | 구역을 멈춥니다(`onLeave`는 부르지 않음) |
+
+- **안**은 플레이어의 히트박스가 상자에 닿는 것입니다(`dx`/`dy`/`dz` 선택자 인자와 같음). 관전 모드는 안에 있지 않은 것으로 봅니다. `dimension` 기본값은 오버월드이고, 다른 차원에 있는 플레이어는 밖입니다.
+- 핸들러는 **그 플레이어로서** 상태가 바뀐 틱에만 실행됩니다. 죽은 플레이어는 상자를 벗어나거나 관전 모드가 되기 전까지 안에 있는 것으로 봅니다. 접속을 끊은 플레이어는 돌아왔을 때 다시 검사합니다.
+- 이름은 `a-z`, `0-9`, `_`만 씁니다. `Zone.Box`가 실행되면 구역이 켜지고(다시 불러도 아무 일 없음) `/reload` 뒤에도 유지됩니다. 핸들러는 구역을 선언한 메서드의 지역 변수를 쓸 수 없고(구역 전체가 공유하므로 컴파일 오류) 상수와 static 변수만 씁니다.
+- **비용:** 켜진 구역이 없으면 틱 함수가 예약되지 않아 **틱당 0 명령**입니다. 있으면 플레이어 수와 관계없이 **켜진 구역마다 틱당 3 명령**이고, 들어오고 나갈 때 핸들러가 더해집니다.
+- **버전:** 1.20.1 이상.
+
+---
+
+## TimeLib
+
+**나중에 또는 시간에 걸쳐** 일어나는 일: 타이머, 플레이어별 쿨다운, 트윈.
+
+```csharp
+use TimeLib;
+use PlayerLib;
+
+Timer.After(100, () => m.Console.WriteLine("5초 뒤"));
+Timer.Every(20, () => { beats++; }, name: "beat");   // 20틱 뒤에 처음 실행
+Timer.Cancel("beat");
+
+if (Cooldown.Ready(p, "dash")) { Cooldown.Start(p, "dash", 60); /* … */ }
+int left = Cooldown.Left(p, "dash");
+
+Tween.Start(o, 700, 1150, 6, Ease.Out,
+    onUpdate: () => { o.Scale = Tween.Value / 1000f; },
+    onDone:   () => { … });
+```
+
+| 멤버 | |
+|---|---|
+| `Timer.After(ticks, action, name)` | `ticks` 뒤에 한 번 실행. 여러 개가 동시에 대기할 수 있음. `ticks`가 런타임 값이면 1.20.2+(매크로) |
+| `Timer.Every(ticks, action, name)` | 반복. `ticks`는 상수. 다시 부르면 처음부터 다시 시작 |
+| `Timer.Cancel(name)` | 이름 붙인 타이머의 대기 중인 실행을 멈춤(호출 지점마다 이름 하나) |
+| `Cooldown.Start(p, name, ticks)`, `Ready`, `Left`, `Clear` | 플레이어별 이름 붙은 카운트다운(`Player.All`도 됨) |
+| `Tween.Start(target, from, to, ticks, ease, onUpdate, onDone)` | `ticks`틱에 걸쳐 숫자를 `from`에서 `to`로 움직임. `ease`: `Linear`, `In`, `Out`, `InOut` |
+| `Tween.Value`, `Tween.Progress` | 핸들러 안에서 현재 값, 보간 전 0~1000 진행도 |
+
+- **실행 주체:** 타이머 동작은 서버에서(엔티티도 플레이어도 없이) 실행됩니다. 트윈 핸들러는 **대상으로서** 실행되어 `Entities.Self<…>()`와 상대 좌표 명령을 쓸 수 있습니다. 호출한 메서드의 **지역 변수**(`int`, `bool`, `Milli`, `Q16`)는 `Timer.After`(상수 지연), `Timer.Every`, `Tween` 핸들러에서 쓸 수 있고, 값은 **호출이 실행되는 시점에 복사**됩니다(이후에 바뀐 값은 보이지 않음). 그래서 `Later(3); Later(5);`는 각자의 값으로 실행됩니다. 비용: 캡처하는 호출은 만들 때 4 + (변수 수), 실행될 때 3 + (변수 수) 명령이 듭니다(`Timer.After`는 값을 `storage <ns>:timer`의 큐에 둡니다). 런타임 지연의 `Timer.After`와 구역·인터랙터블 핸들러는 지역 변수를 쓸 수 없습니다(컴파일 오류). 같은 `Timer.After` 호출이 같은 틱에 끝나면 지역 변수를 **캡처하지 않을 때**는 마인크래프트가 같은 `schedule`을 합쳐 한 번만 실행되고, 캡처할 때는 호출마다 실행됩니다.
+- **트윈 값은 정수입니다.** 소수는 배율을 곱해서 쓰세요(예제는 천분율: `700`이 `0.7`). `from`과 `to`의 차이는 ±2,000,000까지입니다. 디스플레이 변환은 `Animate(ticks)`가 클라이언트에서 보간해 틱당 비용이 없으니 그쪽을 쓰고, `Tween`은 점수 같은 값에 씁니다. 같은 `Tween.Start` 호출을 같은 대상에 다시 부르면 처음부터 다시 시작합니다. `ticks`와 `ease`는 상수입니다.
+- **비용:** `Timer`는 `schedule`을 써서 기다리는 동안 비용이 없습니다. `Cooldown`과 `Tween` 틱 함수는 **쿨다운이나 트윈이 진행 중일 때만** 돕니다. 쿨다운은 쓰는 이름마다 틱당 2 명령, 트윈은 `Tween.Start` 호출 지점마다 틱당 2 명령에 진행 중인 트윈 하나당 약 15 명령입니다.
+- **버전:** 1.20.1 이상(`Timer.After`의 런타임 틱 값은 1.20.2+).
 
 ---
 

@@ -1,0 +1,36 @@
+// ZoneLib: enter / leave handlers run once per change, Contains / Count / Players, and Remove.
+// @mc 1.20.1-26.3
+// @ticks 14
+// @do 0 join Steve
+// @do 0 join Alex
+// @do 0 move Steve 50 64 50
+// @do 0 move Alex 0 64 0
+// @do 2 move Steve 5 64 5
+// @do 3 move Alex 6 64 6
+// @do 6 move Steve 50 64 50
+// @do 8 die Alex
+// @do 10 respawn Alex
+use ZoneLib;
+use PlayerLib;
+
+static int ticks;
+
+public static void Main() {
+    Zone.Box("vault", new Position(0, 60, 0), new Position(10, 70, 10),
+        onEnter: (Player p) => p.SendMessage("entered"),
+        onLeave: (Player p) => p.SendMessage("left"));
+}
+
+static void Report2() {
+    m.Console.WriteLine($"count={Zone.Count("vault")} steve={Zone.Contains("vault", Player.Named("Steve"))} alex={Zone.Contains("vault", Player.Named("Alex"))}");
+}
+
+[Tick]
+public static void Report() {
+    ticks++;
+    if (ticks == 4) Report2();
+    if (ticks == 7) Report2();
+    if (ticks == 12) Report2();
+    if (ticks == 5) Zone.Players("vault").SendMessage("hello inside");
+    if (ticks == 13) Zone.Remove("vault");
+}

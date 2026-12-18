@@ -1,0 +1,18 @@
+// InteractLib: a button that grows a message when you look at it and says who pressed it.
+// Hold a carrot on a stick and right-click while looking at the marker. (Run: mcs run examples/interact.mcs)
+use InteractLib;
+use PlayerLib;
+use EntityLib;
+use ParticleLib;
+
+public static void Main() {
+    Interactable.Spawn(Position.Here, reach: 4, radius: 0.6f, data: 1,
+        onHover:   () => { Particle.Spawn("end_rod", Position.Here); },
+        onUnhover: () => m.Console.WriteLine("looked away"),
+        onPress:   (Player p) => p.ActionBar("Pressed!"));
+}
+
+/// /function <ns>:remove_all
+public static void RemoveAll() {
+    foreach (var o in Entities.All<Interactable>()) o.Kill();
+}

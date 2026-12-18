@@ -1,0 +1,21 @@
+// TimeLib without players, so real servers can compare the scores with the simulator.
+// @mc 1.20.2-26.3
+// @ticks 30
+use TimeLib;
+use EntityLib;
+
+[Entity("minecraft:marker", "t.mk")]
+public partial class Mk : EntityObject { }
+
+static int beats;
+static int tweenValue;
+static int done;
+static int after;
+
+public static void Main() {
+    var mk = Entities.Spawn<Mk>(Position.Here);
+    Timer.After(5, () => { after++; });
+    Timer.Every(4, () => { beats++; }, name: "beat");
+    Timer.After(18, () => Timer.Cancel("beat"));
+    Tween.Start(mk, 100, 1100, 10, Ease.InOut, () => { tweenValue = Tween.Value; }, () => { done = tweenValue; });
+}

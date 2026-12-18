@@ -1,0 +1,28 @@
+=== format 15 ===
+[t0] * join Steve
+[t5] t5: 대시 준비 = False
+[t8] 똑딱
+[t10] 레벨 1: +10
+[t10] 레벨 3: +30
+[t16] 똑딱
+[t18] t18: 대시 준비 = True
+[t25] 합계 = 40
+=== format 48 ===
+[t0] * join Steve
+[t5] t5: 대시 준비 = False
+[t8] 똑딱
+[t10] 레벨 1: +10
+[t10] 레벨 3: +30
+[t16] 똑딱
+[t18] t18: 대시 준비 = True
+[t25] 합계 = 40
+=== format 101 ===
+[t0] * join Steve
+[t0] [mcsRuntimeServices] Warn: There is not MC# Runtime Server Mod. Performance may be reduced, but there are no issues with the datapack.
+[t5] t5: 대시 준비 = False
+[t8] 똑딱
+[t10] 레벨 1: +10
+[t10] 레벨 3: +30
+[t16] 똑딱
+[t18] t18: 대시 준비 = True
+[t25] 합계 = 40

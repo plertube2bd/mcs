@@ -150,7 +150,7 @@ public sealed partial class Codegen
 
     public Codegen(CSharpCompilation comp, IReadOnlyList<SyntaxTree> userTrees, string ns, TargetProfile prof, CompileOptions? opts = null)
     {
-        this.comp = comp; this.userTrees = userTrees; this.ns = ns; this.prof = prof; this.opts = opts ?? new();
+        this.comp = comp; this.userTrees = userTrees; this.ns = ns; iaNs = ns; this.prof = prof; this.opts = opts ?? new();
     }
 
     public CompiledPack Run()
@@ -211,6 +211,9 @@ public sealed partial class Codegen
         FinishMath();
         FinishGui(load);
         FinishObjects(load);
+        FinishInteract(load);
+        FinishZones(load);
+        FinishTime(load);
         FinishFrames(load);
         foreach (var l in pack.Functions.Values.SelectMany(x => x))
             foreach (System.Text.RegularExpressions.Match fm in System.Text.RegularExpressions.Regex.Matches(l, "function (" + System.Text.RegularExpressions.Regex.Escape(ns) + @":__frame/\S+)"))
@@ -1419,10 +1422,16 @@ public sealed partial class Codegen
     EntVar GetEnt(ExpressionSyntax e)
     {
         if (IsCloneCall(e, out var src)) return CloneEntity(GetEnt(src), EntityTag("clone"));   // a temporary object
-        var ev = GetVar(e) as EntVar ?? throw new UnsupportedException(e, "Expected an Entity variable.");
+        var v = GetVar(e);
+        // an [Entity] class derived from a display (class Inter : ItemDisplay) is a reference; the Entity members work on its selector
+        if (v is RefVar rv && IsEntityType(cur.Model.GetTypeInfo(e).Type))
+            return new EntVar(rv.Tag ?? "ref") { Selector = SingleSelOf(Resolve(rv).Selector), Spawned = true };
+        var ev = v as EntVar ?? throw new UnsupportedException(e, "Expected an Entity variable.");
         CheckNotDisposed(ev, e);
         return ev;
     }
+
+    static string SingleSelOf(string s) => (s.StartsWith("@e") || s.StartsWith("@a")) && !s.Contains("limit=") ? s.TrimEnd(']') + (s.EndsWith(']') ? ",limit=1]" : "[limit=1]") : s;
 
     string Sel(EntVar ev) => ev.Selector ?? $"@e[tag={ev.Tag},limit=1]";
 
@@ -1886,7 +1895,7 @@ public sealed partial class Codegen
         }
         if (t.TypeKind == TypeKind.Enum) return VK.Int;
         string? nsName = t.ContainingNamespace?.ToDisplayString();
-        if (IsEntityType(t)) return VK.Entity;
+        if (IsEntityType(t)) return ClassOf(t) != null ? VK.Ref : VK.Entity;
         if (t.Name == "Position" && nsName == "MCS") return VK.Position;
         if (t.Name == "Button" && nsName == "TuiLib") return VK.Button;
         if (t.Name == "Text" && nsName == "TuiLib") return VK.Text;

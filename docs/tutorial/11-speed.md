@@ -64,4 +64,4 @@ mcs t11_speed.mcs -o out/plain -O0
 - In game: `/debug start` → `/debug stop`, or `/mcs profile start <ns>` of mcs.jar.
 - Command limit: `gamerule maxCommandChainLength` (`max_command_sequence_length` on 26.x). Commands beyond it are **silently dropped**.
 
-[Back to the start](README.md)
+Next: [12. Later, over time, and in a place](12-later.md)

@@ -1,0 +1,9 @@
+// @error runtime delay
+use TimeLib;
+
+static int d;
+
+public static void Main() {
+    int x = 4;
+    Timer.After(d, () => { m.Console.WriteLine($"{x}"); });
+}

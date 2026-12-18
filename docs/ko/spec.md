@@ -329,6 +329,8 @@
 
 9.4.10 (참고) **`[Inline]`**은 함수를 만들지 않고 호출한 곳에 펼쳐집니다(13.2). 바깥에서 부를 수 없습니다.
 
+9.4.12 **나중에** 실행되는 람다(`Timer.After` / `Timer.Every`의 `action`, `Tween.Start`의 `onUpdate` / `onDone`)는 바깥 메서드의 `int`, `bool`, `Milli`, `Q16` 지역 변수와 매개변수를 읽을 수 있습니다. 읽는 값은 **호출이 실행된 시점의 값**(복사본)이고 이후의 변경은 보이지 않으며, 람다 안에서 쓴 값은 바깥에 반영되지 않습니다. `Timer.After`의 지연은 상수여야 합니다. 여러 오브젝트가 공유하는 람다(`Zone.Box`의 `onEnter`, `onLeave`, `Interactable.Spawn` / `Attach`의 모든 핸들러)는 그런 변수를 쓸 수 없고, 쓰면 컴파일 오류입니다. 바로 실행되는 람다(`Execute.As(…).Run`, 엔티티·플레이어의 `Run`)는 변수 자체를 계속 읽습니다.
+
 9.4.11 (참고) MC# 런타임을 켜고 빌드하면(`"runtime"`이 `off`가 아니고 26.1 이상) `data/<ns>/mcs/symbols.json`에 메서드마다 이름, 함수 경로, 매개변수와 반환 홀더가 기록됩니다.
 
 ---
@@ -514,9 +516,9 @@
 
 14.2 각 팩 포맷 그룹의 첫 버전마다 `MC_<버전>_OR_GREATER` 기호가 정의됩니다 (`mcs --versions`). `#if`로 분기할 수 있습니다.
 
-14.5 이 문서는 **MC# 언어 3.1**을 정합니다. 3.1은 `Exec.Run`이 실행 중 값이 든 보간 문자열을 받게 하고(함수 매크로, 1.20.2+), `ItemDisplay`의 아이템에 컴포넌트를 붙일 수 있게 하며(`"paper[item_model=\"ns:m\"]"`), 엔티티 클래스의 `NString` 필드를 컴파일 오류로 만듭니다. 3.0은 `int` `/`, `%`의 기본 의미를 내림 나눗셈으로 바꿉니다(2.x의 동작은 `"division": "csharp"`). 3.0은 `volatile`(9.5)도 더합니다. 2.0은 `#/`, `~/` 연산자를 더했습니다. 언어 버전은 `<주>.<부>`입니다. 부 버전이 오르면 기능이 추가되고 기존 적합 프로그램의 의미는 바뀌지 않습니다. 주 버전이 오를 때만 기존 프로그램의 의미가 바뀔 수 있습니다.
+14.5 이 문서는 **MC# 언어 3.2**를 정합니다. 3.2는 InteractLib, ZoneLib, TimeLib를 더하고, `[Entity]` 클래스가 `BlockDisplay`, `ItemDisplay`, `TextDisplay`를 상속하게 하며(`Tag =` 포함), `Player.Id` / `Player.ById`를 더하고, 나중에 실행되는 람다가 읽는 지역 변수의 복사본을 갖게 합니다(9.4.12. 3.2 이전에는 마지막 값을 조용히 읽었으므로, 그 동작에 기대던 프로그램은 이제 컴파일 오류입니다). 3.1은 `Exec.Run`이 실행 중 값이 든 보간 문자열을 받게 하고(함수 매크로, 1.20.2+), `ItemDisplay`의 아이템에 컴포넌트를 붙일 수 있게 하며(`"paper[item_model=\"ns:m\"]"`), 엔티티 클래스의 `NString` 필드를 컴파일 오류로 만듭니다. 3.0은 `int` `/`, `%`의 기본 의미를 내림 나눗셈으로 바꿉니다(2.x의 동작은 `"division": "csharp"`). 3.0은 `volatile`(9.5)도 더합니다. 2.0은 `#/`, `~/` 연산자를 더했습니다. 언어 버전은 `<주>.<부>`입니다. 부 버전이 오르면 기능이 추가되고 기존 적합 프로그램의 의미는 바뀌지 않습니다. 주 버전이 오를 때만 기존 프로그램의 의미가 바뀔 수 있습니다.
 
-14.6 구현은 자신이 구현하는 언어 버전까지의 모든 버전에 대해 `MCS_<주>_<부>_OR_GREATER` 기호를 정의합니다 (3.1에서는 `MCS_1_0_OR_GREATER`, `MCS_2_0_OR_GREATER`, `MCS_3_0_OR_GREATER`, `MCS_3_1_OR_GREATER`). `mcs --version`이 언어 버전을 출력합니다.
+14.6 구현은 자신이 구현하는 언어 버전까지의 모든 버전에 대해 `MCS_<주>_<부>_OR_GREATER` 기호를 정의합니다 (3.2에서는 `MCS_1_0_OR_GREATER`, `MCS_2_0_OR_GREATER`, `MCS_3_0_OR_GREATER`, `MCS_3_1_OR_GREATER`, `MCS_3_2_OR_GREATER`). `mcs --version`이 언어 버전을 출력합니다.
 
 14.7 `mcs.json`의 `"language"`(또는 `--language`)는 프로젝트가 요구하는 언어 버전입니다. 구현의 언어 버전보다 높으면 오류 진단입니다. 형식이 `<주>.<부>`가 아니어도 오류 진단입니다. `"division"`이 없고 요구 버전이 3.0보다 낮으면 `int`의 `/`, `%`는 8.1.3의 C# 나눗셈입니다.
 
@@ -584,9 +586,9 @@
 
 | 확인할 수 있음 | 확인할 수 없음 (명령이 `> …`로 출력됨) |
 |---|---|
-| 스코어 (32비트 감쌈, 나눗셈 규칙), 스토리지, 매크로, `/compute` | 블록, 위치, 엔티티 NBT |
+| 스코어 (32비트 감쌈, 나눗셈 규칙), 스토리지, 매크로, `/compute` | 블록, 다른 차원, 엔티티 NBT |
 | 함수 호출 순서, `/schedule`, `#tick`, `#load`, `/reload` | 소리, 파티클, 효과 |
-| `execute if/unless/as/store`, 셀렉터 (`type`, `tag`, `name`, `scores`, `limit`) | 몹의 행동 |
+| `execute if/unless/as/store/at/positioned/rotated/facing/anchored`, 셀렉터 (`type`, `tag`, `name`, `scores`, `limit`, `distance`, `sort`, `gamemode`, `x y z dx dy dz`), 엔티티 위치와 회전(`move`, `look`, `tp`), `if dimension`(오버월드만) | 몹의 행동 |
 | 대본으로 만든 플레이어: 접속, 죽음, 통계, `/trigger`, 우클릭, 인벤토리 | 실제 플레이어 입력 |
 
 시뮬레이터는 Minecraft가 거부할 명령을 `! <오류>`로 표시합니다. `--real` 테스트는 같은 데이터팩을 실제 서버에서 돌려, 시뮬레이터와 스코어가 다르면 실패합니다.
@@ -595,7 +597,7 @@
 
 ## 부속서 D (참고) 이 판에서 고친 결함
 
-이 판과 함께 다음 결함을 고쳤습니다. 각 항목은 `tests/cases/regressions.mcs`로 검사합니다(D.7은 `tests/errors/by_reference.mcs`).
+이 판과 함께 다음 결함을 고쳤습니다. 각 항목은 `tests/cases/regressions.mcs`로 검사합니다(D.7은 `tests/errors/by_reference.mcs`, D.8은 `tests/cases/timelib_capture.mcs`와 `tests/errors/capture_*.mcs`).
 
 | # | 결함 | 이전 동작 | 관련 규칙 |
 |---|---|---|---|
@@ -606,6 +608,7 @@
 | D.5 | `Milli`의 `*`, `/` | 원시값을 먼저 곱해 약 2147을 넘으면 넘침 (`3000f * 2` → 1705.032) | 8.2 |
 | D.6 | `[Inline]`의 상수 `Milli`/`Q16` 인자를 명령에 넣기 | 원시 스코어가 들어감 (`0.37f` → `370`) | 13.3.2 |
 | D.7 | `ref` / `out` 매개변수 | 컴파일은 되지만 메서드가 쓴 값이 사라짐 | 9.4.2 |
+| D.8 | 나중에 실행되는 람다가 읽는 지역 변수 | 컴파일은 되지만 매번 마지막 값을 읽음(`Later(3); Later(5);`가 둘 다 5로 실행) | 9.4.12 |
 
 **이전 판에서 업그레이드할 때:** D.3으로 **중첩 클래스** 안 정적 필드의 홀더 이름이 바뀌었습니다 (예: `$static.state.lit` → `$static.lamps.state.lit`). 최상위 클래스의 정적 필드(`$static.a.lit`)와 최상위 필드(`$static.x`)는 그대로입니다. 기존 월드에서 이름이 바뀐 필드는 9.3.1에 따라 초기값으로 다시 시작합니다.
 
@@ -638,5 +641,7 @@
 | 12 클래스 | `classes.mcs`, `generics.mcs`, `regressions.mcs`, `tutorial/examples/t05_classes.mcs` |
 | 12.8 일회용 객체 | `objects.mcs` |
 | 13.2–13.4 컴파일 타임 | `tables.mcs`, `regressions.mcs`, `tutorial/examples/t07_inline.mcs` |
+| 9.4.12 나중에 실행되는 람다 | `timelib_capture.mcs`, `errors/capture_zone.mcs`, `errors/capture_timer_runtime.mcs`, `tutorial/examples/t12_later.mcs` |
+| 3.2의 라이브러리 | `interactlib.mcs`, `zonelib.mcs`, `timelib.mcs`, `timelib_scores.mcs`, `display_entity.mcs`, `errors/item_model_old.mcs`, `tutorial/examples/t12_zone.mcs`, `cookbook/examples/r05_greeter.mcs`–`r07_fade.mcs` |
 | 부속서 B 소리 | `tutorial/examples/t06_context.mcs` |
 | API 레퍼런스가 구현과 같음 | `docs/api.md` (테스트 실행기가 `mcs --api-docs`와 비교) |

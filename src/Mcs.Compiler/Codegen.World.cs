@@ -87,6 +87,11 @@ public sealed partial class Codegen
             case "team": result = EmitTeam(name, inv); return true;
             case "score": result = EmitScore(name, inv); return true;
             case "ex" or "interaction": result = EmitInteraction(name, inv); return true;
+            case "ia": result = EmitIa(name, inv); return true;
+            case "zone": result = EmitZone(name, inv); return true;
+            case "timer": result = EmitTimer(name, inv); return true;
+            case "cooldown": result = EmitCooldown(name, inv); return true;
+            case "tween": result = EmitTween(name, inv); return true;
             case "nstr": result = EmitNStr(name, inv); return true;
             case "narr": result = EmitNArr(name, inv); return true;
             case "storage" or "nbt": result = EmitStorage(name, inv); return true;
@@ -497,6 +502,8 @@ public sealed partial class Codegen
                 return StoreT("result", $"if entity @e[team={t.Name}]");
             }
             case "ex.exists": return StoreT("success", $"if entity {AnySel(ma!.Expression)}");
+            case var n when n != null && n.StartsWith("ia."): return IaProp(n, ma);
+            case "tween.value" or "tween.progress": return TweenProp(Intrinsic(p)!);
             case "rt.available": return RuntimeAvailable();
             case "actor.walking": RequireActor(ma ?? (SyntaxNode)cur.Info.Decl); return ActorWalking(ma != null ? AnySel(ma.Expression) : Resolve(ThisRef(cur.Info.Decl)).Selector);
             case "nstr.length": return StrLength(StrPath(ma!.Expression));
@@ -517,6 +524,8 @@ public sealed partial class Codegen
     {
         switch (Intrinsic(sym))
         {
+            case "ia.pressed": return new RefVar($"@e[tag={IaTag}.pressed,limit=1]") { Type = ((IPropertySymbol)sym!).Type };
+            case "ia.lastpresser" or "ia.prevpresser": return IaPresser(Intrinsic(sym)!, e, ((IPropertySymbol)sym!).Type);
             case "team.players":
                 return new RefVar($"@a[team={((TeamVar)EvalCtObj(((MemberAccessExpressionSyntax)e).Expression)).Name}]") { Type = ((IPropertySymbol)sym!).Type };
             case "interaction.clicker" or "interaction.attacker":

@@ -1,0 +1,9 @@
+// item_model exists from 1.21.2 on: older targets are an error, not a silently wrong item.
+// @mc 1.21-1.21.1
+// @error The item_model component exists from Minecraft 1.21.2 on
+use DisplayLib;
+
+public static void Main() {
+    var dot = new ItemDisplay("paper[item_model=\"mypack:dot\"]");
+    m.SpawnEntityObject(dot, Position.Here);
+}

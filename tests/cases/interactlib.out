@@ -1,0 +1,91 @@
+=== format 15 ===
+[t0] * join Alex
+[t0] * join Steve
+[t0] * move Alex 0 64 6
+[t0] * move Steve 0 64 0
+[t0] > summon minecraft:marker 0 65.62 3 {Tags:["mcs.interactlib.r0","mcs.interactlib.ia","mcs.interactlib.ia.c0","mcs.interactlib.owned"]}
+[t1] * look Alex 180 0
+[t1] * look Steve 0 0
+[t1] hover 1 data=7
+[t2] t2 hovered=True data=7
+[t3] * use Steve carrot_on_a_stick
+[t3] to Steve: pressed n=1 data=7
+[t4] * use Alex carrot_on_a_stick
+[t4] to Alex: pressed n=2 data=7
+[t5] * look Steve 90 0
+[t7] * look Alex 90 0
+[t7] unhover
+[t8] * use Alex carrot_on_a_stick
+[t9] presses=2 last=2 prev=1 steve=1 alex=2 hovered=False
+[t9] to Alex: you pressed last
+[t9] to Steve: you pressed before
+[t9] to Steve: id 1
+=== format 48 ===
+[t0] * join Alex
+[t0] * join Steve
+[t0] * move Alex 0 64 6
+[t0] * move Steve 0 64 0
+[t0] > summon minecraft:marker 0 65.62 3 {Tags:["mcs.interactlib.r0","mcs.interactlib.ia","mcs.interactlib.ia.c0","mcs.interactlib.owned"]}
+[t1] * look Alex 180 0
+[t1] * look Steve 0 0
+[t1] hover 1 data=7
+[t2] t2 hovered=True data=7
+[t3] * use Steve carrot_on_a_stick
+[t3] to Steve: pressed n=1 data=7
+[t4] * use Alex carrot_on_a_stick
+[t4] to Alex: pressed n=2 data=7
+[t5] * look Steve 90 0
+[t7] * look Alex 90 0
+[t7] unhover
+[t8] * use Alex carrot_on_a_stick
+[t9] presses=2 last=2 prev=1 steve=1 alex=2 hovered=False
+[t9] to Alex: you pressed last
+[t9] to Steve: you pressed before
+[t9] to Steve: id 1
+=== format 88 ===
+[t0] * join Alex
+[t0] * join Steve
+[t0] * move Alex 0 64 6
+[t0] * move Steve 0 64 0
+[t0] > forceload add ~ ~
+[t0] > summon minecraft:marker 0 65.62 3 {Tags:["mcs.interactlib.r0","mcs.interactlib.ia","mcs.interactlib.ia.c0","mcs.interactlib.owned"]}
+[t1] * look Alex 180 0
+[t1] * look Steve 0 0
+[t1] hover 1 data=7
+[t2] t2 hovered=True data=7
+[t3] * use Steve carrot_on_a_stick
+[t3] to Steve: pressed n=1 data=7
+[t4] * use Alex carrot_on_a_stick
+[t4] to Alex: pressed n=2 data=7
+[t5] * look Steve 90 0
+[t7] * look Alex 90 0
+[t7] unhover
+[t8] * use Alex carrot_on_a_stick
+[t9] presses=2 last=2 prev=1 steve=1 alex=2 hovered=False
+[t9] to Alex: you pressed last
+[t9] to Steve: you pressed before
+[t9] to Steve: id 1
+=== format 101 ===
+[t0] * join Alex
+[t0] * join Steve
+[t0] * move Alex 0 64 6
+[t0] * move Steve 0 64 0
+[t0] [mcsRuntimeServices] Warn: There is not MC# Runtime Server Mod. Performance may be reduced, but there are no issues with the datapack.
+[t0] > forceload add ~ ~
+[t0] > summon minecraft:marker 0 65.62 3 {Tags:["mcs.interactlib.r0","mcs.interactlib.ia","mcs.interactlib.ia.c0","mcs.interactlib.owned"]}
+[t1] * look Alex 180 0
+[t1] * look Steve 0 0
+[t1] hover 1 data=7
+[t2] t2 hovered=True data=7
+[t3] * use Steve carrot_on_a_stick
+[t3] to Steve: pressed n=1 data=7
+[t4] * use Alex carrot_on_a_stick
+[t4] to Alex: pressed n=2 data=7
+[t5] * look Steve 90 0
+[t7] * look Alex 90 0
+[t7] unhover
+[t8] * use Alex carrot_on_a_stick
+[t9] presses=2 last=2 prev=1 steve=1 alex=2 hovered=False
+[t9] to Alex: you pressed last
+[t9] to Steve: you pressed before
+[t9] to Steve: id 1

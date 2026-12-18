@@ -21,6 +21,7 @@ mcs run docs/tutorial/examples/t01_hello.mcs
 | [9. Waiting per entity](09-waiting.md) | `Wait()` per player or mob, cooldowns | Do timers mix when several players use a skill at once? |
 | [10. Updating and removing](10-update.md) | `[Upgrade]`, `/mcs remove` | How do I change the format of saved values, or remove the pack cleanly? |
 | [11. Fast datapacks](11-speed.md) | command cost, the optimizer, measuring | Why does it lag, and what should I change? |
+| [12. Later, over time, and in a place](12-later.md) | `Timer`, `Cooldown`, `Tween`, `Zone`, remembered locals | How do I run something in 5 seconds with this call's values? How do I know who entered a room? |
 
 ## After the tutorial
 

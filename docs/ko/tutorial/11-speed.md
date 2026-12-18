@@ -66,4 +66,4 @@ mcs t11_speed.mcs -o out/plain -O0
 - 게임: `/debug start` → `/debug stop` 후 보고서, 또는 mcs.jar의 `/mcs profile start <ns>`
 - 명령 수 제한: `gamerule maxCommandChainLength` (26.x는 `max_command_sequence_length`). 넘으면 남은 명령이 **조용히 버려집니다**.
 
-[튜토리얼 처음으로](README.md)
+다음: [12. 나중에, 시간에 걸쳐, 어떤 장소에서](12-later.md)

@@ -6,6 +6,9 @@
 - [/trigger 상점](#2)
 - [몹 웨이브](#3)
 - [스스로 갱신되는 사이드바](#4)
+- [방문마다 한 번만 인사하기](#5)
+- [바라보고 누르는 버튼](#6)
+- [숫자를 부드럽게 움직이고 끝나면 실행하기](#7)
 
 <a id="1"></a>
 ## 1. 보스바 카운트다운
@@ -185,4 +188,129 @@ public static void Main()
 ```
 [t20] 초 = 1
 [t40] 초 = 2
+```
+
+<a id="5"></a>
+## 5. 방문마다 한 번만 인사하기
+
+구역이 누가 들어왔는지 알려 주고, 쿨다운이 들락날락할 때 인사가 반복되지 않게 막습니다.
+
+[`examples/r05_greeter.mcs`](examples/r05_greeter.mcs):
+
+```csharp
+// 레시피 5: 방문마다 한 번만, 10초에 한 번 이내로 인사하기
+// @do 0 join Steve
+// @do 0 move Steve 50 64 50
+// @do 2 move Steve 5 64 5
+// @do 4 move Steve 50 64 50
+// @do 6 move Steve 5 64 5
+// @do 30 move Steve 50 64 50
+// @do 32 move Steve 5 64 5
+// @ticks 40
+use ZoneLib;
+use TimeLib;
+use PlayerLib;
+
+public static void Main()
+{
+    Zone.Box("shop", new Position(0, 60, 0), new Position(10, 70, 10),
+        onEnter: (Player p) =>
+        {
+            if (Cooldown.Ready(p, "greet")) { p.SendMessage("어서 오세요!"); Cooldown.Start(p, "greet", 20); }
+            else p.SendMessage("(이미 인사함)");
+        });
+}
+```
+
+출력:
+
+```
+[t0] * join Steve
+[t0] * move Steve 50 64 50
+[t2] * move Steve 5 64 5
+[t2] to Steve: 어서 오세요!
+[t4] * move Steve 50 64 50
+[t6] * move Steve 5 64 5
+[t6] to Steve: (이미 인사함)
+[t30] * move Steve 50 64 50
+[t32] * move Steve 5 64 5
+[t32] to Steve: 어서 오세요!
+```
+
+<a id="6"></a>
+## 6. 바라보고 누르는 버튼
+
+`Interactable.Spawn`은 보이지 않는 오브젝트를 만듭니다. `onHover`와 `onUnhover`는 바라보는 상태가 바뀐 틱에만 실행되고, `onPress`는 누른 플레이어로서 실행됩니다(기본은 당근 낚싯대 우클릭). 오브젝트가 몇 개든 플레이어마다 틱당 레이는 한 번입니다.
+
+[`examples/r06_button.mcs`](examples/r06_button.mcs):
+
+```csharp
+// 레시피 6: 바라보고 당근 낚싯대로 우클릭하는 버튼
+// @do 0 join Steve
+// @do 0 move Steve 0 64 0
+// @do 1 look Steve 0 0
+// @do 3 use Steve carrot_on_a_stick
+// @do 5 look Steve 90 0
+// @ticks 8
+use InteractLib;
+use PlayerLib;
+
+public static void Main()
+{
+    Interactable.Spawn(new Position(0, 65.62, 3), reach: 4, radius: 0.6f,
+        onHover: () => m.Console.WriteLine("바라봄"),
+        onUnhover: () => m.Console.WriteLine("눈을 뗌"),
+        onPress: (Player p) => p.SendMessage($"{Interactable.Pressed.Presses}번째 눌림"));
+}
+```
+
+출력:
+
+```
+[t0] * join Steve
+[t0] * move Steve 0 64 0
+[t0] > summon minecraft:marker 0 65.62 3 {Tags:["mcs.r06_button.r0","mcs.r06_button.ia","mcs.r06_button.ia.c0","mcs.r06_button.owned"]}
+[t1] * look Steve 0 0
+[t1] 바라봄
+[t3] * use Steve carrot_on_a_stick
+[t3] to Steve: 1번째 눌림
+[t5] * look Steve 90 0
+[t5] 눈을 뗌
+```
+
+<a id="7"></a>
+## 7. 숫자를 부드럽게 움직이고 끝나면 실행하기
+
+`Tween.Start`는 숫자를 정해진 틱 동안 한 값에서 다른 값으로 이징을 주며 움직입니다. 핸들러는 대상으로서 실행되고, 시작한 메서드의 지역 변수를 읽을 수 있습니다(값은 호출이 실행되는 시점에 복사).
+
+[`examples/r07_fade.mcs`](examples/r07_fade.mcs):
+
+```csharp
+// 레시피 7: 숫자를 5틱에 걸쳐 부드럽게 바꾸고 끝나면 무언가 하기
+// @do 0 join Steve
+// @ticks 12
+use TimeLib;
+use PlayerLib;
+
+static int level;
+
+public static void Main()
+{
+    int target = 100;
+    Tween.Start(Player.Named("Steve"), 0, target, 5, Ease.Out,
+        onUpdate: () => { level = Tween.Value; m.Console.WriteLine($"수준 {level}"); },
+        onDone: () => m.Console.WriteLine($"끝: {level} (목표 {target})"));
+}
+```
+
+출력:
+
+```
+[t0] * join Steve
+[t1] 수준 36
+[t2] 수준 64
+[t3] 수준 84
+[t4] 수준 96
+[t5] 수준 100
+[t5] 끝: 100 (목표 100)
 ```

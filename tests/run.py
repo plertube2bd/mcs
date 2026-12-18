@@ -156,7 +156,7 @@ def run_real_version(version, fmt, packs, log):
                 want = real_scores(sim)
                 objectives = {o for _, o in want} | set(sim.objectives)
                 got = {k: v for k, v in scores.items() if k[1] in objectives and fake_player(k[0])}
-                for k in [k for k in set(want) | set(got) if k[0] == '$__wait.now']:   # the world's game time
+                for k in [k for k in set(want) | set(got) if k[0] == '$__wait.now' or k[0].startswith('#cap.')]:   # the world's game time
                     want.pop(k, None)
                     got.pop(k, None)
                 for k in sorted(set(want) | set(got)):

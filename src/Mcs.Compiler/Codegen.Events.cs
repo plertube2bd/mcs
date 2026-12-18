@@ -16,6 +16,7 @@ public sealed partial class Codegen
     {
         public string Objective = objective, Criteria = criteria;
         public List<FnInfo> Handlers = new();
+        public List<string> Raw = new();   // commands run as the player (InteractLib)
         public Dictionary<FnInfo, ItemVar> ObjectFilter = new();   // [OnRightClickObject]: only when holding this object
     }
 
@@ -206,6 +207,7 @@ public sealed partial class Codegen
                 cmds.Add($"execute {off} run scoreboard players set {hit} 1");
                 cmds.Add($"execute if score {hit} matches 1 run function {Fn($"obj{objHandlers++}", CallHandler(h, value).ToList())}");
             }
+            cmds.AddRange(s.Raw);
             string name = key == "death" ? "death" : key == "kill" ? "kill" : $"e{n++}";
             if (isTrigger) tick.Add($"scoreboard players enable @a {s.Objective}");
             tick.Add($"execute as @a[scores={{{s.Objective}=1..}}] at @s run function {Fn(name, cmds)}");

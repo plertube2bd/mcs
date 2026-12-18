@@ -1,0 +1,43 @@
+=== format 15 ===
+[t0] * join Steve
+[t0] * move Steve 0 64 0
+[t0] > summon minecraft:marker 0 65.62 3 {Tags:["mcs.r06_button.r0","mcs.r06_button.ia","mcs.r06_button.ia.c0","mcs.r06_button.owned"]}
+[t1] * look Steve 0 0
+[t1] hover
+[t3] * use Steve carrot_on_a_stick
+[t3] to Steve: pressed 1 time(s)
+[t5] * look Steve 90 0
+[t5] unhover
+=== format 48 ===
+[t0] * join Steve
+[t0] * move Steve 0 64 0
+[t0] > summon minecraft:marker 0 65.62 3 {Tags:["mcs.r06_button.r0","mcs.r06_button.ia","mcs.r06_button.ia.c0","mcs.r06_button.owned"]}
+[t1] * look Steve 0 0
+[t1] hover
+[t3] * use Steve carrot_on_a_stick
+[t3] to Steve: pressed 1 time(s)
+[t5] * look Steve 90 0
+[t5] unhover
+=== format 88 ===
+[t0] * join Steve
+[t0] * move Steve 0 64 0
+[t0] > forceload add ~ ~
+[t0] > summon minecraft:marker 0 65.62 3 {Tags:["mcs.r06_button.r0","mcs.r06_button.ia","mcs.r06_button.ia.c0","mcs.r06_button.owned"]}
+[t1] * look Steve 0 0
+[t1] hover
+[t3] * use Steve carrot_on_a_stick
+[t3] to Steve: pressed 1 time(s)
+[t5] * look Steve 90 0
+[t5] unhover
+=== format 101 ===
+[t0] * join Steve
+[t0] * move Steve 0 64 0
+[t0] [mcsRuntimeServices] Warn: There is not MC# Runtime Server Mod. Performance may be reduced, but there are no issues with the datapack.
+[t0] > forceload add ~ ~
+[t0] > summon minecraft:marker 0 65.62 3 {Tags:["mcs.r06_button.r0","mcs.r06_button.ia","mcs.r06_button.ia.c0","mcs.r06_button.owned"]}
+[t1] * look Steve 0 0
+[t1] hover
+[t3] * use Steve carrot_on_a_stick
+[t3] to Steve: pressed 1 time(s)
+[t5] * look Steve 90 0
+[t5] unhover

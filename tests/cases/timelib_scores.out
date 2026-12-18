@@ -1,0 +1,10 @@
+=== format 18 ===
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.mk","mcs.timelib_scores.r0","mcs.timelib_scores.owned"]}
+=== format 48 ===
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.mk","mcs.timelib_scores.r0","mcs.timelib_scores.owned"]}
+=== format 88 ===
+[t0] > forceload add ~ ~
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.mk","mcs.timelib_scores.r0","mcs.timelib_scores.owned"]}
+=== format 101 ===
+[t0] > forceload add ~ ~
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.mk","mcs.timelib_scores.r0","mcs.timelib_scores.owned"]}

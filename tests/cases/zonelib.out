@@ -1,0 +1,52 @@
+=== format 15 ===
+[t0] * join Alex
+[t0] * join Steve
+[t0] * move Alex 0 64 0
+[t0] * move Steve 50 64 50
+[t1] to Alex: entered
+[t2] * move Steve 5 64 5
+[t2] to Steve: entered
+[t3] * move Alex 6 64 6
+[t4] count=2 steve=True alex=True
+[t5] to Alex,Steve: hello inside
+[t6] * move Steve 50 64 50
+[t6] to Steve: left
+[t7] count=1 steve=False alex=True
+[t8] * die Alex
+[t10] * respawn Alex
+[t12] count=1 steve=False alex=True
+=== format 48 ===
+[t0] * join Alex
+[t0] * join Steve
+[t0] * move Alex 0 64 0
+[t0] * move Steve 50 64 50
+[t1] to Alex: entered
+[t2] * move Steve 5 64 5
+[t2] to Steve: entered
+[t3] * move Alex 6 64 6
+[t4] count=2 steve=True alex=True
+[t5] to Alex,Steve: hello inside
+[t6] * move Steve 50 64 50
+[t6] to Steve: left
+[t7] count=1 steve=False alex=True
+[t8] * die Alex
+[t10] * respawn Alex
+[t12] count=1 steve=False alex=True
+=== format 101 ===
+[t0] * join Alex
+[t0] * join Steve
+[t0] * move Alex 0 64 0
+[t0] * move Steve 50 64 50
+[t0] [mcsRuntimeServices] Warn: There is not MC# Runtime Server Mod. Performance may be reduced, but there are no issues with the datapack.
+[t1] to Alex: entered
+[t2] * move Steve 5 64 5
+[t2] to Steve: entered
+[t3] * move Alex 6 64 6
+[t4] count=2 steve=True alex=True
+[t5] to Alex,Steve: hello inside
+[t6] * move Steve 50 64 50
+[t6] to Steve: left
+[t7] count=1 steve=False alex=True
+[t8] * die Alex
+[t10] * respawn Alex
+[t12] count=1 steve=False alex=True

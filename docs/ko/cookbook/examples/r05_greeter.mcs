@@ -1,0 +1,22 @@
+// 레시피 5: 방문마다 한 번만, 10초에 한 번 이내로 인사하기
+// @do 0 join Steve
+// @do 0 move Steve 50 64 50
+// @do 2 move Steve 5 64 5
+// @do 4 move Steve 50 64 50
+// @do 6 move Steve 5 64 5
+// @do 30 move Steve 50 64 50
+// @do 32 move Steve 5 64 5
+// @ticks 40
+use ZoneLib;
+use TimeLib;
+use PlayerLib;
+
+public static void Main()
+{
+    Zone.Box("shop", new Position(0, 60, 0), new Position(10, 70, 10),
+        onEnter: (Player p) =>
+        {
+            if (Cooldown.Ready(p, "greet")) { p.SendMessage("어서 오세요!"); Cooldown.Start(p, "greet", 20); }
+            else p.SendMessage("(이미 인사함)");
+        });
+}

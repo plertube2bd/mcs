@@ -1,0 +1,16 @@
+// ZoneLib + TimeLib: a vault that greets, locks you out for a while, and shows a growing number.
+// Walk into the box around the world spawn corner (0,60,0)-(10,70,10). Run: mcs run examples/zones.mcs
+use ZoneLib;
+use TimeLib;
+use PlayerLib;
+
+static int seconds;
+
+public static void Main() {
+    Zone.Box("vault", new Position(0, 60, 0), new Position(10, 70, 10),
+        onEnter: (Player p) => {
+            if (Cooldown.Ready(p, "greet")) { p.SendMessage("Welcome to the vault."); Cooldown.Start(p, "greet", 200); }
+        },
+        onLeave: (Player p) => p.SendMessage("Goodbye."));
+    Timer.Every(20, () => { seconds++; });
+}

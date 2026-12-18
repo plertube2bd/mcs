@@ -92,6 +92,8 @@ public sealed partial class Codegen
                 if (!cv.HasValue) throw new UnsupportedException(value, "The item must be a constant ID, e.g. \"minecraft:diamond\".");
                 // "paper[item_model=\"ns:model\"]": the components go into the item's NBT (a resource pack model needs no ID of its own)
                 var (id, parts) = ItemSpec((string)cv.Value!, value);
+                if (parts.Any(x => x.TrimStart('!').Replace("minecraft:", "").StartsWith("item_model")) && !prof.ConsumableComponent)
+                    throw new UnsupportedException(value, "The item_model component exists from Minecraft 1.21.2 on. Build for 1.21.2 and above (--mc 1.21.2-…), or use #if.");
                 string comps = parts.Count == 0 ? "" : $",components:{{{string.Join(",", parts.Select(ComponentNbt))}}}";
                 EntityCmds(ev, [$"{set} {(prof.ItemPredicates ? $"{{id:{Json.Str(id)},count:1{comps}}}" : $"{{id:{Json.Str(id)},Count:1b}}")}"]);
                 return;

@@ -329,6 +329,8 @@ A method becomes one function; parameters and the return value are passed in fix
 
 9.4.10 (informative) An **`[Inline]`** method produces no function; it is expanded at each call site (13.2) and cannot be called from outside.
 
+9.4.12 A lambda that runs **later** (an `action` of `Timer.After` / `Timer.Every`, `onUpdate` / `onDone` of `Tween.Start`) may read local variables and parameters of type `int`, `bool`, `Milli` and `Q16` of the method around it. It sees the **values they had when the call ran** (a copy), not later changes, and a write inside the lambda does not reach the outside. For `Timer.After` the delay must be a constant. A lambda stored for many objects (`onEnter`, `onLeave` of `Zone.Box`, every handler of `Interactable.Spawn` / `Attach`) cannot use such variables: that is a compile error. A lambda that runs at once (`Execute.As(…).Run`, `Run` of an entity or player) keeps reading the variables themselves.
+
 9.4.11 (informative) Built with the MC# runtime (`"runtime"` not `off`, 26.1+), `data/<ns>/mcs/symbols.json` records each method's name, function path, parameters and return holder.
 
 ---
@@ -518,9 +520,9 @@ A method becomes one function; parameters and the return value are passed in fix
 
 14.4 IDs in namespaces other than `minecraft:` are an error.
 
-14.5 This document defines **MC# language 3.1**. 3.1 lets `Exec.Run` take an interpolated string with run-time values (function macros, 1.20.2+), lets `ItemDisplay` items carry components (`"paper[item_model=\"ns:m\"]"`), and turns an `NString` field of an entity class into a compile error. 3.0 changes the default meaning of `int` `/` and `%` to floor division (the 2.x behaviour is `"division": "csharp"`); 3.0 also adds `volatile` (9.5). 2.0 added the `#/` and `~/` operators. A language version is `<major>.<minor>`. A new minor version adds features without changing the meaning of conforming programs; only a new major version may change it.
+14.5 This document defines **MC# language 3.2**. 3.2 adds the libraries InteractLib, ZoneLib and TimeLib, lets `[Entity]` classes extend `BlockDisplay`, `ItemDisplay` and `TextDisplay` (and take `Tag =`), adds `Player.Id` / `Player.ById`, and gives lambdas that run later a copy of the local variables they read (9.4.12; before 3.2 they silently read the last value, so a program that relied on that is now a compile error). 3.1 lets `Exec.Run` take an interpolated string with run-time values (function macros, 1.20.2+), lets `ItemDisplay` items carry components (`"paper[item_model=\"ns:m\"]"`), and turns an `NString` field of an entity class into a compile error. 3.0 changes the default meaning of `int` `/` and `%` to floor division (the 2.x behaviour is `"division": "csharp"`); 3.0 also adds `volatile` (9.5). 2.0 added the `#/` and `~/` operators. A language version is `<major>.<minor>`. A new minor version adds features without changing the meaning of conforming programs; only a new major version may change it.
 
-14.6 An implementation defines `MCS_<major>_<minor>_OR_GREATER` for every language version up to the one it implements (`MCS_1_0_OR_GREATER`, `MCS_2_0_OR_GREATER` and `MCS_3_0_OR_GREATER` and `MCS_3_1_OR_GREATER` for 3.1). `mcs --version` prints the language version.
+14.6 An implementation defines `MCS_<major>_<minor>_OR_GREATER` for every language version up to the one it implements (`MCS_1_0_OR_GREATER`, `MCS_2_0_OR_GREATER` and `MCS_3_0_OR_GREATER`, `MCS_3_1_OR_GREATER` and `MCS_3_2_OR_GREATER` for 3.2). `mcs --version` prints the language version.
 
 14.7 `"language"` in `mcs.json` (or `--language`) is the language version a project requires. It is an error if higher than the implementation's, or not of the form `<major>.<minor>`. If `"division"` is not set and the required version is below 3.0, `int` `/` and `%` are the C# division of 8.1.3.
 
@@ -584,9 +586,9 @@ Signatures, default values and all enum values (such as `SoundSource`) are in th
 
 | Can check | Cannot check (the command is printed as `> …`) |
 |---|---|
-| scores (32-bit wrapping, division rules), storage, macros, `/compute` | blocks, positions, entity NBT |
+| scores (32-bit wrapping, division rules), storage, macros, `/compute` | blocks, other dimensions, entity NBT |
 | order of function calls, `/schedule`, `#tick`, `#load`, `/reload` | sounds, particles, effects |
-| `execute if/unless/as/store`, selectors (`type`, `tag`, `name`, `scores`, `limit`) | mob behaviour |
+| `execute if/unless/as/store/at/positioned/rotated/facing/anchored`, selectors (`type`, `tag`, `name`, `scores`, `limit`, `distance`, `sort`, `gamemode`, `x y z dx dy dz`), entity positions and rotation (`move`, `look`, `tp`), `if dimension` (the Overworld only) | mob behaviour |
 | scripted players: join, death, statistics, `/trigger`, right-click, inventory | real player input |
 
 The simulator marks commands Minecraft would reject with `! <error>`. The `--real` test runs the same datapack on a real server and fails if its scores differ from the simulator's.
@@ -595,7 +597,7 @@ The simulator marks commands Minecraft would reject with `! <error>`. The `--rea
 
 ## Annex D (informative) Defects fixed in this edition
 
-Each is checked by `tests/cases/regressions.mcs` (D.7 by `tests/errors/by_reference.mcs`).
+Each is checked by `tests/cases/regressions.mcs` (D.7 by `tests/errors/by_reference.mcs`, D.8 by `tests/cases/timelib_capture.mcs` and `tests/errors/capture_*.mcs`).
 
 | # | Defect | Previous behaviour | Rule |
 |---|---|---|---|
@@ -606,6 +608,7 @@ Each is checked by `tests/cases/regressions.mcs` (D.7 by `tests/errors/by_refere
 | D.5 | `Milli` `*`, `/` | raw values were multiplied first and overflowed above about 2147 (`3000f * 2` → 1705.032) | 8.2 |
 | D.6 | constant `Milli`/`Q16` arguments of `[Inline]` in commands | the raw score was inserted (`0.37f` → `370`) | 13.3.2 |
 | D.7 | `ref` / `out` parameters | compiled, and what the method wrote was lost | 9.4.2 |
+| D.8 | local variables read by a lambda that runs later | compiled, and every run read the last value (`Later(3); Later(5);` ran both with 5) | 9.4.12 |
 
 **Upgrading from an earlier edition:** D.3 changed the holder names of static fields in **nested** classes (for example `$static.state.lit` → `$static.lamps.state.lit`). Static fields of top-level classes and top-level fields are unchanged. In an existing world, renamed fields start again from their initial value (9.3.1).
 
@@ -638,5 +641,7 @@ Each is checked by `tests/cases/regressions.mcs` (D.7 by `tests/errors/by_refere
 | 12 classes | `classes.mcs`, `generics.mcs`, `regressions.mcs`, `tutorial/examples/t05_classes.mcs` |
 | 12.8 single-use objects | `objects.mcs` |
 | 13.2–13.4 compile time | `tables.mcs`, `regressions.mcs`, `tutorial/examples/t07_inline.mcs` |
+| 9.4.12 lambdas that run later | `timelib_capture.mcs`, `errors/capture_zone.mcs`, `errors/capture_timer_runtime.mcs`, `tutorial/examples/t12_later.mcs` |
+| libraries of 3.2 | `interactlib.mcs`, `zonelib.mcs`, `timelib.mcs`, `timelib_scores.mcs`, `display_entity.mcs`, `errors/item_model_old.mcs`, `tutorial/examples/t12_zone.mcs`, `cookbook/examples/r05_greeter.mcs`–`r07_fade.mcs` |
 | Annex B sounds | `tutorial/examples/t06_context.mcs` |
 | API reference matches the implementation | `docs/api.md` (the test runner compares it with `mcs --api-docs`) |

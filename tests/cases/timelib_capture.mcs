@@ -1,0 +1,31 @@
+// Lambdas that run later keep the values their local variables had when they were created.
+// @mc 1.20.2-26.3
+// @ticks 40
+use TimeLib;
+use EntityLib;
+
+[Entity("minecraft:marker", "t.cap")]
+public partial class Cap : EntityObject { }
+
+static int sum;
+static int tw;
+static int beat;
+
+static void Later(int n) {
+    int doubled = n * 2;
+    Timer.After(10, () => { m.Console.WriteLine($"later n={n} doubled={doubled}"); sum += doubled; });
+}
+
+public static void Main() {
+    Later(3);
+    Later(5);
+    Later(8);
+    int origin = 100;
+    Timer.Every(7, () => { beat++; m.Console.WriteLine($"every origin={origin} beat={beat}"); }, name: "ev");
+    Timer.After(20, () => Timer.Cancel("ev"));
+    var c = Entities.Spawn<Cap>(Position.Here);
+    int bonus = 7;
+    Tween.Start(c, 0, 10, 4, Ease.Linear, () => { tw += bonus; }, () => m.Console.WriteLine($"tween bonus={bonus} tw={tw}"));
+    bonus = 99;                       // later changes are not seen: values are copied when the call runs
+    Timer.After(15, () => m.Console.WriteLine($"sum={sum}"));
+}

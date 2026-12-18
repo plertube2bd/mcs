@@ -1,0 +1,42 @@
+// InteractLib: look at an interactable (hover), press it with a right-click (stick), look away (unhover).
+// Two players look at the same object: it stays hovered until both look away. Each press remembers the player.
+// @mc 1.20.1-26.3
+// @ticks 14
+// @do 0 join Steve
+// @do 0 join Alex
+// @do 0 move Steve 0 64 0
+// @do 0 move Alex 0 64 6
+// @do 1 look Steve 0 0
+// @do 1 look Alex 180 0
+// @do 3 use Steve carrot_on_a_stick
+// @do 4 use Alex carrot_on_a_stick
+// @do 5 look Steve 90 0
+// @do 7 look Alex 90 0
+// @do 8 use Alex carrot_on_a_stick
+use InteractLib;
+use PlayerLib;
+use EntityLib;
+
+static int hovers;
+static int ticks;
+
+public static void Main() {
+    // 1.62 above Steve's feet, 3 blocks south of him and 3 north of Alex
+    var o = Interactable.Spawn(new Position(0, 65.62, 3), reach: 4, radius: 0.6f, data: 7,
+        onHover: () => { hovers++; m.Console.WriteLine($"hover {hovers} data={Entities.Self<Interactable>().Data}"); },
+        onUnhover: () => m.Console.WriteLine("unhover"),
+        onPress: (Player p) => p.SendMessage($"pressed n={Interactable.Pressed.Presses} data={Interactable.Pressed.Data}"));
+}
+
+[Tick]
+public static void Report() {
+    ticks++;
+    var o = Entities.First<Interactable>();
+    if (ticks == 2) m.Console.WriteLine($"t2 hovered={o.Hovered} data={o.Data}");
+    if (ticks == 9) {
+        m.Console.WriteLine($"presses={o.Presses} last={o.LastId} prev={o.PrevId} steve={Player.Named("Steve").Id} alex={Player.Named("Alex").Id} hovered={o.Hovered}");
+        o.LastPresser.SendMessage("you pressed last");
+        o.PrevPresser.SendMessage("you pressed before");
+        Player.ById(1).SendMessage("id 1");
+    }
+}

@@ -1,0 +1,28 @@
+=== format 15 ===
+[t0] * join Steve
+[t5] t5: dash ready = False
+[t8] tick-tock
+[t10] level 1: +10
+[t10] level 3: +30
+[t16] tick-tock
+[t18] t18: dash ready = True
+[t25] total = 40
+=== format 48 ===
+[t0] * join Steve
+[t5] t5: dash ready = False
+[t8] tick-tock
+[t10] level 1: +10
+[t10] level 3: +30
+[t16] tick-tock
+[t18] t18: dash ready = True
+[t25] total = 40
+=== format 101 ===
+[t0] * join Steve
+[t0] [mcsRuntimeServices] Warn: There is not MC# Runtime Server Mod. Performance may be reduced, but there are no issues with the datapack.
+[t5] t5: dash ready = False
+[t8] tick-tock
+[t10] level 1: +10
+[t10] level 3: +30
+[t16] tick-tock
+[t18] t18: dash ready = True
+[t25] total = 40

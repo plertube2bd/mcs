@@ -1,0 +1,11 @@
+// A chain of || with a failing first test: the simulator used to keep only the last term.
+// @ticks 8
+static int ticks;
+static int hits;
+
+[Tick]
+public static void T() {
+    ticks++;
+    if (ticks == 2 || ticks == 4 || ticks == 6) hits++;
+    if (ticks == 7) m.Console.WriteLine($"hits={hits}");
+}

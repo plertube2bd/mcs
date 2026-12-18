@@ -44,10 +44,18 @@ public sealed partial class Codegen
         {
             var a = bt.GetAttributes().FirstOrDefault(x => x.AttributeClass?.Name == "EntityAttribute");
             if (a == null) continue;
-            var ec = new EntityClass((string)a.ConstructorArguments[0].Value!, a.ConstructorArguments.Length > 1 ? a.ConstructorArguments[1].Value as string : null);
+            string? type = a.ConstructorArguments.Length > 0 ? a.ConstructorArguments[0].Value as string : null;
+            // class Inter : ItemDisplay: the entity type comes from the display base class
+            for (var d = bt.BaseType; type == null && d != null; d = d.BaseType) type = DisplayTypeId(d);
+            if (type == null) continue;
+            string? tagArg = a.ConstructorArguments.Length > 1 ? a.ConstructorArguments[1].Value as string : null;
+            if (a.NamedArguments.FirstOrDefault(n => n.Key == "Tag").Value.Value is string namedTag) tagArg = namedTag;
+            var ec = new EntityClass(type, tagArg);
             // class Guide : Actor { } — a subclass of the library's Actor without its own [Entity]: its own tag
             if (!SymbolEqualityComparer.Default.Equals(bt, t) && bt.Name == "Actor" && bt.ContainingNamespace?.ToDisplayString() == "CutsceneLib")
                 ec = ec with { Tag = $"mcs.actor.{Snake(t!.Name)}" };
+            // Interactable: tagged per pack (mcs.<ns>.ia), like the objectives
+            if (bt.Name == "Interactable" && bt.ContainingNamespace?.Name == "InteractLib") ec = ec with { Tag = $"mcs.{iaNs}.ia" };
             return ec;
         }
         return null;
@@ -98,6 +106,8 @@ public sealed partial class Codegen
         {
             case "ents.self": return new RefVar("@s") { Depth = cur.Depth, Type = t };
             case "actor.spawn": return EmitActorSpawn(inv, m);
+            case "ia.spawn" or "ia.attach" or "ia.byid": return IaRef(Intrinsic(m)!, inv, t);
+            case "zone.players": return new RefVar($"@a[tag={ZoneTag(ZoneName(args[0].Expression))}]") { Type = t };
             case "ents.uuid": return new RefVar(ConstStr(args[0].Expression)) { Type = t };
             case "ents.first": return CaptureRef(t, "", SelWith(cls!.BaseSelector, Join(Filter(0), "limit=1")));
             case "ents.random": return CaptureRef(t, "", SelWith(cls!.BaseSelector, Join(Filter(0), "sort=random,limit=1")));

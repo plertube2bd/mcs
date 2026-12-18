@@ -1,0 +1,31 @@
+// 튜토리얼 12: 나중에, 그리고 시간에 걸쳐
+// @do 0 join Steve
+// @ticks 30
+use TimeLib;
+use PlayerLib;
+
+static int total;
+static int ticks;
+
+static void Reward(int level)
+{
+    int coins = level * 10;                     // 호출마다 자기 값을 따로 간직한다
+    Timer.After(10, () => { total += coins; m.Console.WriteLine($"레벨 {level}: +{coins}"); });
+}
+
+public static void Main()
+{
+    Reward(1);
+    Reward(3);
+    Timer.Every(8, () => m.Console.WriteLine("똑딱"), name: "clock");
+    Timer.After(20, () => Timer.Cancel("clock"));
+    Cooldown.Start(Player.Named("Steve"), "dash", 15);
+}
+
+[Tick] static void Check()
+{
+    ticks++;
+    if (ticks == 5 || ticks == 18)
+        m.Console.WriteLine($"t{ticks}: 대시 준비 = {Cooldown.Ready(Player.Named("Steve"), "dash")}");
+    if (ticks == 25) m.Console.WriteLine($"합계 = {total}");
+}

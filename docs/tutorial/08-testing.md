@@ -6,9 +6,10 @@ How to avoid shipping "it builds, but I never checked it in game". MC# includes 
 
 | Computes exactly | Only logs (as `> command`) |
 |---|---|
-| scores (32-bit overflow, division rules), storage, macros | blocks, positions |
+| scores (32-bit overflow, division rules), storage, macros | blocks, other dimensions |
 | call order, `/schedule`, `#tick`, `#load`, `/reload` | sounds, particles, effects, entity NBT |
-| `execute if/unless/as/store`, selectors | |
+| `execute if/unless/as/store/at/positioned/rotated/facing`, selectors (including `distance`, `sort`, `gamemode`, `x y z dx dy dz`) | |
+| entity positions and rotation (`@do move`, `@do look`, `tp`), `if dimension` (the Overworld) | |
 | scripted players: joining, death, statistics, `/trigger`, right-click, inventory | |
 
 So **score logic and execution order can be checked outside the game**, and for world commands, which commands ran in which order.

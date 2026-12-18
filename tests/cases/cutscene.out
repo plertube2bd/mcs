@@ -22,9 +22,6 @@
 [t1] > data get entity @s Pos[2] 1000
 [t1] > data get entity @s Rotation[0] 1000
 [t1] > data get entity @s Rotation[1] 1000
-[t1] > execute at @s if dimension minecraft:overworld run scoreboard players set @s mcs.cutscene.cam.d 0
-[t1] > execute at @s if dimension minecraft:the_nether run scoreboard players set @s mcs.cutscene.cam.d 1
-[t1] > execute at @s if dimension minecraft:the_end run scoreboard players set @s mcs.cutscene.cam.d 2
 [t1] > gamemode spectator @s
 [t1] > summon minecraft:item_display ~ ~ ~ {Tags:["mcs.cutscene.cam.ent","mcs.cutscene.cam.new"]}
 [t1] > tp @e[tag=mcs.cutscene.cam.new,limit=1] ~ ~ ~ ~ ~

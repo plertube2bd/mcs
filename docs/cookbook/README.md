@@ -6,6 +6,9 @@ Short programs to copy. `python3 tests/run.py` runs every one of them. New to MC
 - [A /trigger shop](#2)
 - [Mob waves](#3)
 - [A sidebar that updates itself](#4)
+- [Greet once per visit](#5)
+- [A button you look at and press](#6)
+- [Move a number smoothly, then act](#7)
 
 <a id="1"></a>
 ## 1. A countdown with a boss bar
@@ -185,4 +188,129 @@ Output:
 ```
 [t20] seconds = 1
 [t40] seconds = 2
+```
+
+<a id="5"></a>
+## 5. Greet once per visit
+
+A zone tells you who walked in; a cooldown stops the greeting from repeating when someone steps in and out.
+
+[`examples/r05_greeter.mcs`](examples/r05_greeter.mcs):
+
+```csharp
+// Cookbook 5: greet once per visit, at most every 10 seconds
+// @do 0 join Steve
+// @do 0 move Steve 50 64 50
+// @do 2 move Steve 5 64 5
+// @do 4 move Steve 50 64 50
+// @do 6 move Steve 5 64 5
+// @do 30 move Steve 50 64 50
+// @do 32 move Steve 5 64 5
+// @ticks 40
+use ZoneLib;
+use TimeLib;
+use PlayerLib;
+
+public static void Main()
+{
+    Zone.Box("shop", new Position(0, 60, 0), new Position(10, 70, 10),
+        onEnter: (Player p) =>
+        {
+            if (Cooldown.Ready(p, "greet")) { p.SendMessage("Welcome to the shop!"); Cooldown.Start(p, "greet", 20); }
+            else p.SendMessage("(already greeted)");
+        });
+}
+```
+
+Output:
+
+```
+[t0] * join Steve
+[t0] * move Steve 50 64 50
+[t2] * move Steve 5 64 5
+[t2] to Steve: Welcome to the shop!
+[t4] * move Steve 50 64 50
+[t6] * move Steve 5 64 5
+[t6] to Steve: (already greeted)
+[t30] * move Steve 50 64 50
+[t32] * move Steve 5 64 5
+[t32] to Steve: Welcome to the shop!
+```
+
+<a id="6"></a>
+## 6. A button you look at and press
+
+`Interactable.Spawn` makes an invisible object. `onHover` and `onUnhover` run only on the tick the look changes; `onPress` runs as the player who pressed (right-click with a carrot on a stick by default). One ray per player per tick, however many objects exist.
+
+[`examples/r06_button.mcs`](examples/r06_button.mcs):
+
+```csharp
+// Cookbook 6: a button you look at and right-click with a carrot on a stick
+// @do 0 join Steve
+// @do 0 move Steve 0 64 0
+// @do 1 look Steve 0 0
+// @do 3 use Steve carrot_on_a_stick
+// @do 5 look Steve 90 0
+// @ticks 8
+use InteractLib;
+use PlayerLib;
+
+public static void Main()
+{
+    Interactable.Spawn(new Position(0, 65.62, 3), reach: 4, radius: 0.6f,
+        onHover: () => m.Console.WriteLine("hover"),
+        onUnhover: () => m.Console.WriteLine("unhover"),
+        onPress: (Player p) => p.SendMessage($"pressed {Interactable.Pressed.Presses} time(s)"));
+}
+```
+
+Output:
+
+```
+[t0] * join Steve
+[t0] * move Steve 0 64 0
+[t0] > summon minecraft:marker 0 65.62 3 {Tags:["mcs.r06_button.r0","mcs.r06_button.ia","mcs.r06_button.ia.c0","mcs.r06_button.owned"]}
+[t1] * look Steve 0 0
+[t1] hover
+[t3] * use Steve carrot_on_a_stick
+[t3] to Steve: pressed 1 time(s)
+[t5] * look Steve 90 0
+[t5] unhover
+```
+
+<a id="7"></a>
+## 7. Move a number smoothly, then act
+
+`Tween.Start` moves a number from one value to another over a fixed number of ticks, with an easing. The handlers run as the target and can read the locals of the method that started it: the values are copied when the call runs.
+
+[`examples/r07_fade.mcs`](examples/r07_fade.mcs):
+
+```csharp
+// Cookbook 7: change a number smoothly over 5 ticks, then do something
+// @do 0 join Steve
+// @ticks 12
+use TimeLib;
+use PlayerLib;
+
+static int level;
+
+public static void Main()
+{
+    int target = 100;
+    Tween.Start(Player.Named("Steve"), 0, target, 5, Ease.Out,
+        onUpdate: () => { level = Tween.Value; m.Console.WriteLine($"level {level}"); },
+        onDone: () => m.Console.WriteLine($"done at {level} (target {target})"));
+}
+```
+
+Output:
+
+```
+[t0] * join Steve
+[t1] level 36
+[t2] level 64
+[t3] level 84
+[t4] level 96
+[t5] level 100
+[t5] done at 100 (target 100)
 ```

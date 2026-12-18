@@ -23,6 +23,9 @@ are in the [specification](ko/spec.md).
 - [DisplayLib](#displaylib)
 - [BlockLib](#blocklib)
 - [PlayerLib](#playerlib)
+- [ZoneLib](#zonelib)
+- [TimeLib](#timelib)
+- [InteractLib](#interactlib)
 - [TuiLib](#tuilib)
 - [RenderLib](#renderlib)
 - [CutsceneLib](#cutscenelib)
@@ -37,7 +40,7 @@ are in the [specification](ko/spec.md).
 
 ```csharp
 /// Marks a class as an entity class: instances are entities of this type (+ tag).
-[Entity(string type, string tag = null)]
+[Entity(string type, string tag = null, Tag = …)]
 /// Per-entity scoreboard field. Default objective: <namespace>.<field_name>
 [Score(string objective = null, Display = …, Color = …, Criteria = …)]
 /// The method body is inlined at each call site; constant arguments stay compile-time constants.
@@ -354,7 +357,7 @@ Load with `use EntityLib;`.
 ### Entity
 
 ```csharp
-public class Entity
+public class Entity : EntityObject
 {
     public Entity(EntityType type);
     public Milli Health { get; set; }
@@ -694,7 +697,7 @@ public abstract class Display : EntityLib.Entity
 ### BlockDisplay
 
 ```csharp
-public sealed class BlockDisplay : Display
+public class BlockDisplay : Display
 {
     public BlockDisplay(BlockLib.Block block);
     public BlockDisplay(string block);
@@ -706,7 +709,7 @@ public sealed class BlockDisplay : Display
 ### ItemDisplay
 
 ```csharp
-public sealed class ItemDisplay : Display
+public class ItemDisplay : Display
 {
     public ItemDisplay(string item);
     public string Item { set; }
@@ -718,7 +721,7 @@ public sealed class ItemDisplay : Display
 ### TextDisplay
 
 ```csharp
-public sealed class TextDisplay : Display
+public class TextDisplay : Display
 {
     public TextDisplay(string text);
     /// Constant text, or an interpolated string with runtime values ($"Score: {x}", needs 1.20.2+)
@@ -852,6 +855,10 @@ public class Player : EntityObject
     public void ClearEffect(string effect);
     public void ClearEffects();
     public void Run(Action<Player> action);
+    /// A number that stays the same for this player (given on first use, 1, 2, 3 …; kept while the world exists, also offline).
+    public int Id { get; }
+    /// The online player with this Id (nobody if offline).
+    public static Player ById(int id);
     public void Give(string item, int count = 1);
     public void ClearInventory();
     public void ClearItem(string item, int count = -1);
@@ -865,6 +872,139 @@ public class Player : EntityObject
     public void CopySlot(int from, int to);
     public void MoveSlot(int from, int to);
     public void SwapSlots(int a, int b);
+}
+```
+
+## ZoneLib
+
+Load with `use ZoneLib;`.
+
+### Zone
+
+```csharp
+/// Named box zones: handlers run when a player enters or leaves. Nothing runs while no zone is active.
+public static class Zone
+{
+    /// Declares and activates the zone "name": a box between two absolute positions (block coordinates, both included).
+    /// A player is inside while their hitbox touches the box (spectators are never inside). Handlers run as the player,
+    /// only on the tick the state changes. Calling Box again for an active zone does nothing.
+    public static void Box(string name, Position a, Position b, Action<PlayerLib.Player> onEnter = null, Action<PlayerLib.Player> onLeave = null, WorldLib.Dimension dimension = WorldLib.Dimension.Overworld);
+    /// Stops watching the zone (no onLeave calls; players are no longer inside).
+    public static void Remove(string name);
+    /// Is the player inside the zone? (a selector with several players: any of them)
+    public static bool Contains(string name, PlayerLib.Player p);
+    /// How many players are inside.
+    public static int Count(string name);
+    /// The players inside.
+    public static PlayerLib.Player Players(string name);
+}
+```
+
+## TimeLib
+
+Load with `use TimeLib;`.
+
+### Ease
+
+```csharp
+public enum Ease { Linear, In, Out, InOut }
+```
+
+### Timer
+
+```csharp
+/// Actions that run later. They run from the server (no entity, no player): use constants and static variables.
+public static class Timer
+{
+    /// Runs action once after `ticks` ticks. Several pending calls are allowed. name: lets Cancel stop them (one name per call site).
+    public static void After(int ticks, Action action, string name = null);
+    /// Runs action every `ticks` ticks (the first time after `ticks`). Calling Every again restarts it. ticks must be a constant.
+    public static void Every(int ticks, Action action, string name = null);
+    /// Stops the pending runs of a named After / Every.
+    public static void Cancel(string name);
+}
+```
+
+### Cooldown
+
+```csharp
+/// A per-player countdown by name, in ticks. Costs nothing while no cooldown is running.
+public static class Cooldown
+{
+    public static void Start(PlayerLib.Player p, string name, int ticks);
+    /// Has the cooldown run out (or never started)?
+    public static bool Ready(PlayerLib.Player p, string name);
+    /// Ticks left (0 when ready).
+    public static int Left(PlayerLib.Player p, string name);
+    public static void Clear(PlayerLib.Player p, string name);
+}
+```
+
+### Tween
+
+```csharp
+/// Changes a number over time. Each tick onUpdate runs as the target; read the value with Tween.Value (and 0–1000 progress with Tween.Progress).
+/// Starting the same Tween call again on the same target restarts it. ticks and ease must be constants.
+public static class Tween
+{
+    /// target: an entity, an entity reference or a player.
+    public static void Start(object target, int from, int to, int ticks, Ease ease, Action onUpdate, Action onDone = null);
+    /// The current value (inside onUpdate / onDone). The difference between from and to may be up to ±2,000,000.
+    public static int Value { get; }
+    /// Progress 0–1000 before easing.
+    public static int Progress { get; }
+}
+```
+
+## InteractLib
+
+Load with `use InteractLib;`.
+
+### InteractInput
+
+```csharp
+/// How a player presses an interactable.
+public enum InteractInput
+{
+    /// Right-click with a carrot_on_a_stick / warped_fungus_on_a_stick (works on every version; shares the
+    /// event with [OnRightClick] on the same item).
+    Stick,
+    /// No built-in input: your pack detects the press itself and calls Interactable.Press(player).
+    Hook,
+}
+```
+
+### Interactable
+
+```csharp
+/// Something a player can look at (hover) and press. One look ray per player per tick finds it, however many
+/// there are; nothing runs while none exists. Handlers run as the interactable (hover, unhover) or as the player (press).
+/// Handlers may use constants, static variables and Data, not local variables of the method that spawns them.
+public sealed class Interactable : EntityObject
+{
+    /// Spawns an invisible marker at pos. reach: how far players can look (blocks); radius: how close the line of sight
+    /// must pass to the center; data: a number the handlers can read with Data (e.g. a kind).
+    public static Interactable Spawn(Position pos, Q16 reach = 4, Q16 radius = 0.6, int data = 0, Action onHover = null, Action onUnhover = null, Action<PlayerLib.Player> onPress = null, InteractInput input = InteractInput.Stick);
+    /// Makes an existing entity (a display, an entity class object …) interactable.
+    public static Interactable Attach(object entity, Q16 reach = 4, Q16 radius = 0.6, int data = 0, Action onHover = null, Action onUnhover = null, Action<PlayerLib.Player> onPress = null, InteractInput input = InteractInput.Stick);
+    /// Inside onPress: the interactable that was pressed (the handler itself runs as the player).
+    public static Interactable Pressed { get; }
+    /// Hook: player p pressed — presses the interactable p is looking at (as of the last tick), if any.
+    public static void Press(PlayerLib.Player p);
+    /// Hook: is p looking at an interactable (as of the last tick)?
+    public static bool IsLooking(PlayerLib.Player p);
+    /// Is any player looking at it right now?
+    public bool Hovered { get; }
+    /// The number given to Spawn / Attach.
+    public int Data { get; }
+    /// How many times it was pressed.
+    public int Presses { get; }
+    /// The Player.Id of the player who pressed it last / before that (0 = nobody).
+    public int LastId { get; }
+    public int PrevId { get; }
+    /// The player who pressed it last / before that (nobody if they are offline).
+    public PlayerLib.Player LastPresser { get; }
+    public PlayerLib.Player PrevPresser { get; }
 }
 ```
 

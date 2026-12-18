@@ -375,6 +375,25 @@ foreach (var p in Entities.All<Player>()) { p.SendMessage("Ready"); Wait(40); p.
 - **Dropped when gone:** if the entity is not there at the time to resume (dead, unloaded, player offline or on the death screen), the rest does not run.
 - An event method with a `Player` parameter that waits cannot be called from code.
 
+## Lambdas that run later
+
+`Timer.After`, `Timer.Every`, `Tween.Start`, `Zone.Box` and `Interactable.Spawn` take lambdas that run **later**, from a schedule or a tick function ([TimeLib, ZoneLib, InteractLib](libraries.md)).
+
+```csharp
+static void Reward(int level)
+{
+    int coins = level * 10;
+    Timer.After(10, () => total += coins);      // each call keeps its own coins
+}
+Reward(1); Reward(3);                           // 10 ticks later: +10, then +30
+```
+
+- **`int`, `bool`, `Milli`, `Q16` locals and parameters** can be used in `Timer.After` (constant delay), `Timer.Every` and `Tween` handlers. The value is **copied when the call runs**: later changes are not seen, and writing it inside the lambda does not change the variable outside.
+- **Zone and interactable handlers, and `Timer.After` with a run-time delay,** cannot use them: it is a compile error (those handlers are shared by every object, or may fire out of order). Use a static variable or `data:`.
+- Entities, strings and arrays are not captured. A lambda that runs at once (`Execute.As(…).Run`) reads the variables themselves, as before.
+- Cost: a call that captures costs 4 + (variables) commands when it is made and 3 + (variables) when it fires. A lambda without captures costs nothing extra.
+- **Before 3.2** such a lambda compiled and silently read the last value; now it is either correct or an error.
+
 ## Updating and removing
 
 ### Moving saved data: `[Upgrade(n)]`
