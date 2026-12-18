@@ -321,6 +321,24 @@ if not defined EDITOR if exist "%~3" set "EDITOR=%~3"
 exit /b 0
 
 :add_extension
+call :add_mcs_extension "%~1"
+call :add_community "%~1"
+exit /b 0
+
+rem Optional and not ours: the community extension of commandberry (completion and hover for the Core API).
+:add_community
+call :ask "Also install 'MC# Library Support' by commandberry with %~nx1? A community extension, not part of MC#. It needs Microsoft's VS Code 1.150 or newer and also claims .mcs files." n
+if errorlevel 1 exit /b 0
+call "%~1" --install-extension commandberry.mcsharpsupport --force > "%TMPD%\vscode.log" 2>&1
+if errorlevel 1 goto community_failed
+echo   [ok] Installed commandberry.mcsharpsupport ("%~1"). It is not removed by --uninstall.
+exit /b 0
+:community_failed
+type "%TMPD%\vscode.log"
+echo   [!] It could not be installed: it is on Microsoft's marketplace only, not for VSCodium or Open VSX builds, and VS Code must be 1.150 or newer. Skipped.
+exit /b 0
+
+:add_mcs_extension
 call :ask "Install the MC# extension (errors as you type, text and item editors) with %~nx1?" y
 if errorlevel 1 exit /b 0
 if exist "%TMPD%\mcs.vsix" goto vsix_ready
@@ -356,7 +374,9 @@ rem call :ask "question" y   -> errorlevel 0 = yes, 1 = no
 :ask
 if "%YES%"=="1" exit /b 0
 set "REPLY=%~2"
-set /p "REPLY=  [?] %~1 [Y/n] "
+set "HINT=[Y/n]"
+if /i "%~2"=="n" set "HINT=[y/N]"
+set /p "REPLY=  [?] %~1 %HINT% "
 if /i "%REPLY:~0,1%"=="y" exit /b 0
 exit /b 1
 

@@ -85,6 +85,8 @@ public static void Main()
 
 `python3 tests/run.py`는 시뮬레이터에서 테스트를 실행하고, `--real`을 붙이면 실제 서버에서도 확인합니다. `python3 editors/vscode/install.py`는 VS Code 확장(문법 강조, 입력 중 오류 표시)을 설치합니다.
 
+**추천하는 커뮤니티 도구:** commandberry님의 [MC# Library Support](https://marketplace.visualstudio.com/items?itemName=commandberry.mcsharpsupport)는 Core API 자동 완성과 호버 문서를 더해 주는 VS Code 확장입니다(커뮤니티 구성원이 만들었습니다. [에디터 지원](docs/ko/compiling.md#10-에디터-지원-vs-code) 참고).
+
 ## 라이선스
 
 [MIT](LICENSE)

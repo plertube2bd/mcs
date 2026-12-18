@@ -20,7 +20,7 @@ Commands: **MC#: Check for errors**, **MC#: Show compiler output**.
 
 ## Install
 
-The MC# installers (`install.sh`, `install.zsh`, `install.cmd`) offer to install this extension. By hand:
+The MC# installers (`install.sh`, `install.zsh`, `install.cmd`) offer to install this extension, and then the community extension [MC# Library Support](https://marketplace.visualstudio.com/items?itemName=commandberry.mcsharpsupport) by commandberry (Core API completion and hover; see [compiling.md](../../docs/compiling.md#10-editor-support-vs-code) about using both). By hand:
 
 ```sh
 python3 editors/vscode/install.py              # packages a .vsix and runs `code --install-extension`

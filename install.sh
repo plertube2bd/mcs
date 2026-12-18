@@ -185,7 +185,7 @@ vscode_extension() {
         return 0
     fi
     while IFS= read -r editor <&3; do
-        ask "Install the MC# extension (errors as you type, highlighting, text and item editors) into $editor?" "MC# 확장(입력 중 오류 표시, 문법 강조, 텍스트·아이템 편집기)을 $editor 에 설치할까요?" y || continue
+        ask "Install the MC# extension (errors as you type, highlighting, text and item editors) into $editor?" "MC# 확장(입력 중 오류 표시, 문법 강조, 텍스트·아이템 편집기)을 $editor 에 설치할까요?" y || { community_extension "$editor"; continue; }
         if [ ! -f "$vsix" ]; then
             say "Building the extension (about a minute the first time)…" "확장 빌드 중 (처음에는 1분 정도)…"
             if ! python3 "$SRC/editors/vscode/install.py" --package --out "$vsix" >"$log" 2>&1 </dev/null; then
@@ -201,7 +201,20 @@ vscode_extension() {
             tail -n 10 "$log" >&2
             warn "$editor could not install the extension." "$editor 에 확장을 설치하지 못했습니다."
         fi
+        community_extension "$editor"
     done 3<<<"$editors"
+}
+
+# Optional and not ours: the community extension of commandberry (completion and hover for the Core API).
+community_extension() {
+    local editor="$1" log="$TMP/vscode.log"
+    ask "Also install 'MC# Library Support' by commandberry into $editor? (a community extension, not part of MC#: Core API completion and hover. It needs Microsoft's VS Code 1.150 or newer and also claims .mcs files)" "commandberry의 'MC# Library Support'도 $editor 에 설치할까요? (MC#과 무관한 커뮤니티 확장: Core API 자동 완성과 호버. Microsoft VS Code 1.150 이상이 필요하고 .mcs 파일도 자신의 언어로 등록합니다)" n || return 0
+    if "$editor" --install-extension commandberry.mcsharpsupport --force >"$log" 2>&1 </dev/null; then
+        ok "Installed commandberry.mcsharpsupport ($editor). It is not removed by --uninstall." "commandberry.mcsharpsupport 설치 완료 ($editor). --uninstall 로 제거되지 않습니다."
+    else
+        tail -n 3 "$log" >&2
+        warn "$editor could not install it (it is on Microsoft's marketplace only: not for VSCodium or Open VSX builds, and VS Code must be 1.150+). Skipped." "$editor 에 설치하지 못해 건너뜁니다 (Microsoft 마켓플레이스에만 있어 VSCodium·Open VSX 빌드에서는 안 되고 VS Code 1.150 이상이어야 합니다)."
+    fi
 }
 
 remove_extension() {

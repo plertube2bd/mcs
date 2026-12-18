@@ -21,6 +21,8 @@ A C#-like language that compiles to a Minecraft datapack (`.mcfunction`). Curren
 
 **Development:** `python3 tests/run.py` runs the test suite in a simulator, `--real` also on real Minecraft servers ([details](docs/compiling.md#9-tests-and-the-simulator)). `python3 editors/vscode/install.py` installs the VS Code extension.
 
+**Recommended community tool:** [MC# Library Support](https://marketplace.visualstudio.com/items?itemName=commandberry.mcsharpsupport) by commandberry, a VS Code extension with Core API completion and documentation on hover (made by a community member; see [editor support](docs/compiling.md#10-editor-support-vs-code)).
+
 ## Install
 
 | System | In a checkout of this repository | Without downloading it first |
