@@ -65,7 +65,7 @@ public sealed partial class Codegen
                 return null;
             case "ia.looking":
                 IaUse();
-                return StoreT("success", $"if score {SingleSel(inv.ArgumentList.Arguments[0].Expression)} {IaObj("tgt")} matches 1..");
+                return StoreT("success", $"if score {SingleSel(inv.ArgumentList.Arguments[0].Expression)} {IaObj("tgt")} matches 1.. if entity @e[tag={IaTag},limit=1]");
             case "ia.press":
             {
                 IaUse();

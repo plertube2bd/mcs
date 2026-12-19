@@ -1,0 +1,31 @@
+=== format 15 ===
+[t0] * join Steve
+[t0] * move Steve 0 64 0
+[t0] > summon minecraft:marker 0 65.62 3 {Tags:["mcs.interactlib_gone.r0","mcs.interactlib_gone.ia","mcs.interactlib_gone.ia.c0","mcs.interactlib_gone.owned"]}
+[t2] alive looking=True
+[t3] > kill @e[tag=mcs.interactlib_gone.r1,limit=1]
+[t5] gone looking=False
+=== format 48 ===
+[t0] * join Steve
+[t0] * move Steve 0 64 0
+[t0] > summon minecraft:marker 0 65.62 3 {Tags:["mcs.interactlib_gone.r0","mcs.interactlib_gone.ia","mcs.interactlib_gone.ia.c0","mcs.interactlib_gone.owned"]}
+[t2] alive looking=True
+[t3] > kill @e[tag=mcs.interactlib_gone.r1,limit=1]
+[t5] gone looking=False
+=== format 88 ===
+[t0] * join Steve
+[t0] * move Steve 0 64 0
+[t0] > forceload add ~ ~
+[t0] > summon minecraft:marker 0 65.62 3 {Tags:["mcs.interactlib_gone.r0","mcs.interactlib_gone.ia","mcs.interactlib_gone.ia.c0","mcs.interactlib_gone.owned"]}
+[t2] alive looking=True
+[t3] > kill @e[tag=mcs.interactlib_gone.r1,limit=1]
+[t5] gone looking=False
+=== format 101 ===
+[t0] * join Steve
+[t0] * move Steve 0 64 0
+[t0] [mcsRuntimeServices] Warn: There is not MC# Runtime Server Mod. Performance may be reduced, but there are no issues with the datapack.
+[t0] > forceload add ~ ~
+[t0] > summon minecraft:marker 0 65.62 3 {Tags:["mcs.interactlib_gone.r0","mcs.interactlib_gone.ia","mcs.interactlib_gone.ia.c0","mcs.interactlib_gone.owned"]}
+[t2] alive looking=True
+[t3] > kill @e[tag=mcs.interactlib_gone.r1,limit=1]
+[t5] gone looking=False

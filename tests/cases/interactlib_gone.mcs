@@ -1,0 +1,27 @@
+// InteractLib: IsLooking is false once the last interactable is gone, even though the ray stopped updating the target.
+// @mc 1.20.1-26.3
+// @ticks 6
+// @do 0 join Steve
+// @do 0 move Steve 0 64 0
+use InteractLib;
+use PlayerLib;
+use EntityLib;
+
+static int ticks;
+
+public static void Main() {
+    var o = Interactable.Spawn(new Position(0, 65.62, 3), reach: 4, radius: 0.6f, input: InteractInput.Hook);
+}
+
+[Tick]
+public static void Report() {
+    ticks++;
+    var p = Player.Named("Steve");
+    if (ticks == 2) {
+        // stand in for the ray: the target the last tick left behind
+        asm scoreboard players set Steve interactlib_gone.ia.tgt 1;
+        m.Console.WriteLine($"alive looking={Interactable.IsLooking(p)}");
+    }
+    if (ticks == 3) Entities.First<Interactable>().Kill();
+    if (ticks == 5) m.Console.WriteLine($"gone looking={Interactable.IsLooking(p)}");
+}
