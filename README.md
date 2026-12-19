@@ -19,6 +19,8 @@ A C#-like language that compiles to a Minecraft datapack (`.mcfunction`). Curren
 | Extras | [runtime (mcs.jar)](docs/runtime.md) · [resource packs](docs/resourcepack.md) | [런타임](docs/ko/runtime.md) · [리소스팩](docs/ko/resourcepack.md) |
 | Reference | [API reference](docs/api.md) (generated from the compiler, English) | |
 
+**Debugging in a terminal:** `./mcs tui out/mypack` opens a Minecraft-like 3D text-mode world around the simulator ([mctui](docs/tui.md); Python only).
+
 **Development:** `python3 tests/run.py` runs the test suite in a simulator, `--real` also on real Minecraft servers ([details](docs/compiling.md#9-tests-and-the-simulator)). `python3 editors/vscode/install.py` installs the VS Code extension.
 
 **Recommended community tool:** [MC# Library Support](https://marketplace.visualstudio.com/items?itemName=commandberry.mcsharpsupport) by commandberry, a VS Code extension with Core API completion and documentation on hover (made by a community member; see [editor support](docs/compiling.md#10-editor-support-vs-code)).

@@ -81,6 +81,10 @@ public static void Main()
 - static 메서드의 `Wait()` 뒤에는 실행 맥락(`@s`, 위치)이 이어지지 않습니다.
 - `GetWorldSpawn()`은 로드할 때 놓은 마커를 씁니다. `/setworldspawn`으로 바꿨다면 `/reload`하세요.
 
+## 터미널 디버깅
+
+`./mcs tui out/mypack` — 시뮬레이터 위에 마인크래프트 같은 3D 텍스트 세계를 엽니다 ([mctui](docs/ko/tui.md), Python만 필요).
+
 ## 개발
 
 `python3 tests/run.py`는 시뮬레이터에서 테스트를 실행하고, `--real`을 붙이면 실제 서버에서도 확인합니다. `python3 editors/vscode/install.py`는 VS Code 확장(문법 강조, 입력 중 오류 표시)을 설치합니다.
