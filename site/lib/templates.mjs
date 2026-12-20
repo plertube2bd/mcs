@@ -191,7 +191,7 @@ export function homePage({ lang, other, demo, nav }) {
     '<div class="demo" aria-label="' + esc(t.demoHint) + '"><div class="demo-col"><p class="demo-head">' + esc(t.demoSource) + '</p><pre class="code src"><code>' + code + '</code></pre></div>' +
     '<div class="demo-col"><p class="demo-head">' + esc(t.demoOut) + '</p><div class="out">' + cmds + '</div></div></div>' +
     '<p class="demo-foot"><span class="hint">' + esc(t.demoHint) + '</span><span class="run">' + esc(t.demoRun) + ' <code>' + esc(demo.result) + '</code></span></p></section>' +
-    '<section class="install"><h2>' + esc(t.installTitle) + '</h2>' + installs + '<p class="note">' + esc(t.installNote) + '</p><pre class="code first"><code>' + highlight(t.firstRun, 'sh') + '</code></pre></section>' +
+    '<section class="install" id="install"><h2>' + esc(t.installTitle) + '</h2>' + installs + '<p class="note">' + esc(t.installNote) + '</p><pre class="code first"><code>' + highlight(t.firstRun, 'sh') + '</code></pre></section>' +
     '<section class="read"><h2>' + esc(t.readTitle) + '</h2><ul class="entries">' + entries + '</ul></section>' +
     '<section class="read"><h2>' + esc(t.communityTitle) + '</h2><ul class="entries">' + t.community.map(([name, desc, href]) => '<li><a href="' + href + '">' + esc(name) + '</a><span>' + esc(desc) + '</span></li>').join('') + '</ul></section></main>' +
     '<footer class="site-foot"><span>' + esc(t.footer) + '</span><a href="' + REPO + '">GitHub</a></footer><script src="' + r + 'app.js" defer></script></body></html>';

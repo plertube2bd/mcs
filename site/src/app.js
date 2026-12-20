@@ -1,4 +1,40 @@
 (() => {
+  // ---- "update your compiler" notice: a new commit on main, or a critical problem listed in ADVISORIES.json
+  const here = document.currentScript && document.currentScript.src;
+  const ko = document.documentElement.lang === 'ko';
+  const say = ko
+    ? { title: '새 MC# 컴파일러가 나왔습니다', crit: '지금 MC# 컴파일러를 업데이트하세요', body: (v) => 'GitHub 최신 버전은 ' + v + '입니다. 터미널에서 아래 명령으로 내 컴파일러가 뒤처졌는지 확인하세요.', how: '업데이트 방법', close: '닫기' }
+    : { title: 'A newer MC# compiler is out', crit: 'Update your MC# compiler now', body: (v) => 'The latest version on GitHub is ' + v + '. Run this in a terminal to see whether yours is behind.', how: 'How to update', close: 'Dismiss' };
+  const REPO = 'plertube2bd/mcs';
+  const seen = (k) => { try { return localStorage.getItem('mcs-update-' + k); } catch { return null; } };
+  const mark = (k) => { try { localStorage.setItem('mcs-update-' + k, '1'); } catch { /* private mode */ } };
+  async function updateNotice() {
+    const get = (url, accept) => fetch(url, { headers: accept ? { Accept: accept } : {}, cache: 'no-cache' }).then((r) => (r.ok ? r : Promise.reject(r.status)));
+    const [sha, adv] = await Promise.all([
+      get('https://api.github.com/repos/' + REPO + '/commits/main', 'application/vnd.github.sha').then((r) => r.text()).then((s) => s.trim()).catch(() => null),
+      get('https://raw.githubusercontent.com/' + REPO + '/main/ADVISORIES.json').then((r) => r.json()).catch(() => null),
+    ]);
+    const critical = ((adv && adv.advisories) || []).filter((a) => a && a.message && !seen('adv-' + a.id));
+    const fresh = sha && /^[0-9a-f]{40}$/.test(sha) && !seen(sha);
+    if (!critical.length && !fresh) return;
+    const crit = critical.length > 0;
+    const box = document.createElement('aside');
+    box.className = 'upd' + (crit ? ' crit' : '');
+    box.setAttribute('role', crit ? 'alert' : 'status');
+    const h = document.createElement('h2'); h.textContent = crit ? say.crit : say.title;
+    const p = document.createElement('p'); p.textContent = crit ? critical.map((a) => a.message).join(' ') : say.body(sha.slice(0, 7));
+    const code = document.createElement('code'); code.textContent = 'mcs update-check';
+    const row = document.createElement('div'); row.className = 'upd-row';
+    const a = document.createElement('a'); a.textContent = say.how;
+    a.href = here ? new URL((ko ? 'ko/' : '') + '#install', here).href : 'https://github.com/' + REPO;
+    const x = document.createElement('button'); x.type = 'button'; x.textContent = say.close;
+    x.addEventListener('click', () => { if (fresh) mark(sha); critical.forEach((c) => mark('adv-' + c.id)); box.remove(); });
+    row.append(a, x);
+    box.append(h, p, code, row);
+    document.body.append(box);
+  }
+  updateNotice().catch(() => {});
+
   // ---- the code ↔ commands demo on the home page
   const demo = document.querySelector('.demo');
   if (demo) {

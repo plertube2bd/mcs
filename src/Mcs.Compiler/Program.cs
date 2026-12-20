@@ -61,8 +61,10 @@ public static class Program
     {
         if (argv.Length > 0 && argv[0] == "watch") return Watch(argv[1..]);
         if (argv.Length > 0 && argv[0] == "update-check") return UpdateCheck.Command();
+        UpdateCheck.Begin();
         try { return Run(argv); }
         catch (CompileException e) { Console.Error.WriteLine($"error: {e.Message}"); return 1; }
+        finally { UpdateCheck.Finish(); }
     }
 
     /// mcs watch: build, then rebuild whenever a source, mcs.json or resource pack file changes.
@@ -229,7 +231,6 @@ public static class Program
         if (rp.Written) Console.WriteLine($"Resource pack: {rpOut}{(rpZip ? $" (+ {rpOut.TrimEnd('/', '\\')}.zip)" : "")}, {rp.Effects} post effect(s)");
         if (deploy != null) Deployer.Deploy(deploy, world, ns, outDir, rp.Written ? rpOut : null);
         int exit = simulate ? Simulate(outDir, simArgs) : 0;
-        if (stdinFile == null) UpdateCheck.Automatic();
         return exit;
     }
 
