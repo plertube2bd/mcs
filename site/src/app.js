@@ -7,7 +7,7 @@
     : { title: 'A newer MC# compiler is out', crit: 'Update your MC# compiler now', body: (v) => 'The latest version on GitHub is ' + v + '. Run this in a terminal to see whether yours is behind.', how: 'How to update', close: 'Dismiss' };
   const REPO = 'plertube2bd/mcs';
   const seen = (k) => { try { return localStorage.getItem('mcs-update-' + k); } catch { return null; } };
-  const mark = (k) => { try { localStorage.setItem('mcs-update-' + k, '1'); } catch { /* private mode */ } };
+  const remember = (k) => { try { localStorage.setItem('mcs-update-' + k, '1'); } catch { /* private mode */ } };
   async function updateNotice() {
     const get = (url, accept) => fetch(url, accept ? { headers: { Accept: accept } } : undefined).then((r) => (r.ok ? r : Promise.reject(r.status)));
     const [sha, adv] = await Promise.all([
@@ -28,7 +28,7 @@
     const a = document.createElement('a'); a.textContent = say.how;
     a.href = here ? new URL((ko ? 'ko/' : '') + '#install', here).href : 'https://github.com/' + REPO;
     const x = document.createElement('button'); x.type = 'button'; x.textContent = say.close;
-    x.addEventListener('click', () => { if (fresh) mark(sha); critical.forEach((c) => mark('adv-' + c.id)); box.remove(); });
+    x.addEventListener('click', () => { if (fresh) remember(sha); critical.forEach((c) => remember('adv-' + c.id)); box.remove(); });
     row.append(a, x);
     box.append(h, p, code, row);
     document.body.append(box);
