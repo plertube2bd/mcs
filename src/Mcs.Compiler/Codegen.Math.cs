@@ -185,16 +185,35 @@ public sealed partial class Codegen
             // C# integer division / remainder: work on |a|, |b|, then restore the sign
             // (quotient: negative when the signs differ; remainder: sign of a).
             // b == 0 leaves a unchanged (Minecraft cannot throw DivideByZeroException).
+            // Nothing is negated that could be int.MinValue: for a < 0, floor((a + |b|-1) / |b|) already rounds toward
+            // zero and (a + |b|-1) mod |b| - (|b|-1) is the remainder; b == int.MinValue is handled on its own.
+            string a = S("a"), b = S("b"), neg = S("neg"), big = S("big"), t = S("t");
+            const string MIN = "-2147483648";
             var cmds = new List<string>
             {
-                $"scoreboard players set {S("neg")} 0",
-                $"execute if score {S("a")} matches ..-1 run scoreboard players add {S("neg")} 1",
-                $"execute if score {S("a")} matches ..-1 run {Op(S("a"), "*=", C(-1))}",
+                $"scoreboard players set {neg} 0",
+                $"scoreboard players set {big} 0",
+                $"execute if score {b} matches {MIN} run scoreboard players set {big} 1",
+                // idiv: neg = b < 0 (the quotient's sign flips); irem: neg = a was shifted (the shift is taken back)
+                fn == "idiv" ? $"execute unless score {big} matches 1 if score {b} matches ..-1 run scoreboard players set {neg} 1" : $"scoreboard players set {t} 0",
+                $"execute unless score {big} matches 1 if score {b} matches ..-1 run {Op(b, "*=", C(-1))}",
+                $"execute if score {b} matches 1.. if score {a} matches ..-1 run {Op(t, "=", b)}",
+                $"execute if score {b} matches 1.. if score {a} matches ..-1 run scoreboard players remove {t} 1",
+                fn == "irem" ? $"execute if score {b} matches 1.. if score {a} matches ..-1 run scoreboard players set {neg} 1" : null!,
+                $"execute if score {b} matches 1.. if score {a} matches ..-1 run {Op(a, "+=", t)}",
+                $"execute if score {b} matches 1.. run {Op(a, op, b)}",
             };
-            if (fn == "idiv") cmds.Add($"execute if score {S("b")} matches ..-1 run scoreboard players add {S("neg")} 1");
-            cmds.Add($"execute if score {S("b")} matches ..-1 run {Op(S("b"), "*=", C(-1))}");
-            cmds.Add($"execute unless score {S("b")} matches 0 run {Op(S("a"), op, S("b"))}");
-            cmds.Add($"execute if score {S("neg")} matches 1 run {Op(S("a"), "*=", C(-1))}");
+            cmds.RemoveAll(c => c == null);
+            if (fn == "idiv")
+            {
+                cmds.Add($"execute if score {neg} matches 1 run {Op(a, "*=", C(-1))}");
+                cmds.Add($"execute if score {big} matches 1 store success score {a} if score {a} matches {MIN}");
+            }
+            else
+            {
+                cmds.Add($"execute if score {neg} matches 1 run {Op(a, "-=", t)}");
+                cmds.Add($"execute if score {big} matches 1 if score {a} matches {MIN} run scoreboard players set {a} 0");
+            }
             fns[fn] = cmds;
         }
         if (mathFns.Contains("phase"))

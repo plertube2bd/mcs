@@ -101,7 +101,7 @@ public sealed partial class Codegen
         {
             var cv = model.GetConstantValue(v.Initializer.Value);
             if (!cv.HasValue) Error(v.Initializer, "Static field initializers must be compile-time constants.");
-            else staticInits.Add((sv, ScaleConst(cv.Value, k)));
+            else staticInits.Add((sv, ScaleConstExpr(model, v.Initializer.Value, cv.Value, k)));
         }
     }
 }

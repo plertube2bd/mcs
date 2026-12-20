@@ -473,7 +473,8 @@ public sealed partial class Codegen
             {
                 string h = $"{HolderOf(args[0].Expression)} {t.Name}";
                 var n = EvalNum(args[1].Expression, VK.Int);
-                if (n is ConstOp c) { if (c.Value != 0) Emit($"scoreboard players {(c.Value > 0 ? "add" : "remove")} {h} {Math.Abs(c.Value)}"); }
+                if (n is ConstOp { Value: int.MinValue }) Emit($"scoreboard players operation {h} += {ConstHolder(int.MinValue)}");
+                else if (n is ConstOp c) { if (c.Value != 0) Emit($"scoreboard players {(c.Value > 0 ? "add" : "remove")} {h} {Math.Abs(c.Value)}"); }
                 else Emit($"scoreboard players operation {h} += {Holder(n)}");
                 return null;
             }

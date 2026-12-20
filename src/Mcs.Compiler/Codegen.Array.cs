@@ -87,7 +87,7 @@ public sealed partial class Codegen
                 {
                     var cv = model.GetConstantValue(items[i]);
                     if (!cv.HasValue) throw new UnsupportedException(items[i], "Static array elements must be compile-time constants.");
-                    val = ScaleConst(cv.Value, elem);
+                    val = ScaleConstExpr(model, items[i], cv.Value, elem);
                 }
                 staticInits.Add((new ScoreVar(H($"{a.Base}[{i}]"), elem), val));
             }

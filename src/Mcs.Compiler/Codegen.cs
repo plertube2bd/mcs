@@ -300,7 +300,7 @@ public sealed partial class Codegen
         {
             var cv = model.GetConstantValue(v.Initializer.Value);
             if (!cv.HasValue) { Error(v.Initializer, "Static field initializers must be compile-time constants."); }
-            else init = ScaleConst(cv.Value, k);
+            else init = ScaleConstExpr(model, v.Initializer.Value, cv.Value, k);
         }
         staticInits.Add((sv, init));
     }
@@ -1004,7 +1004,8 @@ public sealed partial class Codegen
                 if (r is ConstOp c)
                 {
                     int v = op == '+' ? c.Value : -c.Value;
-                    if (v != 0) Emit($"scoreboard players {(v > 0 ? "add" : "remove")} {h} {Math.Abs(v)}");
+                    if (v == int.MinValue) Emit($"scoreboard players operation {h} += {ConstHolder(v)}");   // |int.MinValue| does not fit (x - MIN == x + MIN)
+                    else if (v != 0) Emit($"scoreboard players {(v > 0 ? "add" : "remove")} {h} {Math.Abs(v)}");
                 }
                 else Emit($"scoreboard players operation {h} {op}= {((ScoreOp)r).Holder}");
                 break;
@@ -1062,13 +1063,14 @@ public sealed partial class Codegen
                 return;
             }
             if (UseCompute) { ComputeTrunc(h, op, c); return; }
-            // |h| op d, then put the sign back
+            // a < 0: floor((a + d-1) / d) is the quotient rounded toward zero, and (a + d-1) mod d - (d-1) the remainder
+            // (negating a first would overflow for int.MinValue)
             string s = Temp();
             Emit($"execute store success score {s} if score {h} matches ..-1");
-            Emit($"execute if score {s} matches 1 run scoreboard players operation {h} *= {ConstHolder(-1)}");
+            Emit($"execute if score {s} matches 1 run scoreboard players add {h} {d - 1}");
             Emit($"scoreboard players operation {h} {op}= {ConstHolder(d)}");
-            bool flipWhenNeg = op == '%' || c.Value > 0;   // a / -d: the sign flips when a >= 0
-            Emit($"execute if score {s} matches {(flipWhenNeg ? 1 : 0)} run scoreboard players operation {h} *= {ConstHolder(-1)}");
+            if (op == '%') Emit($"execute if score {s} matches 1 run scoreboard players remove {h} {d - 1}");
+            else if (c.Value < 0) Emit($"scoreboard players operation {h} *= {ConstHolder(-1)}");
             return;
         }
         if (UseCompute) { ComputeTrunc(h, op, r); return; }
@@ -1081,7 +1083,7 @@ public sealed partial class Codegen
     static int? Fold(int a, char op, int b, VK kind) => op switch
     {
         '+' => a + b, '-' => a - b,
-        '*' => kind switch { VK.Fixed => (int)((long)a * b / Scale), VK.Double => (int)FloorDiv((long)a * b, DScale), _ => a * b },
+        '*' => kind switch { VK.Fixed => (int)FloorDiv((long)a * b, Scale), VK.Double => (int)FloorDiv((long)a * b, DScale), _ => a * b },
         '/' when b != 0 => kind switch { VK.Fixed => (int)((long)a * Scale / b), VK.Double => (int)Math.Clamp((long)a * DScale / b, int.MinValue, int.MaxValue), _ => a / b },
         '%' when b != 0 => a % b,
         _ => null,
@@ -1095,7 +1097,7 @@ public sealed partial class Codegen
     Operand EvalNum(ExpressionSyntax e, VK target)
     {
         var cv = cur.Model.GetConstantValue(e);
-        if (cv.HasValue) return new ConstOp(ScaleConst(cv.Value, target));
+        if (cv.HasValue) return new ConstOp(ScaleConstExpr(cur.Model, e, cv.Value, target));
         var src = Kind(cur.Model.GetTypeInfo(e).Type);
         return Convert(EvalRaw(e, src), src, target, e);
     }
@@ -1132,6 +1134,47 @@ public sealed partial class Codegen
         Emit($"scoreboard players operation {r} /= {ConstHolder(den)}");
         Emit($"scoreboard players operation {q} += {r}");
         return new ScoreOp(q);
+    }
+
+    /// A constant expression as a number of kind k. Roslyn folds float / double arithmetic in floating point; the
+    /// game computes it in fixed point (multiplication floors, division truncates), so a constant gets the same
+    /// value as the same expression on variables.
+    static int ScaleConstExpr(SemanticModel model, ExpressionSyntax e, object? v, VK k) =>
+        IsFrac(k) && v is not (null or bool or string) && FoldFrac(model, e, k) is int f ? f : ScaleConst(v, k);
+
+    static int ConvertScaled(int v, VK from, VK to) =>
+        from == to ? v
+        : from == VK.Fixed && to == VK.Double ? (int)Math.Clamp(FloorDiv((long)v * 8192, 125), int.MinValue, int.MaxValue)
+        : from == VK.Double && to == VK.Fixed ? (int)FloorDiv((long)v * 125, 8192)
+        : v;
+
+    static int? FoldFrac(SemanticModel model, ExpressionSyntax e, VK k)
+    {
+        var cv = model.GetConstantValue(e);
+        if (!cv.HasValue || cv.Value is null or bool or string) return null;
+        var ek = Kind(model.GetTypeInfo(e).Type);
+        if (!IsFrac(ek)) return ScaleConst(cv.Value, k);
+        int? inner;
+        switch (e)
+        {
+            case ParenthesizedExpressionSyntax p: return FoldFrac(model, p.Expression, k);
+            case BinaryExpressionSyntax b when b.Kind() is SyntaxKind.AddExpression or SyntaxKind.SubtractExpression or SyntaxKind.MultiplyExpression or SyntaxKind.DivideExpression:
+            {
+                if (FoldFrac(model, b.Left, ek) is not int l || FoldFrac(model, b.Right, ek) is not int r) return null;
+                char op = b.Kind() switch { SyntaxKind.AddExpression => '+', SyntaxKind.SubtractExpression => '-', SyntaxKind.MultiplyExpression => '*', _ => '/' };
+                return Fold(l, op, r, ek) is int f ? ConvertScaled(f, ek, k) : null;
+            }
+            case PrefixUnaryExpressionSyntax u when u.IsKind(SyntaxKind.UnaryMinusExpression):
+                inner = FoldFrac(model, u.Operand, ek); break;
+            case PrefixUnaryExpressionSyntax u when u.IsKind(SyntaxKind.UnaryPlusExpression):
+                return FoldFrac(model, u.Operand, k);
+            case CastExpressionSyntax c:
+                return FoldFrac(model, c.Expression, ek) is int cf ? ConvertScaled(cf, ek, k) : null;
+            case LiteralExpressionSyntax: return ScaleConst(cv.Value, k);
+            // a named constant (Math.PI / 4) stays exact: the whole expression is rounded once, as Roslyn computed it
+            default: return null;
+        }
+        return inner is int i ? ConvertScaled(-i, ek, k) : null;
     }
 
     static int ScaleConst(object? v, VK k) => v switch

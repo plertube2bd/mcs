@@ -31,6 +31,8 @@ static class ConstDivision
                     found[b] = b.IsKind(SyntaxKind.DivideExpression) ? q : x - q * y;
                 }
                 if (found.Count == 0) continue;
+                // an outer division read its operands' C# values: leave it for the next round, when the inner one is already replaced
+                foreach (var outer in found.Keys.Where(k => found.Keys.Any(o => o != k && k.Contains(o))).ToList()) found.Remove(outer);
                 var root = tree.GetRoot().ReplaceNodes(found.Keys, (old, _) =>
                     SyntaxFactory.ParseExpression($"({found[old]})").WithTriviaFrom(old));
                 var next = CSharpSyntaxTree.Create((CSharpSyntaxNode)root, (CSharpParseOptions)tree.Options, tree.FilePath, System.Text.Encoding.UTF8);

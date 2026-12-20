@@ -1,0 +1,38 @@
+// Regressions: constant folding vs run time, int.MinValue arithmetic, Milli constant rounding.
+static int x = -7;
+static int mn = -2147483648;
+static int d2 = 2;
+static int d3 = 3;
+static int dm = -2147483648;
+static int acc;
+static float fx = -0.001f;
+static float fy = 2.0f;
+
+[MinecraftDivision]
+static void Mc() {
+    int a = (-7 / 2) % 2;
+    int b = x / 2 % 2;
+    m.Console.WriteLine($"mc: a={a} b={b}");
+}
+
+[CSharpDivision]
+static void Cs() {
+    int a = mn / 2, b = mn % 3, c = mn / d2, d = mn % d3, e = mn / -2, f = mn / dm, g = 5 % dm, h = (-7) / d2, i = (-7) % d3;
+    m.Console.WriteLine($"cs const: {a} {b}");
+    m.Console.WriteLine($"cs var: {c} {d} {e}");
+    m.Console.WriteLine($"cs min: {f} {g} {h} {i}");
+}
+
+public static void Main() {
+    Mc();
+    Cs();
+    acc += -2147483648;
+    acc -= -2147483648;
+    acc += -2147483648;
+    m.Console.WriteLine($"acc={acc}");
+    float cm = -0.001f * 0.25f;
+    float vm = fx * 0.25f;
+    float cd = 2.0f / 3.0f;
+    float vd = fy / 3.0f;
+    m.Console.WriteLine($"cm={cm} vm={vm} cd={cd} vd={vd}");
+}
