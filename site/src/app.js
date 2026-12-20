@@ -26,7 +26,7 @@
     const code = document.createElement('code'); code.textContent = 'mcs update-check';
     const row = document.createElement('div'); row.className = 'upd-row';
     const a = document.createElement('a'); a.textContent = say.how;
-    a.href = here ? new URL((ko ? 'ko/' : '') + '#install', here).href : 'https://github.com/' + REPO;
+    a.href = here ? new URL((ko ? 'ko/' : './') + '#install', here).href : 'https://github.com/' + REPO;
     const x = document.createElement('button'); x.type = 'button'; x.textContent = say.close;
     x.addEventListener('click', () => { if (fresh) remember(sha); critical.forEach((c) => remember('adv-' + c.id)); box.remove(); });
     row.append(a, x);
