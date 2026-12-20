@@ -9,7 +9,7 @@
   const seen = (k) => { try { return localStorage.getItem('mcs-update-' + k); } catch { return null; } };
   const mark = (k) => { try { localStorage.setItem('mcs-update-' + k, '1'); } catch { /* private mode */ } };
   async function updateNotice() {
-    const get = (url, accept) => fetch(url, { headers: accept ? { Accept: accept } : {}, cache: 'no-cache' }).then((r) => (r.ok ? r : Promise.reject(r.status)));
+    const get = (url, accept) => fetch(url, accept ? { headers: { Accept: accept } } : undefined).then((r) => (r.ok ? r : Promise.reject(r.status)));
     const [sha, adv] = await Promise.all([
       get('https://api.github.com/repos/' + REPO + '/commits/main', 'application/vnd.github.sha').then((r) => r.text()).then((s) => s.trim()).catch(() => null),
       get('https://raw.githubusercontent.com/' + REPO + '/main/ADVISORIES.json').then((r) => r.json()).catch(() => null),
