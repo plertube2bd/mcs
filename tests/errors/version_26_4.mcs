@@ -1,0 +1,8 @@
+// Blocks of 26.4 are errors when the range starts earlier.
+// @mc 26.3-26.4.1
+use BlockLib;
+
+public static void Main() {
+    m.SetBlock("brittle_ice", GetWorldSpawn());
+}
+// @error does not exist in this version (exists in: 26.4-26.4.1)

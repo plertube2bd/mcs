@@ -39,7 +39,7 @@ Written as raw datapack commands, the same takes three files and about 25 lines.
 - **Variables, arithmetic, `if`, `for`, `while`, `switch`** without writing scoreboard commands
 - **Per-player timers and cooldowns** with `Wait()`
 - **Inventories, effects, experience, game modes**, clickable chat menus
-- **One datapack for 1.20.1 through 26.3**; the compiler handles command differences
+- **One datapack for 1.20.1 through 26.4.1**; the compiler handles command differences
 - **Catch mistakes before starting the game:** typos, missing block names and entities that a version lacks are reported with line numbers
 - **Run without the game:** `mcs run` simulates scores and execution order
 - **Free:** MIT license
@@ -48,8 +48,8 @@ Written as raw datapack commands, the same takes three files and about 25 lines.
 
 | Who | Needs |
 |---|---|
-| the author | .NET SDK 8 or later, Minecraft Java Edition 1.20.1 – 26.3 |
-| players | Minecraft Java Edition 1.20.1 – 26.3 **only** |
+| the author | .NET SDK 8 or later, Minecraft Java Edition 1.20.1 – 26.4.1 |
+| players | Minecraft Java Edition 1.20.1 – 26.4.1 **only** |
 
 ## Start in three steps
 
@@ -67,7 +67,7 @@ It runs on datapacks, so not everything in C# is possible.
 - `Milli` is exact to 3 decimals, `Q16` to 1/65536 with a range of about ±32768.
 - After `Wait()` in a static method there is no `@s` (entity methods and player events keep it).
 - **Recursion** works, but very deep recursion can hit the command limit.
-- Versions below 1.20.1 and above 26.3 are not supported yet.
+- Versions below 1.20.1 and above 26.4.1 are not supported yet.
 
 ## More
 

@@ -1,0 +1,54 @@
+// CoordLib against the world, without players: on real servers (run.py --real) the scores must equal the simulator's.
+// @mc 1.20.1-26.4.1
+use CoordLib;
+
+static Position32 far = new Position32(0, 0, 0);
+static Position64 neg = new Position64(0, 0, 0);
+static Position32 back = new Position32(0, 0, 0);
+static Position32 offset = new Position32(0, 0, 0);
+static Position32 round = new Position32(0, 0, 0);
+static bool turnOk, turnConstOk;
+static Milli len;
+static Q16 yaw, pitch;
+
+static bool Close(Milli a, Milli b) { Milli d = a - b; if (d < 0) d = -d; return d < 0.003f; }
+
+public static void Main() {
+    asm forceload add 29999970 -29999970
+    asm forceload add 0 0
+    Wait(60);
+    // far beyond ±2147483: read exactly
+    asm summon minecraft:marker 29999970.125 70.5 -29999970.375 {Tags:["cl"]}
+    Exec.Run("at @e[tag=cl,limit=1]", () => { far = Position32.Of(Position.Here); });
+    Exec.Run("at @e[tag=cl,limit=1]", () => { neg = Position64.Of(Position.Here.Offset(0, -100, 0)); });
+    var v = new Vec3(-3, 4, 12).ToSpherical();
+    len = v.Radius; yaw = v.Yaw; pitch = v.Pitch;
+    // constant spherical offsets work on every version
+    var t = Position32.Of(new Position(8.5, 70, 8.5).OffsetSpherical(6, 90, -35));
+    turnConstOk = Close(t.X.Minus(new Coord32(8)), -4.415f) && Close(t.Y.Minus(new Coord32(70)), 3.441f);
+#if MC_1_20_2_OR_GREATER
+    // write a position and read it back
+    asm summon minecraft:marker 1 70 1 {Tags:["cl2"]}
+    var dest = new Position32(29999971.007, -3.25, -29999971.999);
+    Exec.At(dest.ToPosition(), () => { asm tp @e[tag=cl2] ~ ~ ~; });
+    Exec.At(dest.ToPosition(), () => { back = Position32.Of(Position.Here); });
+    offset = Position32.Of(dest.ToPosition().Offset(0.5, 1, -0.5));
+    // rounded to 1/1000, also up to the next block
+    asm tp @e[tag=cl2] 8.9996 5.9994 -0.0004
+    Exec.Run("at @e[tag=cl2,limit=1]", () => { round = Position32.Of(Position.Here); });
+    // the game's ^ ^ ^ and the score math agree
+    var s = new Spherical(9.5f, 37.25, 12.5);
+    var a = new Position32(8.5, 80, 8.5);
+    var g = Position32.Of(a.ToPosition().OffsetSpherical(s));
+    a.Add(s);
+    turnOk = Close(g.X.Minus(a.X), 0) && Close(g.Y.Minus(a.Y), 0) && Close(g.Z.Minus(a.Z), 0);
+    asm kill @e[tag=cl2]
+#endif
+    asm kill @e[tag=cl]
+    m.Console.WriteLine($"{far.X.Whole} {far.X.Frac} {far.Y.Whole} {far.Y.Frac} {far.Z.Whole} {far.Z.Frac}");
+    m.Console.WriteLine($"{neg.X.Lo} {neg.Y.Hi} {neg.Y.Lo} {neg.Y.Frac} {neg.Z.Hi} {neg.Z.Lo} {neg.Z.Frac}");
+    m.Console.WriteLine($"{back.X.Whole} {back.X.Frac} {back.Y.Whole} {back.Y.Frac} {back.Z.Whole} {back.Z.Frac}");
+    m.Console.WriteLine($"{offset.X.Whole} {offset.X.Frac} {offset.Y.Whole} {offset.Z.Whole} {offset.Z.Frac}");
+    m.Console.WriteLine($"{round.X.Whole} {round.X.Frac} {round.Y.Whole} {round.Y.Frac} {round.Z.Whole} {round.Z.Frac}");
+    m.Console.WriteLine($"{len} {yaw} {pitch} {turnOk} {turnConstOk}");
+}

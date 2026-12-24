@@ -1,6 +1,6 @@
 // Only numbers can be kept for one entity across a Wait.
 // @error cannot be used after a Wait() here
-// @mc 1.20.5-26.3
+// @mc 1.20.5-26.4.1
 use EntityLib;
 
 [Entity("minecraft:marker", "t.mob")]

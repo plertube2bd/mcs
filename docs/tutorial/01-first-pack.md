@@ -6,7 +6,7 @@
 |---|---|
 | .NET SDK 8 or later | installed in `~/.dotnet`, it needs no further setup |
 | Python 3 | for `mcs run` (the simulator); not needed just to build |
-| Minecraft Java 1.20.1 – 26.3 | to check in the real game |
+| Minecraft Java 1.20.1 – 26.4.1 | to check in the real game |
 
 Install the compiler as the command `mcs`:
 
@@ -45,8 +45,8 @@ mcs run hello.mcs
 ```
 
 ```
-Build succeeded: out/hello (Minecraft 26.3 – 26.3)
-  base           26.3               7 functions
+Build succeeded: out/hello (Minecraft 26.4.1 – 26.4.1)
+  base           26.4.1             7 functions
 Simulating out/hello (scores, storage, functions, schedule, entity positions and rotation; blocks are not simulated)
 [t0] Sum of 1 to 10: 55
 ```
@@ -76,7 +76,7 @@ With several files, write `mcs.json`:
   "namespace": "hello",
   "sources": ["src"],
   "output": "out/hello",
-  "minecraft": "1.20.1-26.3"
+  "minecraft": "1.20.1-26.4.1"
 }
 ```
 

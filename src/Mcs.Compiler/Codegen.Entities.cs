@@ -106,6 +106,7 @@ public sealed partial class Codegen
         {
             case "ents.self": return new RefVar("@s") { Depth = cur.Depth, Type = t };
             case "actor.spawn": return EmitActorSpawn(inv, m);
+            case "model.spawn": return EmitModelSpawn(inv, m);
             case "ia.spawn" or "ia.attach" or "ia.byid": return IaRef(Intrinsic(m)!, inv, t);
             case "zone.players": return new RefVar($"@a[tag={ZoneTag(ZoneName(args[0].Expression))}]") { Type = t };
             case "ents.uuid": return new RefVar(ConstStr(args[0].Expression)) { Type = t };

@@ -1,5 +1,5 @@
 // 레시피: 보스바 카운트다운
-// @mc 1.20.5-26.3
+// @mc 1.20.5-26.4.1
 // @ticks 80
 use GuiLib;
 use PlayerLib;

@@ -1,0 +1,4 @@
+// @mc 1.21.9
+use ModelLib;
+public static void Main() { var a = Model.Spawn("x.glb", Position.Here); }
+// @error ModelLib needs Minecraft 1.21.11+

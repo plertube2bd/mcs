@@ -1,5 +1,5 @@
 // TimeLib without players, so real servers can compare the scores with the simulator.
-// @mc 1.20.2-26.3
+// @mc 1.20.2-26.4.1
 // @ticks 30
 use TimeLib;
 use EntityLib;

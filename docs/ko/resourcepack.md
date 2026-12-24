@@ -26,7 +26,7 @@ mygame/
 | `deploy` | `--deploy <인스턴스>` | 빌드 후 Prism Launcher 인스턴스(이름 또는 폴더)나 게임 폴더에 복사 | — |
 | `world` | `--world <이름>` | `deploy`할 월드 | 가장 최근에 플레이한 월드 |
 
-- `pack.mcmeta`는 대상 버전 범위의 **리소스팩 포맷**으로 만들어집니다 (데이터팩 포맷과 번호가 다릅니다. 26.3 = 97.1). 원본 폴더에 `pack.mcmeta`가 있으면 그것을 씁니다.
+- `pack.mcmeta`는 대상 버전 범위의 **리소스팩 포맷**으로 만들어집니다 (데이터팩 포맷과 번호가 다릅니다. 26.3 = 97.1, 26.4.1 = 104). 원본 폴더에 `pack.mcmeta`가 있으면 그것을 씁니다.
 - `[PostEffect]` 메서드가 있으면 `resourcepack` 폴더가 없어도 리소스팩이 만들어집니다.
 
 ## 액터 스킨
@@ -65,6 +65,7 @@ public static void Off()  { PostEffects.Clear(Player.Self); }
 
 - 값은 모두 컴파일 타임 상수입니다. `[PostEffect]` 메서드는 함수가 되지 않고, 빌드할 때 실행되어 JSON이 됩니다. id는 메서드 이름의 snake_case이고, `[PostEffect("id")]`로 정할 수도 있습니다.
 - JSON을 직접 써도 됩니다: `rp/assets/<ns>/post_effect/<id>.json`. 같은 검사를 받습니다.
+- 26.4에서 기본 정점 셰이더 이름이 `minecraft:core/screentriangle`로 바뀌었습니다. `[PostEffect]` 메서드에서는 어느 이름을 써도 컴파일러가 버전에 맞게 쓰고, `26.3-26.4.1` 같은 범위에는 오버레이 `mcs_26_4`를 만듭니다 (`pack.mcmeta`를 직접 쓴다면 경고에 나오는 오버레이 항목을 추가하세요). 직접 쓴 JSON은 그대로 복사되므로, 대상 버전에 없는 셰이더를 쓰면 경고가 나옵니다.
 
 ### 적용
 

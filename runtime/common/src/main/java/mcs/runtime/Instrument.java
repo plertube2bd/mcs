@@ -192,8 +192,12 @@ final class Instrument {
 
         @Override
         public InstantiatedFunction<CommandSourceStack> instantiate(CompoundTag args, CommandDispatcher<CommandSourceStack> dispatcher) throws FunctionInstantiationException {
-            InstantiatedFunction<CommandSourceStack> inst = delegate.instantiate(args, dispatcher);
-            return cache.computeIfAbsent(inst, Instrument::wrap);
+            return cache.computeIfAbsent(Compat.instantiate(delegate, args, dispatcher), Instrument::wrap);
+        }
+
+        /** The same method in 26.4+ (not in the interface this is compiled against, so without @Override). */
+        public InstantiatedFunction<CommandSourceStack> instantiate(CompoundTag args) throws FunctionInstantiationException {
+            return instantiate(args, null);
         }
     }
 

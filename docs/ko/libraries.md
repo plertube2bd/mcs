@@ -13,6 +13,7 @@ MC#에는 여러 내장 라이브러리가 있습니다. 모두 데이터팩 안
 | **PlayerLib** | `use PlayerLib;` | `Player` (제어, 인벤토리 칸, 효과 등), `Slot`, `GameMode` |
 | **TuiLib** | `use TuiLib;` | 클릭할 수 있는 채팅 `Button`, 스타일 `Text`, `Tui.Menu`/`Print`/`Title` |
 | **MathLib** | `use MathLib;` | `Math.Sin`/`Cos`/`Tan`, `Math.FloorDiv`/`FloorMod`, `Math.PI`/`Tau`/`Deg2Rad`/`Rad2Deg` |
+| **CoordLib** | `use CoordLib;` | `Spherical` (거리 + yaw / pitch, θ / φ), `Position32` / `Position64` (int32 / int64 블록 + 1/1000: `Milli`의 ±2147483을 넘는 좌표), `Vec3` |
 | **ItemLib** | `use ItemLib;` | 아이템 오브젝트(`new Item(id) { Name = … }`), `m.GiveObject`, `[OnRightClickObject]` |
 | **GuiLib** | `use GuiLib;` | `Gui.SetDisplay`/`ClearDisplay`, `Board`(사이드바 / 탭 목록 / 이름 아래), `BossBar` |
 | **WorldLib** | `use WorldLib;` | `World.Time()`/`SetTime`, `World.Weather`, `Difficulty`, `GameRule`, 월드 보더, `Dimension`, `World.Run(차원, …)` |
@@ -21,16 +22,17 @@ MC#에는 여러 내장 라이브러리가 있습니다. 모두 데이터팩 안
 | **NbtLib** | `use NbtLib;` | `Storage.Get`/`Set`/`Has`/`Remove`/…, 엔티티·블록 엔티티용 `Nbt.Get`/`Set`/`Merge` |
 | **TeamLib** | `use TeamLib;` | `Team`(색, 접두사, 팀원), `Objective`(`kills[player] += 1`) |
 | **CutsceneLib** | `use CutsceneLib;` | `Camera`(고정·이동 카메라, 엔티티 1인칭 시점), `Actor`(스킨을 입은 플레이어 모양 캐릭터, 걷기; [mcs.jar](runtime.md)가 있으면 길찾기) |
+| **ModelLib** | `use ModelLib;` | `Model`(Blender 등의 glTF 모델을 아이템 디스플레이 위 색 판으로 그리고 애니메이션 재생, Minecraft 1.21.11+) |
 | **InteractLib** | `use InteractLib;` | `Interactable` (시선 레이, hover / unhover / press 핸들러, 누른 사람 기억), `Player.Id`, `Player.ById` |
 | **ZoneLib** | `use ZoneLib;` | `Zone.Box`(들어옴/나감 핸들러가 있는 이름 붙은 상자 구역), `Contains`, `Count`, `Players` |
 | **TimeLib** | `use TimeLib;` | `Timer.After` / `Every` / `Cancel`, `Cooldown`(플레이어별 카운트다운), `Tween`(시간에 따라 변하는 숫자) |
 
 ### ID는 버전별로 검사됩니다
 
-블록·아이템·엔티티·효과 ID는 모두 대상 버전별 실제 데이터와 대조해 검사합니다. 이 데이터는 1.20.1부터 26.3까지 모든 릴리스에서 Mojang 데이터 생성기로 추출했고, 실험적 기능 플래그 뒤에 있는 콘텐츠는 제외했습니다.
+블록·아이템·엔티티·효과 ID는 모두 대상 버전별 실제 데이터와 대조해 검사합니다. 이 데이터는 1.20.1부터 26.4.1까지 모든 릴리스에서 Mojang 데이터 생성기로 추출했고, 실험적 기능 플래그 뒤에 있는 콘텐츠는 제외했습니다.
 
 ```
-error MCS: [1.20.1, …, 1.21.2-1.21.3] The block 'pale_oak_log' does not exist in this version (exists in: 1.21.4 – 26.3). Use #if or change the target versions.
+error MCS: [1.20.1, …, 1.21.2-1.21.3] The block 'pale_oak_log' does not exist in this version (exists in: 1.21.4 – 26.4.1). Use #if or change the target versions.
 error MCS: Only vanilla (minecraft:) block IDs are allowed — the datapack must not depend on other packs or mods: 'create:cogwheel'
 ```
 
@@ -532,6 +534,67 @@ Milli  c = Math.Cos(1.0f);       // Milli 오버로드 → Milli 결과
 - `Q16 * Q16`, `Q16 / Q16`은 32비트를 넘는 중간값이 필요해서 공용 헬퍼(`<ns>:__math/dmul`, `__math/ddiv`)를 호출합니다. 곱셈은 피연산자를 16비트씩 나눠 계산하고, 나눗셈은 16단계 긴 나눗셈을 합니다. 곱셈은 내림, 나눗셈은 C#처럼 0 방향 버림이며 둘 다 정확합니다. 결과가 범위를 넘는 나눗셈은 ±2147483647/65536으로 포화됩니다. 정수 상수로 곱하거나 나누면 스코어보드 연산 한 번으로 끝납니다.
 - 헬퍼와 테이블은 실제로 쓸 때만 생성됩니다.
 
+## CoordLib
+
+구면좌표와, `Milli`보다 넓은 범위를 스코어에 저장하는 좌표입니다.
+
+```csharp
+use CoordLib;
+use PlayerLib;
+
+static Position32 home = new Position32(29999999.125, 64, -5.5);        // int32 블록 + 1/1000
+static Position64 star = new Position64(9000000000000L, 0, -40L);       // int64 블록 + 1/1000
+
+[OnRightClick("carrot_on_a_stick")] static void Use(Player p) {
+    var here = Position32.Of(p.Position);                 // 월드에서 읽기 (월드 어디서나 정확)
+    Spherical s = here.SphericalTo(home);                 // 거리와 방향
+    m.Console.WriteLine($"{here} → {home}: {s.Radius} blocks, yaw {s.Yaw}, pitch {s.Pitch}");
+
+    here.Add(new Spherical(5, s.Yaw, 0));                 // home 쪽으로 5칸
+    m.SetBlock("glowstone", here.ToPosition());
+    m.SetBlock("stone", p.Position.OffsetSpherical(3, 90, -45));   // 계산 없이 명령에서 바로
+}
+```
+
+### 구면좌표
+
+각도는 **도(degree)** 단위이고 마인크래프트의 각도 그대로입니다: yaw 0 = 남쪽(+z), 90 = 서쪽, 180 = 북쪽, −90 = 동쪽. pitch −90 = 위, 90 = 아래.
+
+| 멤버 | |
+|---|---|
+| `position.OffsetSpherical(radius, yaw, pitch)` / `(spherical)` | 그 방향으로 그만큼 떨어진 지점(`Position`). 게임이 직접 계산하므로(`rotated … positioned ^ ^ ^r`) 가장 쌉니다. 상수는 모든 버전, 실행 중 값은 1.20.2+. 그 위치에서 실행하는 코드(`Exec.At`)의 회전도 그 방향이 됩니다 |
+| `new Spherical(radius, yaw, pitch)` | 필드 `Radius`(`Milli`), `Yaw`, `Pitch`(`Q16`) |
+| `Spherical.FromPolar(radius, theta, phi)`, `Theta()`, `Phi()` | 수학식 각도: θ는 바로 위(+y)에서 잰 각, φ는 y축 둘레로 +x에서 +z 쪽으로 잰 각 (yaw = φ − 90, pitch = θ − 90) |
+| `spherical.ToVec3()`, `vec3.ToSpherical()`, `vec3.Length()` | 스코어로 하는 변환, 모든 버전 |
+
+- `ToSpherical`(CORDIC): 각도 오차 0.0001° 이내, 반지름 오차는 약 5만 칸까지 0.001 이내, 100만 칸까지 0.02 이내입니다. 반지름이 2147483.647을 넘으면 2147483.647이 됩니다.
+- `ToVec3`(MathLib의 사인 표): 오차는 반지름의 약 0.003 % 이내입니다 (1000칸에서 0.03칸).
+- 비용: `ToSpherical` 한 번에 명령 수백 개가 실행됩니다. 많은 엔티티에 매 틱 쓰지 마세요.
+
+### Position32, Position64
+
+축마다 `Coord32`(`Whole`: int32) 또는 `Coord64`(`Hi`, `Lo`: int64)에 `Frac`(0 ~ 0.999)을 더한 값입니다. `Frac`은 **항상 더합니다**: −0.25는 −1 + 0.75입니다.
+
+| | 범위 | 용도 |
+|---|---|---|
+| `Milli` × 3 | ±2,147,483.647 | `Vec3`, 변위 |
+| `Position32` | ±2,147,483,648 | 마인크래프트 월드 안의 모든 위치 (±30,000,000) |
+| `Position64` | ±9.2 × 10¹⁸ | 월드보다 큰 공간 |
+
+| 멤버 | |
+|---|---|
+| `new Position32(x, y, z)`, `new Position64(x, y, z)` | 상수는 소수와 `long`까지 정확합니다. 실행 중 값은 `int`, `Milli`, `Q16` (실행 중 `long`은 MC#에서 32비트입니다) |
+| `Position32.Of(position)`, `Position64.Of(position)` | 아무 `Position`이나 1/1000로 반올림해 읽습니다. 청크가 로드돼 있어야 하고, 아니면 결과가 0입니다 |
+| `ToPosition()` | 명령에 쓸 위치 (1.20.2+). int 범위를 넘는 `Position64`는 명령이 실패할 뿐, 엉뚱한 곳으로 순환하지 않습니다 |
+| `ToBlock()` | 그 블록의 정수 절대 좌표 (1.20.2+). `FillBlock`의 두 모서리에도 쓸 수 있습니다 |
+| `Add(x, y, z)`, `Add(vec3)`, `Add(spherical)` | 이 위치를 옮깁니다. `Position64`는 다른 `Position64`와의 `Add` / `Sub`도 있습니다. 매개변수에 들어가지 않는 상수는 컴파일 오류이니, 먼 거리는 `p.X.Add(new Coord64(5000000000L))`처럼 더하세요 |
+| `a.Minus(b)`, `a.DistanceTo(b)`, `a.SphericalTo(b)`, `a.Same(b)` | `Minus`는 b에서 a로 가는 `Vec3`입니다. 한 축의 차이가 `Milli` 범위를 넘으면 ±2147483.647이 됩니다 |
+| `p.X.Add`, `Sub`, `Minus`, `CompareTo`, `ToText()` | 축 하나. 출력(`{p}`, `ToText`)은 1.20.2+ |
+
+더 큰 공간의 일부를 월드에 보여 주려면 원점을 두고 그 기준으로 배치합니다: `var d = star.Minus(origin); Position32 p = …; p.Add(d);`
+
+`new Position(x, y, z)`에도 이제 ±2147483을 넘는 상수와 실행 중 `int`를 쓸 수 있습니다. 실행 중 `Milli` 값만 그 범위로 제한됩니다. `Position` 변수는 대입한 순간의 좌표를 유지합니다.
+
 ## ItemLib
 
 ```csharp
@@ -558,7 +621,7 @@ static Item wand = new Item("carrot_on_a_stick") { Name = "Magic Wand", Lore = "
 - **다른 아이템 우클릭**은 **1.20.5+**가 필요합니다 (빌드 범위에 이전 버전이 있으면 컴파일 에러 — `--mc 1.20.5-…`로 빌드). 아이템에 끝나지 않는 사용 동작(1.20.5–1.21.1은 `food` 컴포넌트, 1.21.2+는 소리 없는 `consumable`)을 붙이고, `using_item` 발전과제로 핸들러를 실행합니다. 버튼을 누르고 있으면 한 번으로 셉니다. 한계: 1.20.5–1.21.1에서는 누르는 동안 먹는 동작과 소리가 납니다. 자체 우클릭 동작이 있는 아이템(활, 방패, 스폰 알 등)은 그 동작이 우선이고, 블록 아이템은 블록을 겨누면 설치됩니다.
 
 ```csharp
-// @mc 1.20.5-26.3
+// @mc 1.20.5-26.4.1
 static Item staff = new Item("stick") { Name = "Staff" };
 [OnRightClickObject(nameof(staff))] static void Cast(Player p) { p.SendMessage("Cast!"); }
 ```
@@ -859,6 +922,42 @@ Blender에서:
 
 ---
 
+## ModelLib
+
+glTF 2.0 파일(`.gltf` / `.glb`: Blender, Maya …)의 3D 모델을 **모드 없이** 보여 줍니다. 삼각형 하나가 **납작한 색 판** 두 장(리소스팩 아이템 모델 요소 + 삼각형 알파 마스크)이 되고, 뼈는 보이지 않는 루트에 타고 있는 아이템 디스플레이이며, 파일의 애니메이션은 뼈의 변환(transformation)을 갱신해 재생합니다. **Minecraft 1.21.11+**(여러 축으로 도는 요소)이 필요하고, 판은 빌드할 때마다 프로젝트의 리소스팩에 만들어집니다(`mcs.json`의 `"resourcepack"`은 없어도 됩니다).
+
+```csharp
+use ModelLib;
+use PlayerLib;
+
+public static void Spawn() {
+    var fox = Model.Spawn("fox.glb", Position.Here, 0.013f);   // scale: 파일의 단위 × 0.013 = 블록
+    fox.Play("Run", loop: true);
+}
+public static void Clear() { foreach (var m in Entities.All<Model>()) m.Kill(); }
+```
+
+| 멤버 | |
+|---|---|
+| `Model.Spawn(file, pos, scale = 1)` | 새 모델. `file`과 `scale`은 상수이고 파일은 컴파일할 때 읽습니다(소스 파일 기준 상대 경로). 1단위 = 1블록 |
+| `Play(animation = "", loop = false, step = 2)` | 그 이름의 애니메이션 재생(이름이 없으면 첫 번째). `step`틱(1–59)마다 뼈가 다음 자세를 받고 그 사이는 클라이언트가 부드럽게 잇습니다. `step`이 클수록 가볍습니다 |
+| `Stop()` / `IsPlaying` | 그 자리에서 멈춤 / 재생 중인가? |
+| `Kill()` | 모델과 모든 뼈를 지웁니다. (`Teleport`는 루트와 함께 뼈도 옮깁니다) |
+| `Model.Duration(file, animation = "", step = 2)` | 한 번 재생이 끝날 때까지의 틱 수(상수, 시작 지연 2틱 포함): `Wait(Model.Duration("fox.glb", "Run"))` |
+
+**무엇이 그려지나**
+
+- 스킨 메시(첫 스킨의 관절마다 디스플레이 하나)와 노드에 붙은 메시(각각 고정 뼈 하나). 삼각형은 꼭짓점 가중치가 가장 큰 뼈에 붙습니다. 스키닝은 **뻣뻣합니다**: 삼각형은 뼈 하나와 같이 움직여서 뼈 안의 메시는 늘어나지 않으니, 구부러져야 할 관절에는 뼈를 더 넣으세요.
+- 색은 삼각형마다 한 가지입니다. 재질의 기본 색, 꼭짓점 색, 기본 색 **PNG** 텍스처(삼각형 중심에서 샘플)를 곱한 뒤 모델당 64색 팔레트로 줄입니다. **JPEG**와 16비트 텍스처는 읽지 못해 기본 색을 쓰고 빌드가 경고합니다. PNG로 내보내세요.
+- 판은 양면이 보이므로 닫힌 메시도 안쪽에서 보입니다. 앞면은 삼각형이 반시계 방향으로 감기는 쪽(Blender의 앞면)입니다.
+- Blender: *File → Export → glTF 2.0*에서 **Skinning**과 **Animation**을 켜고, 모디파이어를 적용하고, 메시를 **삼각화**하세요. 뼈대와 메시는 같은 씬에 있어야 합니다.
+- 판이 8000개를 넘으면 로딩과 그리기가 느려지고(빌드가 경고), 40000개를 넘으면 오류입니다. **Decimate** 모디파이어로 줄이세요.
+- 아직 안 되는 것: 셰이프 키, 스킨이 여럿인 파일, `Face`로 모델 전체 돌리기(뼈는 루트의 yaw를 따라 돌지 않습니다), 큐빅 보간 접선(키 값만 씁니다).
+
+**비용**: 재생 중인 인스턴스마다 `step`틱에 뼈 하나당 `data merge` 한 번. 순정 26.3 서버에서 잰 값(뼈 24개 여우, `step = 2`): 1마리 1.3 ms/tick, 10마리 2.3 ms, 50마리 8.6 ms. 클라이언트가 그리는 비용은 재지 않았습니다.
+
+---
+
 ## InteractLib
 
 플레이어가 **바라보고 누를 수 있는** 것(공중에 뜬 버튼, 문, 소품)을 만듭니다. 손으로 쓰던 시선 레이(`anchored eyes positioned ^ ^ ^k as @e[...]`을 12~16번 반복), hover 상태 관리, 누른 사람 기억을 대신합니다.
@@ -984,7 +1083,7 @@ Tween.Start(o, 700, 1150, 6, Ease.Out,
 
 1. 버전마다 데이터 생성기를 실행합니다: `java -DbundlerMainClass=net.minecraft.data.Main -jar server.jar --reports --output <gen>/<ver>/out`
 2. `tools/probe_ids.sh`로 기능 플래그가 걸린 ID를 찾습니다. EULA에 동의한 서버 폴더가 필요합니다.
-3. `python3 tools/gen_mcdata.py <gen>`을 실행합니다.
+3. `python3 tools/gen_mcdata.py <gen>`을 실행합니다 (`--append`는 새 그룹만 추가하며, 그 버전의 보고서만 있으면 됩니다).
 
 ## 원시 컴포넌트
 

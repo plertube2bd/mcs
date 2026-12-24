@@ -90,6 +90,7 @@ public sealed partial class Codegen
             case "ia": result = EmitIa(name, inv); return true;
             case "zone": result = EmitZone(name, inv); return true;
             case "timer": result = EmitTimer(name, inv); return true;
+            case "coord": result = EmitCoord(name, inv); return true;
             case "cooldown": result = EmitCooldown(name, inv); return true;
             case "tween": result = EmitTween(name, inv); return true;
             case "nstr": result = EmitNStr(name, inv); return true;
@@ -507,6 +508,7 @@ public sealed partial class Codegen
             case "tween.value" or "tween.progress": return TweenProp(Intrinsic(p)!);
             case "rt.available": return RuntimeAvailable();
             case "actor.walking": RequireActor(ma ?? (SyntaxNode)cur.Info.Decl); return ActorWalking(ma != null ? AnySel(ma.Expression) : Resolve(ThisRef(cur.Info.Decl)).Selector);
+            case "model.playing": RequireModel(ma ?? (SyntaxNode)cur.Info.Decl); return StoreT("success", $"if score {ModelOne(ma != null ? AnySel(ma.Expression) : Resolve(ThisRef(cur.Info.Decl)).Selector)} {MdlObj("t")} matches -1..");
             case "nstr.length": return StrLength(StrPath(ma!.Expression));
             case "nstr.isempty": { var l = StrLength(StrPath(ma!.Expression)); return StoreT("success", $"if score {Holder(l)} matches 0"); }
             case "narr.length":

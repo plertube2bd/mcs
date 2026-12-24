@@ -1,0 +1,525 @@
+=== format 15 ===
+[t0] > forceload add 29999970 -29999970
+[t0] > forceload add 0 0
+[t60] > summon minecraft:marker 29999970.125 70.5 -29999970.375 {Tags:["cl"]}
+[t60] > summon minecraft:marker 29999970.125 70.5 -29999970.375
+[t60] > data get entity @s Pos[0] 1
+[t60] > data get entity @s Pos[1] 1
+[t60] > data get entity @s Pos[2] 1
+[t60] > tp @s ~-16777216 ~ ~
+[t60] > tp @s ~-8388608 ~ ~
+[t60] > tp @s ~-4194304 ~ ~
+[t60] > tp @s ~ ~ ~16777216
+[t60] > tp @s ~ ~ ~8388608
+[t60] > tp @s ~ ~ ~4194304
+[t60] > data get entity @s Pos[0] 2000
+[t60] > data get entity @s Pos[1] 2000
+[t60] > data get entity @s Pos[2] 2000
+[t60] > kill @s
+[t60] > summon minecraft:marker 29999970.125 -29.5 -29999970.375
+[t60] > data get entity @s Pos[0] 1
+[t60] > data get entity @s Pos[1] 1
+[t60] > data get entity @s Pos[2] 1
+[t60] > tp @s ~-16777216 ~ ~
+[t60] > tp @s ~-8388608 ~ ~
+[t60] > tp @s ~-4194304 ~ ~
+[t60] > tp @s ~ ~ ~16777216
+[t60] > tp @s ~ ~ ~8388608
+[t60] > tp @s ~ ~ ~4194304
+[t60] > data get entity @s Pos[0] 2000
+[t60] > data get entity @s Pos[1] 2000
+[t60] > data get entity @s Pos[2] 2000
+[t60] > kill @s
+[t60] > summon minecraft:marker 3.5849045515060425 73.44119691848755 8.5
+[t60] > data get entity @s Pos[0] 1
+[t60] > data get entity @s Pos[1] 1
+[t60] > data get entity @s Pos[2] 1
+[t60] > data get entity @s Pos[0] 2000
+[t60] > data get entity @s Pos[1] 2000
+[t60] > data get entity @s Pos[2] 2000
+[t60] > kill @s
+[t60] > kill @e[tag=cl]
+[t60] 29999970 0.125 70 0.500 -29999971 0.625
+[t60] 29999970 -1 -30 0.500 -1 -29999971 0.625
+[t60] 0 0.000 0 0.000 0 0.000
+[t60] 0 0.000 0 0 0.000
+[t60] 0 0.000 0 0.000 0 0.000
+[t60] 13.000 14.03623 -17.92022 False True
+=== format 18 ===
+[t0] > forceload add 29999970 -29999970
+[t0] > forceload add 0 0
+[t60] > summon minecraft:marker 29999970.125 70.5 -29999970.375 {Tags:["cl"]}
+[t60] > summon minecraft:marker 29999970.125 70.5 -29999970.375
+[t60] > data get entity @s Pos[0] 1
+[t60] > data get entity @s Pos[1] 1
+[t60] > data get entity @s Pos[2] 1
+[t60] > tp @s ~-16777216 ~ ~
+[t60] > tp @s ~-8388608 ~ ~
+[t60] > tp @s ~-4194304 ~ ~
+[t60] > tp @s ~ ~ ~16777216
+[t60] > tp @s ~ ~ ~8388608
+[t60] > tp @s ~ ~ ~4194304
+[t60] > data get entity @s Pos[0] 2000
+[t60] > data get entity @s Pos[1] 2000
+[t60] > data get entity @s Pos[2] 2000
+[t60] > kill @s
+[t60] > summon minecraft:marker 29999970.125 -29.5 -29999970.375
+[t60] > data get entity @s Pos[0] 1
+[t60] > data get entity @s Pos[1] 1
+[t60] > data get entity @s Pos[2] 1
+[t60] > tp @s ~-16777216 ~ ~
+[t60] > tp @s ~-8388608 ~ ~
+[t60] > tp @s ~-4194304 ~ ~
+[t60] > tp @s ~ ~ ~16777216
+[t60] > tp @s ~ ~ ~8388608
+[t60] > tp @s ~ ~ ~4194304
+[t60] > data get entity @s Pos[0] 2000
+[t60] > data get entity @s Pos[1] 2000
+[t60] > data get entity @s Pos[2] 2000
+[t60] > kill @s
+[t60] > summon minecraft:marker 3.5849045515060425 73.44119691848755 8.5
+[t60] > data get entity @s Pos[0] 1
+[t60] > data get entity @s Pos[1] 1
+[t60] > data get entity @s Pos[2] 1
+[t60] > data get entity @s Pos[0] 2000
+[t60] > data get entity @s Pos[1] 2000
+[t60] > data get entity @s Pos[2] 2000
+[t60] > kill @s
+[t60] > summon minecraft:marker 1 70 1 {Tags:["cl2"]}
+[t60] > tp @e[tag=cl2] ~ ~ ~
+[t60] > summon minecraft:marker 29999971.007 -3.25 -29999971.999
+[t60] > data get entity @s Pos[0] 1
+[t60] > data get entity @s Pos[1] 1
+[t60] > data get entity @s Pos[2] 1
+[t60] > tp @s ~-16777216 ~ ~
+[t60] > tp @s ~-8388608 ~ ~
+[t60] > tp @s ~-4194304 ~ ~
+[t60] > tp @s ~ ~ ~16777216
+[t60] > tp @s ~ ~ ~8388608
+[t60] > tp @s ~ ~ ~4194304
+[t60] > data get entity @s Pos[0] 2000
+[t60] > data get entity @s Pos[1] 2000
+[t60] > data get entity @s Pos[2] 2000
+[t60] > kill @s
+[t60] > summon minecraft:marker 29999971.507 -2.25 -29999972.499
+[t60] > data get entity @s Pos[0] 1
+[t60] > data get entity @s Pos[1] 1
+[t60] > data get entity @s Pos[2] 1
+[t60] > tp @s ~-16777216 ~ ~
+[t60] > tp @s ~-8388608 ~ ~
+[t60] > tp @s ~-4194304 ~ ~
+[t60] > tp @s ~ ~ ~16777216
+[t60] > tp @s ~ ~ ~8388608
+[t60] > tp @s ~ ~ ~4194304
+[t60] > data get entity @s Pos[0] 2000
+[t60] > data get entity @s Pos[1] 2000
+[t60] > data get entity @s Pos[2] 2000
+[t60] > kill @s
+[t60] > tp @e[tag=cl2] 8.9996 5.9994 -0.0004
+[t60] > summon minecraft:marker 8.9996 5.9994 -0.0004
+[t60] > data get entity @s Pos[0] 1
+[t60] > data get entity @s Pos[1] 1
+[t60] > data get entity @s Pos[2] 1
+[t60] > data get entity @s Pos[0] 2000
+[t60] > data get entity @s Pos[1] 2000
+[t60] > data get entity @s Pos[2] 2000
+[t60] > kill @s
+[t60] > summon minecraft:marker 2.8861753344535828 77.9443176612258 15.882782638072968
+[t60] > data get entity @s Pos[0] 1
+[t60] > data get entity @s Pos[1] 1
+[t60] > data get entity @s Pos[2] 1
+[t60] > data get entity @s Pos[0] 2000
+[t60] > data get entity @s Pos[1] 2000
+[t60] > data get entity @s Pos[2] 2000
+[t60] > kill @s
+[t60] > kill @e[tag=cl2]
+[t60] > kill @e[tag=cl]
+[t60] 29999970 0.125 70 0.500 -29999971 0.625
+[t60] 29999970 -1 -30 0.500 -1 -29999971 0.625
+[t60] 29999971 0.007 -4 0.750 -29999972 0.001
+[t60] 29999971 0.507 -3 -29999973 0.501
+[t60] 9 0.000 5 0.999 0 0.000
+[t60] 13.000 14.03623 -17.92022 True True
+=== format 48 ===
+[t0] > forceload add 29999970 -29999970
+[t0] > forceload add 0 0
+[t60] > summon minecraft:marker 29999970.125 70.5 -29999970.375 {Tags:["cl"]}
+[t60] > summon minecraft:marker 29999970.125 70.5 -29999970.375
+[t60] > data get entity @s Pos[0] 1
+[t60] > data get entity @s Pos[1] 1
+[t60] > data get entity @s Pos[2] 1
+[t60] > tp @s ~-16777216 ~ ~
+[t60] > tp @s ~-8388608 ~ ~
+[t60] > tp @s ~-4194304 ~ ~
+[t60] > tp @s ~ ~ ~16777216
+[t60] > tp @s ~ ~ ~8388608
+[t60] > tp @s ~ ~ ~4194304
+[t60] > data get entity @s Pos[0] 2000
+[t60] > data get entity @s Pos[1] 2000
+[t60] > data get entity @s Pos[2] 2000
+[t60] > kill @s
+[t60] > summon minecraft:marker 29999970.125 -29.5 -29999970.375
+[t60] > data get entity @s Pos[0] 1
+[t60] > data get entity @s Pos[1] 1
+[t60] > data get entity @s Pos[2] 1
+[t60] > tp @s ~-16777216 ~ ~
+[t60] > tp @s ~-8388608 ~ ~
+[t60] > tp @s ~-4194304 ~ ~
+[t60] > tp @s ~ ~ ~16777216
+[t60] > tp @s ~ ~ ~8388608
+[t60] > tp @s ~ ~ ~4194304
+[t60] > data get entity @s Pos[0] 2000
+[t60] > data get entity @s Pos[1] 2000
+[t60] > data get entity @s Pos[2] 2000
+[t60] > kill @s
+[t60] > summon minecraft:marker 3.5849045515060425 73.44119691848755 8.5
+[t60] > data get entity @s Pos[0] 1
+[t60] > data get entity @s Pos[1] 1
+[t60] > data get entity @s Pos[2] 1
+[t60] > data get entity @s Pos[0] 2000
+[t60] > data get entity @s Pos[1] 2000
+[t60] > data get entity @s Pos[2] 2000
+[t60] > kill @s
+[t60] > summon minecraft:marker 1 70 1 {Tags:["cl2"]}
+[t60] > tp @e[tag=cl2] ~ ~ ~
+[t60] > summon minecraft:marker 29999971.007 -3.25 -29999971.999
+[t60] > data get entity @s Pos[0] 1
+[t60] > data get entity @s Pos[1] 1
+[t60] > data get entity @s Pos[2] 1
+[t60] > tp @s ~-16777216 ~ ~
+[t60] > tp @s ~-8388608 ~ ~
+[t60] > tp @s ~-4194304 ~ ~
+[t60] > tp @s ~ ~ ~16777216
+[t60] > tp @s ~ ~ ~8388608
+[t60] > tp @s ~ ~ ~4194304
+[t60] > data get entity @s Pos[0] 2000
+[t60] > data get entity @s Pos[1] 2000
+[t60] > data get entity @s Pos[2] 2000
+[t60] > kill @s
+[t60] > summon minecraft:marker 29999971.507 -2.25 -29999972.499
+[t60] > data get entity @s Pos[0] 1
+[t60] > data get entity @s Pos[1] 1
+[t60] > data get entity @s Pos[2] 1
+[t60] > tp @s ~-16777216 ~ ~
+[t60] > tp @s ~-8388608 ~ ~
+[t60] > tp @s ~-4194304 ~ ~
+[t60] > tp @s ~ ~ ~16777216
+[t60] > tp @s ~ ~ ~8388608
+[t60] > tp @s ~ ~ ~4194304
+[t60] > data get entity @s Pos[0] 2000
+[t60] > data get entity @s Pos[1] 2000
+[t60] > data get entity @s Pos[2] 2000
+[t60] > kill @s
+[t60] > tp @e[tag=cl2] 8.9996 5.9994 -0.0004
+[t60] > summon minecraft:marker 8.9996 5.9994 -0.0004
+[t60] > data get entity @s Pos[0] 1
+[t60] > data get entity @s Pos[1] 1
+[t60] > data get entity @s Pos[2] 1
+[t60] > data get entity @s Pos[0] 2000
+[t60] > data get entity @s Pos[1] 2000
+[t60] > data get entity @s Pos[2] 2000
+[t60] > kill @s
+[t60] > summon minecraft:marker 2.8861753344535828 77.9443176612258 15.882782638072968
+[t60] > data get entity @s Pos[0] 1
+[t60] > data get entity @s Pos[1] 1
+[t60] > data get entity @s Pos[2] 1
+[t60] > data get entity @s Pos[0] 2000
+[t60] > data get entity @s Pos[1] 2000
+[t60] > data get entity @s Pos[2] 2000
+[t60] > kill @s
+[t60] > kill @e[tag=cl2]
+[t60] > kill @e[tag=cl]
+[t60] 29999970 0.125 70 0.500 -29999971 0.625
+[t60] 29999970 -1 -30 0.500 -1 -29999971 0.625
+[t60] 29999971 0.007 -4 0.750 -29999972 0.001
+[t60] 29999971 0.507 -3 -29999973 0.501
+[t60] 9 0.000 5 0.999 0 0.000
+[t60] 13.000 14.03623 -17.92022 True True
+=== format 88 ===
+[t0] > forceload add ~ ~
+[t0] > forceload add 29999970 -29999970
+[t0] > forceload add 0 0
+[t60] > summon minecraft:marker 29999970.125 70.5 -29999970.375 {Tags:["cl"]}
+[t60] > summon minecraft:marker 29999970.125 70.5 -29999970.375
+[t60] > data get entity @s Pos[0] 1
+[t60] > data get entity @s Pos[1] 1
+[t60] > data get entity @s Pos[2] 1
+[t60] > tp @s ~-16777216 ~ ~
+[t60] > tp @s ~-8388608 ~ ~
+[t60] > tp @s ~-4194304 ~ ~
+[t60] > tp @s ~ ~ ~16777216
+[t60] > tp @s ~ ~ ~8388608
+[t60] > tp @s ~ ~ ~4194304
+[t60] > data get entity @s Pos[0] 2000
+[t60] > data get entity @s Pos[1] 2000
+[t60] > data get entity @s Pos[2] 2000
+[t60] > kill @s
+[t60] > summon minecraft:marker 29999970.125 -29.5 -29999970.375
+[t60] > data get entity @s Pos[0] 1
+[t60] > data get entity @s Pos[1] 1
+[t60] > data get entity @s Pos[2] 1
+[t60] > tp @s ~-16777216 ~ ~
+[t60] > tp @s ~-8388608 ~ ~
+[t60] > tp @s ~-4194304 ~ ~
+[t60] > tp @s ~ ~ ~16777216
+[t60] > tp @s ~ ~ ~8388608
+[t60] > tp @s ~ ~ ~4194304
+[t60] > data get entity @s Pos[0] 2000
+[t60] > data get entity @s Pos[1] 2000
+[t60] > data get entity @s Pos[2] 2000
+[t60] > kill @s
+[t60] > summon minecraft:marker 3.5849045515060425 73.44119691848755 8.5
+[t60] > data get entity @s Pos[0] 1
+[t60] > data get entity @s Pos[1] 1
+[t60] > data get entity @s Pos[2] 1
+[t60] > data get entity @s Pos[0] 2000
+[t60] > data get entity @s Pos[1] 2000
+[t60] > data get entity @s Pos[2] 2000
+[t60] > kill @s
+[t60] > summon minecraft:marker 1 70 1 {Tags:["cl2"]}
+[t60] > tp @e[tag=cl2] ~ ~ ~
+[t60] > summon minecraft:marker 29999971.007 -3.25 -29999971.999
+[t60] > data get entity @s Pos[0] 1
+[t60] > data get entity @s Pos[1] 1
+[t60] > data get entity @s Pos[2] 1
+[t60] > tp @s ~-16777216 ~ ~
+[t60] > tp @s ~-8388608 ~ ~
+[t60] > tp @s ~-4194304 ~ ~
+[t60] > tp @s ~ ~ ~16777216
+[t60] > tp @s ~ ~ ~8388608
+[t60] > tp @s ~ ~ ~4194304
+[t60] > data get entity @s Pos[0] 2000
+[t60] > data get entity @s Pos[1] 2000
+[t60] > data get entity @s Pos[2] 2000
+[t60] > kill @s
+[t60] > summon minecraft:marker 29999971.507 -2.25 -29999972.499
+[t60] > data get entity @s Pos[0] 1
+[t60] > data get entity @s Pos[1] 1
+[t60] > data get entity @s Pos[2] 1
+[t60] > tp @s ~-16777216 ~ ~
+[t60] > tp @s ~-8388608 ~ ~
+[t60] > tp @s ~-4194304 ~ ~
+[t60] > tp @s ~ ~ ~16777216
+[t60] > tp @s ~ ~ ~8388608
+[t60] > tp @s ~ ~ ~4194304
+[t60] > data get entity @s Pos[0] 2000
+[t60] > data get entity @s Pos[1] 2000
+[t60] > data get entity @s Pos[2] 2000
+[t60] > kill @s
+[t60] > tp @e[tag=cl2] 8.9996 5.9994 -0.0004
+[t60] > summon minecraft:marker 8.9996 5.9994 -0.0004
+[t60] > data get entity @s Pos[0] 1
+[t60] > data get entity @s Pos[1] 1
+[t60] > data get entity @s Pos[2] 1
+[t60] > data get entity @s Pos[0] 2000
+[t60] > data get entity @s Pos[1] 2000
+[t60] > data get entity @s Pos[2] 2000
+[t60] > kill @s
+[t60] > summon minecraft:marker 2.8861753344535828 77.9443176612258 15.882782638072968
+[t60] > data get entity @s Pos[0] 1
+[t60] > data get entity @s Pos[1] 1
+[t60] > data get entity @s Pos[2] 1
+[t60] > data get entity @s Pos[0] 2000
+[t60] > data get entity @s Pos[1] 2000
+[t60] > data get entity @s Pos[2] 2000
+[t60] > kill @s
+[t60] > kill @e[tag=cl2]
+[t60] > kill @e[tag=cl]
+[t60] 29999970 0.125 70 0.500 -29999971 0.625
+[t60] 29999970 -1 -30 0.500 -1 -29999971 0.625
+[t60] 29999971 0.007 -4 0.750 -29999972 0.001
+[t60] 29999971 0.507 -3 -29999973 0.501
+[t60] 9 0.000 5 0.999 0 0.000
+[t60] 13.000 14.03623 -17.92022 True True
+=== format 101 ===
+[t0] > forceload add ~ ~
+[t0] > forceload add 29999970 -29999970
+[t0] > forceload add 0 0
+[t60] > summon minecraft:marker 29999970.125 70.5 -29999970.375 {Tags:["cl"]}
+[t60] > summon minecraft:marker 29999970.125 70.5 -29999970.375
+[t60] > data get entity @s Pos[0] 1
+[t60] > data get entity @s Pos[1] 1
+[t60] > data get entity @s Pos[2] 1
+[t60] > tp @s ~-16777216 ~ ~
+[t60] > tp @s ~-8388608 ~ ~
+[t60] > tp @s ~-4194304 ~ ~
+[t60] > tp @s ~ ~ ~16777216
+[t60] > tp @s ~ ~ ~8388608
+[t60] > tp @s ~ ~ ~4194304
+[t60] > data get entity @s Pos[0] 2000
+[t60] > data get entity @s Pos[1] 2000
+[t60] > data get entity @s Pos[2] 2000
+[t60] > kill @s
+[t60] > summon minecraft:marker 29999970.125 -29.5 -29999970.375
+[t60] > data get entity @s Pos[0] 1
+[t60] > data get entity @s Pos[1] 1
+[t60] > data get entity @s Pos[2] 1
+[t60] > tp @s ~-16777216 ~ ~
+[t60] > tp @s ~-8388608 ~ ~
+[t60] > tp @s ~-4194304 ~ ~
+[t60] > tp @s ~ ~ ~16777216
+[t60] > tp @s ~ ~ ~8388608
+[t60] > tp @s ~ ~ ~4194304
+[t60] > data get entity @s Pos[0] 2000
+[t60] > data get entity @s Pos[1] 2000
+[t60] > data get entity @s Pos[2] 2000
+[t60] > kill @s
+[t60] > summon minecraft:marker 3.5849045515060425 73.44119691848755 8.5
+[t60] > data get entity @s Pos[0] 1
+[t60] > data get entity @s Pos[1] 1
+[t60] > data get entity @s Pos[2] 1
+[t60] > data get entity @s Pos[0] 2000
+[t60] > data get entity @s Pos[1] 2000
+[t60] > data get entity @s Pos[2] 2000
+[t60] > kill @s
+[t60] > summon minecraft:marker 1 70 1 {Tags:["cl2"]}
+[t60] > tp @e[tag=cl2] ~ ~ ~
+[t60] > summon minecraft:marker 29999971.007 -3.25 -29999971.999
+[t60] > data get entity @s Pos[0] 1
+[t60] > data get entity @s Pos[1] 1
+[t60] > data get entity @s Pos[2] 1
+[t60] > tp @s ~-16777216 ~ ~
+[t60] > tp @s ~-8388608 ~ ~
+[t60] > tp @s ~-4194304 ~ ~
+[t60] > tp @s ~ ~ ~16777216
+[t60] > tp @s ~ ~ ~8388608
+[t60] > tp @s ~ ~ ~4194304
+[t60] > data get entity @s Pos[0] 2000
+[t60] > data get entity @s Pos[1] 2000
+[t60] > data get entity @s Pos[2] 2000
+[t60] > kill @s
+[t60] > summon minecraft:marker 29999971.507 -2.25 -29999972.499
+[t60] > data get entity @s Pos[0] 1
+[t60] > data get entity @s Pos[1] 1
+[t60] > data get entity @s Pos[2] 1
+[t60] > tp @s ~-16777216 ~ ~
+[t60] > tp @s ~-8388608 ~ ~
+[t60] > tp @s ~-4194304 ~ ~
+[t60] > tp @s ~ ~ ~16777216
+[t60] > tp @s ~ ~ ~8388608
+[t60] > tp @s ~ ~ ~4194304
+[t60] > data get entity @s Pos[0] 2000
+[t60] > data get entity @s Pos[1] 2000
+[t60] > data get entity @s Pos[2] 2000
+[t60] > kill @s
+[t60] > tp @e[tag=cl2] 8.9996 5.9994 -0.0004
+[t60] > summon minecraft:marker 8.9996 5.9994 -0.0004
+[t60] > data get entity @s Pos[0] 1
+[t60] > data get entity @s Pos[1] 1
+[t60] > data get entity @s Pos[2] 1
+[t60] > data get entity @s Pos[0] 2000
+[t60] > data get entity @s Pos[1] 2000
+[t60] > data get entity @s Pos[2] 2000
+[t60] > kill @s
+[t60] > summon minecraft:marker 2.8861753344535828 77.9443176612258 15.882782638072968
+[t60] > data get entity @s Pos[0] 1
+[t60] > data get entity @s Pos[1] 1
+[t60] > data get entity @s Pos[2] 1
+[t60] > data get entity @s Pos[0] 2000
+[t60] > data get entity @s Pos[1] 2000
+[t60] > data get entity @s Pos[2] 2000
+[t60] > kill @s
+[t60] > kill @e[tag=cl2]
+[t60] > kill @e[tag=cl]
+[t60] 29999970 0.125 70 0.500 -29999971 0.625
+[t60] 29999970 -1 -30 0.500 -1 -29999971 0.625
+[t60] 29999971 0.007 -4 0.750 -29999972 0.001
+[t60] 29999971 0.507 -3 -29999973 0.501
+[t60] 9 0.000 5 0.999 0 0.000
+[t60] 13.000 14.03623 -17.92022 True True
+=== format 121 ===
+[t0] > forceload add ~ ~
+[t0] > forceload add 29999970 -29999970
+[t0] > forceload add 0 0
+[t60] > summon minecraft:marker 29999970.125 70.5 -29999970.375 {Tags:["cl"]}
+[t60] > summon minecraft:marker 29999970.125 70.5 -29999970.375
+[t60] > data get entity @s Pos[0] 1
+[t60] > data get entity @s Pos[1] 1
+[t60] > data get entity @s Pos[2] 1
+[t60] > tp @s ~-16777216 ~ ~
+[t60] > tp @s ~-8388608 ~ ~
+[t60] > tp @s ~-4194304 ~ ~
+[t60] > tp @s ~ ~ ~16777216
+[t60] > tp @s ~ ~ ~8388608
+[t60] > tp @s ~ ~ ~4194304
+[t60] > data get entity @s Pos[0] 2000
+[t60] > data get entity @s Pos[1] 2000
+[t60] > data get entity @s Pos[2] 2000
+[t60] > kill @s
+[t60] > summon minecraft:marker 29999970.125 -29.5 -29999970.375
+[t60] > data get entity @s Pos[0] 1
+[t60] > data get entity @s Pos[1] 1
+[t60] > data get entity @s Pos[2] 1
+[t60] > tp @s ~-16777216 ~ ~
+[t60] > tp @s ~-8388608 ~ ~
+[t60] > tp @s ~-4194304 ~ ~
+[t60] > tp @s ~ ~ ~16777216
+[t60] > tp @s ~ ~ ~8388608
+[t60] > tp @s ~ ~ ~4194304
+[t60] > data get entity @s Pos[0] 2000
+[t60] > data get entity @s Pos[1] 2000
+[t60] > data get entity @s Pos[2] 2000
+[t60] > kill @s
+[t60] > summon minecraft:marker 3.5849045515060425 73.44119691848755 8.5
+[t60] > data get entity @s Pos[0] 1
+[t60] > data get entity @s Pos[1] 1
+[t60] > data get entity @s Pos[2] 1
+[t60] > data get entity @s Pos[0] 2000
+[t60] > data get entity @s Pos[1] 2000
+[t60] > data get entity @s Pos[2] 2000
+[t60] > kill @s
+[t60] > summon minecraft:marker 1 70 1 {Tags:["cl2"]}
+[t60] > tp @e[tag=cl2] ~ ~ ~
+[t60] > summon minecraft:marker 29999971.007 -3.25 -29999971.999
+[t60] > data get entity @s Pos[0] 1
+[t60] > data get entity @s Pos[1] 1
+[t60] > data get entity @s Pos[2] 1
+[t60] > tp @s ~-16777216 ~ ~
+[t60] > tp @s ~-8388608 ~ ~
+[t60] > tp @s ~-4194304 ~ ~
+[t60] > tp @s ~ ~ ~16777216
+[t60] > tp @s ~ ~ ~8388608
+[t60] > tp @s ~ ~ ~4194304
+[t60] > data get entity @s Pos[0] 2000
+[t60] > data get entity @s Pos[1] 2000
+[t60] > data get entity @s Pos[2] 2000
+[t60] > kill @s
+[t60] > summon minecraft:marker 29999971.507 -2.25 -29999972.499
+[t60] > data get entity @s Pos[0] 1
+[t60] > data get entity @s Pos[1] 1
+[t60] > data get entity @s Pos[2] 1
+[t60] > tp @s ~-16777216 ~ ~
+[t60] > tp @s ~-8388608 ~ ~
+[t60] > tp @s ~-4194304 ~ ~
+[t60] > tp @s ~ ~ ~16777216
+[t60] > tp @s ~ ~ ~8388608
+[t60] > tp @s ~ ~ ~4194304
+[t60] > data get entity @s Pos[0] 2000
+[t60] > data get entity @s Pos[1] 2000
+[t60] > data get entity @s Pos[2] 2000
+[t60] > kill @s
+[t60] > tp @e[tag=cl2] 8.9996 5.9994 -0.0004
+[t60] > summon minecraft:marker 8.9996 5.9994 -0.0004
+[t60] > data get entity @s Pos[0] 1
+[t60] > data get entity @s Pos[1] 1
+[t60] > data get entity @s Pos[2] 1
+[t60] > data get entity @s Pos[0] 2000
+[t60] > data get entity @s Pos[1] 2000
+[t60] > data get entity @s Pos[2] 2000
+[t60] > kill @s
+[t60] > summon minecraft:marker 2.8861753344535828 77.9443176612258 15.882782638072968
+[t60] > data get entity @s Pos[0] 1
+[t60] > data get entity @s Pos[1] 1
+[t60] > data get entity @s Pos[2] 1
+[t60] > data get entity @s Pos[0] 2000
+[t60] > data get entity @s Pos[1] 2000
+[t60] > data get entity @s Pos[2] 2000
+[t60] > kill @s
+[t60] > kill @e[tag=cl2]
+[t60] > kill @e[tag=cl]
+[t60] 29999970 0.125 70 0.500 -29999971 0.625
+[t60] 29999970 -1 -30 0.500 -1 -29999971 0.625
+[t60] 29999971 0.007 -4 0.750 -29999972 0.001
+[t60] 29999971 0.507 -3 -29999973 0.501
+[t60] 9 0.000 5 0.999 0 0.000
+[t60] 13.000 14.03623 -17.92022 True True

@@ -1,6 +1,6 @@
 // Wait() while @s is an entity: each entity keeps its own locals and continues on its own; a killed one is
 // dropped, calling the method again restarts it.
-// @mc 1.20.5-26.3
+// @mc 1.20.5-26.4.1
 // @ticks 40
 use EntityLib;
 

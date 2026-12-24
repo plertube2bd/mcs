@@ -1,0 +1,6 @@
+// @error This coordinate is out of the int32 range: use Position64 / Coord64.
+use CoordLib;
+public static void Main() {
+    var p = new Position32(3000000000.5, 0, 0);
+    m.Console.WriteLine($"{p.X.Whole}");
+}

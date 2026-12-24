@@ -7,7 +7,7 @@ MC# 소스 파일(`.mcs`)을 마인크래프트 데이터팩으로 컴파일하�
 | 항목 | 버전 | 비고 |
 |---|---|---|
 | .NET SDK | 8.0 이상 | `dotnet-install.sh --channel 8.0 --install-dir ~/.dotnet`으로 홈 디렉터리에 설치할 수 있습니다 |
-| 마인크래프트 | Java Edition **1.20.1 – 26.3** | 서버와 싱글플레이 모두 지원합니다. 그 밖의 버전은 빌드 오류입니다. |
+| 마인크래프트 | Java Edition **1.20.1 – 26.4.1** | 서버와 싱글플레이 모두 지원합니다. 그 밖의 버전은 빌드 오류입니다. |
 
 `./mcs` 스크립트는 `~/.dotnet`을 자동으로 찾으므로 `PATH`를 바꿀 필요가 없습니다.
 
@@ -42,7 +42,7 @@ public static void Main() {
   "namespace": "hello",
   "sources": ["src/*.mcs"],
   "output": "out/hello",
-  "minecraft": "1.20.1-26.3"
+  "minecraft": "1.20.1-26.4.1"
 }
 ```
 
@@ -57,7 +57,7 @@ public static void Main() {
 | `namespace` | 데이터팩 네임스페이스 (`a-z 0-9 _ . -`) | 첫 번째 소스 파일 이름 |
 | `sources` | 파일, 폴더(안의 `.mcs` 전부), 또는 `dir/*.mcs` 패턴. `mcs.json` 기준 상대 경로 | `*.mcs` |
 | `output` | 출력 폴더. `mcs.json` 기준 상대 경로 | `out/<네임스페이스>` |
-| `minecraft` | 대상 버전 또는 범위 (아래 참고) | `1.20.1-26.3` |
+| `minecraft` | 대상 버전 또는 범위 (아래 참고) | `1.20.1-26.4.1` |
 | `resources` | 데이터팩에 그대로 복사할 폴더 (월드 생성, 태그 등) | — |
 | `description` | `pack.mcmeta` 설명 | `MC# datapack: <ns> (...)` |
 | `division` | `csharp`: `/`와 `%`가 C#과 같음(0 방향). `minecraft`: 스코어보드 연산 하나, 음의 무한대 방향(기본값, [나눗셈](language.md#나눗셈과-나머지) 참고) | `minecraft` |
@@ -70,13 +70,13 @@ public static void Main() {
 ### b) 명령줄
 
 ```sh
-./mcs hello.mcs -o out/hello --mc 1.20.1-26.3
+./mcs hello.mcs -o out/hello --mc 1.20.1-26.4.1
 ```
 
 | 옵션 | 설명 | 기본값 |
 |---|---|---|
 | `<file.mcs ...>` | 소스 파일. 여러 개를 넘기면 하나의 데이터팩으로 묶입니다. | (필수) |
-| `--mc <버전>` / `--mc <최소>-<최대>` | 대상 마인크래프트 버전 또는 범위 | `1.20.1-26.3` |
+| `--mc <버전>` / `--mc <최소>-<최대>` | 대상 마인크래프트 버전 또는 범위 | `1.20.1-26.4.1` |
 | `--division csharp\|minecraft` | `/`와 `%`의 반올림 방식 (`mcs.json`의 `division`과 같음) | `minecraft` |
 | `-O0`, `--no-optimize` | 명령 최적화를 끕니다. 데이터팩 동작이 이상할 때 최적화 때문인지 확인하는 용도 | 최적화 켬 |
 | `--runtime optional\|required\|off` | MC# 런타임 모드 의존성 (`mcs.json`의 `runtime`과 같음, [런타임](runtime.md) 참고) | `optional` |
@@ -92,7 +92,7 @@ public static void Main() {
 | `--stdin <file>` | `<file>`의 내용을 디스크 대신 표준입력에서 읽음 (저장 안 한 에디터 내용) | — |
 | `--api-docs` | 내장 API 레퍼런스([docs/api.md](../api.md))를 출력 | — |
 
-`mcs run`에서만 쓰는 옵션: `--ticks <n>` (실행할 틱 수), `--do "<틱> <행동>"` (대본 행동, 여러 번 가능), `--format <n>` (실행할 팩 포맷 층). `mcs run 파일.mcs`(mcs.json 없이 파일만)는 `--mc`를 주지 않으면 최신 버전 하나만 대상으로 빌드하므로 실행 중 값(함수 매크로)이 따로 옵션 없이 동작합니다. `mcs build`와 프로젝트는 기본 범위 1.20.1 – 26.3 그대로입니다.
+`mcs run`에서만 쓰는 옵션: `--ticks <n>` (실행할 틱 수), `--do "<틱> <행동>"` (대본 행동, 여러 번 가능), `--format <n>` (실행할 팩 포맷 층). `mcs run 파일.mcs`(mcs.json 없이 파일만)는 `--mc`를 주지 않으면 최신 버전 하나만 대상으로 빌드하므로 실행 중 값(함수 매크로)이 따로 옵션 없이 동작합니다. `mcs build`와 프로젝트는 기본 범위 1.20.1 – 26.4.1 그대로입니다.
 
 ## 최적화
 
@@ -112,17 +112,17 @@ public static void Main() {
 
 ```
 $ ./mcs build
-Build succeeded: out/versions (Minecraft 1.20.1 – 26.3)
+Build succeeded: out/versions (Minecraft 1.20.1 – 26.4.1)
   base           1.20.1             3 functions
   mcs_1_20_2     1.20.2-1.20.6      4 functions
   mcs_1_21       1.21-1.21.1        4 functions
   mcs_1_21_2     1.21.2-1.21.8      4 functions
-  mcs_1_21_9     1.21.9-26.3        6 functions
+  mcs_1_21_9     1.21.9-26.4.1        6 functions
 ```
 
-- **범위(`1.20.1-26.3`)** 를 지정하면 데이터팩 하나가 만들어집니다. 각 분기는 버전별 오버레이 폴더에 들어가고, 마인크래프트가 알맞은 분기를 자동으로 고릅니다.
+- **범위(`1.20.1-26.4.1`)** 를 지정하면 데이터팩 하나가 만들어집니다. 각 분기는 버전별 오버레이 폴더에 들어가고, 마인크래프트가 알맞은 분기를 자동으로 고릅니다.
 - **단일 버전(`1.21.4`)** 을 지정하면 그 버전 전용 데이터팩이 오버레이 없이 만들어집니다.
-- **1.20.1 – 26.3 밖의 버전**(예: `1.19.4`, `26.4`)은 빌드 오류입니다.
+- **1.20.1 – 26.4.1 밖의 버전**(예: `1.19.4`, `26.5`)은 빌드 오류입니다.
 
 ### 컴파일러가 자동으로 분기하는 항목
 
@@ -134,6 +134,8 @@ Build succeeded: out/versions (Minecraft 1.20.1 – 26.3)
 | 1.21.9+ | `pack.mcmeta`가 `min_format`/`max_format` 사용 | 알맞은 필드로 출력 |
 | 1.21.9+ | 스폰 청크 삭제 (`#load` 실행 시점에 로드된 청크가 없음) | `GetWorldSpawn()`을 쓰거나 엔티티 소환·블록 설치를 하면 스폰 청크를 forceload하고, 로드가 끝난 뒤 `Main` 시작 |
 | 26.3+ | `/compute` (숫자 제공자 식) | `Q16` `*` `/`, C# `int` `/` `%`, `Math.Sin/Cos/Tan`이 도우미 함수 대신 명령 하나로 |
+| 26.4+ | 바닐라 정점 셰이더 `core/screenquad`가 `core/screentriangle`로 변경 | 후처리 효과에 알맞은 이름을 쓰고, 두 버전에 걸친 범위는 리소스팩 오버레이로 나눔 |
+| 26.4+ | 소리 `intentionally_empty` 삭제, 사인 표를 가장 가까운 항목으로 읽음 | 무음 우클릭 아이템과 `Math.Sin/Cos/Tan`을 버전에 맞게 출력 |
 
 ### 코드 안에서 분기하기 (`#if`)
 
@@ -155,7 +157,7 @@ Milli hp = 30f;
 macro.mcs(5,19): error MCS: [1.20.1] Setting maxHealth from a runtime value needs function macros (1.20.2+). Use '#if MC_1_20_2_OR_GREATER' or raise the minimum target version.
 ```
 
-해결 방법은 두 가지입니다. 코드를 `#if`로 감싸거나, 최소 버전을 올리면 됩니다 (`--mc 1.20.2-26.3`).
+해결 방법은 두 가지입니다. 코드를 `#if`로 감싸거나, 최소 버전을 올리면 됩니다 (`--mc 1.20.2-26.4.1`).
 
 심볼은 **팩 포맷 그룹의 첫 버전**에만 있습니다. `./mcs --versions`로 목록을 볼 수 있습니다:
 
@@ -286,7 +288,7 @@ python3 tests/run.py -u           # 기대 출력 다시 쓰기 — 그 뒤 git 
 | `tests/errors/*.mcs` | 컴파일이 실패해야 하고, 모든 `// @error <텍스트>` 줄이 에러에 나와야 합니다. |
 | `examples/*.mcs` | 컴파일되어야 합니다. |
 
-케이스 안의 지시문: `// @mc 1.20.2-26.3`(버전 범위), `// @ticks 100`(시뮬레이션 길이. 기본은 예약된 작업이 없을 때까지, `[Tick]` 메서드가 있으면 20틱), `// @do 5 die Steve`(플레이어 행동 스크립트, 여러 줄 가능 — 아래 참고), `// @warning <텍스트>`(빌드가 이 경고를 출력해야 함), `// @real load`(실제 서버에서는 로드만 검사 — 시뮬레이터에 없는 블록이나 엔티티 NBT에 기대는 케이스용).
+케이스 안의 지시문: `// @mc 1.20.2-26.4.1`(버전 범위), `// @ticks 100`(시뮬레이션 길이. 기본은 예약된 작업이 없을 때까지, `[Tick]` 메서드가 있으면 20틱), `// @do 5 die Steve`(플레이어 행동 스크립트, 여러 줄 가능 — 아래 참고), `// @warning <텍스트>`(빌드가 이 경고를 출력해야 함), `// @real load`(실제 서버에서는 로드만 검사 — 시뮬레이터에 없는 블록이나 엔티티 NBT에 기대는 케이스용).
 
 **시뮬레이터**(`tools/mcsim.py`)는 빌드된 데이터팩을 마인크래프트 없이 실행합니다:
 

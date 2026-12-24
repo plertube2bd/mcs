@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Runs the MC# runtime (mcs.jar) on real Fabric / NeoForge / Paper servers and checks every feature.
 
-  runtime/test/realtest.py [--loaders fabric,neoforge,paper] [--versions 26.1.2,26.2,26.3] [--keep]
+  runtime/test/realtest.py [--loaders fabric,neoforge,paper] [--versions 26.1.2,26.2,26.3,26.4.1] [--keep]
 
 Servers are downloaded once into ~/.cache/mcs/runtime-servers. For each loader and version, a fresh world gets
 two test datapacks (runtime/test/rtcheck.mcs: "runtime": "optional", rtsudo.mcs: "required") and the console
@@ -27,7 +27,7 @@ import mcsim  # noqa: E402
 
 CACHE = os.path.join(os.path.expanduser('~'), '.cache', 'mcs', 'runtime-servers')
 DLL = os.path.join(ROOT, 'src', 'Mcs.Compiler', 'bin', 'Release', 'net8.0', 'mcs.dll')
-FORMATS = {'26.1': 101, '26.1.1': 101, '26.1.2': 101, '26.2': 107, '26.3': 121}
+FORMATS = {'26.1': 101, '26.1.1': 101, '26.1.2': 101, '26.2': 107, '26.3': 121, '26.4': 129, '26.4.1': 129}
 JARS = {'fabric': 'runtime/fabric/build/libs/mcs-fabric-2.0.0.jar',
         'neoforge': 'runtime/neoforge/build/libs/mcs-neoforge-2.0.0.jar',
         'paper': 'runtime/paper/build/libs/mcs-paper-2.0.0.jar'}
@@ -77,7 +77,8 @@ def install_fabric(v, d):
 def install_neoforge(v, d):
     versions = get_json('https://maven.neoforged.net/api/maven/versions/releases/net/neoforged/neoforge')['versions']
     prefix = v + '.' if v.count('.') == 2 else v + '.0.'
-    nv = [x for x in versions if x.startswith(prefix) and not re.search(r'beta|alpha', x)][-1]
+    found = [x for x in versions if x.startswith(prefix)]
+    nv = ([x for x in found if not re.search(r'beta|alpha', x)] or found)[-1]      # a new version has only betas at first
     args = os.path.join(d, 'libraries', 'net', 'neoforged', 'neoforge', nv, 'unix_args.txt')
     if not os.path.exists(args):
         inst = fetch(f'https://maven.neoforged.net/releases/net/neoforged/neoforge/{nv}/neoforge-{nv}-installer.jar', os.path.join(d, 'installer.jar'))
@@ -210,7 +211,7 @@ def run_checks(srv, v, packs):
         ok = False
     check('Runtime.Sudo (ban-ip from a function)', ok)
     check('Runtime.Sudo with a runtime value', any('sudo-7' in l for l in srv.lines))
-    r = cmd('mcs sudo say should-not-run', r'Unknown or incomplete command|Incorrect argument|Unknown command')
+    r = cmd('mcs sudo say should-not-run', r'Unknown or incomplete command|Incorrect argument|Unknown command|only available in functions')
     check('mcs sudo is not available outside functions', isinstance(r, str) and not any(re.search(r'\[Server\] should-not-run', l) for l in srv.lines), str(r))
 
     # shortcuts
@@ -317,7 +318,7 @@ def build_packs(tmp):
     packs = {}
     for name, extra in (('rtcheck', []), ('rtsudo', ['--runtime', 'required']), ('rtactor', []), ('rtwalk', ['--runtime', 'off']), ('rtremove', [])):
         out = os.path.join(tmp, name)
-        r = subprocess.run(['dotnet', DLL, os.path.join(HERE, name + '.mcs'), '-o', out, '-n', name, '--mc', '26.1-26.3'] + extra,
+        r = subprocess.run(['dotnet', DLL, os.path.join(HERE, name + '.mcs'), '-o', out, '-n', name, '--mc', '26.1-26.4.1'] + extra,
                            capture_output=True, text=True, env=dict(os.environ, PATH=os.path.expanduser('~/.dotnet') + os.pathsep + os.environ['PATH']))
         if r.returncode != 0:
             sys.exit(r.stdout + r.stderr)
@@ -328,7 +329,7 @@ def build_packs(tmp):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--loaders', default='fabric,neoforge,paper')
-    ap.add_argument('--versions', default='26.1.2,26.2,26.3')
+    ap.add_argument('--versions', default='26.1.2,26.2,26.3,26.4.1')
     ap.add_argument('--keep', action='store_true', help='keep the server folders of the last run')
     a = ap.parse_args()
     # Paper colours its console output, which the checks cannot read

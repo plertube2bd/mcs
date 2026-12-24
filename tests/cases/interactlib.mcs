@@ -1,6 +1,6 @@
 // InteractLib: look at an interactable (hover), press it with a right-click (stick), look away (unhover).
 // Two players look at the same object: it stays hovered until both look away. Each press remembers the player.
-// @mc 1.20.1-26.3
+// @mc 1.20.1-26.4.1
 // @ticks 14
 // @do 0 join Steve
 // @do 0 join Alex

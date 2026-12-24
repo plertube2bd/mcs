@@ -19,7 +19,7 @@ Kinds of tests
   docs/api.md               must equal `mcs --api-docs` (-u regenerates it).
 
 Directives (comment lines anywhere in a case):
-  // @mc 1.20.2-26.3        version range to build (default: the compiler's default range)
+  // @mc 1.20.2-26.4.1        version range to build (default: the compiler's default range)
   // @ticks 100             ticks to simulate (default: until nothing is scheduled; 20 with #tick functions)
   // @do 5 die Steve        scripted player action at a tick (see tools/mcsim.py); repeatable
   // @warning <text>        the build must print a warning containing <text>; repeatable

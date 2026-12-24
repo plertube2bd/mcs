@@ -172,13 +172,21 @@ class Server:
         out = ' '.join(self.run('scoreboard players list'))
         m = re.search(r'There (?:are|is) \d+ tracked [^:]*:\s*(.*)$', out)
         holders = [h.strip() for h in m.group(1).split(',')] if m else []
+        holders = [h for h in holders if h and not re.fullmatch(r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}', h)]
         result = {}
-        for h in holders:
-            if not h or re.fullmatch(r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}', h):
-                continue
-            for line in self.run(f'scoreboard players list {h}'):
-                for obj, val in re.findall(r'\[([^\]]+)\]: (-?\d+)', line):
-                    result[(h, obj)] = int(val)
+        for i in range(0, len(holders), 200):        # sent together: waiting for each answer would cost a tick per holder
+            batch, start, k = holders[i:i + 200], len(self.lines), 0
+            for h in batch:
+                self.mark += 1
+                self.send(f'scoreboard players list {h}')
+                self.send(f'say MCSMARK{self.mark}')
+            end = self.wait_for(rf'\bMCSMARK{self.mark}\b', start)
+            for line in self.lines[start:end]:
+                if re.search(r'\bMCSMARK\d+\b', line):
+                    k += 1                               # the next holder's answer follows
+                else:
+                    for obj, val in re.findall(r'\[([^\]]+)\]: (-?\d+)', line):
+                        result[(batch[k], obj)] = int(val)
         return result
 
     def stop(self):

@@ -1,6 +1,6 @@
 # MC# runtime (mcs.jar)
 
-A server mod / plugin for MC# datapacks, for **Fabric, NeoForge and Paper**. Each jar works on **Minecraft 26.1 – 26.3**. Datapacks work without it; with it installed you get:
+A server mod / plugin for MC# datapacks, for **Fabric, NeoForge and Paper**. Each jar works on **Minecraft 26.1 – 26.4.1**. Datapacks work without it; with it installed you get:
 
 1. **Fast paths**: some operations are computed in one step instead of tens to hundreds of commands, with bit-identical results.
 2. **Permission level 3–4 commands**: `Runtime.Sudo(...)` lets datapack functions run `ban`, `op`, `whitelist`, `stop` …
@@ -50,7 +50,7 @@ Runtime.Sudo("whitelist on");                                            // need
 Runtime.Sudo($"ban {name} cheating");                                    // runtime values work too (macro)
 ```
 
-`Runtime.Sudo` runs the command with permission level 4, right there in the function. It **only works in function files**: players, the console and command blocks cannot use `mcs sudo` (the jar only allows it in the context functions are parsed in). Anyone who can `/function` (level 2) can still run a function that uses it, so only use it in datapacks you trust.
+`Runtime.Sudo` runs the command with permission level 4, right there in the function. It **only works in function files**: players, the console and command blocks cannot use `mcs sudo` (up to 26.3 the jar only allows it in the context functions are parsed in; on 26.4+ the command itself refuses to run outside a function). Anyone who can `/function` (level 2) can still run a function that uses it, so only use it in datapacks you trust.
 
 - A **constant** command is written as is: level 2 can run exactly that command, nothing else.
 - With a **run-time value** the line has to be a macro, so level 2 can call it with **any text** in place of the value (`Runtime.Sudo($"ban {name} …")` lets them ban anyone). The compiler warns, and rejects a value in the command name or in `execute` / `return` commands.
@@ -59,7 +59,7 @@ Runtime.Sudo($"ban {name} cheating");                                    // runt
 
 ### Operations with a fast path
 
-| Operation | 26.1–26.2 | 26.3 |
+| Operation | 26.1–26.2 | 26.3+ |
 |---|---|---|
 | `Q16` `*` `/`, `Milli` `*` `/`, C# `int` `/` `%` | fast path | mostly `/compute` (already one command) |
 | `Math.Sin` / `Cos` / `Tan` | fast path (same table + interpolation) | `/compute` |
@@ -142,7 +142,7 @@ int n = cmd("data get storage game:mcs v");   // a command's result
 
 ```sh
 runtime/build.sh
-python3 runtime/test/realtest.py                       # Fabric, NeoForge, Paper × 26.1.2, 26.2, 26.3
+python3 runtime/test/realtest.py                       # Fabric, NeoForge, Paper × 26.1.2, 26.2, 26.3, 26.4.1
 python3 runtime/test/realtest.py --loaders paper --versions 26.3
 python3 runtime/test/jitdiff.py                        # native execution vs vanilla: scores, storage, output
 python3 runtime/test/bench.py [--no-mod]               # timing
@@ -154,6 +154,6 @@ Servers are downloaded once into `~/.cache/mcs/runtime-servers`. Each gets two t
 
 | Folder | Contents |
 |---|---|
-| `runtime/common/` | Shared code (vanilla Minecraft classes only); compiles to identical bytecode against 26.1.2, 26.2 and 26.3 |
+| `runtime/common/` | Shared code (vanilla Minecraft classes only); compiled against 26.3. `Compat.java` holds what differs in 26.4+ (the split command trees, reached by reflection) |
 | `runtime/fabric/`, `neoforge/`, `paper/` | Loader glue (command registration, ticks, chat, disconnects) |
 | `runtime/test/` | Real-server tests |

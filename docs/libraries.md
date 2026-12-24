@@ -13,6 +13,7 @@ MC# ships with built-in libraries. All of them compile into the datapack itself,
 | **PlayerLib** | `use PlayerLib;` | `Player` (control, inventory slots, effects, …), `Slot`, `GameMode` |
 | **TuiLib** | `use TuiLib;` | Clickable chat `Button`, styled `Text`, `Tui.Menu`/`Print`/`Title` |
 | **MathLib** | `use MathLib;` | `Math.Sin`/`Cos`/`Tan`, `Math.FloorDiv`/`FloorMod`, `Math.PI`/`Tau`/`Deg2Rad`/`Rad2Deg` |
+| **CoordLib** | `use CoordLib;` | `Spherical` (distance + yaw / pitch, θ / φ), `Position32` / `Position64` (int32 / int64 blocks + 1/1000: beyond the ±2147483 of `Milli`), `Vec3` |
 | **ItemLib** | `use ItemLib;` | Item objects (`new Item(id) { Name = … }`), `m.GiveObject`, `[OnRightClickObject]` |
 | **GuiLib** | `use GuiLib;` | `Gui.SetDisplay`/`ClearDisplay`, `Board` (sidebar / tab list / below name), `BossBar` |
 | **WorldLib** | `use WorldLib;` | `World.Time()`/`SetTime`, `World.Weather`, `Difficulty`, `GameRule`, world border, `Dimension`, `World.Run(dimension, …)` |
@@ -21,16 +22,17 @@ MC# ships with built-in libraries. All of them compile into the datapack itself,
 | **NbtLib** | `use NbtLib;` | `Storage.Get`/`Set`/`Has`/`Remove`/…, `Nbt.Get`/`Set`/`Merge` for entities and block entities |
 | **TeamLib** | `use TeamLib;` | `Team` (colors, prefixes, members), `Objective` (`kills[player] += 1`) |
 | **CutsceneLib** | `use CutsceneLib;` | `Camera` (fixed / moving cameras, first-person view of an entity), `Actor` (skinned player-like characters that walk; pathfinding with [mcs.jar](runtime.md)) |
+| **ModelLib** | `use ModelLib;` | `Model` (a glTF model from Blender drawn as coloured plates on item displays, with its animations; Minecraft 1.21.11+) |
 | **InteractLib** | `use InteractLib;` | `Interactable` (look rays, hover / unhover / press handlers, remembers who pressed), `Player.Id`, `Player.ById` |
 | **ZoneLib** | `use ZoneLib;` | `Zone.Box` (named box zones with enter / leave handlers), `Contains`, `Count`, `Players` |
 | **TimeLib** | `use TimeLib;` | `Timer.After` / `Every` / `Cancel`, `Cooldown` (per-player countdowns), `Tween` (a number over time) |
 
 ### IDs are checked per version
 
-Every block, item, entity, and effect ID is checked against the real data of each target version. That data was extracted from Mojang's data generator for every release from 1.20.1 to 26.3, and content behind experimental feature flags was excluded.
+Every block, item, entity, and effect ID is checked against the real data of each target version. That data was extracted from Mojang's data generator for every release from 1.20.1 to 26.4.1, and content behind experimental feature flags was excluded.
 
 ```
-error MCS: [1.20.1, …, 1.21.2-1.21.3] The block 'pale_oak_log' does not exist in this version (exists in: 1.21.4 – 26.3). Use #if or change the target versions.
+error MCS: [1.20.1, …, 1.21.2-1.21.3] The block 'pale_oak_log' does not exist in this version (exists in: 1.21.4 – 26.4.1). Use #if or change the target versions.
 error MCS: Only vanilla (minecraft:) block IDs are allowed — the datapack must not depend on other packs or mods: 'create:cogwheel'
 ```
 
@@ -532,6 +534,67 @@ How it works:
 - The helpers and the table are only emitted when used.
 - **26.3+ (`/compute`):** the operations above become single commands that evaluate a number-provider expression — `Q16 *` (≈5× faster), `Q16 /` (≈11× faster when the divisor is below 128.0; larger divisors keep the long division), `int` `/` and `%` (≈2.7× faster) and `Sin`/`Cos`/`Tan` (≈13× faster). Results of `*`, `/` and `%` are bit-for-bit the same as on older versions. The trig functions read the game's own 65536-entry sine table and correct to first order, which is a bit more accurate (worst case about 1.6/65536 instead of 1.8/65536), so their last digit can differ from older versions. One difference: a `Q16` multiplication whose result does not fit (beyond ±32768) gives 0 on 26.3 instead of a wrapped value.
 
+## CoordLib
+
+Spherical coordinates, and positions stored in scores with more range than `Milli`.
+
+```csharp
+use CoordLib;
+use PlayerLib;
+
+static Position32 home = new Position32(29999999.125, 64, -5.5);        // int32 blocks + 1/1000
+static Position64 star = new Position64(9000000000000L, 0, -40L);       // int64 blocks + 1/1000
+
+[OnRightClick("carrot_on_a_stick")] static void Use(Player p) {
+    var here = Position32.Of(p.Position);                 // read from the world, exact anywhere in it
+    Spherical s = here.SphericalTo(home);                 // distance and direction
+    m.Console.WriteLine($"{here} → {home}: {s.Radius} blocks, yaw {s.Yaw}, pitch {s.Pitch}");
+
+    here.Add(new Spherical(5, s.Yaw, 0));                 // 5 blocks towards home
+    m.SetBlock("glowstone", here.ToPosition());
+    m.SetBlock("stone", p.Position.OffsetSpherical(3, 90, -45));   // straight in a command, no math
+}
+```
+
+### Spherical coordinates
+
+Angles are in **degrees** and are Minecraft's own: yaw 0 = south (+z), 90 = west, 180 = north, −90 = east; pitch −90 = up, 90 = down.
+
+| Member | |
+|---|---|
+| `position.OffsetSpherical(radius, yaw, pitch)` / `(spherical)` | The point that far away in that direction, as a `Position`. The game computes it (`rotated … positioned ^ ^ ^r`): the cheapest way. Constants work on every version, run-time values need 1.20.2+. Code run there (`Exec.At`) also gets that rotation |
+| `new Spherical(radius, yaw, pitch)` | Fields `Radius` (`Milli`), `Yaw`, `Pitch` (`Q16`) |
+| `Spherical.FromPolar(radius, theta, phi)`, `Theta()`, `Phi()` | The angles of mathematics: θ from straight up (+y), φ around the y axis from +x towards +z (yaw = φ − 90, pitch = θ − 90) |
+| `spherical.ToVec3()`, `vec3.ToSpherical()`, `vec3.Length()` | Conversions in scores, on every version |
+
+- `ToSpherical` (CORDIC): angles within 0.0001°, the radius within 0.001 up to about 50,000 blocks and within 0.02 up to 1,000,000. A radius above 2147483.647 gives 2147483.647.
+- `ToVec3` (the sine table of MathLib): within about 0.003 % of the radius — 0.03 blocks at 1000.
+- Cost: one `ToSpherical` is a few hundred commands; avoid calling it for many entities every tick.
+
+### Position32, Position64
+
+Each axis is a `Coord32` (`Whole`: int32) or `Coord64` (`Hi`, `Lo`: int64) plus `Frac`, 0 to 0.999, which is **always added**: −0.25 is −1 + 0.75.
+
+| | Range | Use |
+|---|---|---|
+| `Milli` × 3 | ±2,147,483.647 | `Vec3`, offsets |
+| `Position32` | ±2,147,483,648 | anything in a Minecraft world (±30,000,000) |
+| `Position64` | ±9.2 × 10¹⁸ | spaces larger than a world |
+
+| Member | |
+|---|---|
+| `new Position32(x, y, z)`, `new Position64(x, y, z)` | Constants are exact, fractions and `long` included. Run-time values: `int`, `Milli`, `Q16` (a run-time `long` is 32 bits in MC#) |
+| `Position32.Of(position)`, `Position64.Of(position)` | Reads any `Position`, rounded to 1/1000. The chunk must be loaded, otherwise the result is 0 |
+| `ToPosition()` | For commands (1.20.2+). A `Position64` outside the int range makes the command fail; it never wraps to another place |
+| `ToBlock()` | The block as absolute whole coordinates (1.20.2+), also for the two corners of `FillBlock` |
+| `Add(x, y, z)`, `Add(vec3)`, `Add(spherical)` | Changes this position; `Position64` also has `Add` / `Sub` with another one. A constant that does not fit in the parameter is a compile error: add far distances with `p.X.Add(new Coord64(5000000000L))` |
+| `a.Minus(b)`, `a.DistanceTo(b)`, `a.SphericalTo(b)`, `a.Same(b)` | `Minus` gives the `Vec3` from b to a. An axis further apart than `Milli` holds gives ±2147483.647 |
+| `p.X.Add`, `Sub`, `Minus`, `CompareTo`, `ToText()` | One axis. Printing (`{p}`, `ToText`) needs 1.20.2+ |
+
+To show part of a larger space, keep an origin and place things relative to it: `var d = star.Minus(origin); Position32 p = …; p.Add(d);`.
+
+`new Position(x, y, z)` itself also takes constants and run-time `int`s beyond ±2147483; only run-time `Milli` values are limited to it. A `Position` variable keeps the coordinates of the moment it was assigned.
+
 ## ItemLib
 
 ```csharp
@@ -558,7 +621,7 @@ static Item wand = new Item("carrot_on_a_stick") { Name = "Magic Wand", Lore = "
 - **Right-click on any other item** needs **1.20.5+** (with an older version in the range it is a compile error — build with `--mc 1.20.5-…`). The item gets a use action that never finishes (`food` component on 1.20.5–1.21.1, a silent `consumable` on 1.21.2+), and a `using_item` advancement runs the handler. Holding the button down counts as one click. Limits: on 1.20.5–1.21.1 the player shows the eating animation and sound while holding the button; items with their own right-click action (bow, shield, spawn eggs, …) keep it; block items still place blocks when aimed at a block.
 
 ```csharp
-// @mc 1.20.5-26.3
+// @mc 1.20.5-26.4.1
 static Item staff = new Item("stick") { Name = "Staff" };
 [OnRightClickObject(nameof(staff))] static void Cast(Player p) { p.SendMessage("Cast!"); }
 ```
@@ -859,6 +922,42 @@ Everything from `EntityObject` works too (`Teleport`, `Kill`, `AddTag`, `Ride`, 
 
 ---
 
+## ModelLib
+
+A 3D model from a glTF 2.0 file (`.gltf` / `.glb`: Blender, Maya …), drawn without any mod: every triangle becomes two **flat, coloured plates** (resource-pack item model elements with a triangle-shaped alpha mask), the bones are item displays that ride on one invisible root, and the file's animations are played by updating the bones' transformations. Needs **Minecraft 1.21.11+** (elements that rotate on several axes) and a resource pack: the plates are written into the project's resource pack on every build (`"resourcepack"` in `mcs.json` is optional).
+
+```csharp
+use ModelLib;
+use PlayerLib;
+
+public static void Spawn() {
+    var fox = Model.Spawn("fox.glb", Position.Here, 0.013f);   // scale: the file's units × 0.013 = blocks
+    fox.Play("Run", loop: true);
+}
+public static void Clear() { foreach (var m in Entities.All<Model>()) m.Kill(); }
+```
+
+| Member | |
+|---|---|
+| `Model.Spawn(file, pos, scale = 1)` | A new model. `file` and `scale` are constants; the file is read when compiling (path relative to the source file). 1 unit = 1 block |
+| `Play(animation = "", loop = false, step = 2)` | Plays the animation of that name (the first one without a name). Every `step` ticks (1–59) the bones get their next pose; the client moves them smoothly in between. A larger `step` is cheaper |
+| `Stop()` / `IsPlaying` | Stops where it is / is it playing? |
+| `Kill()` | Removes the model and all its bones. (`Teleport` moves the root and the bones with it) |
+| `Model.Duration(file, animation = "", step = 2)` | Ticks until one play has finished (a constant, the 2-tick start included): `Wait(Model.Duration("fox.glb", "Run"))` |
+
+**What gets drawn**
+
+- Skinned meshes (the first skin's joints, one display per bone) and meshes attached to nodes (a rigid bone each). Triangles go to the bone with the most weight on their corners. Skinning is **rigid**: a triangle moves with one bone, so a bone's mesh does not stretch. Add bones where a joint has to bend.
+- Colours are flat per triangle: the material's base colour, vertex colours and the base-colour **PNG** texture (sampled at the triangle's centre) are multiplied, then reduced to a palette of 64 colours per model. **JPEG** and 16-bit textures are not read (the base colour is used; the build warns): export PNG.
+- Plates have two sides, so closed meshes also show from inside. The front side is the one where the triangle's winding is counter-clockwise (Blender's front).
+- Blender: *File → Export → glTF 2.0*, enable **Skinning** and **Animation**, apply modifiers, **triangulate** the mesh. Skeleton and mesh must be in the same scene.
+- A model with more than 8000 plates draws and loads slowly (the build warns); more than 40000 is an error. Reduce the mesh with the **Decimate** modifier.
+- Not supported yet: shape keys, several skins, rotating the whole model with `Face` (the bones do not inherit the root's yaw), cubic interpolation tangents (the key values are used).
+
+**Cost**: one `data merge` per bone every `step` ticks and per playing instance. Measured on a vanilla 26.3 server (24-bone fox): 1 instance 1.3 ms/tick, 10 instances 2.3 ms, 50 instances 8.6 ms (`step = 2`). Client drawing cost is not measured.
+
+---
+
 ## InteractLib
 
 Things players can **look at and press**: a floating button, a door, a prop. It replaces the usual hand-written look rays (`anchored eyes positioned ^ ^ ^k as @e[...]` repeated 12–16 times, hover bookkeeping, remembering who pressed).
@@ -984,7 +1083,7 @@ When a new Minecraft version comes out:
 
 1. Run the data generator for each version: `java -DbundlerMainClass=net.minecraft.data.Main -jar server.jar --reports --output <gen>/<ver>/out`.
 2. Find feature-flagged IDs with `tools/probe_ids.sh`. It needs a server folder with an accepted EULA.
-3. Run `python3 tools/gen_mcdata.py <gen>`.
+3. Run `python3 tools/gen_mcdata.py <gen>` (`--append` only adds the new groups, and only needs their reports).
 
 ## Raw components
 

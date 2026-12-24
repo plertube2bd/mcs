@@ -113,11 +113,13 @@ public final class Jit {
             @Override public Identifier id() { return id; }
             @Override public List<UnboundEntryAction<CommandSourceStack>> entries() { return entries; }
         };
-        return new CommandFunction<>() {
+        return new CommandFunction<CommandSourceStack>() {
             @Override public Identifier id() { return id; }
             @Override public InstantiatedFunction<CommandSourceStack> instantiate(CompoundTag args, CommandDispatcher<CommandSourceStack> d) throws FunctionInstantiationException {
                 return instance;
             }
+            /** The same method in 26.4+ (not in the interface this is compiled against, so without @Override). */
+            public InstantiatedFunction<CommandSourceStack> instantiate(CompoundTag args) { return instance; }
         };
     }
 

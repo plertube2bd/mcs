@@ -1,11 +1,11 @@
 package mcs.runtime.interp;
 
 import com.mojang.brigadier.CommandDispatcher;
+import mcs.runtime.Compat;
 import mcs.runtime.McsRuntime;
 import mcs.runtime.Symbols;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -17,8 +17,8 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 import static com.mojang.brigadier.arguments.StringArgumentType.getString;
-import static com.mojang.brigadier.arguments.StringArgumentType.greedyString;
-import static com.mojang.brigadier.arguments.StringArgumentType.word;
+import static mcs.runtime.Compat.greedyString;
+import static mcs.runtime.Compat.word;
 import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
@@ -59,10 +59,10 @@ public final class Repl {
 
     public static void register(CommandDispatcher<CommandSourceStack> d) {
         int level = McsRuntime.config().interpreterLevel;
-        d.register(literal("mcsi").requires(s -> McsRuntime.hasLevel(s, level))
+        d.register(literal("mcsi").requires(Compat.level(level))
             .executes(c -> toggle(c.getSource()))
             .then(literal("run").then(argument("code", greedyString()).executes(c -> submit(c.getSource(), getString(c, "code")))))
-            .then(literal("use").then(argument("pack", word()).suggests((c, b) -> SharedSuggestionProvider.suggest(Symbols.packs().keySet(), b))
+            .then(literal("use").then(argument("pack", word()).suggests(Compat.suggestions((c, b) -> Compat.suggest(Symbols.packs().keySet(), b)))
                 .executes(c -> use(c.getSource(), getString(c, "pack")))))
             .then(literal("vars").executes(c -> vars(c.getSource())))
             .then(literal("reset").executes(c -> { session(who(c.getSource())).locals.clear(); McsRuntime.info(c.getSource(), "mcsi: variables cleared"); return 1; }))

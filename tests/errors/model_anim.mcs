@@ -1,0 +1,4 @@
+// @mc 1.21.11-26.4.1
+use ModelLib;
+public static void Main() { var a = Model.Spawn("../cases/model_arm.glb", Position.Here); a.Play("Nope"); }
+// @error No model of this project has an animation 'Nope'

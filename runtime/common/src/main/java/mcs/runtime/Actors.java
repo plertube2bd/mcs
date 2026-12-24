@@ -122,7 +122,7 @@ final class Actors {
 
     private static float turn(float from, float to) {
         float d = Mth.wrapDegrees(to - from);
-        return from + Mth.clamp(d, -TURN_PER_TICK, TURN_PER_TICK);
+        return from + Math.clamp(d, -TURN_PER_TICK, TURN_PER_TICK);
     }
 
     // ---------------------------------------------------------------- arm swing

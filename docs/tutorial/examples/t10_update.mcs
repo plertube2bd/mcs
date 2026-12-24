@@ -1,5 +1,5 @@
 // Tutorial 10: moving saved data to a new version, and removing the pack
-// @mc 1.20.5-26.3
+// @mc 1.20.5-26.4.1
 // @ticks 5
 static int coins = 10;
 

@@ -1,6 +1,6 @@
 // CutsceneLib: cameras (spectate) and actors (mannequins with skins). Without the runtime mod, actors walk in
 // a straight line (a macro tp per tick) and Swing does nothing.
-// @mc 1.21.9-26.3
+// @mc 1.21.9-26.4.1
 // @args --runtime off
 // @do 0 join Steve
 // @ticks 8

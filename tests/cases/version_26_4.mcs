@@ -1,0 +1,18 @@
+// Content added in Minecraft 26.4, and #if for it: older layers must not contain it.
+// @mc 26.3-26.4.1
+// @args --runtime off
+// @real load
+use EntityLib;
+use BlockLib;
+
+public static void Main() {
+#if MC_26_4_OR_GREATER
+    BrittleIce ice = new BrittleIce();
+    m.SetBlockObject(ice, GetWorldSpawn());
+    Entity f = new Entity(EntityType.Frostbite);
+    m.SpawnEntityObject(f, GetWorldSpawn());
+    m.Console.WriteLine("26.4");
+#else
+    m.Console.WriteLine("older");
+#endif
+}

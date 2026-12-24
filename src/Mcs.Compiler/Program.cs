@@ -17,7 +17,7 @@ public static class Program
           mcs update-check                             Is GitHub main newer than this compiler? (skipped without a network)
 
         options:
-          --mc <version|min-max>   Target Minecraft version (default: 1.20.1-26.3; 'mcs run file.mcs': newest)
+          --mc <version|min-max>   Target Minecraft version (default: 1.20.1-26.4.1; 'mcs run file.mcs': newest)
           --runtime <mode>         MC# runtime mod (mcs.jar, Minecraft 26.1+): optional (default: faster paths when
                                    the mod is installed; without it, a warning to the first player once),
                                    required (the pack only starts with the mod; enables Runtime.Sudo) or off
@@ -52,7 +52,7 @@ public static class Program
           --format <n>             Pack format to simulate (default: the newest layer)
 
         mcs.json:
-          { "namespace": "hello", "sources": ["src/*.mcs"], "output": "out/hello", "minecraft": "1.20.1-26.3", "resources": "res",
+          { "namespace": "hello", "sources": ["src/*.mcs"], "output": "out/hello", "minecraft": "1.20.1-26.4.1", "resources": "res",
             "division": "minecraft", "runtime": "optional", "language": "{LANG}",
             "resourcepack": "rp", "resourcepackOutput": "out/hello_rp", "resourcepackZip": false, "deploy": "My Instance", "world": "New World" }
         """;
@@ -361,6 +361,7 @@ public static class Compiler
             CSharpSyntaxTree.ParseText(Prelude.Source, baseOpts, "<prelude>"),
             CSharpSyntaxTree.ParseText(PreludeGen.Source, baseOpts, "<prelude-generated>"),
             CSharpSyntaxTree.ParseText(Prelude.GlobalUsings, baseOpts, "<usings>"),
+            CSharpSyntaxTree.ParseText(CoordLib.Source, baseOpts, CoordLib.FileName),
         };
 
         // Build once per version group (branching at build time)

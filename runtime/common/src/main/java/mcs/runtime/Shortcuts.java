@@ -5,7 +5,6 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.context.ContextChain;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.tree.CommandNode;
-import com.mojang.brigadier.tree.LiteralCommandNode;
 import com.mojang.brigadier.tree.RootCommandNode;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.execution.ChainModifiers;
@@ -15,12 +14,13 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 
-import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static com.mojang.brigadier.arguments.StringArgumentType.getString;
-import static com.mojang.brigadier.arguments.StringArgumentType.greedyString;
+import static mcs.runtime.Compat.greedyString;
 import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
@@ -32,8 +32,8 @@ import static net.minecraft.commands.Commands.literal;
 final class Shortcuts {
     private Shortcuts() {}
 
-    private static final List<LiteralCommandNode<CommandSourceStack>> installed = new ArrayList<>();
-    private static CommandDispatcher<CommandSourceStack> installedIn;
+    private static final Set<String> installed = new HashSet<>();
+    private static RootCommandNode<?> installedIn;
 
     static boolean hidden(Identifier id) {
         if (id.getNamespace().equals("minecraft")) return true;
@@ -46,40 +46,36 @@ final class Shortcuts {
     }
 
     static void install(MinecraftServer s) {
-        CommandDispatcher<CommandSourceStack> d = s.getCommands().getDispatcher();
-        if (installedIn == d) removeInstalled(d);   // same dispatcher (e.g. only the functions were reloaded)
+        List<RootCommandNode<?>> roots = Compat.roots(s);
+        if (installedIn == roots.getFirst()) removeInstalled(roots);   // same commands (e.g. only the functions were reloaded)
         installed.clear();
-        installedIn = d;
+        installedIn = roots.getFirst();
         if (!McsRuntime.config().shortcuts) return;
-        RootCommandNode<CommandSourceStack> root = d.getRoot();
-        int n = 0;
+        CommandDispatcher<CommandSourceStack> d = new CommandDispatcher<>();
         for (Identifier id : s.getFunctions().getFunctionNames()) {
             if (hidden(id)) continue;
             String name = id.toString();
-            if (root.getChild(name) != null) continue;   // never shadow a real command
-            String fn = name;
-            LiteralCommandNode<CommandSourceStack> node = literal(name)
-                .requires(src -> McsRuntime.hasLevel(src, 2))
-                .executes(new Run(fn, false))
-                .then(argument("arguments", greedyString()).executes(new Run(fn, true)))
-                .build();
-            root.addChild(node);
-            installed.add(node);
-            n++;
+            if (roots.getFirst().getChild(name) != null) continue;   // never shadow a real command
+            d.register(literal(name)
+                .requires(Compat.level(2))
+                .executes(new Run(name, false))
+                .then(argument("arguments", greedyString()).executes(new Run(name, true))));
+            installed.add(name);
         }
-        if (n > 0) McsRuntime.LOG.info("MC# runtime: {} function shortcuts (/<namespace>:<function>)", n);
+        List<RootCommandNode<?>> added = Compat.convert(d);
+        for (int i = 0; i < roots.size(); i++) addAll(roots.get(i), added.get(i));
+        if (!installed.isEmpty()) McsRuntime.LOG.info("MC# runtime: {} function shortcuts (/<namespace>:<function>)", installed.size());
     }
 
     @SuppressWarnings("unchecked")
-    private static void removeInstalled(CommandDispatcher<CommandSourceStack> d) {
-        RootCommandNode<CommandSourceStack> root = d.getRoot();
-        Map<String, CommandNode<CommandSourceStack>> children = (Map<String, CommandNode<CommandSourceStack>>) Reflect.get(root, "children");
-        Map<String, ?> literals = (Map<String, ?>) Reflect.get(root, "literals");
-        for (var node : installed) {
-            if (children.get(node.getName()) == node) {
-                children.remove(node.getName());
-                literals.remove(node.getName());
-            }
+    private static <S> void addAll(RootCommandNode<S> root, RootCommandNode<?> from) {
+        for (CommandNode<?> n : from.getChildren()) root.addChild((CommandNode<S>) n);
+    }
+
+    private static void removeInstalled(List<RootCommandNode<?>> roots) {
+        for (RootCommandNode<?> root : roots) {
+            ((Map<?, ?>) Reflect.get(root, "children")).keySet().removeAll(installed);
+            ((Map<?, ?>) Reflect.get(root, "literals")).keySet().removeAll(installed);
         }
     }
 

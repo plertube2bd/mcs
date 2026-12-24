@@ -662,7 +662,7 @@ class Sim:
             v = F(p['input'])
             return f32(float((math.floor if t == 'floor' else math.ceil)(v)))
         if t in ('sin', 'cos'):
-            return mth_sin(F(p['input']), t == 'cos')
+            return mth_sin(F(p['input']), t == 'cos', self.pack.format >= 129)
         if t == 'negate':
             return -F(p['input'])
         if t == 'abs':
@@ -1038,14 +1038,15 @@ class Sim:
             self.here = old
 
     @staticmethod
-    def local_offset(h, left, up, fwd):
+    def local_offset(h, left, up, fwd, rounded=False):
         """^left ^up ^forward as a world offset (the game's LocalCoordinates)."""
-        r = math.radians
-        f, f1 = math.cos(r(h.yaw + 90)), math.sin(r(h.yaw + 90))
-        f2, f3 = math.cos(r(-h.pitch)), math.sin(r(-h.pitch))
-        f4, f5 = math.cos(r(-h.pitch + 90)), math.sin(r(-h.pitch + 90))
-        v1 = (f * f2, f3, f1 * f2)
-        v2 = (f * f4, f5, f1 * f4)
+        def cs(deg):                                # Mth.cos/sin of a float angle in degrees
+            a = f32(f32(deg) * f32(0.017453292))
+            return mth_sin(a, True, rounded), mth_sin(a, False, rounded)
+        yaw, pitch = f32(h.yaw), f32(h.pitch)
+        (f, f1), (f2, f3), (f4, f5) = cs(yaw + 90), cs(-pitch), cs(-pitch + 90)
+        v1 = (f32(f * f2), f3, f32(f1 * f2))
+        v2 = (f32(f * f4), f5, f32(f1 * f4))
         v3 = (-(v1[1] * v2[2] - v1[2] * v2[1]), -(v1[2] * v2[0] - v1[0] * v2[2]), -(v1[0] * v2[1] - v1[1] * v2[0]))
         return tuple(v1[i] * fwd + v2[i] * up + v3[i] * left for i in range(3))
 
@@ -1056,7 +1057,7 @@ class Sim:
                 raise CommandError('cannot mix world and local coordinates')
             left, up, fwd = (float(k[1:]) if len(k) > 1 else 0.0 for k in toks)
             oy = eye_height(c) if h.eyes else 0.0
-            dx, dy, dz = self.local_offset(h, left, up, fwd)
+            dx, dy, dz = self.local_offset(h, left, up, fwd, self.pack.format >= 129)
             return (h.x + dx, h.y + oy + dy, h.z + dz)
         out = []
         for k, base in zip(toks, (h.x, h.y, h.z)):
@@ -1179,6 +1180,14 @@ class Sim:
                     i += 4
             elif w == 'anchored':
                 ctxs = [(c, self.here_of(c, p)._replace(eyes=t[i + 1] == 'eyes')) for c, p in ctxs]
+                i += 2
+            elif w == 'summon':                         # a new entity here, which becomes the executor (1.19.4+)
+                new = []
+                for c, p in ctxs:
+                    h = self.here_of(c, p)
+                    self.summon(f'summon {t[i + 1]} {h.x!r} {h.y!r} {h.z!r}', c)
+                    new.append((self.entities[-1], self.here_of(c, p)))
+                ctxs = new
                 i += 2
             elif w == 'align':
                 def al(h, axes):
@@ -1490,11 +1499,16 @@ def f32(x):
 _SIN = None
 
 
-def mth_sin(x, cos=False):
-    """net.minecraft.util.Mth.sin/cos: a 65536-entry float table indexed by (long)(x·10430.378…) & 65535."""
+def mth_sin(x, cos=False, rounded=False):
+    """net.minecraft.util.Mth.sin/cos: a 65536-entry float table indexed by (long)(x·10430.378…) & 65535.
+    rounded (26.4+): the index of |x| is rounded to the nearest entry, and the entries at 0, π/2, π, 3π/2 are exact."""
     global _SIN
     if _SIN is None:
         _SIN = [f32(math.sin(i / 10430.378350470453)) for i in range(65536)]
+    if rounded:
+        i = int(abs(x) * 10430.378350470453 + (16384.0 if cos else 0.0) + 0.5) & 65535
+        r = {0: 0.0, 16384: 1.0, 32768: 0.0, 49152: -1.0}.get(i, _SIN[i])
+        return -r if x < 0 and not cos else r
     v = x * 10430.378350470453 + (16384.0 if cos else 0.0)
     return _SIN[int(v) & 65535]                       # int() truncates toward zero, like d2l
 

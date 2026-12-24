@@ -1,5 +1,5 @@
 // Recursion keeps NString / NArray locals and temporaries (they live in storage, not scores).
-// @mc 1.20.2-26.3
+// @mc 1.20.2-26.4.1
 static void Str(int n) {
     NString s = $"v{n}";
     if (n > 0) Str(n - 1);

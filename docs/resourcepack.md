@@ -18,7 +18,7 @@ An MC# project builds a **resource pack** next to its datapack. Since 26.3 the s
 | `deploy` | `--deploy <instance>` | Copy the packs into a Prism Launcher instance (name or folder) or a game folder | — |
 | `world` | `--world <name>` | World for `deploy` | the most recently played one |
 
-`pack.mcmeta` gets the **resource pack format** of the target range (not the datapack format; 26.3 = 97.1), unless the source folder has its own. A pack is also built when there are `[PostEffect]` methods but no folder.
+`pack.mcmeta` gets the **resource pack format** of the target range (not the datapack format; 26.3 = 97.1, 26.4.1 = 104), unless the source folder has its own. A pack is also built when there are `[PostEffect]` methods but no folder.
 
 ## Actor skins
 
@@ -55,6 +55,8 @@ public static void Off()  { PostEffects.Clear(Player.Self); }
 | `.Uniforms(block)` then `.Float` `.Int` `.Vec2` `.Vec3` `.Vec4` `.IVec3` | a std140 uniform block's members, **in the shader's order** |
 
 Values are compile-time constants: a `[PostEffect]` method is run by the compiler, not turned into a function. The id is the method name in snake_case, or `[PostEffect("id")]`. Hand-written `rp/assets/<ns>/post_effect/<id>.json` files work too and get the same checks.
+
+Minecraft 26.4 renamed the default vertex shader to `minecraft:core/screentriangle`. In `[PostEffect]` methods either name works: the compiler writes the one each version has, and a range such as `26.3-26.4.1` gets the overlay `mcs_26_4` (with a `pack.mcmeta` of your own, add the overlay entry the warning shows). Hand-written JSON is copied as it is, so it gets a warning when its shader is missing in a target version.
 
 `PostEffects.Add(players, effect)` / `Remove(players, effect)` / `Clear(players)` compile to `/posteffect` (26.3+; use `#if MC_26_3_OR_GREATER` for wider ranges). `effect` is a `[PostEffect]` method or an id string (`"minecraft:invert"`). Players must have the resource pack (on a server: `resource-pack` in `server.properties`, with the zip).
 

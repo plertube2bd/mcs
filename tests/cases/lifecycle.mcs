@@ -1,5 +1,5 @@
 // A new install skips every [Upgrade]; <ns>:__uninstall takes away what the pack added.
-// @mc 1.20.5-26.3
+// @mc 1.20.5-26.4.1
 // @ticks 20
 use EntityLib;
 use TeamLib;

@@ -4,7 +4,7 @@
 // @do 5 use Steve carrot_on_a_stick
 // @do 40 use Steve carrot_on_a_stick
 // @ticks 60
-// @mc 1.20.5-26.3
+// @mc 1.20.5-26.4.1
 use PlayerLib;
 [OnRightClick("carrot_on_a_stick")] static void Cast(Player p)
 {

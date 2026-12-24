@@ -1,5 +1,5 @@
 // RenderLib (26.3): [PostEffect] → resource pack post_effect JSON, PostEffects.Add/Remove/Clear → /posteffect.
-// @mc 26.3
+// @mc 26.3-26.4.1
 // @args --resourcepack tests/cases/posteffect_rp --runtime off
 // @do 0 join Steve
 use PlayerLib;

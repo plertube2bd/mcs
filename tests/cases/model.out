@@ -1,0 +1,5 @@
+[t0] > forceload add ~ ~
+[t0] > summon minecraft:item_display ~ ~ ~ {Tags:["mcs.model","mcs.model.r0","mcs.model.owned"],Passengers:[{id:"minecraft:item_display",Tags:["mcs.model.mb0"],item:{id:"minecraft:paper",count:1,components:{"minecraft:item_model":"model:mdl/model_arm/b0"}},transformation:{translation:[0f,0.43618f,0f],left_rotation:[0f,0f,0f,1f],scale:[0.95637f,0.95637f,0.95637f],right_rotation:[0f,0f,0f,1f]}},{id:"minecraft:item_display",Tags:["mcs.model.mb1"],item:{id:"minecraft:paper",count:1,components:{"minecraft:item_model":"model:mdl/model_arm/b1"}},transformation:{translation:[-0f,0.76647f,0f],left_rotation:[0f,0f,0f,1f],scale:[0.83012f,0.83012f,0.83012f],right_rotation:[0f,0f,0f,1f]}}]}
+[t22] done after 22 ticks, playing: False
+[t22] > kill @s
+[t22] > kill @e[tag=mcs.model.r0,limit=1]

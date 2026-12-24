@@ -208,6 +208,7 @@ public sealed partial class Codegen
         FinishTeams(load);
         FinishLibs(load);
         FinishCutscene(load);
+        FinishCoord();
         FinishMath();
         FinishGui(load);
         FinishObjects(load);
@@ -226,6 +227,7 @@ public sealed partial class Codegen
         foreach (var (v, init) in staticInits)
             load.Add($"execute unless score {v.Holder} = {v.Holder} run scoreboard players set {v.Holder} {init}");
         FinishWaits(load);
+        FinishModels(load);
         // Things that need the world (spawn marker, [Load], Main)
         var start = new List<string>();
         if (usesWorldSpawn)
@@ -641,7 +643,7 @@ public sealed partial class Codegen
                 else cur.Locals[sym] = GetEnt(init); // alias
                 break;
             case VK.Position:
-                cur.Locals[sym] = new PosVar(init == null ? Pos.Here : EvalPos(init));
+                cur.Locals[sym] = new PosVar(init == null ? Pos.Here : Snapshot(EvalPos(init)));
                 break;
             case VK.Obj: DeclareObjLocal(sym, init, at); break;
             case VK.NStr:
@@ -944,7 +946,7 @@ public sealed partial class Codegen
             case EntVar:
                 SetLocal(sym!, GetEnt(a.Right)); return null;
             case PosVar:
-                SetLocal(sym!, new PosVar(EvalPos(a.Right))); return null;
+                SetLocal(sym!, new PosVar(Snapshot(EvalPos(a.Right)))); return null;
             case ArrVar:
                 if (!a.IsKind(SyntaxKind.SimpleAssignmentExpression)) throw new UnsupportedException(a, "Only '=' works on array variables.");
                 if (sym is not ILocalSymbol) throw new UnsupportedException(a, "Static array fields cannot be reassigned (set their elements instead).");
@@ -1505,7 +1507,8 @@ public sealed partial class Codegen
         ObjVar? recvObj = null;
         if (!sym.IsStatic && IsUserClass(sym.ContainingType))
         {
-            recvObj = inv.Expression is MemberAccessExpressionSyntax om && om.Expression is not BaseExpressionSyntax ? GetObj(om.Expression)
+            recvObj = inv.Expression is MemberAccessExpressionSyntax om && om.Expression is not BaseExpressionSyntax
+                    ? Unparen(om.Expression) is InvocationExpressionSyntax rc && !inv.ArgumentList.Arguments.Any(a => MayCall(a.Expression)) ? CallObj(rc) : GetObj(om.Expression)
                 : cur.ThisObj ?? throw new UnsupportedException(inv, "No object here.");
             if (inv.Expression is not MemberAccessExpressionSyntax { Expression: BaseExpressionSyntax }) sym = Devirtualize(sym, recvObj.Type);
             if (sym.IsAbstract) throw new UnsupportedException(inv, $"{recvObj.Type.Name} does not implement {sym.Name}.");
@@ -1516,8 +1519,8 @@ public sealed partial class Codegen
         {
             if (IsRecursiveCall(callee.Sym)) throw new UnsupportedException(inv, "Recursive methods cannot take or return objects, NString or NArray yet.");
             BindArgs(callee, sym, args, inv);
-            if (recvObj != null) EmitObjCall(callee, inv, recvObj); else Emit($"function {callee.Path}");
-            CopyBackArgs(callee, sym, args);
+            if (recvObj != null) EmitObjCall(callee, sym, inv, recvObj);
+            else { Emit($"function {callee.Path}"); CopyBackArgs(callee, sym, args); }
             if (!want || sym.ReturnsVoid || callee.RetVal != null) return null;
             return new ScoreOp(ToTemp(new ScoreOp(callee.Ret)));
         }
@@ -1533,7 +1536,7 @@ public sealed partial class Codegen
             // Arguments first (they may read the parameters this call overwrites), then save this frame
             var vals = new Operand?[args.Count];
             for (int i = 0; i < args.Count; i++)
-                if (callee.Params[sym.Parameters[i].OriginalDefinition] is ScoreVar sv)
+                if (callee.Params[ParamOf(sym, args, i).OriginalDefinition] is ScoreVar sv)
                 {
                     if (sv.Kind == VK.Bool) { string t = Temp(); StoreCond(t, EvalCond(args[i].Expression)); vals[i] = new ScoreOp(t); }
                     else { var v = EvalNum(args[i].Expression, sv.Kind); vals[i] = v is ScoreOp so ? new ScoreOp(ToTemp(so)) : v; }
@@ -1541,11 +1544,12 @@ public sealed partial class Codegen
             if (rec) site = cur.Info.Sites++;
             if (rec) Emit($"function {FrameFn("save", site)}");
             for (int i = 0; i < args.Count; i++)
-                if (vals[i] != null) SetHolder(((ScoreVar)callee.Params[sym.Parameters[i].OriginalDefinition]).Holder, vals[i]!);
+                if (vals[i] != null) SetHolder(((ScoreVar)callee.Params[ParamOf(sym, args, i).OriginalDefinition]).Holder, vals[i]!);
         }
+        BindDefaults(callee, sym, args);
         for (int i = 0; i < args.Count; i++)
         {
-            var p = sym.Parameters[i];
+            var p = ParamOf(sym, args, i);
             switch (callee.Params[p.OriginalDefinition])
             {
                 case ScoreVar sv: if (!rec && !spill) AssignHolder(sv, args[i].Expression); break;
@@ -1628,6 +1632,7 @@ public sealed partial class Codegen
         if (name.StartsWith("rt.")) return EmitRuntimeIntrinsic(name, inv);
         if (name.StartsWith("postfx.")) return EmitPostFx(name, inv);
         if (name.StartsWith("actor.") || name.StartsWith("cam.")) return EmitCutscene(name, inv);
+        if (name.StartsWith("model.")) return EmitModel(name, inv);
         if (name.StartsWith("xc.")) throw new UnsupportedException(inv, "An Execute chain must end with .Run(...): Execute.As(p).Run(() => { ... }).");
         if (name == "item.give") return EmitGive(inv);
         if (name == "obj.dispose") { EmitDispose(inv); return null; }
@@ -1662,9 +1667,13 @@ public sealed partial class Codegen
                 var margs = new List<(string, Operand, VK)>();
                 for (int i = 0; i < 3; i++)
                 {
-                    var op = EvalNum(args[i].Expression, VK.Fixed);
-                    if (op is ConstOp c) coords[i] = Fmt(c.Value / (double)Scale);
-                    else { string n = $"p{refCounter++}"; margs.Add((n, op, VK.Fixed)); coords[i] = $"$({n})"; }
+                    // beyond ±2147483 a coordinate does not fit in a Milli: constants are written as they are (to 1/1000), ints stay ints
+                    if (cur.Model.GetConstantValue(args[i].Expression) is { HasValue: true, Value: double or float or int or long } cv
+                        && System.Convert.ToDouble(cv.Value) is var exact && Math.Abs(exact) < 1e12) { coords[i] = Fmt(Math.Round(exact, 3)); continue; }
+                    var k = Kind(cur.Model.GetTypeInfo(args[i].Expression).Type) == VK.Int ? VK.Int : VK.Fixed;
+                    var op = EvalNum(args[i].Expression, k);
+                    if (op is ConstOp c) coords[i] = Fmt(c.Value / (double)ScaleOf(k));
+                    else { string n = $"p{refCounter++}"; margs.Add((n, op, k)); coords[i] = $"$({n})"; }
                 }
                 return new Pos("", coords[0], coords[1], coords[2]) { Args = margs.ToArray() };
             }
@@ -1673,12 +1682,17 @@ public sealed partial class Codegen
                 var inv = (InvocationExpressionSyntax)e;
                 var basePos = EvalPos(((MemberAccessExpressionSyntax)inv.Expression).Expression);
                 string dim = DimOf(inv.ArgumentList.Arguments[0].Expression);
+                // execute in … scales the position by the dimension's coordinate scale, so it goes before a fixed one
+                if (basePos.Fixed) return basePos with { Prefix = $"in {dim} {basePos.Prefix}" };
                 return basePos with { Prefix = (basePos.Prefix.Length > 0 ? basePos.Prefix + " " : "") + $"in {dim}" };
             }
+            case "pos.coord" or "pos.coordblock": return CoordPos((InvocationExpressionSyntax)e, Intrinsic(sym) == "pos.coordblock");
+            case "pos.spherical": return SphericalPos((InvocationExpressionSyntax)e);
             case "pos.offset":
             {
                 var inv = (InvocationExpressionSyntax)e;
                 var basePos = EvalPos(((MemberAccessExpressionSyntax)inv.Expression).Expression);
+                if (basePos.Coords.Contains("$(")) throw new UnsupportedException(inv, "Offset() needs a position whose coordinates are constants, or relative like Position32.ToPosition(). Add the offset to the coordinates instead.");
                 var d = inv.ArgumentList.Arguments.Select(a => ConstDouble(a.Expression, "Offset")).ToArray();
                 return basePos.Offset(d[0], d[1], d[2]);
             }
@@ -1687,6 +1701,9 @@ public sealed partial class Codegen
         if (GetVar(e) is PosVar pv) return pv.Pos;
         throw new UnsupportedException(e, "Unsupported Position expression.");
     }
+
+    /// A Position variable keeps the coordinates of the moment it is assigned, whatever happens to the scores they came from.
+    Pos Snapshot(Pos p) => p.Args.Length == 0 ? p : p with { Args = p.Args.Select(a => a.op is ScoreOp ? (a.name, new ScoreOp(ToTemp(a.op)), a.kind) : a).ToArray() };
 
     double ConstDouble(ExpressionSyntax e, string what)
     {

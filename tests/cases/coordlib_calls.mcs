@@ -1,0 +1,43 @@
+// Objects in calls: nested arguments, the receiver as its own argument, two results of one method, named and default
+// arguments, mixed constant / run-time coordinates, and Position variables as snapshots.
+// @mc 1.20.2-26.4.1
+use CoordLib;
+
+class V { public int A, B; public V(int a, int b) { A = a; B = b; } public int Get() => A; public void Plus(V o) { A += o.A; B += o.B; } }
+static V Mk(int a) => new V(a, a);
+static V G(int a, int b = 5) => new V(a, b);
+static int F(int a, int b = 5) => a * 10 + b;
+
+static Position64 s = new Position64(10.25, 64, 10);
+static int five = 5, tenM = 100000, big = 5000000, neg = -7;
+static Milli half = -0.5f, my = 100000.25f;
+static Q16 q = -2.25;
+
+public static void Main() {
+    // nested
+    var a = new Position32(0, 0, 0); var b = new Position32(100, 0, 0);
+    m.Console.WriteLine($"{new Spherical(5, a.SphericalTo(b).Yaw, 0)} {new Vec3(1, b.Minus(a).X, 3)} {new V(1, new V(2, 3).B)}");
+    // a.Add(a)
+    var p = new Position64(3000000000L, 1, -1); p.Add(p);
+    var c = new Coord32(5, 0.75f); c.Add(c);
+    var v = new V(1, 2); v.Plus(v);
+    m.Console.WriteLine($"{p} {c} {v}");
+    p.Sub(p);
+    m.Console.WriteLine($"{p} {p.Same(new Position64(0, 0, 0))}");
+    // two results of one method
+    m.Console.WriteLine($"{Position32.Of(new Position(10, 0.5, 0.5)).Minus(Position32.Of(new Position(3, 0.5, 0.5)))} {Mk(10).A} {Mk(3).A} {Mk(4)} {Mk(6)} {Mk(10).Get() - Mk(3).Get()} {b.Minus(a).X - a.Minus(b).X}");
+    // names and defaults
+    m.Console.WriteLine($"{F(b: 1, a: 2)} {F(1)} {G(1)} {G(b: 1, a: 2)} {new Position32(z: 3, x: 1, y: 2)} {new Position64(x: 9000000000000L, y: 0, z: 0)}");
+    // constants next to run-time values
+    m.Console.WriteLine($"{new Position64(9000000000000L, five, half)} {new Position32(29999999.125, five, q)} {new Position32(tenM, 64.5, my)} {new Position32(big, 64.5f, neg)}");
+    m.Console.WriteLine($"{new Coord64(-1L, my)} {new Coord64(neg, half)} {new Coord64(4294967295L, my)} {new Coord64(-4294967296L, half)} {new Coord32(neg, my)}");
+    b = new Position32(b.Y.Whole + 1, b.X.Whole, 0);
+    m.Console.WriteLine($"{b}");
+    Wait(1);
+    // Position variables
+    Position before = s.ToPosition();
+    s.Add(5.5f, 0, 0);
+    Position dir = new Position(0.5, 70, 0.5).OffsetSpherical(my, 0, 0);
+    my = 1;
+    m.Console.WriteLine($"{Position32.Of(before)} {s} {Position32.Of(dir)} {Position32.Of(new Position(-0.001, 0.007, -1.003))}");
+}

@@ -71,7 +71,7 @@ static void Shake(int ticks)
 
 - 매 틱 새 값이 계산되어 명령에 들어갑니다. `Math.Sin`, `Math.Cos`, `Math.Tan`은 `Q16` 라디안을 받습니다.
 - 숫자가 길게 나오는 것은 Minecraft가 소수를 Java `double`로 바꿔 쓰기 때문입니다. `tp`는 이 값을 그대로 받아들입니다.
-- 런타임 값을 명령에 넣으려면 **함수 매크로**가 필요합니다. 그래서 이 예제는 1.20.2 이상에서만 빌드됩니다 (`// @mc 1.20.2-26.3`). 1.20.1을 포함하면 다음 오류가 납니다.
+- 런타임 값을 명령에 넣으려면 **함수 매크로**가 필요합니다. 그래서 이 예제는 1.20.2 이상에서만 빌드됩니다 (`// @mc 1.20.2-26.4.1`). 1.20.1을 포함하면 다음 오류가 납니다.
 
 ```
 t04_decimals.mcs(22,16): error MCS: [1.20.1] Runtime values here need function macros (1.20.2+). Use '#if MC_1_20_2_OR_GREATER', a constant, or raise the minimum target version.

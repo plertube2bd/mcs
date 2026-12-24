@@ -22,7 +22,7 @@
     "minecraft": {
       "type": "string",
       "pattern": "^\\d+(\\.\\d+)*(-\\d+(\\.\\d+)*)?$",
-      "description": "Target version or range, e.g. 1.21.4 or 1.20.1-26.3"
+      "description": "Target version or range, e.g. 1.21.4 or 1.20.1-26.4.1"
     },
     "resources": {
       "type": "string",

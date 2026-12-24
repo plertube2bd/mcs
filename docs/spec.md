@@ -5,7 +5,7 @@
 | Document | MC# Language Specification (MCS-SPEC) |
 | Language version | **MC# 3.1** |
 | Edition | 1st edition, 2026-11-28 |
-| Implementation covered | the `mcs` compiler (this repository), Minecraft Java Edition 1.20.1 – 26.3 |
+| Implementation covered | the `mcs` compiler (this repository), Minecraft Java Edition 1.20.1 – 26.4.1 |
 | Status | Normative. Annexes B–E are informative |
 | Other language | [한국어](ko/spec.md) (this English text is a translation; if they differ, the Korean text decides) |
 | Related documents | [Tutorial](tutorial/README.md) · [Language guide](language.md) · [Library reference](libraries.md) · [API reference (generated)](api.md) |
@@ -512,7 +512,7 @@ A method becomes one function; parameters and the return value are passed in fix
 
 ## 14 Versions
 
-14.1 Supported target versions are 1.20.1 – 26.3. Others are an error.
+14.1 Supported target versions are 1.20.1 – 26.4.1. Others are an error.
 
 14.2 For the first version of each pack format group the symbol `MC_<version>_OR_GREATER` is defined (`mcs --versions`), for use with `#if`.
 
@@ -520,9 +520,9 @@ A method becomes one function; parameters and the return value are passed in fix
 
 14.4 IDs in namespaces other than `minecraft:` are an error.
 
-14.5 This document defines **MC# language 3.2**. 3.2 adds the libraries InteractLib, ZoneLib and TimeLib, lets `[Entity]` classes extend `BlockDisplay`, `ItemDisplay` and `TextDisplay` (and take `Tag =`), adds `Player.Id` / `Player.ById`, and gives lambdas that run later a copy of the local variables they read (9.4.12; before 3.2 they silently read the last value, so a program that relied on that is now a compile error). 3.1 lets `Exec.Run` take an interpolated string with run-time values (function macros, 1.20.2+), lets `ItemDisplay` items carry components (`"paper[item_model=\"ns:m\"]"`), and turns an `NString` field of an entity class into a compile error. 3.0 changes the default meaning of `int` `/` and `%` to floor division (the 2.x behaviour is `"division": "csharp"`); 3.0 also adds `volatile` (9.5). 2.0 added the `#/` and `~/` operators. A language version is `<major>.<minor>`. A new minor version adds features without changing the meaning of conforming programs; only a new major version may change it.
+14.5 This document defines **MC# language 3.3**. 3.3 adds the libraries ModelLib and CoordLib. 3.2 adds the libraries InteractLib, ZoneLib and TimeLib, lets `[Entity]` classes extend `BlockDisplay`, `ItemDisplay` and `TextDisplay` (and take `Tag =`), adds `Player.Id` / `Player.ById`, and gives lambdas that run later a copy of the local variables they read (9.4.12; before 3.2 they silently read the last value, so a program that relied on that is now a compile error). 3.1 lets `Exec.Run` take an interpolated string with run-time values (function macros, 1.20.2+), lets `ItemDisplay` items carry components (`"paper[item_model=\"ns:m\"]"`), and turns an `NString` field of an entity class into a compile error. 3.0 changes the default meaning of `int` `/` and `%` to floor division (the 2.x behaviour is `"division": "csharp"`); 3.0 also adds `volatile` (9.5). 2.0 added the `#/` and `~/` operators. A language version is `<major>.<minor>`. A new minor version adds features without changing the meaning of conforming programs; only a new major version may change it.
 
-14.6 An implementation defines `MCS_<major>_<minor>_OR_GREATER` for every language version up to the one it implements (`MCS_1_0_OR_GREATER`, `MCS_2_0_OR_GREATER` and `MCS_3_0_OR_GREATER`, `MCS_3_1_OR_GREATER` and `MCS_3_2_OR_GREATER` for 3.2). `mcs --version` prints the language version.
+14.6 An implementation defines `MCS_<major>_<minor>_OR_GREATER` for every language version up to the one it implements (`MCS_1_0_OR_GREATER`, `MCS_2_0_OR_GREATER` and `MCS_3_0_OR_GREATER`, `MCS_3_1_OR_GREATER`, `MCS_3_2_OR_GREATER` and `MCS_3_3_OR_GREATER` for 3.3). `mcs --version` prints the language version.
 
 14.7 `"language"` in `mcs.json` (or `--language`) is the language version a project requires. It is an error if higher than the implementation's, or not of the form `<major>.<minor>`. If `"division"` is not set and the required version is below 3.0, `int` `/` and `%` are the C# division of 8.1.3.
 
@@ -643,5 +643,6 @@ Each is checked by `tests/cases/regressions.mcs` (D.7 by `tests/errors/by_refere
 | 13.2–13.4 compile time | `tables.mcs`, `regressions.mcs`, `tutorial/examples/t07_inline.mcs` |
 | 9.4.12 lambdas that run later | `timelib_capture.mcs`, `errors/capture_zone.mcs`, `errors/capture_timer_runtime.mcs`, `tutorial/examples/t12_later.mcs` |
 | libraries of 3.2 | `interactlib.mcs`, `zonelib.mcs`, `timelib.mcs`, `timelib_scores.mcs`, `display_entity.mcs`, `errors/item_model_old.mcs`, `tutorial/examples/t12_zone.mcs`, `cookbook/examples/r05_greeter.mcs`–`r07_fade.mcs` |
+| libraries of 3.3 | `model.mcs`, `errors/model_*.mcs`, `coordlib.mcs`, `coordlib_calls.mcs`, `coordlib_world.mcs`, `errors/coord_*.mcs` |
 | Annex B sounds | `tutorial/examples/t06_context.mcs` |
 | API reference matches the implementation | `docs/api.md` (the test runner compares it with `mcs --api-docs`) |

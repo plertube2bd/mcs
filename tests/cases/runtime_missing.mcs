@@ -1,5 +1,5 @@
 // "runtime": "required" on a server without the mod: the pack does not start, [Tick] methods return at once. A player who joins later sees the error.
-// @mc 26.1-26.3
+// @mc 26.1-26.4.1
 // @args --runtime required
 // @ticks 25
 // @do 2 join Steve

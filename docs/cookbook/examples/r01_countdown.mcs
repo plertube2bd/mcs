@@ -1,5 +1,5 @@
 // Recipe: a countdown with a boss bar
-// @mc 1.20.5-26.3
+// @mc 1.20.5-26.4.1
 // @ticks 80
 use GuiLib;
 use PlayerLib;

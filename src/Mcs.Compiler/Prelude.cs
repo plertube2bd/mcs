@@ -204,6 +204,10 @@ public static class Prelude
                 [Intrinsic("pos.new")] public Position(double x, double y, double z) { }
                 [Intrinsic("pos.here")] public static Position Here => default;
                 [Intrinsic("pos.offset")] public Position Offset(double dx, double dy, double dz) => default;
+                /// The point `radius` blocks away in the direction yaw / pitch (degrees, as in /tp: yaw 0 = south, 90 = west; pitch -90 = up).
+                /// Constants work on every version, run-time values need 1.20.2+. Code that runs there faces away from this position.
+                [Intrinsic("pos.spherical")] public Position OffsetSpherical(float radius, double yaw, double pitch) => default;
+                [Intrinsic("pos.spherical")] public Position OffsetSpherical(CoordLib.Spherical offset) => default;
                 /// The same position in another dimension (execute in …).
                 [Intrinsic("pos.in")] public Position In(WorldLib.Dimension dimension) => default;
             }
@@ -1033,6 +1037,33 @@ public static class Prelude
                 [MCS.Intrinsic("cam.reset")] public static void Reset(PlayerLib.Player players) { }
                 /// Is the player in a cutscene camera (or first-person view)?
                 [MCS.Intrinsic("cam.active")] public static bool IsActive(PlayerLib.Player player) => false;
+            }
+        }
+
+        namespace ModelLib
+        {
+            /// A 3D model from a glTF 2.0 file (.gltf / .glb: Blender, Maya …), drawn as flat coloured plates
+            /// (resource-pack item models, one per bone) on item displays, and animated with the file's animations.
+            /// The file is read when compiling (path relative to this source file); 1 unit is 1 block. Needs Minecraft
+            /// 1.21.11+ and the project's resource pack (the plates are generated into it).
+            [MCS.Entity("minecraft:item_display", "mcs.model")]
+            public sealed class Model : MCS.EntityObject
+            {
+                /// A new model at pos. scale multiplies the file's units (a constant). Moves with Teleport()
+                /// (the bones ride on the root).
+                [MCS.Intrinsic("model.spawn")] public static Model Spawn(string file, MCS.Position pos, float scale = 1f) => null;
+                /// Plays the animation (a name from the file; without one, the first). loop repeats it. The bones are
+                /// updated every step ticks (1–59) and the client smooths the rest. The animation must exist in the
+                /// model this instance was spawned from.
+                [MCS.Intrinsic("model.play")] public void Play(string animation = "", bool loop = false, int step = 2) { }
+                /// Stops where it is.
+                [MCS.Intrinsic("model.stop")] public void Stop() { }
+                /// Is an animation playing?
+                [MCS.Intrinsic("model.playing")] public bool IsPlaying => false;
+                /// Removes the model and all its bones.
+                [MCS.Intrinsic("model.kill")] public new void Kill() { }
+                /// Ticks until one play of this animation has finished (a compile-time constant, its 2-tick start included): Wait(Model.Duration("fox.glb", "Run")).
+                [MCS.Intrinsic("model.duration")] public static int Duration(string file, string animation = "", int step = 2) => 0;
             }
         }
 

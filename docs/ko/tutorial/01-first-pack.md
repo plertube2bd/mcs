@@ -6,7 +6,7 @@
 |---|---|
 | .NET SDK 8 이상 | `~/.dotnet`에 설치하면 따로 설정할 필요가 없습니다 |
 | Python 3 | `mcs run`(시뮬레이터)에 필요합니다. 빌드만 할 때는 필요 없습니다 |
-| Minecraft Java 1.20.1 – 26.3 | 실제 게임에서 확인할 때 |
+| Minecraft Java 1.20.1 – 26.4.1 | 실제 게임에서 확인할 때 |
 
 컴파일러를 `mcs` 명령으로 설치합니다.
 
@@ -45,8 +45,8 @@ mcs run hello.mcs
 ```
 
 ```
-Build succeeded: out/hello (Minecraft 26.3 – 26.3)
-  base           26.3               7 functions
+Build succeeded: out/hello (Minecraft 26.4.1 – 26.4.1)
+  base           26.4.1             7 functions
 Simulating out/hello (scores, storage, functions, schedule, entity positions and rotation; blocks are not simulated)
 [t0] 1부터 10까지의 합: 55
 ```
@@ -76,7 +76,7 @@ mcs hello.mcs -o out/hello
   "namespace": "hello",
   "sources": ["src"],
   "output": "out/hello",
-  "minecraft": "1.20.1-26.3"
+  "minecraft": "1.20.1-26.4.1"
 }
 ```
 

@@ -563,5 +563,5 @@ scoreboard players get $geo.add_two#ret mcs.game      # 반환 값 42
 함수가 아닌 파일(월드 프리셋, 블록 태그 등)은 폴더 하나에 모아 두고 `mcs.json`의 `"resources"`에 지정하세요. 데이터팩에 그대로 복사됩니다.
 
 ```json
-{ "namespace": "war", "sources": ["src"], "resources": "res", "minecraft": "1.21.9-26.3" }
+{ "namespace": "war", "sources": ["src"], "resources": "res", "minecraft": "1.21.9-26.4.1" }
 ```

@@ -25,7 +25,7 @@ function compile(k) {
   const src = [...header, ...groups.slice(0, k).flat(), ...footer].join('\n') + '\n';
   const file = join(dir, 'demo.mcs');
   writeFileSync(file, src);
-  execFileSync('mcs', [file, '--mc', '26.3', '-o', join(dir, 'out'), '-n', 'demo'], { stdio: ['ignore', 'pipe', 'pipe'] });
+  execFileSync('mcs', [file, '--mc', '26.4.1', '-o', join(dir, 'out'), '-n', 'demo'], { stdio: ['ignore', 'pipe', 'pipe'] });
   const fnDir = join(dir, 'out/data/demo/function');
   const lines = [];
   (function walk(d) {

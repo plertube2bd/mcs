@@ -1,6 +1,6 @@
 // A player event that waits is only run by the event.
 // @error Wait
-// @mc 1.20.5-26.3
+// @mc 1.20.5-26.4.1
 use PlayerLib;
 
 [OnJoin] static void Hi(Player p) { Wait(1); p.SendMessage("x"); }

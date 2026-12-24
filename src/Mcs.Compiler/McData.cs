@@ -52,7 +52,7 @@ public static class McData
 
     public static int GroupIndex(TargetProfile p) => Array.FindIndex(Versions.Groups, g => g.Format == p.Format);
 
-    /// Human-readable version range of a mask, e.g. "1.21.4 – 26.3"
+    /// Human-readable version range of a mask, e.g. "1.21.4 – 26.4.1"
     public static string Describe(int mask)
     {
         var parts = new List<string>();

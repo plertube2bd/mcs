@@ -1,6 +1,6 @@
 // A missing glTF file is an error.
 // @error Camera file not found
-// @mc 1.21.9-26.3
+// @mc 1.21.9-26.4.1
 use CutsceneLib;
 use PlayerLib;
 

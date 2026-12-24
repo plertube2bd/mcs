@@ -1,6 +1,6 @@
 // The MC# runtime mod (mcs.jar): fast paths, Runtime.Sudo, Runtime.IsAvailable.
 // @warning anyone with permission level 2 can run
-// @mc 26.1-26.3
+// @mc 26.1-26.4.1
 // @args --runtime required
 // @runtime
 use MathLib;

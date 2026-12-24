@@ -21,6 +21,6 @@ Runtime services for MC# datapacks: fast paths, permission level 3-4 commands fr
 [[dependencies.mcs]]
     modId="minecraft"
     type="required"
-    versionRange="[26.1,26.4)"
+    versionRange="[26.1,26.5)"
     ordering="NONE"
     side="BOTH"

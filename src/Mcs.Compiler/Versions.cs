@@ -35,6 +35,8 @@ public sealed record TargetProfile(McVersion First, McVersion Last)
     public bool NewBlockStateNbt => Format >= 121;
     /// /compute (number-provider expressions in one command) — 26.3+
     public bool Compute => Format >= 121;
+    /// The game's sine table (Mth.sin / cos) is read at the nearest entry (26.4+), not at the entry below
+    public bool RoundedSine => Format >= 129;
     /// worldborder set: duration in whole seconds (≤1.21.10) → a time argument ("30s", 1.21.11+)
     public bool WorldBorderTime => Format >= 94;
     /// World clocks (26.1+): time of day = "time query day" (the day timeline), days = "time query time" / 24000
@@ -45,6 +47,9 @@ public sealed record TargetProfile(McVersion First, McVersion Last)
     public bool RuntimeMod => Format >= RuntimeFormat;
     /// /posteffect and resource-pack post effects for players (26.3+)
     public bool PostEffects => Format >= 121;
+    /// The consumable component's "sound" field that makes an item silent: 26.4 removed minecraft:intentionally_empty,
+    /// and leaving the field out means no sound there (the eating sound before)
+    public string SilentConsumable => Format >= 129 ? "" : "sound:\"minecraft:intentionally_empty\",";
     /// Scoreboard display slot: belowName (≤1.20.1) → below_name (1.20.2+)
     public string BelowNameSlot => Format >= 18 ? "below_name" : "belowName";
 
@@ -56,10 +61,10 @@ public sealed record TargetProfile(McVersion First, McVersion Last)
 /// <summary>The MC# language version this compiler implements (docs/ko/spec.md). The single source of truth.</summary>
 public static class Language
 {
-    public const int Major = 3, Minor = 2;
+    public const int Major = 3, Minor = 3;
     public static string Version => $"{Major}.{Minor}";
     /// #if symbols: MCS_<major>_<minor>_OR_GREATER for every language version up to this one
-    public static IEnumerable<string> Symbols => new[] { "MCS_1_0_OR_GREATER", "MCS_2_0_OR_GREATER", "MCS_3_0_OR_GREATER", "MCS_3_1_OR_GREATER", "MCS_3_2_OR_GREATER" };
+    public static IEnumerable<string> Symbols => new[] { "MCS_1_0_OR_GREATER", "MCS_2_0_OR_GREATER", "MCS_3_0_OR_GREATER", "MCS_3_1_OR_GREATER", "MCS_3_2_OR_GREATER", "MCS_3_3_OR_GREATER" };
 
     /// "language" in mcs.json / --language: the version a project needs. Newer than this compiler is an error.
     public static void Require(string spec)
@@ -74,7 +79,7 @@ public static class Language
 
 public static class Versions
 {
-    /// Supported releases (1.20.1 – 26.3). Source: each client jar's version.json (pack_version)
+    /// Supported releases (1.20.1 – 26.4.1). Source: each client jar's version.json (pack_version)
     public static readonly McVersion[] Releases =
     [
         new("1.20.1", 15, 0, 15, 0), new("1.20.2", 18, 0, 18, 0), new("1.20.3", 26, 0, 22, 0), new("1.20.4", 26, 0, 22, 0),
@@ -83,20 +88,24 @@ public static class Versions
         new("1.21.6", 80, 0, 63, 0), new("1.21.7", 81, 0, 64, 0), new("1.21.8", 81, 0, 64, 0), new("1.21.9", 88, 0, 69, 0),
         new("1.21.10", 88, 0, 69, 0), new("1.21.11", 94, 1, 75, 0), new("26.1", 101, 1, 84, 0), new("26.1.1", 101, 1, 84, 0),
         new("26.1.2", 101, 1, 84, 0), new("26.2", 107, 1, 88, 0), new("26.3", 121, 0, 97, 1),
+        new("26.4", 129, 0, 104, 0), new("26.4.1", 129, 0, 104, 0),
     ];
 
-    public const string DefaultRange = "1.20.1-26.3";
+    public const string DefaultRange = "1.20.1-26.4.1";
 
     public static readonly TargetProfile[] Groups = Releases
         .GroupBy(r => r.Format)
         .Select(g => new TargetProfile(g.First(), g.Last()))
         .ToArray();
 
+    /// First resource pack format with the vanilla full-screen vertex shader core/screentriangle (26.4; core/screenquad before)
+    public const int ScreenTriangleFormat = 104;
+
     public static McVersion Find(string id) =>
         Releases.FirstOrDefault(r => r.Id == id.Trim())
         ?? throw new CompileException($"Unsupported Minecraft version '{id.Trim()}'. Supported: {Releases[0]} – {Releases[^1]} ({string.Join(", ", Releases.Select(r => r.Id))})");
 
-    /// "1.21.4" or "1.20.1-26.3"
+    /// "1.21.4" or "1.20.1-26.4.1"
     public static (McVersion min, McVersion max) ParseRange(string spec)
     {
         var parts = spec.Split('-', 2);

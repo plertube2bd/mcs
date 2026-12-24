@@ -1,5 +1,6 @@
 package mcs.runtime.interp;
 
+import mcs.runtime.Compat;
 import mcs.runtime.Debugger;
 import mcs.runtime.McsRuntime;
 import mcs.runtime.Reflect;
@@ -363,7 +364,7 @@ final class Interpreter {
         }
         Optional<CommandFunction<CommandSourceStack>> f = server.getFunctions().get(Identifier.parse(fn.path()));
         if (f.isEmpty()) throw new Error("the function " + fn.path() + " is not loaded", line);
-        Reflect.outsideCommands(() -> server.getFunctions().execute(f.get(), source));
+        Reflect.outsideCommands(() -> Compat.execute(server, f.get(), source));
         if (fn.returns() == null) return null;
         Object r = Symbols.read(server, fn.returns());
         return r != null ? r : defaultOf(fn.returns().type());

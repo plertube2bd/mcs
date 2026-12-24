@@ -1,5 +1,5 @@
 // Tutorial 9: waiting, one entity at a time
-// @mc 1.20.5-26.3
+// @mc 1.20.5-26.4.1
 // @do 0 join Steve
 // @do 2 join Alex
 // @do 4 use Steve carrot_on_a_stick

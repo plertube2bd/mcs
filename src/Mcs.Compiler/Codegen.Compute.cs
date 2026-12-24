@@ -4,7 +4,7 @@ namespace Mcs.Compiler;
 /// helper function on older versions becomes one command. Semantics (checked against the 26.3 server):
 ///   - int providers compute in 64 bits per node and fail when a node's result does not fit in an int
 ///     (div = Java idiv: rounds toward zero; mod = Java %: sign of the dividend; floor_div / floor_mod)
-///   - float providers are 32-bit floats; sin/cos use the game's 65536-entry table (Mth.sin)
+///   - float providers are 32-bit floats; sin/cos use the game's 65536-entry table (Mth.sin; 26.4+ rounds the index)
 ///   - the command result is floor(value × scale); a failure (overflow, / 0, NaN) makes `store result` write 0
 public sealed partial class Codegen
 {
@@ -108,7 +108,8 @@ public sealed partial class Codegen
         string xf = P.Bin("div", P.Un("from_int", r), "65536.0");
         const string K = "10430.378";                                   // table entries per radian
         string i = P.Un("floor", P.List("mul", xf, K));
-        string t = P.Bin("div", P.List("add", i, "0.5"), K);            // middle of entry i: the table index is exactly i
+        // an angle whose table index is exactly i: the middle of entry i, or i itself where the index is rounded (26.4+)
+        string t = P.Bin("div", prof.RoundedSine ? i : P.List("add", i, "0.5"), K);
         string f = P.Bin("sub", xf, P.Bin("div", i, K));
         string sin = P.List("add", P.Un("sin", t), P.List("mul", P.Un("cos", t), f));
         string cos = P.Bin("sub", P.Un("cos", t), P.List("mul", P.Un("sin", t), f));

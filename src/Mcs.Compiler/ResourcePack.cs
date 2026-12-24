@@ -33,16 +33,28 @@ public static class ResourcePack
 
     sealed record Effect(string Id, string Json, string File, int Line, bool Generated);
 
+    const string ScreenQuad = "\"minecraft:core/screenquad\"", ScreenTriangle = "\"minecraft:core/screentriangle\"";
+
+    /// 26.4 renamed the vanilla full-screen vertex shader; generated effects name the one the version has.
+    static string ForVersion(string json, McVersion v) =>
+        v.ResourceFormat >= Versions.ScreenTriangleFormat ? json.Replace(ScreenQuad, ScreenTriangle) : json.Replace(ScreenTriangle, ScreenQuad);
+
+    /// The range has versions on both sides of the rename and an effect uses the shader: the pack needs an overlay
+    static bool NeedsOverlay(IEnumerable<Effect> generated, McVersion min, McVersion max) =>
+        min.ResourceFormat < Versions.ScreenTriangleFormat && max.ResourceFormat >= Versions.ScreenTriangleFormat
+        && generated.Any(e => ForVersion(e.Json, min) != ForVersion(e.Json, max));
+
     public sealed record Result(List<Diag> Diagnostics, bool Written, int Effects);
 
     public static Result Build(string? srcDir, string outDir, bool zip, string ns, string description, McVersion min, McVersion max, IReadOnlyList<Layer> layers, bool write = true)
     {
         var diags = new List<Diag>();
         var generated = layers.Select(l => l.Pack.PostEffects).LastOrDefault(p => p.Count > 0) ?? new();
+        var files = layers.Select(l => l.Pack.ResourceFiles).LastOrDefault(p => p.Count > 0) ?? new();
         var used = layers.SelectMany(l => l.Pack.UsedPostEffects).DistinctBy(u => (u.id, u.at.File, u.at.Line)).ToList();
         CheckSkins(srcDir, layers.SelectMany(l => l.Pack.UsedSkins).DistinctBy(u => (u.id, u.at.File, u.at.Line)), ns, max, diags);
         if (srcDir != null && !Directory.Exists(srcDir)) throw new CompileException($"Resource pack folder not found: {srcDir}");
-        if (srcDir == null && generated.Count == 0)
+        if (srcDir == null && generated.Count == 0 && files.Count == 0)
         {
             // only string ids: check them against vanilla
             using var v0 = Vanilla.Open(max);
@@ -52,7 +64,7 @@ public static class ResourcePack
 
         using var vanilla = Vanilla.Open(max);
         var effects = new Dictionary<string, Effect>();
-        foreach (var (id, e) in generated) effects[id] = new Effect(id, e.Json, e.File, e.Line, true);
+        foreach (var (id, e) in generated) effects[id] = new Effect(id, ForVersion(e.Json, max), e.File, e.Line, true);
         if (srcDir != null)
         {
             string assets = Path.Combine(srcDir, "assets");
@@ -78,9 +90,15 @@ public static class ResourcePack
             diags.Add(new Diag(srcDir ?? "mcs.json", 1, 1, "glslangValidator was not found: shaders are not compile-checked (install glslang).", true));
         if (vanilla == null && (checker.NeedsVanilla || effects.Values.Any(e => e.Json.Contains("\"minecraft:post/"))))
             diags.Add(new Diag(srcDir ?? "mcs.json", 1, 1, $"No Minecraft {max} client jar was found (Prism Launcher, ~/.minecraft or MCS_CLIENT_JAR): references to vanilla shaders and textures are not checked.", true));
+        // files from the source folder are copied as they are, so they can only name a shader every target version has
+        foreach (var e in effects.Values.Where(e => !e.Generated))
+            if (max.ResourceFormat >= Versions.ScreenTriangleFormat && e.Json.Contains(ScreenQuad) || min.ResourceFormat < Versions.ScreenTriangleFormat && e.Json.Contains(ScreenTriangle))
+                diags.Add(new Diag(e.File, 1, 1, $"post effect {e.Id}: Minecraft 26.4 renamed the vertex shader minecraft:core/screenquad to minecraft:core/screentriangle, so this file does not work on every target version ({min} – {max}). Use a [PostEffect] method (adapted automatically), a vertex shader of your own, or a pack overlay.", true));
+        if (srcDir != null && File.Exists(Path.Combine(srcDir, "pack.mcmeta")) && NeedsOverlay(effects.Values.Where(e => e.Generated), min, max))
+            diags.Add(new Diag(Path.Combine(srcDir, "pack.mcmeta"), 1, 1, $"The post effects need an overlay for 26.4+, which this pack.mcmeta must list: {OverlayEntry(min, max)}", true));
         if (diags.Any(d => !d.Warning) || !write) return new(diags, false, effects.Count);
 
-        Write(srcDir, outDir, ns, description, min, max, effects.Values.Where(e => e.Generated));
+        Write(srcDir, outDir, ns, description, min, max, effects.Values.Where(e => e.Generated), files);
         if (zip)
         {
             string z = outDir.TrimEnd('/', '\\') + ".zip";
@@ -216,7 +234,7 @@ public static class ResourcePack
         }
     }
 
-    static void Write(string? srcDir, string outDir, string ns, string description, McVersion min, McVersion max, IEnumerable<Effect> generated)
+    static void Write(string? srcDir, string outDir, string ns, string description, McVersion min, McVersion max, IEnumerable<Effect> generated, Dictionary<string, byte[]> files)
     {
         if (Directory.Exists(outDir))
         {
@@ -232,18 +250,39 @@ public static class ResourcePack
                 Directory.CreateDirectory(Path.GetDirectoryName(dst)!);
                 File.Copy(f, dst, true);
             }
-        foreach (var e in generated)
+        var effects = generated.ToList();
+        bool overlay = NeedsOverlay(effects, min, max);
+        foreach (var e in effects)
         {
             int c = e.Id.IndexOf(':');
             string file = Path.Combine(outDir, "assets", e.Id[..c], "post_effect", e.Id[(c + 1)..] + ".json");
             Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-            File.WriteAllText(file, e.Json);
+            File.WriteAllText(file, ForVersion(e.Json, min));
+            if (!overlay) continue;
+            file = Path.Combine(outDir, OverlayDir, "assets", e.Id[..c], "post_effect", e.Id[(c + 1)..] + ".json");
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            File.WriteAllText(file, ForVersion(e.Json, max));
+        }
+        foreach (var (rel, bytes) in files)
+        {
+            string file = Path.Combine(outDir, rel);
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            File.WriteAllBytes(file, bytes);
         }
         string meta = Path.Combine(outDir, "pack.mcmeta");
-        if (!File.Exists(meta)) File.WriteAllText(meta, Mcmeta(description, min, max));
+        if (!File.Exists(meta)) File.WriteAllText(meta, Mcmeta(description, min, max, overlay));
     }
 
-    static string Mcmeta(string description, McVersion min, McVersion max)
+    const string OverlayDir = "mcs_26_4";
+
+    static string OverlayEntry(McVersion min, McVersion max)
+    {
+        int lo = Versions.ScreenTriangleFormat, hi = max.ResourceFormat;
+        string formats = min.ResourceFormat < NewMcmetaFormat ? $"\"formats\": {{ \"min_inclusive\": {lo}, \"max_inclusive\": {hi} }}, " : "";
+        return $"{{ \"directory\": \"{OverlayDir}\", {formats}\"min_format\": {lo}, \"max_format\": {hi} }}";
+    }
+
+    static string Mcmeta(string description, McVersion min, McVersion max, bool overlay)
     {
         int lo = min.ResourceFormat, hi = max.ResourceFormat;
         var sb = new StringBuilder("{\n  \"pack\": {\n");
@@ -253,7 +292,16 @@ public static class ResourcePack
             sb.Append($"    \"pack_format\": {lo},\n");
             if (hi != lo) sb.Append($"    \"supported_formats\": {{ \"min_inclusive\": {lo}, \"max_inclusive\": {hi} }},\n");
         }
-        sb.Append($"    \"min_format\": {lo},\n    \"max_format\": {hi}\n  }}\n}}\n");
+        sb.Append($"    \"min_format\": {lo},\n    \"max_format\": {hi}\n  }}");
+        if (overlay)
+        {
+            sb.Append(",\n  \"overlays\": {\n    \"entries\": [\n");
+            // like the datapack's: a list with "formats" needs an entry that starts at the legacy formats (no such directory)
+            if (lo < NewMcmetaFormat)
+                sb.Append($"      {{ \"directory\": \"mcs_base\", \"formats\": {{ \"min_inclusive\": {lo}, \"max_inclusive\": {Versions.ScreenTriangleFormat - 1} }}, \"min_format\": {lo}, \"max_format\": {Versions.ScreenTriangleFormat - 1} }},\n");
+            sb.Append("      " + OverlayEntry(min, max) + "\n    ]\n  }");
+        }
+        sb.Append("\n}\n");
         return sb.ToString();
     }
 

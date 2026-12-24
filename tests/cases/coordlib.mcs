@@ -1,0 +1,71 @@
+// CoordLib: spherical coordinates, positions beyond the Milli range (int32 / int64 + 1/1000), and Position with them.
+// @mc 1.20.2-26.4.1
+// @do 0 join Steve
+// @do 1 move Steve 10.25 64 -10.5
+// @do 1 look Steve -90 0
+// @ticks 30
+use CoordLib;
+use PlayerLib;
+use WorldLib;
+
+static Position32 home = new Position32(29999999.125, 64, -29999999.5);
+static Position64 star = new Position64(9000000000000L, -9223372036854775808L, 4294967295L);
+static int bigX = 5000000;
+static Milli radius = 10;
+static Q16 yaw = 90, pitch = -30;
+
+static void Read(Position32 p) { p.Add(1, 0, 0); m.Console.WriteLine($"param {p}"); }
+
+public static void Main() {
+    // vectors <-> spherical
+    var s = new Vec3(3, 4, 12).ToSpherical();
+    m.Console.WriteLine($"{s} theta={s.Theta()} phi={s.Phi()} back={s.ToVec3()}");
+    m.Console.WriteLine($"up={new Vec3(0, 5, 0).ToSpherical()} north={new Vec3(0, 0, -5).ToSpherical()} zero={new Vec3(0, 0, 0).ToSpherical()}");
+    m.Console.WriteLine($"polar={Spherical.FromPolar(2, 90, 0).ToVec3()} {Spherical.FromPolar(2, 0, 0).ToVec3()}");
+    Wait(1);
+    // int32 + 1/1000: carries and borrows, across zero
+    m.Console.WriteLine($"{home} {home.X.Whole} {home.X.Frac}");
+    var c = new Position32(-1, 0, 5);
+    c.Add(0.75f, -0.001f, 2.5f);
+    m.Console.WriteLine($"{c}");
+    c.Add(0.25f, 0.001f, -7.501f);
+    m.Console.WriteLine($"{c} same={c.Same(new Position32(0, 0, -0.001))}");
+    Read(c);
+    m.Console.WriteLine($"after {c} far={home.Minus(c)}");
+    Wait(1);
+    // int64
+    m.Console.WriteLine($"{star}");
+    star.Add(0.5f, -0.5f, 1);
+    m.Console.WriteLine($"{star}");
+    var near = new Position64(9000000000012L, 9223372036854775807L, 4294967280L);
+    m.Console.WriteLine($"{near.Minus(star)} x={near.X.CompareTo(star.X)} y={near.Y.CompareTo(star.Y)} fits={near.X.FitsInt()}");
+    near.Sub(star);
+    m.Console.WriteLine($"{near} fits={near.X.FitsInt()}");
+    Wait(1);
+    // the world: reading (near and beyond Milli) and writing
+    var p = Position32.Of(Player.Nearest.Position);
+    m.Console.WriteLine($"player {p}");
+    asm summon minecraft:marker 0 0 0 {Tags:["probe"]}
+    Exec.At(home.ToPosition(), () => { asm tp @e[tag=probe] ~ ~ ~; });
+    Exec.Run("at @e[tag=probe,limit=1]", () => { var q = Position32.Of(Position.Here); m.Console.WriteLine($"far {q}"); });
+    Exec.Run("at @e[tag=probe,limit=1]", () => { var q = Position64.Of(Position.Here.Offset(-1, 0, 0)); m.Console.WriteLine($"far64 {q}"); });
+    m.Console.WriteLine($"const {Position32.Of(new Position(5, 6, 7.25))}");
+    Wait(1);
+    // spherical offsets of a position: the game's own ^ ^ ^
+    Position center = new Position(100.5, 70, 200.5);
+    Exec.At(center.OffsetSpherical(10, 90, -30), () => { var q = Position32.Of(Position.Here); m.Console.WriteLine($"game const {q}"); });
+    Exec.At(center.OffsetSpherical(radius, yaw, pitch), () => { var q = Position32.Of(Position.Here); m.Console.WriteLine($"game run {q}"); });
+    var o = new Spherical(radius, yaw, pitch);
+    var e = Position32.Of(center.OffsetSpherical(o));
+    var f = new Position32(100.5, 70, 200.5);
+    f.Add(o);
+    m.Console.WriteLine($"game obj {e} math {f} {new Position32(100.5, 70, 200.5).SphericalTo(f)} d={f.DistanceTo(new Position32(100, 70, 200))}");
+    Wait(1);
+    // commands: ints beyond Milli stay exact, whole blocks, dimensions
+    m.SetBlock("stone", new Position(bigX, 64, -3000000));
+    m.SetBlock("stone", home.ToPosition());
+    m.FillBlock("stone", home.ToBlock(), f.ToBlock());
+    m.SetBlock("stone", home.ToPosition().In(Dimension.Nether));
+    m.SetBlock("stone", f.ToPosition().Offset(0, 1, 0));
+    m.SetBlock("stone", star.ToPosition());
+}

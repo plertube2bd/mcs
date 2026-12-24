@@ -2,10 +2,10 @@
 
 English · [한국어](README.ko.md)
 
-A C#-like language that compiles to a Minecraft datapack (`.mcfunction`). Current language version: **MC# 3.2** ([specification](docs/spec.md), `mcs --version`).
+A C#-like language that compiles to a Minecraft datapack (`.mcfunction`). Current language version: **MC# 3.3** ([specification](docs/spec.md), `mcs --version`).
 
 - **Front end:** Roslyn (the C# compiler) handles parsing, type checking, and constant folding.
-- **Target:** Minecraft **1.20.1 – 26.3**. The build branches per version (`--mc` / `mcs.json`), and code can branch with `#if MC_1_21_OR_GREATER`. Other versions are a build error.
+- **Target:** Minecraft **1.20.1 – 26.4.1**. The build branches per version (`--mc` / `mcs.json`), and code can branch with `#if MC_1_21_OR_GREATER`. Other versions are a build error.
 - **Dependencies:** none. The output uses only vanilla commands. Optionally, the [MC# runtime](docs/runtime.md) (`mcs.jar` for Fabric / NeoForge / Paper, 26.1+) adds fast paths, permission level 3–4 commands, `/<ns>:<function>` shortcuts, a debugger and an interpreter.
 
 ## Documentation
@@ -101,6 +101,8 @@ Methods and fields can be written at the top level without a class. They are wra
 | `use BlockLib;` | A class for every block with typed states (`new Block : OakStairs s; s.Facing = Facing.East;`), `m.SetBlockObject` / `m.FillBlockObject`, `Region` (`Fill`, `Clone`, `Move`, `Stack`, `Copy`/`Cut` → `Paste`), `m.MountBlock` |
 | `use PlayerLib;` | `Player.All` / `Self` / `Named(...)`: messages, effects, xp, gamemode, **per-slot inventory control** (`SetSlot`, `SwapSlots`, `IsSlot`, …) |
 | `use TuiLib;` | Clickable chat buttons wired to MC# methods (`new Button("[OK]", OnOk)`), styled text, menus |
+| `use ModelLib;` | `Model`: a glTF model from Blender drawn on item displays, with its animations (Minecraft 1.21.11+) |
+| `use CoordLib;` | `Spherical` coordinates, `Position32` / `Position64` (int32 / int64 blocks + 1/1000) |
 | `use MathLib;` | `Math.Sin` / `Cos` / `Tan` (lookup table, Q15.16), `Math.FloorDiv` / `FloorMod`, `Math.PI`, `Deg2Rad` |
 | `use DisplayLib;` | Block / item / text display entities: scale, rotation, animation, live text |
 | `use CutsceneLib;` | Cutscene cameras (fixed, moving, first-person view of an entity) and skinned actors that walk (pathfinding with mcs.jar) |

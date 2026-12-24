@@ -11,7 +11,7 @@ MC#은 **C# 문법의 부분집합**을 `.mcfunction` 데이터팩으로 컴파�
 | 프런트엔드 | Roslyn. 파싱, 타입 검사, 상수 폴딩을 C# 컴파일러가 그대로 수행 |
 | 확장 문법 | `use`, `new T : K x;`, `asm` — 전처리기가 일반 C#으로 내림 (`--emit-csharp`로 확인) |
 | 백엔드 | Roslyn 구문 트리/의미 모델 → mcfunction |
-| 대상 | Minecraft Java **1.20.1 – 26.3**, 버전별 분기 + 오버레이로 단일 데이터팩 출력 |
+| 대상 | Minecraft Java **1.20.1 – 26.4.1**, 버전별 분기 + 오버레이로 단일 데이터팩 출력 |
 | 런타임 의존성 | 없음. 바닐라 명령어만 출력 |
 | 빌드 환경 | .NET 8 SDK |
 | 라이선스 | MIT |
@@ -94,12 +94,12 @@ execute if score $main#ctl mcs.zombie matches 0 run function zombie:main/_cont1
 
 ```
 $ ./mcs build
-Build succeeded: out/versions (Minecraft 1.20.1 – 26.3)
+Build succeeded: out/versions (Minecraft 1.20.1 – 26.4.1)
   base           1.20.1             3 functions
   mcs_1_20_2     1.20.2-1.20.6      4 functions
   mcs_1_21       1.21-1.21.1        4 functions
   mcs_1_21_2     1.21.2-1.21.8      4 functions
-  mcs_1_21_9     1.21.9-26.3        6 functions
+  mcs_1_21_9     1.21.9-26.4.1        6 functions
 ```
 
 컴파일러가 흡수하는 차이: `functions/` → `function/`, 속성 ID의 `generic.` 제거, `boat` → `oak_boat`, `min_format`/`max_format`, 1.21.9+의 스폰 청크 제거(forceload 후 `Main` 지연), 매크로 유무.

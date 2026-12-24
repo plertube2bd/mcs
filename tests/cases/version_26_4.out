@@ -1,0 +1,9 @@
+=== format 121 ===
+[t0] older
+=== format 129 ===
+[t0] > forceload add ~ ~
+[t0] > kill @e[type=minecraft:marker,tag=mcs.version_26_4.spawn]
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["mcs.version_26_4.spawn"]}
+[t0] > setblock ~ ~ ~ minecraft:brittle_ice
+[t0] > summon minecraft:frostbite ~ ~ ~ {Tags:["mcs.version_26_4.main.f","mcs.version_26_4.owned"]}
+[t0] 26.4

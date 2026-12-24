@@ -126,7 +126,7 @@ public sealed partial class Codegen
     /// The function for a call (a generic instance is created on first use and generated later).
     FnInfo? FindFn(IMethodSymbol m)
     {
-        if (!IsTemplate(m.OriginalDefinition)) return fns.TryGetValue(m.OriginalDefinition, out var f) ? f : CtorFn(m);
+        if (!IsTemplate(m.OriginalDefinition)) return fns.TryGetValue(m.OriginalDefinition, out var f) ? f : CtorFn(m) ?? CoordLibFn(m);
         var c = ConcreteMethod(m);
         if (instances.TryGetValue(c, out var inst)) return inst;
         if (c.OriginalDefinition.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() is not BaseMethodDeclarationSyntax decl || HasAttr(c, "InlineAttribute")) return null;
@@ -309,7 +309,7 @@ public sealed partial class Codegen
             case NArrVar a: ArrInto(e, a); break;
             case ObjVar o:
                 if (Unparen(e) is BaseObjectCreationExpressionSyntax oc) ConstructInto(o, oc);
-                else CopyObj(GetObj(e), o);
+                else CopyObj(Unparen(e) is InvocationExpressionSyntax call ? CallObj(call) : GetObj(e), o);
                 break;
             case ArrVar a:
                 var src = GetArr(e);
@@ -349,12 +349,13 @@ public sealed partial class Codegen
     {
         var ctor = cur.Model.GetSymbolInfo(oc).Symbol as IMethodSymbol ?? throw new UnsupportedException(oc, "Cannot resolve the constructor.");
         var ctorFn = ctor.DeclaringSyntaxReferences.Length > 0 ? GetFn(ctor, oc) : null;
-        if (ctorFn != null)
+        if (ConstructCoord(target, ctor, oc)) { }
+        else if (ctorFn != null)
         {
             BindArgs(ctorFn, ctor, oc.ArgumentList?.Arguments ?? default, oc);
             Emit($"function {ctorFn.Path}");
-            CopyObj(ctorFn.ThisObj!, target);
             CopyBackArgs(ctorFn, ctor, oc.ArgumentList?.Arguments ?? default);
+            CopyObj(ctorFn.ThisObj!, target);
         }
         else InitObj(target);
         if (oc.Initializer != null)
@@ -382,8 +383,13 @@ public sealed partial class Codegen
                 return o;
             }
             case InvocationExpressionSyntax inv:
-                EmitInvocation(inv, false);
-                return CallResult(inv) as ObjVar ?? throw new UnsupportedException(inv, "This call does not return an object.");
+            {
+                // the next call of the same method would overwrite its result: keep a copy
+                var res = CallObj(inv);
+                var copy = AllocObj(res.Type, $"${cur.Info.Prefix}#o{objTemp++}", inv);
+                CopyObj(res, copy);
+                return copy;
+            }
             case LiteralExpressionSyntax { RawKind: (int)SyntaxKind.NullLiteralExpression }:
                 throw new UnsupportedException(e, "Objects cannot be null in MC# (variables always refer to an object).");
             case ConditionalExpressionSyntax:
@@ -392,9 +398,18 @@ public sealed partial class Codegen
         return GetVar(e) as ObjVar ?? throw new UnsupportedException(e, "Expected an object.");
     }
 
+    /// Calls a method that returns an object; the result is valid until the method is called again (see GetObj).
+    ObjVar CallObj(InvocationExpressionSyntax inv)
+    {
+        EmitInvocation(inv, false);
+        return CallResult(inv) as ObjVar ?? throw new UnsupportedException(inv, "This call does not return an object.");
+    }
+
     /// Where a call left its object / NString / NArray result.
     Var? CallResult(InvocationExpressionSyntax inv) =>
-        cur.Model.GetSymbolInfo(inv).Symbol is IMethodSymbol m && FindFn(m) is FnInfo f ? f.RetVal : null;
+        cur.Model.GetSymbolInfo(inv).Symbol is not IMethodSymbol m ? null
+        : Intrinsic(m) == "coord.of" ? CoordResult(inv)
+        : FindFn(m) is FnInfo f ? f.RetVal : null;
 
     /// A field of an object (`o.x`, or `x` / `this.x` inside an instance method).
     Var? ObjField(ExpressionSyntax e, ISymbol sym)
@@ -423,9 +438,9 @@ public sealed partial class Codegen
             ConstructInto(o, oc);
             return o;
         }
-        if (e is InvocationExpressionSyntax)
+        if (e is InvocationExpressionSyntax call)
         {
-            var src = GetObj(e);
+            var src = CallObj(call);
             var o = AllocObj(src.Type, BaseOf(UniqueHolder(sym.Name)), e);
             CopyObj(src, o);
             return o;
@@ -471,9 +486,21 @@ public sealed partial class Codegen
     /// Arguments into the callee's parameters (objects, NStrings and NArrays are copied in).
     void BindArgs(FnInfo callee, IMethodSymbol sym, SeparatedSyntaxList<ArgumentSyntax> args, SyntaxNode at)
     {
+        CheckCoordArgs(sym, args);
+        // an argument that calls a method (maybe this one) would overwrite the parameters already set: evaluate all of them first
+        var vals = new Var?[args.Count];
+        if (args.Skip(1).Any(a => MayCall(a.Expression)))
+            for (int i = 0; i < args.Count; i++)
+                if (callee.Params[ParamOf(sym, args, i).OriginalDefinition] is ScoreVar or ObjVar or NStrVar or NArrVar)
+                {
+                    vals[i] = AllocVar(SubstType(ParamOf(sym, args, i).Type), $"${cur.Info.Prefix}#o{objTemp++}", args[i]);
+                    AssignVar(vals[i]!, args[i].Expression);
+                }
+        BindDefaults(callee, sym, args);
         for (int i = 0; i < args.Count; i++)
         {
-            var pv = callee.Params[sym.Parameters[i].OriginalDefinition];
+            var pv = callee.Params[ParamOf(sym, args, i).OriginalDefinition];
+            if (vals[i] is Var val) { CopyVar(val, pv); continue; }
             switch (pv)
             {
                 case ScoreVar sv: AssignHolder(sv, args[i].Expression); break;
@@ -491,12 +518,31 @@ public sealed partial class Codegen
         }
     }
 
+    /// The parameter of an argument: by name (F(b: 1)) or by position.
+    static IParameterSymbol ParamOf(IMethodSymbol sym, SeparatedSyntaxList<ArgumentSyntax> args, int i) =>
+        args[i].NameColon is { } n ? sym.Parameters.First(p => p.Name == n.Name.Identifier.ValueText) : sym.Parameters[i];
+
+    /// Parameters without an argument get their default value.
+    void BindDefaults(FnInfo callee, IMethodSymbol sym, SeparatedSyntaxList<ArgumentSyntax> args)
+    {
+        if (args.Count == sym.Parameters.Length) return;
+        var given = Enumerable.Range(0, args.Count).Select(i => ParamOf(sym, args, i).Name).ToHashSet();
+        foreach (var p in sym.Parameters)
+            if (!given.Contains(p.Name) && p.HasExplicitDefaultValue && callee.Params[p.OriginalDefinition] is ScoreVar sv)
+                SetHolder(sv.Holder, new ConstOp(ScaleConst(p.ExplicitDefaultValue ?? 0, sv.Kind)));
+    }
+
+    /// Does evaluating this expression run a method or a constructor?
+    bool MayCall(ExpressionSyntax e) => e.DescendantNodesAndSelf().Any(n =>
+        n is InvocationExpressionSyntax i && cur.Model.GetSymbolInfo(i).Symbol is IMethodSymbol m && Intrinsic(m) is null or "coord.of"
+        || n is BaseObjectCreationExpressionSyntax o && IsUserClass(cur.Model.GetTypeInfo(o).Type));
+
     /// Objects and NArrays passed as arguments are references: copy the callee's changes back.
     void CopyBackArgs(FnInfo callee, IMethodSymbol sym, SeparatedSyntaxList<ArgumentSyntax> args)
     {
         for (int i = 0; i < args.Count; i++)
         {
-            var pv = callee.Params[sym.Parameters[i].OriginalDefinition];
+            var pv = callee.Params[ParamOf(sym, args, i).OriginalDefinition];
             if (pv is not (ObjVar or NArrVar)) continue;
             var e = Unparen(args[i].Expression);
             if (e is BaseObjectCreationExpressionSyntax or InvocationExpressionSyntax) continue;   // a temporary
@@ -505,10 +551,11 @@ public sealed partial class Codegen
     }
 
     /// An instance method of a plain class: receiver → this frame, call, frame → receiver.
-    void EmitObjCall(FnInfo callee, InvocationExpressionSyntax inv, ObjVar recv)
+    void EmitObjCall(FnInfo callee, IMethodSymbol sym, InvocationExpressionSyntax inv, ObjVar recv)
     {
         CopyObj(recv, callee.ThisObj!);
         Emit($"function {callee.Path}");
+        CopyBackArgs(callee, sym, inv.ArgumentList.Arguments);   // before the receiver: in a.Add(a) the changes are in `this`
         if (MutatesThis(callee)) CopyObj(callee.ThisObj!, recv);
     }
 

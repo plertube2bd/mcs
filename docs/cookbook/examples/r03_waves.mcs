@@ -1,5 +1,5 @@
 // Recipe: waves of mobs, each with its own timer
-// @mc 1.20.5-26.3
+// @mc 1.20.5-26.4.1
 // @real load
 // @ticks 120
 use EntityLib;

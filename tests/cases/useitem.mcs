@@ -1,5 +1,5 @@
 // [OnRightClickObject] on an ordinary item (1.20.5+): use component + using_item advancement.
-// @mc 1.20.5-26.3
+// @mc 1.20.5-26.4.1
 // @do 0 join Steve
 // @do 2 click Steve
 // @do 3 click Steve

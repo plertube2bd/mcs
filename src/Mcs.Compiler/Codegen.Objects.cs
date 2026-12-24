@@ -95,7 +95,7 @@ public sealed partial class Codegen
         if (it.Glint) comps.Add("minecraft:enchantment_glint_override=true");
         if (clickObjects.Contains(it.ObjId))   // [OnRightClickObject] on an item that has no use action of its own
             comps.Add(prof.ConsumableComponent
-                ? "minecraft:consumable={consume_seconds:1000000f,animation:\"none\",sound:\"minecraft:intentionally_empty\",has_consume_particles:false}"
+                ? "minecraft:consumable={consume_seconds:1000000f,animation:\"none\"," + prof.SilentConsumable + "has_consume_particles:false}"
                 : "minecraft:food={nutrition:0,saturation:0f,can_always_eat:true,eat_seconds:1000000f}");
         foreach (var c in it.Components)
         {

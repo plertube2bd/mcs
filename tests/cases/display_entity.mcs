@@ -1,5 +1,5 @@
 // An [Entity] class can derive from a display: [Score] fields next to Scale / Animate / item_model.
-// @mc 1.21.4-26.3
+// @mc 1.21.4-26.4.1
 use DisplayLib;
 use EntityLib;
 

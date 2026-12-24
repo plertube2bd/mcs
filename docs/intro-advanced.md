@@ -11,7 +11,7 @@ MC# is a DSL that compiles **a subset of C#** into `.mcfunction` datapacks.
 | Front end | Roslyn: parsing, type checking and constant folding are the C# compiler's |
 | Extra syntax | `use`, `new T : K x;`, `asm`, lowered to ordinary C# by a preprocessor (`--emit-csharp`) |
 | Back end | Roslyn syntax trees and semantic model → mcfunction → command optimizer |
-| Target | Minecraft Java **1.20.1 – 26.3**, branched per version, overlays, one datapack |
+| Target | Minecraft Java **1.20.1 – 26.4.1**, branched per version, overlays, one datapack |
 | Run-time dependency | none; vanilla commands only (optional runtime mod) |
 | Build | .NET 8 SDK |
 | License | MIT |

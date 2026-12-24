@@ -1,0 +1,11 @@
+// @error This value does not fit in a Milli
+// @error This coordinate is out of range.
+// @error Offset() needs a position whose coordinates are constants
+use CoordLib;
+static int five = 5;
+public static void Main() {
+    var p = new Position64(0, 0, 0);
+    p.Add(5000000000L, 0, 0);
+    var q = new Position32(0.0 / 0.0, 0, five);
+    m.SetBlock("stone", p.ToBlock().Offset(0, 1, 0));
+}

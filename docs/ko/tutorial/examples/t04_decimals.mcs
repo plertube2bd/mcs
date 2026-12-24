@@ -1,5 +1,5 @@
 // 튜토리얼 4: 소수와 카메라 흔들림 (Python 없이)
-// @mc 1.20.2-26.3
+// @mc 1.20.2-26.4.1
 // @do 0 join Steve
 use MathLib;
 

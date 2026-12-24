@@ -1,6 +1,6 @@
 // CutsceneLib with the MC# runtime mod: WalkTo / Stop / Swing go to the mod (protocol 2, A* paths); the
 // straight-line walk is the fallback for servers without it (or with an older mcs.jar).
-// @mc 26.1-26.3
+// @mc 26.1-26.4.1
 // @runtime
 // @ticks 3
 use CutsceneLib;

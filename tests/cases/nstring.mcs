@@ -1,5 +1,5 @@
 // Runtime strings (NString) and runtime arrays (NArray<T>) in NBT storage.
-// @mc 1.20.2-26.3
+// @mc 1.20.2-26.4.1
 use NbtLib;
 
 static NString title = "MC#";

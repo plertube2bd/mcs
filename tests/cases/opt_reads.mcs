@@ -1,5 +1,5 @@
 // Macro reads in a row are merged into one macro function.
-// @mc 1.20.2-26.3
+// @mc 1.20.2-26.4.1
 static int x = 2, y = 3;
 
 static int Corner(int a, int b)

@@ -1,5 +1,5 @@
 // DisplayLib: block / item / text displays (runtime text and rotation need macros: 1.20.2+).
-// @mc 1.20.2-26.3
+// @mc 1.20.2-26.4.1
 use DisplayLib;
 use BlockLib;
 use MathLib;

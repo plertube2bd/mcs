@@ -2,6 +2,7 @@ package mcs.runtime.jit;
 
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import mcs.runtime.Compat;
 import mcs.runtime.Fast;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.execution.ExecutionContext;
@@ -339,11 +340,9 @@ final class Vm {
     private int direct(Op op) {
         try {
             if (op.parsed == null) {
-                var dispatcher = server.getCommands().getDispatcher();
-                var results = dispatcher.parse(op.command, source);
-                CommandContext<CommandSourceStack> c = results.getContext().build(op.command);
+                CommandContext<CommandSourceStack> c = Compat.parse(source, op.command).getTopContext();
                 while (c.getChild() != null) c = c.getChild();
-                if (results.getReader().canRead() || c.getCommand() == null) return fail();
+                if (c.getCommand() == null) return fail();
                 op.parsed = c;
             }
             return op.parsed.getCommand().run(op.parsed.copyFor(source));

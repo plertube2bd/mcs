@@ -1,10 +1,12 @@
 package mcs.runtime.jit;
 
 import com.mojang.brigadier.StringReader;
+import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import net.minecraft.commands.arguments.CompoundTagArgument;
+import mcs.runtime.Compat;
 import net.minecraft.commands.arguments.NbtPathArgument;
-import net.minecraft.commands.arguments.NbtTagArgument;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
@@ -21,6 +23,10 @@ import java.util.Set;
 final class Parser {
     /** Vanilla commands that cannot start a function and may run in the middle of a native function. */
     static final Set<String> DIRECT = Set.of("compute", "say", "tellraw", "title", "particle", "playsound");
+
+    private static final ArgumentType<NbtPathArgument.NbtPath> PATH = Compat.argumentType("NbtPathArgument", "nbtPath");
+    private static final ArgumentType<Tag> TAG = Compat.argumentType("NbtTagArgument", "nbtTag");
+    private static final ArgumentType<CompoundTag> COMPOUND = Compat.argumentType("CompoundTagArgument", "compoundTag");
 
     private final Map<String, Op.Slot> slots = new HashMap<>();
     private String s;
@@ -59,7 +65,7 @@ final class Parser {
         while (pos < s.length() && s.charAt(pos) == ' ') pos++;
         StringReader reader = new StringReader(s);
         reader.setCursor(pos);
-        NbtPathArgument.NbtPath p = NbtPathArgument.nbtPath().parse(reader);
+        NbtPathArgument.NbtPath p = PATH.parse(reader);
         pos = reader.getCursor();
         return p;
     }
@@ -260,7 +266,7 @@ final class Parser {
                 if (source.equals("value")) {
                     op.kind = Op.Kind.DATA_VALUE;
                     StringReader reader = new StringReader(rest());
-                    op.tag = NbtTagArgument.nbtTag().parse(reader);
+                    op.tag = TAG.parse(reader);
                     return !reader.canRead();
                 }
                 if (!source.equals("from") || !word().equals("storage")) return false;
@@ -284,7 +290,7 @@ final class Parser {
         if (s.charAt(pos) == '{') {   // function id {literal arguments}
             StringReader reader = new StringReader(s);
             reader.setCursor(pos);
-            op.args = CompoundTagArgument.compoundTag().parse(reader);
+            op.args = COMPOUND.parse(reader);
             op.kind = Op.Kind.CALL_MACRO;
             pos = reader.getCursor();
             return true;

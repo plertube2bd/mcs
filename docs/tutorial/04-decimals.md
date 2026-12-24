@@ -71,7 +71,7 @@ Output of `Shake(4)` (26.3):
 
 - A new value is computed and put into the command every tick. `Math.Sin`, `Math.Cos`, `Math.Tan` take `Q16` radians.
 - The long digits come from Minecraft treating fractions as Java `double`; `tp` accepts them.
-- Putting a run-time value into a command needs a **function macro**, so this builds for 1.20.2+ only (`// @mc 1.20.2-26.3`). With 1.20.1 in the range:
+- Putting a run-time value into a command needs a **function macro**, so this builds for 1.20.2+ only (`// @mc 1.20.2-26.4.1`). With 1.20.1 in the range:
 
 ```
 t04_decimals.mcs(22,16): error MCS: [1.20.1] Runtime values here need function macros (1.20.2+). Use '#if MC_1_20_2_OR_GREATER', a constant, or raise the minimum target version.

@@ -1,6 +1,6 @@
 // A glTF camera path (tests/camera_gltf.py writes camera_path.gltf): 8 blocks along +X in 20 ticks, turning
 // from south to east, then straight down.
-// @mc 1.21.9-26.3
+// @mc 1.21.9-26.4.1
 // @do 0 join Steve
 // @ticks 40
 use CutsceneLib;

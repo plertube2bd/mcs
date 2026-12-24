@@ -1,0 +1,17 @@
+// ModelLib: a skinned glTF (made in Blender: a base and an arm bone, a 20-tick "Wave" animation) becomes plates in the
+// resource pack, bones as passengers of a root display, and a tick function that poses the bones every step ticks.
+// @mc 1.21.11-26.4.1
+// @ticks 50
+// @real load
+use ModelLib;
+
+static int length;
+
+public static void Main() {
+    length = Model.Duration("model_arm.glb", "Wave", 4);
+    var arm = Model.Spawn("model_arm.glb", Position.Here, 0.5f);
+    arm.Play("Wave", loop: false, step: 4);
+    Wait(Model.Duration("model_arm.glb", "Wave", 4));
+    m.Console.WriteLine($"done after {length} ticks, playing: {arm.IsPlaying}");
+    arm.Kill();
+}

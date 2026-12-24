@@ -7,7 +7,7 @@ This guide covers turning an MC# source file (`.mcs`) into a Minecraft datapack 
 | Item | Version | Notes |
 |---|---|---|
 | .NET SDK | 8.0 or later | Install it under your home directory with `dotnet-install.sh --channel 8.0 --install-dir ~/.dotnet` |
-| Minecraft | Java Edition **1.20.1 – 26.3** | Works on servers and in single player. Other versions are a build error. |
+| Minecraft | Java Edition **1.20.1 – 26.4.1** | Works on servers and in single player. Other versions are a build error. |
 
 The `./mcs` script looks in `~/.dotnet` automatically, so you don't need to change `PATH`.
 
@@ -42,7 +42,7 @@ There are two ways to build. Both produce the same result. `run` instead of `bui
   "namespace": "hello",
   "sources": ["src/*.mcs"],
   "output": "out/hello",
-  "minecraft": "1.20.1-26.3"
+  "minecraft": "1.20.1-26.4.1"
 }
 ```
 
@@ -57,7 +57,7 @@ There are two ways to build. Both produce the same result. `run` instead of `bui
 | `namespace` | Datapack namespace (`a-z 0-9 _ . -`) | First source file name |
 | `sources` | Files, folders (all `.mcs` inside), or `dir/*.mcs` patterns. Relative to `mcs.json`. | `*.mcs` |
 | `output` | Output folder. Relative to `mcs.json`. | `out/<namespace>` |
-| `minecraft` | Target version or range (see below) | `1.20.1-26.3` |
+| `minecraft` | Target version or range (see below) | `1.20.1-26.4.1` |
 | `resources` | Folder copied into the datapack unchanged (worldgen, tags, …) | — |
 | `description` | `pack.mcmeta` description | `MC# datapack: <ns> (...)` |
 | `division` | `csharp`: `/` and `%` like C# (toward zero). `minecraft`: one scoreboard operation, toward −∞ (the default; see [division](language.md#division-and-remainder)) | `minecraft` |
@@ -70,13 +70,13 @@ There are two ways to build. Both produce the same result. `run` instead of `bui
 ### b) Command line
 
 ```sh
-./mcs hello.mcs -o out/hello --mc 1.20.1-26.3
+./mcs hello.mcs -o out/hello --mc 1.20.1-26.4.1
 ```
 
 | Option | Description | Default |
 |---|---|---|
 | `<file.mcs ...>` | Source files. If you pass several files, they compile into one datapack. | (required) |
-| `--mc <version>` / `--mc <min>-<max>` | Target Minecraft version or range | `1.20.1-26.3` |
+| `--mc <version>` / `--mc <min>-<max>` | Target Minecraft version or range | `1.20.1-26.4.1` |
 | `--division csharp\|minecraft` | How `/` and `%` round (same as `division` in `mcs.json`) | `minecraft` |
 | `-O0`, `--no-optimize` | Turns the command optimizer off: to find out whether it changed what a datapack does | optimizer on |
 | `--runtime optional\|required\|off` | MC# runtime mod dependency (same as `runtime` in `mcs.json`, see [runtime](runtime.md)) | `optional` |
@@ -92,7 +92,7 @@ There are two ways to build. Both produce the same result. `run` instead of `bui
 | `--stdin <file>` | Reads the text of `<file>` from standard input instead of the disk (unsaved editor buffers) | — |
 | `--api-docs` | Prints the built-in API reference ([docs/api.md](api.md)) | — |
 
-Only for `mcs run`: `--ticks <n>` (ticks to simulate), `--do "<tick> <action>"` (scripted action, repeatable), `--format <n>` (pack format layer to run). `mcs run file.mcs` (single files, no `mcs.json`) builds for the newest release only unless you pass `--mc`, so runtime values (function macros) work without extra flags; `mcs build` and projects keep the default range 1.20.1 – 26.3.
+Only for `mcs run`: `--ticks <n>` (ticks to simulate), `--do "<tick> <action>"` (scripted action, repeatable), `--format <n>` (pack format layer to run). `mcs run file.mcs` (single files, no `mcs.json`) builds for the newest release only unless you pass `--mc`, so runtime values (function macros) work without extra flags; `mcs build` and projects keep the default range 1.20.1 – 26.4.1.
 
 ## Optimization
 
@@ -112,17 +112,17 @@ The build is **branched by version**. The compiler doesn't restrict itself to fe
 
 ```
 $ ./mcs build
-Build succeeded: out/versions (Minecraft 1.20.1 – 26.3)
+Build succeeded: out/versions (Minecraft 1.20.1 – 26.4.1)
   base           1.20.1             3 functions
   mcs_1_20_2     1.20.2-1.20.6      4 functions
   mcs_1_21       1.21-1.21.1        4 functions
   mcs_1_21_2     1.21.2-1.21.8      4 functions
-  mcs_1_21_9     1.21.9-26.3        6 functions
+  mcs_1_21_9     1.21.9-26.4.1        6 functions
 ```
 
-- **A range (`1.20.1-26.3`)** produces one datapack. Each branch is stored in a version-specific overlay folder, and Minecraft picks the right branch automatically.
+- **A range (`1.20.1-26.4.1`)** produces one datapack. Each branch is stored in a version-specific overlay folder, and Minecraft picks the right branch automatically.
 - **A single version (`1.21.4`)** produces a datapack for that version only, without overlays.
-- **Versions outside 1.20.1 – 26.3** (e.g. `1.19.4`, `26.4`) are a build error.
+- **Versions outside 1.20.1 – 26.4.1** (e.g. `1.19.4`, `26.5`) are a build error.
 
 ### What the compiler branches on automatically
 
@@ -134,6 +134,8 @@ Build succeeded: out/versions (Minecraft 1.20.1 – 26.3)
 | 1.21.9+ | `pack.mcmeta` uses `min_format`/`max_format` | Writes the right fields |
 | 1.21.9+ | Spawn chunks removed (nothing is loaded when `#load` runs) | If `GetWorldSpawn()` is used or the pack summons entities / places blocks, force-loads the spawn chunk and starts `Main` once it's loaded |
 | 26.3+ | `/compute` (number-provider expressions) | `Q16` `*` `/`, C# `int` `/` `%` and `Math.Sin/Cos/Tan` become single commands instead of helper functions |
+| 26.4+ | Vanilla vertex shader `core/screenquad` renamed `core/screentriangle` | Generated post effects name the right one; a range across both gets a resource pack overlay |
+| 26.4+ | Sound `intentionally_empty` removed; sine table read at the nearest entry | Silent right-click items and `Math.Sin/Cos/Tan` are written for each version |
 
 ### Branching in your code (`#if`)
 
@@ -155,7 +157,7 @@ If code uses a feature that some versions in the range don't have, the error mes
 macro.mcs(5,19): error MCS: [1.20.1] Setting maxHealth from a runtime value needs function macros (1.20.2+). Use '#if MC_1_20_2_OR_GREATER' or raise the minimum target version.
 ```
 
-There are two ways to fix it: wrap the code in `#if`, or raise the minimum version (`--mc 1.20.2-26.3`).
+There are two ways to fix it: wrap the code in `#if`, or raise the minimum version (`--mc 1.20.2-26.4.1`).
 
 Symbols exist only for the **first version of each pack-format group**. Run `./mcs --versions` to list them:
 
@@ -286,7 +288,7 @@ python3 tests/run.py -u           # rewrite the expected outputs — review the 
 | `tests/errors/*.mcs` | Must fail to compile, and every `// @error <text>` line must appear in the errors. |
 | `examples/*.mcs` | Must compile. |
 
-Directives in a case: `// @mc 1.20.2-26.3` (version range), `// @ticks 100` (how long to simulate; the default is until nothing is scheduled, or 20 ticks when there are `[Tick]` methods), `// @do 5 die Steve` (a scripted player action, repeatable — see below), `// @warning <text>` (the build must print this warning) and `// @real load` (on real servers only check that the pack loads — for cases that depend on blocks or entity NBT, which the simulator doesn't have).
+Directives in a case: `// @mc 1.20.2-26.4.1` (version range), `// @ticks 100` (how long to simulate; the default is until nothing is scheduled, or 20 ticks when there are `[Tick]` methods), `// @do 5 die Steve` (a scripted player action, repeatable — see below), `// @warning <text>` (the build must print this warning) and `// @real load` (on real servers only check that the pack loads — for cases that depend on blocks or entity NBT, which the simulator doesn't have).
 
 **Simulator** (`tools/mcsim.py`) runs a built datapack without Minecraft:
 

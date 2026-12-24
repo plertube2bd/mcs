@@ -1,0 +1,4 @@
+// @mc 1.21.11-26.4.1
+use ModelLib;
+public static void Main() { var a = Model.Spawn("missing.glb", Position.Here); }
+// @error Model file not found

@@ -563,5 +563,5 @@ scoreboard players get $geo.add_two#ret mcs.game      # the result: 42
 Put non-function files (worldgen presets, block tags, …) in a folder and set `"resources"` in `mcs.json`. They are copied into the datapack unchanged.
 
 ```json
-{ "namespace": "war", "sources": ["src"], "resources": "res", "minecraft": "1.21.9-26.3" }
+{ "namespace": "war", "sources": ["src"], "resources": "res", "minecraft": "1.21.9-26.4.1" }
 ```

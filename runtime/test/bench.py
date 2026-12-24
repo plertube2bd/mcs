@@ -24,7 +24,7 @@ WORKLOADS = {'loops': 'rLoops', 'arrays': 'rArrays', 'recursion': 'rRecursion', 
 
 def build(compiler, mode, out):
     env = dict(os.environ, PATH=os.path.expanduser('~/.dotnet') + os.pathsep + os.environ['PATH'])
-    r = subprocess.run(['dotnet', compiler, os.path.join(rt.HERE, 'bench.mcs'), '-o', out, '-n', 'bench', '--mc', '26.1-26.3', '--runtime', mode],
+    r = subprocess.run(['dotnet', compiler, os.path.join(rt.HERE, 'bench.mcs'), '-o', out, '-n', 'bench', '--mc', '26.1-26.4.1', '--runtime', mode],
                        capture_output=True, text=True, env=env)
     if r.returncode != 0:
         sys.exit(r.stdout + r.stderr)

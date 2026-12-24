@@ -11,11 +11,12 @@ sealed record Pos(string Prefix, string X, string Y, string Z)
 {
     public static readonly Pos Here = new("", "~", "~", "~");
     public (string name, Operand op, VK kind)[] Args { get; init; } = [];   // runtime coordinates (macro)
+    public bool Fixed { get; init; }                                        // Prefix does not depend on where the command runs
     public string Coords => $"{X} {Y} {Z}";
     public string ExecPrefix => Prefix.Length > 0 ? Prefix + " " : "";
     public bool IsAbsolute => !X.StartsWith('~') && !Y.StartsWith('~') && !Z.StartsWith('~');
 
-    public Pos Offset(double dx, double dy, double dz) => Args.Length > 0
+    public Pos Offset(double dx, double dy, double dz) => Coords.Contains("$(")
         ? throw new InvalidOperationException("Offset() is not supported on positions with runtime coordinates.")
         : this with { X = Add(X, dx), Y = Add(Y, dy), Z = Add(Z, dz) };
 
@@ -113,7 +114,7 @@ public sealed partial class Codegen
             return new() { s };
         }
         if (!prof.Macros)
-            throw new UnsupportedException(at, "Runtime values here need function macros (1.20.2+). Use '#if MC_1_20_2_OR_GREATER', a constant, or raise the minimum target version (--mc 1.20.2-26.3 / \"minecraft\" in mcs.json).");
+            throw new UnsupportedException(at, "Runtime values here need function macros (1.20.2+). Use '#if MC_1_20_2_OR_GREATER', a constant, or raise the minimum target version (--mc 1.20.2-26.4.1 / \"minecraft\" in mcs.json).");
         var cmds = new List<string>();
         foreach (var (name, op, kind) in args)
         {

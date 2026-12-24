@@ -1,6 +1,6 @@
 # MC# 런타임 (mcs.jar)
 
-MC# 데이터팩을 위한 서버 모드/플러그인입니다. **Fabric, NeoForge, Paper**용이 있고, 각 jar 하나가 **Minecraft 26.1 – 26.3**에서 동작합니다. 데이터팩은 이 jar 없이도 동작하며, 설치하면 다음 기능이 생깁니다.
+MC# 데이터팩을 위한 서버 모드/플러그인입니다. **Fabric, NeoForge, Paper**용이 있고, 각 jar 하나가 **Minecraft 26.1 – 26.4.1**에서 동작합니다. 데이터팩은 이 jar 없이도 동작하며, 설치하면 다음 기능이 생깁니다.
 
 1. **빠른 경로**: 일부 연산을 명령어 수십~수백 개 대신 한 단계로 계산합니다. 결과는 바닐라와 비트 단위로 같습니다.
 2. **권한 3·4 명령어**: `Runtime.Sudo(...)`로 데이터팩 함수에서 `ban`, `op`, `whitelist`, `stop` 같은 명령을 실행합니다.
@@ -40,7 +40,7 @@ MC# 데이터팩을 위한 서버 모드/플러그인입니다. **Fabric, NeoFor
 | `off` | 사용하지 않음 | — |
 
 ```json
-{ "namespace": "game", "minecraft": "26.1-26.3", "runtime": "required" }
+{ "namespace": "game", "minecraft": "26.1-26.4.1", "runtime": "required" }
 ```
 
 - jar는 26.1 이상에만 있으므로, 빠른 경로와 감지 코드는 26.1 이상 레이어에만 들어갑니다. `required`는 대상 범위가 26.1 이상이어야 합니다.
@@ -54,7 +54,7 @@ Runtime.Sudo("whitelist on");                                   // "runtime": "r
 Runtime.Sudo($"ban {name} 규칙 위반");                           // 실행 중 값도 가능 (매크로)
 ```
 
-`Runtime.Sudo`는 권한 레벨 4로, 함수 안의 그 위치에서 바로 실행됩니다. **함수 파일 안에서만** 쓸 수 있고, 플레이어·콘솔·커맨드 블록은 `mcs sudo`를 쓸 수 없습니다. jar는 함수가 파싱되는 컴파일 컨텍스트에서만 이 명령을 허용합니다. 단, 권한 2로 `/function`을 실행할 수 있는 사람은 그 함수 안의 sudo도 실행시킬 수 있습니다. 신뢰하는 데이터팩에만 쓰세요.
+`Runtime.Sudo`는 권한 레벨 4로, 함수 안의 그 위치에서 바로 실행됩니다. **함수 파일 안에서만** 쓸 수 있고, 플레이어·콘솔·커맨드 블록은 `mcs sudo`를 쓸 수 없습니다. 26.3까지는 jar가 함수가 파싱되는 컴파일 컨텍스트에서만 이 명령을 허용하고, 26.4부터는 명령이 함수 밖에서 실행되기를 거부합니다. 단, 권한 2로 `/function`을 실행할 수 있는 사람은 그 함수 안의 sudo도 실행시킬 수 있습니다. 신뢰하는 데이터팩에만 쓰세요.
 
 - **상수** 명령은 그대로 기록됩니다. 권한 2는 그 명령만 실행시킬 수 있습니다.
 - **실행 중 값**이 있으면 매크로 줄이 되므로, 권한 2가 값 자리에 **아무 문자열이나** 넣어 호출할 수 있습니다 (`Runtime.Sudo($"ban {name} …")`이면 누구든 밴할 수 있습니다). 컴파일러는 경고하며, 명령 이름이나 `execute` / `return` 명령에 들어가는 값은 오류로 막습니다.
@@ -63,7 +63,7 @@ Runtime.Sudo($"ban {name} 규칙 위반");                           // 실행 �
 
 ### 빠른 경로가 적용되는 연산
 
-| 연산 | 26.1–26.2 | 26.3 |
+| 연산 | 26.1–26.2 | 26.3+ |
 |---|---|---|
 | `Q16` `*` `/`, `Milli` `*` `/`, C# `int` `/` `%` | 빠른 경로 | `/compute`가 이미 한 명령이라 대부분 그대로 |
 | `Math.Sin` / `Cos` / `Tan` | 빠른 경로 (표 + 보간과 같은 결과) | `/compute` |
@@ -146,7 +146,7 @@ int n = cmd("data get storage game:mcs v");   // 명령 결과
 
 ```sh
 runtime/build.sh
-python3 runtime/test/realtest.py                       # Fabric·NeoForge·Paper × 26.1.2·26.2·26.3
+python3 runtime/test/realtest.py                       # Fabric·NeoForge·Paper × 26.1.2·26.2·26.3·26.4.1
 python3 runtime/test/realtest.py --loaders paper --versions 26.3
 python3 runtime/test/jitdiff.py                        # 네이티브 실행 대 바닐라: 스코어·storage·출력 비교
 python3 runtime/test/bench.py [--no-mod]               # 속도 측정
@@ -158,6 +158,6 @@ python3 runtime/test/bench.py [--no-mod]               # 속도 측정
 
 | 폴더 | 내용 |
 |---|---|
-| `runtime/common/` | 공통 코드 (바닐라 Minecraft 클래스만 사용). 26.1.2, 26.2, 26.3에서 같은 바이트코드로 컴파일됩니다. |
+| `runtime/common/` | 공통 코드 (바닐라 Minecraft 클래스만 사용). 26.3 기준으로 컴파일하며, 26.4+에서 달라진 부분(나뉜 명령 트리, 리플렉션으로 접근)은 `Compat.java`에 있습니다. |
 | `runtime/fabric/`, `neoforge/`, `paper/` | 로더별 연결 코드 (명령 등록, 틱, 채팅, 접속 종료) |
 | `runtime/test/` | 실서버 테스트 |
