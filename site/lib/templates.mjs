@@ -25,12 +25,17 @@ const en = {
     installTitle: 'Install and run', installNote: 'The installer builds MC# from source and sets up the .NET 8 SDK if it is missing. Python 3 is only needed for mcs run.',
     install: [['Linux', 'git clone https://github.com/plertube2bd/mcs && cd mcs && ./install.sh'], ['macOS', 'git clone https://github.com/plertube2bd/mcs && cd mcs && ./install.zsh'], ['Windows', 'git clone https://github.com/plertube2bd/mcs && cd mcs && install.cmd']],
     firstRun: 'echo \'public static void Main() { m.Console.WriteLine("hi"); }\' > hello.mcs && mcs run hello.mcs',
+    newsTitle: 'New in MC# 3.3', news: [
+      ['compiling.md', 'what-the-compiler-branches-on-automatically', 'Minecraft 26.4 and 26.4.1', 'New blocks, items and entities. The same source still builds for 1.20.1 and later, and one mcs.jar covers 26.1 – 26.4.1.'],
+      ['libraries.md', 'modellib', 'ModelLib', 'Put a glTF model from Blender in the world, with its animations (1.21.11+).'],
+      ['libraries.md', 'coordlib', 'CoordLib', 'Spherical coordinates, and exact positions far from the origin.'],
+    ],
     readTitle: 'Read the docs',
     entries: [
       ['tutorial/README.md', 'Tutorial', 'Twelve chapters, from your first pack to timers and zones. Every example is a test.'],
       ['intro.md', 'Introduction', 'What MC# is and how a program becomes a datapack.'],
       ['language.md', 'Language guide', 'Types, classes, entities, execute chains, waiting.'],
-      ['libraries.md', 'Libraries', 'Players, displays, cutscenes, text and more.'],
+      ['libraries.md', 'Libraries', 'Players, displays, 3D models, cutscenes, text and more.'],
       ['api.md', 'API reference', 'Every method and enum value, generated from the compiler.'],
       ['benchmarks.md', 'Benchmarks', 'Speed on par with JMC and Sandstone, with about half the source code.'],
       ['spec.md', 'Specification', 'The exact rules of the language.'],
@@ -59,12 +64,17 @@ const ko = {
     installTitle: '설치하고 실행하기', installNote: '설치 스크립트가 소스에서 MC#을 빌드하고, .NET 8 SDK가 없으면 함께 설치합니다. Python 3은 mcs run에만 필요합니다.',
     install: [['Linux', 'git clone https://github.com/plertube2bd/mcs && cd mcs && ./install.sh'], ['macOS', 'git clone https://github.com/plertube2bd/mcs && cd mcs && ./install.zsh'], ['Windows', 'git clone https://github.com/plertube2bd/mcs && cd mcs && install.cmd']],
     firstRun: 'echo \'public static void Main() { m.Console.WriteLine("hi"); }\' > hello.mcs && mcs run hello.mcs',
+    newsTitle: 'MC# 3.3의 새 기능', news: [
+      ['compiling.md', '컴파일러가-자동으로-분기하는-항목', 'Minecraft 26.4, 26.4.1', '새 블록, 아이템, 엔티티를 쓸 수 있습니다. 같은 소스가 여전히 1.20.1부터 빌드되고, mcs.jar 하나로 26.1 – 26.4.1을 지원합니다.'],
+      ['libraries.md', 'modellib', 'ModelLib', 'Blender에서 만든 glTF 모델을 애니메이션과 함께 월드에 놓습니다 (1.21.11+).'],
+      ['libraries.md', 'coordlib', 'CoordLib', '구면 좌표, 그리고 원점에서 아주 먼 곳도 정확한 좌표.'],
+    ],
     readTitle: '문서 읽기',
     entries: [
       ['tutorial/README.md', '튜토리얼', '첫 데이터팩부터 타이머와 구역까지 12장. 모든 예제가 테스트입니다.'],
       ['intro.md', '소개', 'MC#이 무엇이고, 프로그램이 어떻게 데이터팩이 되는지.'],
       ['language.md', '언어 가이드', '타입, 클래스, 엔티티, execute 체인, 기다리기.'],
-      ['libraries.md', '라이브러리', '플레이어, 디스플레이, 컷신, 텍스트 등.'],
+      ['libraries.md', '라이브러리', '플레이어, 디스플레이, 3D 모델, 컷신, 텍스트 등.'],
       ['api.md', 'API 레퍼런스', '모든 메서드와 enum 값. 컴파일러에서 생성합니다.'],
       ['benchmarks.md', '벤치마크', 'JMC, Sandstone과 비슷한 속도, 절반 정도의 소스 코드.'],
       ['spec.md', '명세', '언어의 정확한 규칙.'],
@@ -177,6 +187,7 @@ export function homePage({ lang, other, demo, nav }) {
   }).join('');
   const docLink = (relDoc) => r + (lang.code === 'en' ? 'docs/' : 'ko/docs/') + (relDoc.endsWith('README.md') ? relDoc.slice(0, -9) + 'index.html' : relDoc.replace(/\.md$/, '.html'));
   const entries = t.entries.map(([relDoc, title, desc]) => '<li><a href="' + docLink(relDoc) + '">' + esc(title) + '</a><span>' + esc(desc) + '</span></li>').join('');
+  const news = t.news.map(([relDoc, anchor, title, desc]) => '<li><a href="' + docLink(relDoc) + '#' + anchor + '">' + esc(title) + '</a><span>' + esc(desc) + '</span></li>').join('');
   const installs = t.install.map(([os, cmd]) => '<div class="install-row"><span class="os">' + esc(os) + '</span><code>' + esc(cmd) + '</code></div>').join('');
   const ld = JSON.stringify({
     '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: 'MC#', description: t.heroLede,
@@ -192,6 +203,7 @@ export function homePage({ lang, other, demo, nav }) {
     '<div class="demo-col"><p class="demo-head">' + esc(t.demoOut) + '</p><div class="out">' + cmds + '</div></div></div>' +
     '<p class="demo-foot"><span class="hint">' + esc(t.demoHint) + '</span><span class="run">' + esc(t.demoRun) + ' <code>' + esc(demo.result) + '</code></span></p></section>' +
     '<section class="install" id="install"><h2>' + esc(t.installTitle) + '</h2>' + installs + '<p class="note">' + esc(t.installNote) + '</p><pre class="code first"><code>' + highlight(t.firstRun, 'sh') + '</code></pre></section>' +
+    '<section class="read"><h2>' + esc(t.newsTitle) + '</h2><ul class="entries">' + news + '</ul></section>' +
     '<section class="read"><h2>' + esc(t.readTitle) + '</h2><ul class="entries">' + entries + '</ul></section>' +
     '<section class="read"><h2>' + esc(t.communityTitle) + '</h2><ul class="entries">' + t.community.map(([name, desc, href]) => '<li><a href="' + href + '">' + esc(name) + '</a><span>' + esc(desc) + '</span></li>').join('') + '</ul></section></main>' +
     '<footer class="site-foot"><span>' + esc(t.footer) + '</span><a href="' + REPO + '">GitHub</a></footer><script src="' + r + 'app.js" defer></script></body></html>';
