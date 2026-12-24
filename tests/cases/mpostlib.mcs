@@ -1,0 +1,28 @@
+// MPostLib (26.3): packets for the separate resource pack M-POST, and the effect that reads them.
+// @mc 26.3
+// @args --resourcepack tests/cases/mpostlib_rp --runtime off
+// @do 0 join Steve
+use PlayerLib;
+use RenderLib;
+use MPostLib;
+
+[PostEffect]
+static void Meter(PostEffectBuilder fx) {
+    fx.MPostData("data");
+    fx.Target("swap");
+    fx.Pass("post/meter").In("In", "minecraft:main").In("Data", "data").Out("swap");
+    fx.Pass("minecraft:post/blit").In("In", "swap")
+        .Uniforms("BlitConfig").Vec4("ColorModulate", 1, 1, 1, 1);
+}
+
+public static void Main() {
+    Wait(1);
+    MPost.Start(Player.Named("Steve"), Meter);
+    int a = 0x1234;
+    MPost.Send(0, a, 0xABCD, 0x5678);
+    MPost.Send(7, -1, 256, 65537);
+    Wait(3);
+    MPost.Send(0, 200);
+    Wait(1);
+    MPost.Stop();
+}

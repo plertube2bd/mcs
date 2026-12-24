@@ -2,7 +2,7 @@
 
 English · [한국어](README.ko.md)
 
-A C#-like language that compiles to a Minecraft datapack (`.mcfunction`). Current language version: **MC# 3.3** ([specification](docs/spec.md), `mcs --version`).
+A C#-like language that compiles to a Minecraft datapack (`.mcfunction`). Current language version: **MC# 3.4** ([specification](docs/spec.md), `mcs --version`).
 
 - **Front end:** Roslyn (the C# compiler) handles parsing, type checking, and constant folding.
 - **Target:** Minecraft **1.20.1 – 26.4.1**. The build branches per version (`--mc` / `mcs.json`), and code can branch with `#if MC_1_21_OR_GREATER`. Other versions are a build error.
@@ -16,7 +16,7 @@ A C#-like language that compiles to a Minecraft datapack (`.mcfunction`). Curren
 | Learn | **[tutorial](docs/tutorial/README.md)** · [cookbook](docs/cookbook/README.md) | **[튜토리얼](docs/ko/tutorial/README.md)** · [레시피](docs/ko/cookbook/README.md) |
 | Rules | [language specification](docs/spec.md) | [언어 명세](docs/ko/spec.md) |
 | Guides | [language](docs/language.md) · [libraries](docs/libraries.md) · [compiling](docs/compiling.md) | [언어](docs/ko/language.md) · [라이브러리](docs/ko/libraries.md) · [컴파일](docs/ko/compiling.md) |
-| Extras | [runtime (mcs.jar)](docs/runtime.md) · [resource packs](docs/resourcepack.md) | [런타임](docs/ko/runtime.md) · [리소스팩](docs/ko/resourcepack.md) |
+| Extras | [runtime (mcs.jar)](docs/runtime.md) · [resource packs](docs/resourcepack.md) · [M-POST](docs/mpost.md) | [런타임](docs/ko/runtime.md) · [리소스팩](docs/ko/resourcepack.md) · [M-POST](docs/ko/mpost.md) |
 | Reference | [API reference](docs/api.md) (generated from the compiler, English) | |
 
 **Debugging in a terminal:** `./mcs tui out/mypack` opens a Minecraft-like 3D text-mode world around the simulator ([mctui](docs/tui.md); Python only).
@@ -102,6 +102,7 @@ Methods and fields can be written at the top level without a class. They are wra
 | `use PlayerLib;` | `Player.All` / `Self` / `Named(...)`: messages, effects, xp, gamemode, **per-slot inventory control** (`SetSlot`, `SwapSlots`, `IsSlot`, …) |
 | `use TuiLib;` | Clickable chat buttons wired to MC# methods (`new Button("[OK]", OnOk)`), styled text, menus |
 | `use ModelLib;` | `Model`: a glTF model from Blender drawn on item displays, with its animations (Minecraft 1.21.11+) |
+| `use MPostLib;` | Numbers from the datapack to a post effect, through the separate resource pack [M-POST](https://github.com/HO-RIZON/M-POST) (not included; Minecraft 26.3 only) |
 | `use CoordLib;` | `Spherical` coordinates, `Position32` / `Position64` (int32 / int64 blocks + 1/1000) |
 | `use MathLib;` | `Math.Sin` / `Cos` / `Tan` (lookup table, Q15.16), `Math.FloorDiv` / `FloorMod`, `Math.PI`, `Deg2Rad` |
 | `use DisplayLib;` | Block / item / text display entities: scale, rotation, animation, live text |

@@ -175,6 +175,8 @@ MC_26_1_OR_GREATER    MC_26_2_OR_GREATER    MC_26_3_OR_GREATER
 - `CSxxxx`로 시작하는 오류는 Roslyn이 보고한 C# 타입·문법 오류입니다.
 - 그 밖의 오류는 마인크래프트(또는 대상 버전 중 일부)에서 표현할 수 없는 기능을 사용했다는 뜻입니다.
 - `[1.20.1]`처럼 앞에 버전이 붙은 오류는 그 버전에만 해당합니다.
+- 명령줄, 파일 이름, `mcs.json` 설정이 잘못되면 한 줄로 알려 줍니다: `error: File not found: helo.mcs. Did you mean hello.mcs?`
+- "This is a bug in MC#"는 그 위치에서 컴파일러 자체가 실패했다는 뜻입니다. 코드와 함께 [신고해 주세요](https://github.com/plertube2bd/mcs/issues). 환경 변수 `MCS_DEBUG=1`을 주면 컴파일러와 시뮬레이터가 자세한 기술 정보를 모두 출력합니다.
 - **경고**(`파일(줄,열): warning MCS: …`)는 빌드를 멈추지 않습니다. 지금은 폐지 예정인 이름을 알려 줍니다: `float` / `double`은 아직 동작하지만 `Milli` / `Q16`으로 바꿔야 합니다.
 
 ## 6. 월드에 적용

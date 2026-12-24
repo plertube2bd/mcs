@@ -1,0 +1,10 @@
+// @mc 26.3
+// @args --runtime off
+use PlayerLib;
+use RenderLib;
+use MPostLib;
+[PostEffect] static void Plain(PostEffectBuilder fx) {
+    fx.Pass("minecraft:post/blit").In("In", "minecraft:main").Uniforms("BlitConfig").Vec4("ColorModulate", 1, 1, 1, 1);
+}
+public static void Main() { MPost.Start(Player.Named("Steve"), Plain); }
+// @error receives nothing: start it with fx.MPostData

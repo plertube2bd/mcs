@@ -1,0 +1,4 @@
+// @mc 26.2
+use MPostLib;
+public static void Main() { MPost.Send(0, 1); }
+// @error MPost needs Minecraft 26.3

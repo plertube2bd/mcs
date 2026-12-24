@@ -23,6 +23,7 @@ MC#에는 여러 내장 라이브러리가 있습니다. 모두 데이터팩 안
 | **TeamLib** | `use TeamLib;` | `Team`(색, 접두사, 팀원), `Objective`(`kills[player] += 1`) |
 | **CutsceneLib** | `use CutsceneLib;` | `Camera`(고정·이동 카메라, 엔티티 1인칭 시점), `Actor`(스킨을 입은 플레이어 모양 캐릭터, 걷기; [mcs.jar](runtime.md)가 있으면 길찾기) |
 | **ModelLib** | `use ModelLib;` | `Model`(Blender 등의 glTF 모델을 아이템 디스플레이 위 색 판으로 그리고 애니메이션 재생, Minecraft 1.21.11+) |
+| **MPostLib** | `use MPostLib;` | `MPost.Start` / `Send` / `Stop`: 별도 리소스팩 M-POST를 통해 데이터팩의 숫자를 후처리 효과로 전달 (Minecraft 26.3 전용) |
 | **InteractLib** | `use InteractLib;` | `Interactable` (시선 레이, hover / unhover / press 핸들러, 누른 사람 기억), `Player.Id`, `Player.ById` |
 | **ZoneLib** | `use ZoneLib;` | `Zone.Box`(들어옴/나감 핸들러가 있는 이름 붙은 상자 구역), `Contains`, `Count`, `Players` |
 | **TimeLib** | `use TimeLib;` | `Timer.After` / `Every` / `Cancel`, `Cooldown`(플레이어별 카운트다운), `Tween`(시간에 따라 변하는 숫자) |
@@ -811,6 +812,10 @@ kills.Show();                  // 사이드바
 }
 PostEffects.Add(Player.All, Tint);
 ```
+
+## MPostLib
+
+`MPost.Start(player, effect)` / `Send(lane, a, b, c)` / `Stop()`은 데이터팩의 숫자를 `[PostEffect]`로 보냅니다. 별도 리소스팩 M-POST가 필요합니다(Minecraft 26.3 전용, 포함되어 있지 않음). [후처리 효과에 숫자 보내기](mpost.md) 참고.
 
 ## CutsceneLib
 

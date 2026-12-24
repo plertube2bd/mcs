@@ -1328,6 +1328,12 @@ class Sim:
                 self.scores[key] = wrap(self.scores.get(key, 0) + n)
 
     def act(self, action):
+        try:
+            self.do_action(action)
+        except (IndexError, ValueError):
+            self.error(f'the action "{action}" is incomplete or has a wrong value (see docs/compiling.md)')
+
+    def do_action(self, action):
         w = action.split()
         if w == ['reload']:                  # /reload: #load runs again; scores, storage and schedules are kept
             self.emit(f'* {action}')
@@ -1601,11 +1607,17 @@ def split_args(args):
     return out
 
 
+class UsageError(Exception):
+    pass
+
+
 def parse_actions(specs):
     """["5 die Steve", …] → [(5, "die Steve"), …]"""
     out = []
     for spec in specs:
         t, _, action = spec.strip().partition(' ')
+        if not t.isdigit() or not action.strip():
+            raise UsageError(f'--do "{spec}": write a tick and an action, e.g. --do "0 join Steve"')
         out.append((int(t), action.strip()))
     return out
 
@@ -1641,4 +1653,13 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    try:
+        main()
+    except (UsageError, OSError) as e:
+        sys.exit(f'error: {e}')
+    except KeyboardInterrupt:
+        sys.exit(130)
+    except Exception as e:
+        if os.environ.get('MCS_DEBUG', '0') not in ('', '0'):
+            raise
+        sys.exit(f'error: the simulator failed ({type(e).__name__}: {e}). This is a bug in MC#; MCS_DEBUG=1 shows the details.')

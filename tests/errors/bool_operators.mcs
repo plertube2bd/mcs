@@ -1,0 +1,14 @@
+// These once sent the compiler into an endless recursion (a .NET stack overflow dump).
+// @mc 26.3
+public static void Main() {
+    bool a = true; bool b = false; int n = 1;
+    if (n > 0) b = true;
+    bool c = a & b;
+    bool d = b | a;
+    bool e = b ^ a;
+    bool f = n switch { 1 => true, _ => false };
+}
+// @error '&' is not supported for bool: use '&&'
+// @error '|' is not supported for bool: use '||'
+// @error '^' is not supported for bool: use '!='
+// @error Unsupported expression: SwitchExpression

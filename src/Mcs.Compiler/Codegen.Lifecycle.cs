@@ -70,6 +70,7 @@ public sealed partial class Codegen
         var cmds = new List<string>();
         foreach (var h in uninstallHooks) cmds.Add($"function {h.Path}");
         if (usesCamera) cmds.Add($"execute as @a[scores={{{CamObj()}=1..}}] at @s run function {CamFn("reset")}");
+        if (mpostUsed) cmds.Add($"execute as @a[tag={MpTag}] run function {MpFn("stop")}");
         foreach (var f in all.Select(l => Scheduled.Match(l)).Where(m => m.Success).Select(m => m.Groups[1].Value).Distinct().OrderBy(s => s, StringComparer.Ordinal))
             cmds.Add($"schedule clear {f}");
 

@@ -1,0 +1,42 @@
+[t0] * join Steve
+[t0] > forceload add ~ ~
+[t1] > posteffect remove @s mpost:begin
+[t1] > posteffect remove @s mpost:begin_alt
+[t1] > posteffect remove @s mpost:corner_cmd_sender_slot_0
+[t1] > posteffect remove @s mpost:corner_cmd_sender_slot_10
+[t1] > posteffect remove @s mpost:receiver
+[t1] > posteffect remove @s mpostlib:mpost_read
+[t1] > posteffect remove @s mpost:seal
+[t1] > posteffect remove @s mpost:halt
+[t1] > posteffect remove @s minecraft:end_of_frame
+[t1] > posteffect remove @s mpostlib:meter
+[t1] > posteffect add @s mpost:begin_alt
+[t1] > posteffect add @s mpost:corner_cmd_sender_slot_0
+[t1] > posteffect add @s mpost:corner_cmd_sender_slot_10
+[t1] > posteffect add @s mpost:receiver
+[t1] > posteffect add @s mpostlib:mpost_read
+[t1] > posteffect add @s mpost:seal
+[t1] > posteffect add @s minecraft:end_of_frame
+[t1] > posteffect add @s mpostlib:meter
+[t1] > kill @e[type=minecraft:text_display,tag=mcs.mpostlib.mpost.d]
+[t1] > summon minecraft:text_display ~ ~ ~ {Tags:["mcs.mpostlib.mpost.d","mcs.mpostlib.mpost.d0","mcs.mpostlib.owned"],billboard:"center",see_through:1b,shadow:1b,background:0,line_width:1000,brightness:{sky:15,block:15}}
+[t1] > summon minecraft:text_display ~ ~ ~ {Tags:["mcs.mpostlib.mpost.d","mcs.mpostlib.mpost.d7","mcs.mpostlib.owned"],billboard:"center",see_through:1b,shadow:1b,background:0,line_width:1000,brightness:{sky:15,block:15}}
+[t1] > data modify entity @e[type=minecraft:text_display,tag=mcs.mpostlib.mpost.d0,limit=1] text set value {text:"",font:"mpost:corner",extra:[{text:"",color:"#fb13ad",shadow_color:-2141633539},{text:"",color:"#25ef77",shadow_color:-2145378272},{text:"",color:"#1234ab",shadow_color:-2134026632},{text:"",color:"#000001",shadow_color:-2145378272},{text:"",color:"#301d4a",shadow_color:-2145378272},{text:"",color:"#110000",shadow_color:-2145378272}]}
+[t1] > data modify entity @e[type=minecraft:text_display,tag=mcs.mpostlib.mpost.d7,limit=1] text set value {text:"",font:"mpost:corner",extra:[{text:"",color:"#e94797",shadow_color:-2134414027},{text:"",color:"#1fc1f9",shadow_color:-2145378272},{text:"",color:"#ffff01",shadow_color:-2147483647},{text:"",color:"#000001",shadow_color:-2145378272},{text:"",color:"#88af2c",shadow_color:-2145378272},{text:"",color:"#120001",shadow_color:-2145378272}]}
+[t2] > tp @e[type=minecraft:text_display,tag=mcs.mpostlib.mpost.d] ~ ~ ~
+[t3] > tp @e[type=minecraft:text_display,tag=mcs.mpostlib.mpost.d] ~ ~ ~
+[t4] > data modify entity @e[type=minecraft:text_display,tag=mcs.mpostlib.mpost.d0,limit=1] text set value {text:"",font:"mpost:corner",extra:[{text:"",color:"#fb13ad",shadow_color:-2141633539},{text:"",color:"#25ef77",shadow_color:-2145378272},{text:"",color:"#00c800",shadow_color:-2147483648},{text:"",color:"#000002",shadow_color:-2145378272},{text:"",color:"#74992f",shadow_color:-2145378272},{text:"",color:"#110000",shadow_color:-2145378272}]}
+[t4] > tp @e[type=minecraft:text_display,tag=mcs.mpostlib.mpost.d] ~ ~ ~
+[t5] > posteffect remove @s mpost:begin
+[t5] > posteffect remove @s mpost:begin_alt
+[t5] > posteffect remove @s mpost:corner_cmd_sender_slot_0
+[t5] > posteffect remove @s mpost:corner_cmd_sender_slot_10
+[t5] > posteffect remove @s mpost:receiver
+[t5] > posteffect remove @s mpostlib:mpost_read
+[t5] > posteffect remove @s mpost:seal
+[t5] > posteffect remove @s mpost:halt
+[t5] > posteffect remove @s minecraft:end_of_frame
+[t5] > posteffect remove @s mpostlib:meter
+[t5] > posteffect add @s mpost:halt
+[t5] > posteffect add @s minecraft:end_of_frame
+[t5] > kill @e[type=minecraft:text_display,tag=mcs.mpostlib.mpost.d]

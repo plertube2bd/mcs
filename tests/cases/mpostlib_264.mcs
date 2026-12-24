@@ -1,0 +1,6 @@
+// MPostLib on 26.4: M-POST 0.1 does not work there, so the compiler warns.
+// @mc 26.4.1
+// @args --runtime off
+// @warning M-POST 0.1 is made for Minecraft 26.3
+use MPostLib;
+public static void Main() { MPost.Stop(); }

@@ -44,6 +44,9 @@ public sealed partial class Codegen
             }
             catch (UnsupportedException e) { Error(e.Node, e.Message); }
         }
+        foreach (var (id, at) in mpostStarts)
+            if (pack.PostEffects.TryGetValue(id, out var fx) && !fx.Json.Contains(":post/mpost_take\""))
+                Error(at, $"The effect {id} receives nothing: start it with fx.MPostData(\"data\").");
     }
 
     sealed class FxPass
@@ -74,6 +77,8 @@ public sealed partial class Codegen
                 steps.Insert(0, (ma.Name.Identifier.Text, FxArgs(model, inv), inv));
                 e = ma.Expression;
             }
+            if (steps.FirstOrDefault(s => s.args.ContainsValue(null)) is { inv: { } withNull })
+                throw new UnsupportedException(withNull, "null is not a value here.");
             if (e is not IdentifierNameSyntax root || !SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(root).Symbol, param))
                 throw new UnsupportedException(st, $"Calls must start with the builder parameter '{param.Name}'.");
             var (first, fa, finv) = steps[0];
@@ -88,6 +93,13 @@ public sealed partial class Codegen
                 string name = (string)fa["name"]!;
                 if (targets.Any(t => t.name == name)) throw new UnsupportedException(finv, $"The target '{name}' is declared twice.");
                 targets.Add((name, props));
+                continue;
+            }
+            if (first == "MPostData")
+            {
+                if (steps.Count > 1) throw new UnsupportedException(steps[1].inv, "MPostData(...) cannot be chained.");
+                if (passes.Count > 0) throw new UnsupportedException(finv, "Write fx.MPostData(...) before the passes: it has to see the picture first.");
+                FxMPostData(finv, (string)fa["target"]!, targets, passes);
                 continue;
             }
             var p = new FxPass { Fragment = QualifyId((string)fa["fragmentShader"]!), Vertex = QualifyId((string)fa["vertexShader"]!) };
@@ -142,7 +154,11 @@ public sealed partial class Codegen
             passes.Add(p);
         }
         if (passes.Count == 0) throw new UnsupportedException(md.Identifier.Parent!, "A post effect needs at least one fx.Pass(...).");
+        return FxJson(targets, passes);
+    }
 
+    static string FxJson(List<(string name, Dictionary<string, object> props)> targets, List<FxPass> passes)
+    {
         var o = new MemoryStream();
         using (var w = new Utf8JsonWriter(o, new JsonWriterOptions { Indented = true }))
         {
@@ -231,7 +247,15 @@ public sealed partial class Codegen
         var args = inv.ArgumentList.Arguments;
         string sel = GetRef(args[0].Expression).Selector;
         if (name == "postfx.clear") { Emit($"posteffect clear {sel}"); return null; }
-        var e = Unparen(args[1].Expression);
+        string id = PostFxOf(args[1].Expression);
+        Emit($"posteffect {(name == "postfx.add" ? "add" : "remove")} {sel} {id}");
+        return null;
+    }
+
+    /// The id of an effect argument: a [PostEffect] method or a constant id
+    string PostFxOf(ExpressionSyntax arg)
+    {
+        var e = Unparen(arg);
         string id;
         var info = cur.Model.GetSymbolInfo(e);
         if ((info.Symbol ?? info.CandidateSymbols.FirstOrDefault()) is IMethodSymbol m && e is not LambdaExpressionSyntax)
@@ -247,7 +271,6 @@ public sealed partial class Codegen
             var span = e.GetLocation().GetMappedLineSpan();
             pack.UsedPostEffects.Add((id, new Diag(span.Path, span.StartLinePosition.Line + 1, span.StartLinePosition.Character + 1, "")));
         }
-        Emit($"posteffect {(name == "postfx.add" ? "add" : "remove")} {sel} {id}");
-        return null;
+        return id;
     }
 }

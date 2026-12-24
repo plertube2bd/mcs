@@ -175,6 +175,8 @@ If the build fails, the compiler prints errors as `file(line,column): error MCS:
 - Errors starting with `CSxxxx` are C# type and syntax errors from Roslyn.
 - All other errors mean you used a feature MC# can't express in Minecraft (or in some of the target versions).
 - An error prefixed with `[1.20.1]` or similar applies only to the listed versions.
+- Wrong command lines, file names and `mcs.json` settings give one line: `error: File not found: helo.mcs. Did you mean hello.mcs?`
+- "This is a bug in MC#" means the compiler itself failed at that place. Please [report it](https://github.com/plertube2bd/mcs/issues) with the code. With the environment variable `MCS_DEBUG=1` the compiler and the simulator print the full technical details.
 - **Warnings** (`file(line,column): warning MCS: …`) don't stop the build. Today they mark deprecated names: `float` / `double` still work but should become `Milli` / `Q16`.
 
 ## 6. Applying the pack to a world

@@ -59,11 +59,24 @@ public static class Program
 
     public static int Main(string[] argv)
     {
-        if (argv.Length > 0 && argv[0] == "watch") return Watch(argv[1..]);
-        if (argv.Length > 0 && argv[0] == "update-check") return UpdateCheck.Command();
-        UpdateCheck.Begin();
-        try { return Run(argv); }
-        catch (CompileException e) { Console.Error.WriteLine($"error: {e.Message}"); return 1; }
+        // a big stack: deeply nested code ends in an error message or works, not in a .NET stack dump
+        int exit = 0;
+        var t = new Thread(() => exit = Start(argv), 64 * 1024 * 1024);
+        t.Start();
+        t.Join();
+        return exit;
+    }
+
+    static int Start(string[] argv)
+    {
+        try
+        {
+            if (argv.Length > 0 && argv[0] == "watch") return Watch(argv[1..]);
+            if (argv.Length > 0 && argv[0] == "update-check") return UpdateCheck.Command();
+            UpdateCheck.Begin();
+            return Run(argv);
+        }
+        catch (Exception e) { Console.Error.WriteLine($"error: {Crash.Top(e)}"); return 1; }
         finally { UpdateCheck.Finish(); }
     }
 
@@ -81,9 +94,8 @@ public static class Program
             {
                 last = stamp;
                 Console.WriteLine($"\n[{DateTime.Now:HH:mm:ss}] building…");
-                try { Run(buildArgs); }
-                catch (CompileException e) { Console.Error.WriteLine($"error: {e.Message}"); }
-                Console.WriteLine("  in game: F3+T reloads the resource pack, /reload the datapack");
+                try { if (Run(buildArgs) == 0) Console.WriteLine("  in game: F3+T reloads the resource pack, /reload the datapack"); }
+                catch (Exception e) { Console.Error.WriteLine($"error: {Crash.Top(e)}"); }
             }
             Thread.Sleep(500);
         }
@@ -108,7 +120,7 @@ public static class Program
             for (int i = 0; i + 1 < buildArgs.Length; i++)
                 if (buildArgs[i] is "--resourcepack" or "-r" or "--resources") Dir(buildArgs[i + 1]);
         }
-        catch (CompileException) { }
+        catch (Exception e) when (e is CompileException or IOException or UnauthorizedAccessException) { }
         return files;
     }
 
@@ -135,6 +147,7 @@ public static class Program
         {
             bool explicitFile = argv.Length > 1 && !argv[1].StartsWith('-');
             var proj = Project.Load(explicitFile ? argv[1] : "mcs.json");
+            foreach (var w in proj.Warnings) Console.Error.WriteLine(w);
             files.AddRange(proj.Files);
             ns = proj.Namespace; outDir = proj.Output; mc = proj.Minecraft; res = proj.Resources; desc = proj.Description; division = proj.Division; runtime = proj.Runtime; language = proj.Language;
             rpDir = proj.ResourcePack; rpOut = proj.ResourcePackOutput; rpZip = proj.ResourcePackZip; deploy = proj.Deploy; world = proj.World;
@@ -166,15 +179,33 @@ public static class Program
                 case "--stdin": stdinFile = Next(); break;
                 case "--versions": PrintVersions(); return 0;
                 case "--api-docs": Console.Write(ApiDocs.Generate()); return 0;
-                case "--ticks" or "--do" or "--format" when simulate: simArgs.Add(argv[i]); simArgs.Add(Next()); break;
+                case "--ticks" or "--do" or "--format" when simulate: {
+                    string opt = argv[i], value = Next();
+                    if (opt == "--do" ? !Regex.IsMatch(value, @"^\s*\d+\s+\S") : !int.TryParse(value, out _))
+                        throw new CompileException(opt == "--do" ? $"--do \"{value}\": write a tick and an action, e.g. --do \"0 join Steve\"." : $"{opt} needs a whole number, not '{value}'.");
+                    simArgs.Add(opt); simArgs.Add(value);
+                    break;
+                }
                 case "-h" or "--help": Console.WriteLine(Usage.Replace("{LANG}", Language.Version)); return 0;
                 default:
                     if (argv[i].StartsWith('-')) throw new CompileException($"Unknown option: {argv[i]}");
+                    // a pattern the shell did not expand (Windows)
+                    if (argv[i].Contains('*') && !File.Exists(argv[i]))
+                    {
+                        string dir = Path.GetDirectoryName(argv[i]) is { Length: > 0 } pd ? pd : ".";
+                        var hits = Directory.Exists(dir) && !dir.Contains('*') ? Directory.GetFiles(dir, Path.GetFileName(argv[i])).Order().ToList() : new();
+                        if (hits.Count == 0) throw new CompileException($"No files match {argv[i]}.");
+                        files.AddRange(hits.Select(h => dir == "." ? Path.GetFileName(h) : h));
+                        break;
+                    }
                     files.Add(argv[i]); break;
             }
         }
         if (files.Count == 0) { Console.Error.WriteLine(Usage.Replace("{LANG}", Language.Version)); return 1; }
         if (language != null) Language.Require(language);
+        var texts = new Dictionary<string, string>();
+        foreach (var f in files.Where(f => stdinFile == null || Path.GetFullPath(f) != Path.GetFullPath(stdinFile))) texts[f] = Friendly.ReadSource(f);
+        if (res != null && !Directory.Exists(res)) throw new CompileException($"Resources folder not found: {res}");
 
         ns ??= Regex.Replace(Path.GetFileNameWithoutExtension(files[0]).ToLowerInvariant(), "[^a-z0-9_.-]", "_");
         if (!Regex.IsMatch(ns, "^[a-z0-9_.-]+$")) throw new CompileException($"Invalid namespace '{ns}' (only a-z0-9_.- allowed)");
@@ -203,12 +234,13 @@ public static class Program
         });
         if (opts.Runtime == RuntimeMode.Required && min.Format < TargetProfile.RuntimeFormat)
             throw new CompileException($"\"runtime\": \"required\" needs Minecraft 26.1 or newer (the MC# runtime mod exists for 26.1+), but the target range starts at {min}. Use --mc 26.1-{max}.");
-        var result = Compiler.Compile(files.Select(f => (f, IsStdin(f) ? stdinText! : File.ReadAllText(f))).ToList(), ns, min, max, opts);
+        var result = Compiler.Compile(files.Select(f => (f, IsStdin(f) ? stdinText! : texts[f])).ToList(), ns, min, max, opts);
         if (emitCs) foreach (var (f, cs) in result.Preprocessed) Console.WriteLine($"// ==== {f}\n{cs}");
         foreach (var d in result.Diagnostics) Console.Error.WriteLine(d);
         if (result.Layers == null) { Console.Error.WriteLine($"Build failed: {result.Diagnostics.Count(d => !d.Warning)} error(s)"); return 1; }
         // the resource pack: checked (and written) before the datapack, so a shader error fails the build
         rpOut ??= outDir.TrimEnd('/', '\\') + "_rp";
+        if (!check) { Friendly.CheckOutput(outDir); Friendly.CheckOutput(rpOut); }
         var rp = ResourcePack.Build(rpDir, rpOut, rpZip && !check, ns, desc ?? $"MC# resources: {ns} ({min}-{max})", min, max, result.Layers, write: !check);
         foreach (var d in rp.Diagnostics) Console.Error.WriteLine(d);
         if (rp.Diagnostics.Any(d => !d.Warning)) { Console.Error.WriteLine($"Build failed: {rp.Diagnostics.Count(d => !d.Warning)} error(s)"); return 1; }
@@ -217,7 +249,6 @@ public static class Program
         DatapackWriter.Write(outDir, ns, desc ?? $"MC# datapack: {ns} ({min}-{max})", result.Layers);
         if (res != null)
         {
-            if (!Directory.Exists(res)) throw new CompileException($"Resources folder not found: {res}");
             foreach (var f in Directory.GetFiles(res, "*", SearchOption.AllDirectories))
             {
                 string dst = Path.Combine(outDir, Path.GetRelativePath(res, f));
@@ -306,17 +337,37 @@ public sealed class Project
     public string? Deploy { get; set; }
     public string? World { get; set; }
     public List<string> Files { get; private set; } = new();
+    public List<string> Warnings { get; private set; } = new();
 
     public static Project Load(string file)
     {
+        if (Directory.Exists(file)) file = Path.Combine(file, "mcs.json");
+        if (file.EndsWith(".mcs", StringComparison.OrdinalIgnoreCase)) throw new CompileException($"'build' takes a project file (mcs.json). For a single file: mcs {file}");
         if (!File.Exists(file)) throw new CompileException($"Project file not found: {file}");
+        string text = File.ReadAllText(file);
         Project p;
         try
         {
-            p = JsonSerializer.Deserialize<Project>(File.ReadAllText(file),
+            p = JsonSerializer.Deserialize<Project>(text,
                 new JsonSerializerOptions { PropertyNameCaseInsensitive = true, ReadCommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true })!;
         }
-        catch (JsonException e) { throw new CompileException($"{file}: {e.Message}"); }
+        catch (JsonException e)
+        {
+            string at = $"{file}({(e.LineNumber ?? 0) + 1},{(e.BytePositionInLine ?? 0) + 1})";
+            string key = Regex.Match(e.Path ?? "", @"^\$\.(\w+)").Groups[1].Value;
+            if (!e.Message.Contains("could not be converted")) throw new CompileException($"{at}: {Friendly.Json(e)}");
+            throw new CompileException(key.Length == 0 ? $"{at}: a project file is an object: {{ \"namespace\": \"hello\", … }}"
+                : $"{at}: \"{key}\" must be {key.ToLowerInvariant() switch { "sources" => "a list of texts, e.g. [\"src/*.mcs\"]", "resourcepackzip" => "true or false", _ => "a text in quotes" }}.");
+        }
+        if (p == null) throw new CompileException($"{file}: a project file is an object: {{ \"namespace\": \"hello\", … }}");
+        p.Sources = (p.Sources ?? new()).Where(s => !string.IsNullOrWhiteSpace(s)).ToList();
+        p.Files = new();
+        p.Warnings = new();
+        var known = typeof(Project).GetProperties().Select(x => x.Name).Where(n => n is not (nameof(Files) or nameof(Warnings))).ToList();
+        using (var doc = JsonDocument.Parse(text, new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true }))
+            foreach (var k in doc.RootElement.EnumerateObject().Select(x => x.Name))
+                if (!k.StartsWith('$') && !known.Contains(k, StringComparer.OrdinalIgnoreCase))
+                    p.Warnings.Add($"{file}(1,1): warning MCS: Unknown setting \"{k}\"" + (Friendly.Closest(k, known) is { } c ? $". Did you mean \"{char.ToLowerInvariant(c[0]) + c[1..]}\"?" : "."));
 
         string baseDir = Path.GetDirectoryName(Path.GetFullPath(file))!;
         string Rel(string path) => Path.GetRelativePath(Directory.GetCurrentDirectory(), Path.Combine(baseDir, path));
@@ -334,7 +385,7 @@ public sealed class Project
                 if (Directory.Exists(dir)) p.Files.AddRange(Directory.GetFiles(dir, Path.GetFileName(full)).Order());
             }
             else if (File.Exists(full)) p.Files.Add(full);
-            else throw new CompileException($"{file}: source not found: {src}");
+            else throw new CompileException($"{file}: {Friendly.NotFound(Path.GetRelativePath(Directory.GetCurrentDirectory(), full))}");
         }
         p.Files = p.Files.Select(f => Path.GetRelativePath(Directory.GetCurrentDirectory(), f)).Distinct().ToList();
         if (p.Files.Count == 0) throw new CompileException($"{file}: no .mcs sources found.");
@@ -380,19 +431,22 @@ public static class Compiler
 
             (comp, userTrees) = ConstDivision.Apply(comp, userTrees, opts ?? new CompileOptions());
 
+            // C# itself cannot survive extreme nesting (a stack overflow ends the process)
+            if (g == groups[0] && userTrees.Select(TooDeep).FirstOrDefault(d => d != null) is { } deep) return new(pre, [deep], null);
+
             // Only check user code (binding every generated block class would be slow)
             var errs = userTrees.SelectMany(t => comp.GetSemanticModel(t).GetDiagnostics()).Where(d => d.Severity == DiagnosticSeverity.Error).Select(d =>
             {
                 var span = d.Location.GetMappedLineSpan();
-                return new Diag(span.Path, span.StartLinePosition.Line + 1, span.StartLinePosition.Character + 1, $"{d.Id}: {d.GetMessage()}");
+                return new Diag(span.Path, span.StartLinePosition.Line + 1, span.StartLinePosition.Character + 1, $"{d.Id}: {Explain(d, comp)}");
             }).ToList();
             if (errs.Count == 0)
             {
                 var gen = new Codegen(comp, userTrees, ns, g, opts);
-                var pack = gen.Run();
+                var pack = gen.TryRun();
                 errs = gen.Diags;
                 foreach (var w in gen.Warnings) if (!warnings.Contains(w)) warnings.Add(w);
-                if (errs.Count == 0) built.Add((g, pack));
+                if (pack != null) built.Add((g, pack));
             }
             diags.AddRange(errs.Select(e => (e, g)));
         }
@@ -410,6 +464,32 @@ public static class Compiler
             return new(pre, warnings.Concat(merged).ToList(), null);
         }
         return new(pre, warnings, DatapackWriter.Merge(built));
+    }
+
+    static Diag? TooDeep(SyntaxTree tree)
+    {
+        int depth = 0;
+        foreach (var t in tree.GetRoot().DescendantTokens())
+        {
+            if (t.Kind() is SyntaxKind.OpenParenToken or SyntaxKind.OpenBraceToken or SyntaxKind.OpenBracketToken && ++depth > 300)
+            {
+                var span = t.GetLocation().GetMappedLineSpan();
+                return new Diag(span.Path, span.StartLinePosition.Line + 1, span.StartLinePosition.Character + 1, "The code is nested too deeply (more than 300 brackets inside each other).");
+            }
+            if (t.Kind() is SyntaxKind.CloseParenToken or SyntaxKind.CloseBraceToken or SyntaxKind.CloseBracketToken) depth--;
+        }
+        return null;
+    }
+
+    /// The message of a C# error, with the "use …;" line that is missing instead of the hint about .NET assemblies.
+    static string Explain(Diagnostic d, CSharpCompilation comp)
+    {
+        string msg = d.GetMessage(System.Globalization.CultureInfo.InvariantCulture);
+        if (d.Id is not ("CS0246" or "CS0103" or "CS0234")) return msg;
+        msg = msg.Replace(" (are you missing a using directive or an assembly reference?)", "").Replace(" (are you missing an assembly reference?)", "");
+        if (Regex.Match(msg, "'([A-Za-z_][A-Za-z0-9_]*)").Groups[1].Value is not { Length: > 0 } name) return msg;
+        var libs = comp.GetSymbolsWithName(name, SymbolFilter.Type).Select(s => s.ContainingNamespace?.Name ?? "").Where(n => n.EndsWith("Lib")).Distinct().Order().ToList();
+        return libs.Count > 0 ? $"{msg.TrimEnd('.')}. Add '{string.Join("' or '", libs.Select(l => $"use {l};"))}' at the top of the file." : msg;
     }
 
     /// float / double still work, but the MC# names are Milli (×1000 fixed point) and Q16 (Q15.16 fixed point).

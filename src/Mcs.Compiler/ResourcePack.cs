@@ -83,8 +83,13 @@ public static class ResourcePack
                 }
         }
 
-        var checker = new ShaderChecker(srcDir, vanilla, diags);
-        foreach (var e in effects.Values) CheckEffect(e, checker, vanilla, diags);
+        var checker = new ShaderChecker(srcDir, vanilla, diags, files, ns);
+        foreach (var e in effects.Values)
+            try { CheckEffect(e, checker, vanilla, diags); }
+            catch (Exception x) when (x is InvalidOperationException or KeyNotFoundException or FormatException or ArgumentException)
+            {
+                diags.Add(new Diag(e.File, e.Line, 1, $"post effect {e.Id}: a value in the JSON has the wrong type (see the post effect format)."));
+            }
         CheckUsed(used, effects, ns, vanilla, diags);
         if (!checker.GlslangFound && checker.UserShaders > 0)
             diags.Add(new Diag(srcDir ?? "mcs.json", 1, 1, "glslangValidator was not found: shaders are not compile-checked (install glslang).", true));
@@ -154,7 +159,7 @@ public static class ResourcePack
         void Err(string msg) => diags.Add(new Diag(e.File, e.Line, 1, $"post effect {e.Id}: {msg}"));
         JsonElement root;
         try { root = JsonDocument.Parse(e.Json, new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true }).RootElement; }
-        catch (JsonException x) { diags.Add(new Diag(e.File, (int)(x.LineNumber ?? 0) + 1, (int)(x.BytePositionInLine ?? 0) + 1, $"post effect {e.Id}: invalid JSON: {x.Message}")); return; }
+        catch (JsonException x) { diags.Add(new Diag(e.File, (int)(x.LineNumber ?? 0) + 1, (int)(x.BytePositionInLine ?? 0) + 1, $"post effect {e.Id}: invalid JSON: {Friendly.Json(x)}")); return; }
         var targets = new HashSet<string>(GameTargets);
         if (root.TryGetProperty("targets", out var ts) && ts.ValueKind == JsonValueKind.Object)
             foreach (var t in ts.EnumerateObject()) targets.Add(Norm(t.Name));
@@ -187,7 +192,7 @@ public static class ResourcePack
                     {
                         string l = Norm(loc.GetString()!);
                         string path = $"assets/{l[..l.IndexOf(':')]}/textures/effect/{l[(l.IndexOf(':') + 1)..]}.png";
-                        if (!checker.FileExists(path) && !(vanilla == null && l.StartsWith("minecraft:")))
+                        if (!checker.FileExists(path) && !(vanilla == null && l.StartsWith("minecraft:")) && !checker.External(l[..l.IndexOf(':')]))
                             Err($"{where}: the texture {l} does not exist ({path}).");
                         if (!i.TryGetProperty("width", out _) || !i.TryGetProperty("height", out _)) Err($"{where}: the texture input '{sampler}' needs \"width\" and \"height\".");
                     }
@@ -208,7 +213,7 @@ public static class ResourcePack
                 }
             var fs = checker.Get(Norm(frag), "fsh");
             var vs = checker.Get(Norm(vert), "vsh");
-            bool skip(string id, string ext) => checker.Unchecked.Contains(ShaderChecker.PathOf(id, ext)) || vanilla == null && id.StartsWith("minecraft:");
+            bool skip(string id, string ext) => checker.Unchecked.Contains(ShaderChecker.PathOf(id, ext)) || vanilla == null && id.StartsWith("minecraft:") || checker.External(id[..id.IndexOf(':')]);
             if (fs == null && !skip(Norm(frag), "fsh")) Err($"{where}: the fragment shader {Norm(frag)} does not exist ({ShaderChecker.PathOf(Norm(frag), "fsh")}).");
             if (vs == null && !skip(Norm(vert), "vsh")) Err($"{where}: the vertex shader {Norm(vert)} does not exist ({ShaderChecker.PathOf(Norm(vert), "vsh")}).");
             if (fs == null || vs == null) continue;
@@ -310,7 +315,7 @@ public static class ResourcePack
     sealed record Block(string Name, List<(string name, string type)> Members, string File, bool FromGame);
     sealed record Shader(string File, List<Block> Blocks, List<string> Samplers);
 
-    sealed class ShaderChecker(string? srcDir, Vanilla? vanilla, List<Diag> diags)
+    sealed class ShaderChecker(string? srcDir, Vanilla? vanilla, List<Diag> diags, IReadOnlyDictionary<string, byte[]> generated, string ns)
     {
         readonly Dictionary<string, Shader?> cache = new();
         public bool GlslangFound = FindGlslang() != null;
@@ -325,8 +330,12 @@ public static class ResourcePack
             return $"assets/{id[..c]}/shaders/{id[(c + 1)..]}.{ext}";
         }
 
+        /// A namespace this project has no files for: another resource pack's
+        public bool External(string n) =>
+            n != ns && n != "minecraft" && (srcDir == null || !Directory.Exists(Path.Combine(srcDir, "assets", n)));
+
         public bool FileExists(string path) =>
-            srcDir != null && File.Exists(Path.Combine(srcDir, path)) || vanilla?.Exists(path) == true;
+            srcDir != null && File.Exists(Path.Combine(srcDir, path)) || generated.ContainsKey(path) || vanilla?.Exists(path) == true;
 
         /// (text, display path, is a user file) of a file in the pack or in vanilla
         (string text, string file, bool user)? Read(string path)
@@ -336,6 +345,7 @@ public static class ResourcePack
                 string f = Path.Combine(srcDir, path);
                 if (File.Exists(f)) return (File.ReadAllText(f), f, true);
             }
+            if (generated.TryGetValue(path, out var own)) return (Encoding.UTF8.GetString(own), "(generated) " + path, true);
             var v = vanilla?.Read(path);
             return v == null ? null : (v, "(vanilla) " + path, false);
         }
@@ -351,6 +361,7 @@ public static class ResourcePack
             string expanded;
             try { expanded = Expand(src.Value.text, src.Value.file, 0, files, blocks, new HashSet<string>(), id.StartsWith("minecraft:") && !src.Value.user); }
             catch (CompileException e) { diags.Add(new Diag(src.Value.file, 1, 1, e.Message)); Unchecked.Add(path); return cache[path] = null; }
+            catch (ExternalNeeded e) { diags.Add(new Diag(src.Value.file, 1, 1, e.Message, true)); Unchecked.Add(path); return cache[path] = null; }
             catch (VanillaNeeded) { Unchecked.Add(path); NeedsVanilla = true; return cache[path] = null; }
             var samplers = Regex.Matches(StripComments(expanded), @"\buniform\s+(?:sampler2D|usampler2D|isampler2D|sampler2DArray)\s+(\w+)\s*;").Select(m => m.Groups[1].Value).Distinct().ToList();
             if (src.Value.user)
@@ -384,6 +395,7 @@ public static class ResourcePack
                 if (found == null)
                 {
                     if (vanilla == null && ns == "minecraft") throw new VanillaNeeded();
+                    if (External(ns)) throw new ExternalNeeded($"{file}({i + 1}): include {ns}:{p} belongs to another resource pack; this shader is not checked.");
                     throw new CompileException($"{file}({i + 1}): include {ns}:{p} not found ({path}).");
                 }
                 var src = found.Value;
@@ -442,6 +454,7 @@ public static class ResourcePack
     }
 
     sealed class VanillaNeeded : Exception { }
+    sealed class ExternalNeeded(string message) : Exception(message) { }
 
     static string StripComments(string s) => Regex.Replace(s, @"//[^\n]*|/\*.*?\*/", m => new string('\n', m.Value.Count(c => c == '\n')), RegexOptions.Singleline);
 }

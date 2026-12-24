@@ -516,9 +516,9 @@
 
 14.2 각 팩 포맷 그룹의 첫 버전마다 `MC_<버전>_OR_GREATER` 기호가 정의됩니다 (`mcs --versions`). `#if`로 분기할 수 있습니다.
 
-14.5 이 문서는 **MC# 언어 3.3**을 정합니다. 3.3은 ModelLib와 CoordLib를 더합니다. 3.2는 InteractLib, ZoneLib, TimeLib를 더하고, `[Entity]` 클래스가 `BlockDisplay`, `ItemDisplay`, `TextDisplay`를 상속하게 하며(`Tag =` 포함), `Player.Id` / `Player.ById`를 더하고, 나중에 실행되는 람다가 읽는 지역 변수의 복사본을 갖게 합니다(9.4.12. 3.2 이전에는 마지막 값을 조용히 읽었으므로, 그 동작에 기대던 프로그램은 이제 컴파일 오류입니다). 3.1은 `Exec.Run`이 실행 중 값이 든 보간 문자열을 받게 하고(함수 매크로, 1.20.2+), `ItemDisplay`의 아이템에 컴포넌트를 붙일 수 있게 하며(`"paper[item_model=\"ns:m\"]"`), 엔티티 클래스의 `NString` 필드를 컴파일 오류로 만듭니다. 3.0은 `int` `/`, `%`의 기본 의미를 내림 나눗셈으로 바꿉니다(2.x의 동작은 `"division": "csharp"`). 3.0은 `volatile`(9.5)도 더합니다. 2.0은 `#/`, `~/` 연산자를 더했습니다. 언어 버전은 `<주>.<부>`입니다. 부 버전이 오르면 기능이 추가되고 기존 적합 프로그램의 의미는 바뀌지 않습니다. 주 버전이 오를 때만 기존 프로그램의 의미가 바뀔 수 있습니다.
+14.5 이 문서는 **MC# 언어 3.4**를 정합니다. 3.4는 MPostLib를 더합니다. 3.3은 ModelLib와 CoordLib를 더합니다. 3.2는 InteractLib, ZoneLib, TimeLib를 더하고, `[Entity]` 클래스가 `BlockDisplay`, `ItemDisplay`, `TextDisplay`를 상속하게 하며(`Tag =` 포함), `Player.Id` / `Player.ById`를 더하고, 나중에 실행되는 람다가 읽는 지역 변수의 복사본을 갖게 합니다(9.4.12. 3.2 이전에는 마지막 값을 조용히 읽었으므로, 그 동작에 기대던 프로그램은 이제 컴파일 오류입니다). 3.1은 `Exec.Run`이 실행 중 값이 든 보간 문자열을 받게 하고(함수 매크로, 1.20.2+), `ItemDisplay`의 아이템에 컴포넌트를 붙일 수 있게 하며(`"paper[item_model=\"ns:m\"]"`), 엔티티 클래스의 `NString` 필드를 컴파일 오류로 만듭니다. 3.0은 `int` `/`, `%`의 기본 의미를 내림 나눗셈으로 바꿉니다(2.x의 동작은 `"division": "csharp"`). 3.0은 `volatile`(9.5)도 더합니다. 2.0은 `#/`, `~/` 연산자를 더했습니다. 언어 버전은 `<주>.<부>`입니다. 부 버전이 오르면 기능이 추가되고 기존 적합 프로그램의 의미는 바뀌지 않습니다. 주 버전이 오를 때만 기존 프로그램의 의미가 바뀔 수 있습니다.
 
-14.6 구현은 자신이 구현하는 언어 버전까지의 모든 버전에 대해 `MCS_<주>_<부>_OR_GREATER` 기호를 정의합니다 (3.3에서는 `MCS_1_0_OR_GREATER`, `MCS_2_0_OR_GREATER`, `MCS_3_0_OR_GREATER`, `MCS_3_1_OR_GREATER`, `MCS_3_2_OR_GREATER`, `MCS_3_3_OR_GREATER`). `mcs --version`이 언어 버전을 출력합니다.
+14.6 구현은 자신이 구현하는 언어 버전까지의 모든 버전에 대해 `MCS_<주>_<부>_OR_GREATER` 기호를 정의합니다 (3.4에서는 `MCS_1_0_OR_GREATER`, `MCS_2_0_OR_GREATER`, `MCS_3_0_OR_GREATER`, `MCS_3_1_OR_GREATER`, `MCS_3_2_OR_GREATER`, `MCS_3_3_OR_GREATER`, `MCS_3_4_OR_GREATER`). `mcs --version`이 언어 버전을 출력합니다.
 
 14.7 `mcs.json`의 `"language"`(또는 `--language`)는 프로젝트가 요구하는 언어 버전입니다. 구현의 언어 버전보다 높으면 오류 진단입니다. 형식이 `<주>.<부>`가 아니어도 오류 진단입니다. `"division"`이 없고 요구 버전이 3.0보다 낮으면 `int`의 `/`, `%`는 8.1.3의 C# 나눗셈입니다.
 
@@ -644,5 +644,6 @@
 | 9.4.12 나중에 실행되는 람다 | `timelib_capture.mcs`, `errors/capture_zone.mcs`, `errors/capture_timer_runtime.mcs`, `tutorial/examples/t12_later.mcs` |
 | 3.2의 라이브러리 | `interactlib.mcs`, `zonelib.mcs`, `timelib.mcs`, `timelib_scores.mcs`, `display_entity.mcs`, `errors/item_model_old.mcs`, `tutorial/examples/t12_zone.mcs`, `cookbook/examples/r05_greeter.mcs`–`r07_fade.mcs` |
 | 3.3의 라이브러리 | `model.mcs`, `errors/model_*.mcs`, `coordlib.mcs`, `coordlib_calls.mcs`, `coordlib_world.mcs`, `errors/coord_*.mcs` |
+| 3.4의 라이브러리 | `mpostlib.mcs`, `mpostlib_264.mcs`, `errors/mpostlib*.mcs` |
 | 부속서 B 소리 | `tutorial/examples/t06_context.mcs` |
 | API 레퍼런스가 구현과 같음 | `docs/api.md` (테스트 실행기가 `mcs --api-docs`와 비교) |

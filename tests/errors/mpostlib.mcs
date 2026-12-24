@@ -1,0 +1,17 @@
+// @mc 26.3
+// @args --runtime off
+use PlayerLib;
+use RenderLib;
+use MPostLib;
+[PostEffect] static void Late(PostEffectBuilder fx) {
+    fx.Pass("minecraft:post/blit").In("In", "minecraft:main").Uniforms("BlitConfig").Vec4("ColorModulate", 1, 1, 1, 1);
+    fx.MPostData("data");
+}
+public static void Main() {
+    MPost.Start(Player.Named("Steve"), Late);
+    MPost.Send(8, 1);
+    int lane = 2;
+    MPost.Send(lane, 1);
+}
+// @error Write fx.MPostData(...) before the passes
+// @error The lane must be a constant from 0 to 7

@@ -1,0 +1,3 @@
+public static void Main() { PostEffects.Clear(Player.All); }
+// @error Add 'use RenderLib;' at the top of the file.
+// @error Add 'use PlayerLib;' at the top of the file.

@@ -108,6 +108,56 @@ def run_error(path, tmp):
     return None if not missing else 'missing errors:\n  ' + '\n  '.join(missing) + '\ncompiler output:\n' + log
 
 
+# Wrong command lines and project files: one short line, exit code 1, never a .NET or Python stack trace.
+CLI_FILES = {
+    'hello.mcs': 'public static void Main() { m.Console.WriteLine("hi"); }',
+    'deep.mcs': 'public static void Main() { int a = ' + '(' * 5000 + '1' + ')' * 5000 + '; }',
+    'plain': 'x',
+    'syntax.json': '{ "namespace": "x", ',
+    'type.json': '{ "namespace": 5 }',
+    'null.json': 'null',
+    'nulls.json': '{ "namespace": null, "sources": null, "resources": "nope" }',
+    'source.json': '{ "sources": ["helo.mcs"] }',
+    'typo.json': '{ "namespce": "x", "sources": ["hello.mcs"], "resources": "nope" }',
+}
+CLI_ERRORS = [
+    ('helo.mcs', 'File not found: helo.mcs. Did you mean hello.mcs?'),
+    ('hello', 'Did you mean hello.mcs?'),
+    ('biuld', "Did you mean 'mcs build'?"),
+    ('folder.mcs', 'is a folder'),
+    ('deep.mcs', 'nested too deeply'),
+    ('nope/x.mcs', 'there is no folder nope'),
+    ('hello.mcs -o plain', 'is a file, not a folder'),
+    ('hello.mcs -r nope', 'Resources folder not found'),
+    ('build syntax.json', 'syntax.json(1,'),
+    ('build type.json', '"namespace" must be a text in quotes'),
+    ('build null.json', 'a project file is an object'),
+    ('build nulls.json', 'Resources folder not found'),
+    ('build source.json', 'Did you mean hello.mcs?'),
+    ('build typo.json', 'Did you mean "namespace"?'),
+    ('build hello.mcs', 'takes a project file'),
+    ('run hello.mcs --ticks x', 'needs a whole number'),
+    ('run hello.mcs --do x', 'write a tick and an action'),
+]
+
+
+def run_cli(tmp):
+    d = os.path.join(tmp, 'cli')
+    os.makedirs(os.path.join(d, 'folder.mcs'))
+    for name, text in CLI_FILES.items():
+        open(os.path.join(d, name), 'w', encoding='utf-8').write(text)
+    bad = []
+    for args, want in CLI_ERRORS:
+        if args == 'build nulls.json':       # its sources default to every .mcs file: leave only the good one
+            os.remove(os.path.join(d, 'deep.mcs'))
+            os.rmdir(os.path.join(d, 'folder.mcs'))
+        r = subprocess.run(['dotnet', DLL] + args.split(), env=ENV, capture_output=True, text=True, cwd=d)
+        log = r.stdout + r.stderr
+        if r.returncode != 1 or want not in log or re.search(r'Unhandled|Traceback|^\s+at ', log, re.M):
+            bad.append(f'mcs {args}: exit {r.returncode}, expected 1 and "{want}"\n' + log[:600])
+    return '\n'.join(bad) or None
+
+
 def fake_player(holder):
     """Scores compared with the real server: fake players ($x, #x) only — not entities or player names."""
     return holder[:1] in '$#' and not re.fullmatch(r'#e\d+', holder)
@@ -244,6 +294,8 @@ def main():
     with tempfile.TemporaryDirectory(prefix='mcs-test-') as tmp, concurrent.futures.ThreadPoolExecutor(os.cpu_count() or 4) as pool:
         jobs = [(p, 'case', pool.submit(run_case, p, tmp)) for p in cases]
         jobs += [(p, 'error', pool.submit(run_error, p, tmp)) for p in errors]
+        if not args or pick('cli'):
+            jobs.append((os.path.join(ROOT, 'tests', 'command line errors'), 'cli', pool.submit(run_cli, tmp)))
         jobs += [(p, 'example', pool.submit(lambda p=p: None if compile_mcs(p, os.path.join(tmp, 'ex_' + os.path.basename(p)))[0] else 'does not compile', p)) for p in examples]
         for path, kind, fut in jobs:
             rel = os.path.relpath(path, ROOT)
@@ -268,7 +320,7 @@ def main():
             else:
                 print(f'{GREEN}ok{RESET}   {rel}')
 
-        total = len(cases) + len(errors) + len(examples) + (2 if not args or pick('api.md') else 0)
+        total = len(cases) + len(errors) + len(examples) + (2 if not args or pick('api.md') else 0) + (1 if not args or pick('cli') else 0)
         print(f'\n{total - len(failed)}/{total} passed' + (f' — {RED}{len(failed)} failed{RESET}' if failed else ''))
 
         if '--real' in sys.argv:

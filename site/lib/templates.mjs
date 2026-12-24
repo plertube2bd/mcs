@@ -8,7 +8,7 @@ const navFor = (t) => [
   { title: t.nStart, items: ['intro.md', 'intro-advanced.md'] },
   { title: t.nTutorial, items: ['tutorial/README.md', ...CH] },
   { title: t.nReference, items: ['language.md', 'libraries.md', 'api.md', 'spec.md'] },
-  { title: t.nTools, items: ['compiling.md', 'runtime.md', 'resourcepack.md', 'benchmarks.md'] },
+  { title: t.nTools, items: ['compiling.md', 'runtime.md', 'resourcepack.md', 'mpost.md', 'benchmarks.md'] },
   { title: t.nCookbook, items: ['cookbook/README.md'] },
 ];
 
@@ -25,10 +25,10 @@ const en = {
     installTitle: 'Install and run', installNote: 'The installer builds MC# from source and sets up the .NET 8 SDK if it is missing. Python 3 is only needed for mcs run.',
     install: [['Linux', 'git clone https://github.com/plertube2bd/mcs && cd mcs && ./install.sh'], ['macOS', 'git clone https://github.com/plertube2bd/mcs && cd mcs && ./install.zsh'], ['Windows', 'git clone https://github.com/plertube2bd/mcs && cd mcs && install.cmd']],
     firstRun: 'echo \'public static void Main() { m.Console.WriteLine("hi"); }\' > hello.mcs && mcs run hello.mcs',
-    newsTitle: 'New in MC# 3.3', news: [
-      ['compiling.md', 'what-the-compiler-branches-on-automatically', 'Minecraft 26.4 and 26.4.1', 'New blocks, items and entities. The same source still builds for 1.20.1 and later, and one mcs.jar covers 26.1 – 26.4.1.'],
-      ['libraries.md', 'modellib', 'ModelLib', 'Put a glTF model from Blender in the world, with its animations (1.21.11+).'],
-      ['libraries.md', 'coordlib', 'CoordLib', 'Spherical coordinates, and exact positions far from the origin.'],
+    newsTitle: 'New in MC# 3.4', news: [
+      ['mpost.md', '', 'Numbers in post effects', 'MPostLib sends health, timers and other scores to a shader, together with the separate pack M-POST (26.3).'],
+      ['compiling.md', '5-errors', 'Shorter error messages', 'A wrong file name or setting gives one line with a suggestion, not a .NET stack trace.'],
+      ['compiling.md', 'what-the-compiler-branches-on-automatically', 'Minecraft 26.4 and 26.4.1', 'Since 3.3. The same source still builds for 1.20.1 and later.'],
     ],
     readTitle: 'Read the docs',
     entries: [
@@ -42,6 +42,7 @@ const en = {
       ['compiling.md', 'Compiling and testing', 'Project files, options, the simulator and the test runner.'],
       ['runtime.md', 'Runtime mod', 'The optional mod that makes packs faster on 26.1+.'],
       ['resourcepack.md', 'Resource packs', 'Post effects and shaders from your project.'],
+      ['mpost.md', 'M-POST', 'Send scores from the datapack to a shader.'],
       ['cookbook/README.md', 'Cookbook', 'Complete small programs: countdowns, shops, waves.'],
     ],
     communityTitle: 'Recommended community tools', community: [['MC# Library Support', 'A VS Code extension by commandberry: syntax highlighting, Core API completion and documentation on hover. Made by a community member, not by this project. Needs Microsoft\'s VS Code 1.150 or newer.', 'https://marketplace.visualstudio.com/items?itemName=commandberry.mcsharpsupport']],
@@ -64,10 +65,10 @@ const ko = {
     installTitle: '설치하고 실행하기', installNote: '설치 스크립트가 소스에서 MC#을 빌드하고, .NET 8 SDK가 없으면 함께 설치합니다. Python 3은 mcs run에만 필요합니다.',
     install: [['Linux', 'git clone https://github.com/plertube2bd/mcs && cd mcs && ./install.sh'], ['macOS', 'git clone https://github.com/plertube2bd/mcs && cd mcs && ./install.zsh'], ['Windows', 'git clone https://github.com/plertube2bd/mcs && cd mcs && install.cmd']],
     firstRun: 'echo \'public static void Main() { m.Console.WriteLine("hi"); }\' > hello.mcs && mcs run hello.mcs',
-    newsTitle: 'MC# 3.3의 새 기능', news: [
-      ['compiling.md', '컴파일러가-자동으로-분기하는-항목', 'Minecraft 26.4, 26.4.1', '새 블록, 아이템, 엔티티를 쓸 수 있습니다. 같은 소스가 여전히 1.20.1부터 빌드되고, mcs.jar 하나로 26.1 – 26.4.1을 지원합니다.'],
-      ['libraries.md', 'modellib', 'ModelLib', 'Blender에서 만든 glTF 모델을 애니메이션과 함께 월드에 놓습니다 (1.21.11+).'],
-      ['libraries.md', 'coordlib', 'CoordLib', '구면 좌표, 그리고 원점에서 아주 먼 곳도 정확한 좌표.'],
+    newsTitle: 'MC# 3.4의 새 기능', news: [
+      ['mpost.md', '', '후처리 효과에 숫자 보내기', 'MPostLib로 체력이나 타이머 같은 점수를 셰이더에 보냅니다. 별도 리소스팩 M-POST와 함께 씁니다 (26.3).'],
+      ['compiling.md', '5-오류', '짧아진 오류 메시지', '파일 이름이나 설정이 틀리면 .NET 오류 덩어리 대신, 고칠 방법을 담은 한 줄이 나옵니다.'],
+      ['compiling.md', '컴파일러가-자동으로-분기하는-항목', 'Minecraft 26.4, 26.4.1', '3.3부터 지원합니다. 같은 소스가 여전히 1.20.1부터 빌드됩니다.'],
     ],
     readTitle: '문서 읽기',
     entries: [
@@ -81,6 +82,7 @@ const ko = {
       ['compiling.md', '컴파일과 테스트', '프로젝트 파일, 옵션, 시뮬레이터, 테스트 러너.'],
       ['runtime.md', '런타임 모드', '26.1+에서 팩을 더 빠르게 하는 선택 모드.'],
       ['resourcepack.md', '리소스팩', '프로젝트에서 후처리 효과와 셰이더 만들기.'],
+      ['mpost.md', 'M-POST', '데이터팩의 점수를 셰이더로 보내기.'],
       ['cookbook/README.md', '쿡북', '카운트다운, 상점, 웨이브 같은 작은 완성 프로그램.'],
     ],
     communityTitle: '추천하는 커뮤니티 도구', community: [['MC# Library Support', 'commandberry님이 만든 VS Code 확장: 문법 강조, Core API 자동 완성, 마우스를 올리면 나오는 문서. 이 프로젝트가 아니라 커뮤니티 구성원이 만들었습니다. Microsoft VS Code 1.150 이상이 필요합니다.', 'https://marketplace.visualstudio.com/items?itemName=commandberry.mcsharpsupport']],
@@ -187,7 +189,7 @@ export function homePage({ lang, other, demo, nav }) {
   }).join('');
   const docLink = (relDoc) => r + (lang.code === 'en' ? 'docs/' : 'ko/docs/') + (relDoc.endsWith('README.md') ? relDoc.slice(0, -9) + 'index.html' : relDoc.replace(/\.md$/, '.html'));
   const entries = t.entries.map(([relDoc, title, desc]) => '<li><a href="' + docLink(relDoc) + '">' + esc(title) + '</a><span>' + esc(desc) + '</span></li>').join('');
-  const news = t.news.map(([relDoc, anchor, title, desc]) => '<li><a href="' + docLink(relDoc) + '#' + anchor + '">' + esc(title) + '</a><span>' + esc(desc) + '</span></li>').join('');
+  const news = t.news.map(([relDoc, anchor, title, desc]) => '<li><a href="' + docLink(relDoc) + (anchor ? '#' + anchor : '') + '">' + esc(title) + '</a><span>' + esc(desc) + '</span></li>').join('');
   const installs = t.install.map(([os, cmd]) => '<div class="install-row"><span class="os">' + esc(os) + '</span><code>' + esc(cmd) + '</code></div>').join('');
   const ld = JSON.stringify({
     '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: 'MC#', description: t.heroLede,

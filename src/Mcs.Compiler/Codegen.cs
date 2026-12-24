@@ -153,7 +153,21 @@ public sealed partial class Codegen
         this.comp = comp; this.userTrees = userTrees; this.ns = ns; iaNs = ns; this.prof = prof; this.opts = opts ?? new();
     }
 
-    public CompiledPack Run()
+    /// Run, with every failure as a diagnostic: null when there are errors.
+    public CompiledPack? TryRun()
+    {
+        CompiledPack? p = null;
+        try { p = Run(); }
+        catch (UnsupportedException e) { Error(e.Node, e.Message); }
+        catch (Exception e) when (e is not CompileException)
+        {
+            // after another error it is usually only a consequence of that one
+            if (Diags.Count == 0) Error(userTrees.First().GetRoot(), Crash.Message(e));
+        }
+        return Diags.Count == 0 ? p : null;
+    }
+
+    CompiledPack Run()
     {
         // 0. m.Mount(...) bindings (compile-time, so they are known before any field is declared)
         CollectMounts();
@@ -215,6 +229,7 @@ public sealed partial class Codegen
         FinishInteract(load);
         FinishZones(load);
         FinishTime(load);
+        FinishMPost(load);
         FinishFrames(load);
         foreach (var l in pack.Functions.Values.SelectMany(x => x))
             foreach (System.Text.RegularExpressions.Match fm in System.Text.RegularExpressions.Regex.Matches(l, "function (" + System.Text.RegularExpressions.Regex.Escape(ns) + @":__frame/\S+)"))
@@ -370,6 +385,7 @@ public sealed partial class Codegen
             }
         }
         catch (UnsupportedException e) { Error(e.Node, e.Message); }
+        catch (Exception e) when (e is not CompileException) { Error(((SyntaxNode?)d.Body ?? d.ExpressionBody) ?? d, Crash.Message(e)); }
         if (tagThis) Emit($"tag @s remove {cur.This!.Tag}");
         if (eventTag != null) Emit($"tag @s remove {eventTag}");
         cur.Sink.InsertRange(0, cur.EntryResets);
@@ -382,6 +398,7 @@ public sealed partial class Codegen
     /// k: continuation function to call after the last statement (set inside code that contains Wait()).
     void EmitStatements(IEnumerable<StatementSyntax> stmts, string? k = null)
     {
+        System.Runtime.CompilerServices.RuntimeHelpers.EnsureSufficientExecutionStack();
         var list = stmts.ToList();
         for (int i = 0; i < list.Count; i++)
         {
@@ -402,6 +419,7 @@ public sealed partial class Codegen
             }
             try { EmitStmt(list[i]); }
             catch (UnsupportedException e) { Error(e.Node, e.Message); }
+            catch (Exception e) when (e is not CompileException) { Error(list[i], Crash.Message(e)); }
             if (i < list.Count - 1 && cur.UsesCtl && MayAbort(list[i]))
             {
                 // Run the rest only if no return/break/continue happened
@@ -1098,6 +1116,7 @@ public sealed partial class Codegen
     // ================================================================ numeric expressions
     Operand EvalNum(ExpressionSyntax e, VK target)
     {
+        System.Runtime.CompilerServices.RuntimeHelpers.EnsureSufficientExecutionStack();   // an exception instead of a crash
         var cv = cur.Model.GetConstantValue(e);
         if (cv.HasValue) return new ConstOp(ScaleConstExpr(cur.Model, e, cv.Value, target));
         var src = Kind(cur.Model.GetTypeInfo(e).Type);
@@ -1183,6 +1202,7 @@ public sealed partial class Codegen
     {
         bool b => b ? 1 : 0,
         null => 0,
+        char c => ScaleConst((int)c, k),
         _ when IsFrac(k) => (int)Math.Clamp(Math.Round(System.Convert.ToDouble(v, CultureInfo.InvariantCulture) * ScaleOf(k)), int.MinValue, int.MaxValue),
         _ => (int)System.Convert.ToDouble(v, CultureInfo.InvariantCulture),
     };
@@ -1214,6 +1234,15 @@ public sealed partial class Codegen
             }
             case BinaryExpressionSyntax bb when kind == VK.Bool:
             {
+                if (!IsComparison(bb) && !bb.IsKind(SyntaxKind.LogicalAndExpression) && !bb.IsKind(SyntaxKind.LogicalOrExpression)
+                    && !bb.IsKind(SyntaxKind.EqualsExpression) && !bb.IsKind(SyntaxKind.NotEqualsExpression))
+                    throw new UnsupportedException(bb, bb.OperatorToken.Text switch
+                    {
+                        "&" => "'&' is not supported for bool: use '&&'.",
+                        "|" => "'|' is not supported for bool: use '||'.",
+                        "^" => "'^' is not supported for bool: use '!='.",
+                        var o => $"Unsupported operator: {o}",
+                    });
                 var bc = EvalCond(bb);
                 return bc.Const is bool cb ? new ConstOp(cb ? 1 : 0) : new ScoreOp(Materialize(bc));
             }
@@ -1286,7 +1315,7 @@ public sealed partial class Codegen
                 return Convert(EvalNum(c.Expression, innerKind), innerKind, kind, c);
             }
         }
-        if (kind == VK.Bool) { var bc = EvalCond(e); return bc.Const is bool cb ? new ConstOp(cb ? 1 : 0) : new ScoreOp(Materialize(bc)); }
+        if (kind == VK.Bool && e.IsKind(SyntaxKind.LogicalNotExpression)) { var bc = EvalCond(e); return bc.Const is bool cb ? new ConstOp(cb ? 1 : 0) : new ScoreOp(Materialize(bc)); }
         throw new UnsupportedException(e, $"Unsupported expression: {e.Kind()}");
     }
 
@@ -1631,6 +1660,7 @@ public sealed partial class Codegen
         if (name == "xc.run") return EmitExecuteChain(inv);
         if (name.StartsWith("rt.")) return EmitRuntimeIntrinsic(name, inv);
         if (name.StartsWith("postfx.")) return EmitPostFx(name, inv);
+        if (name.StartsWith("mpost.")) return EmitMPost(name, inv);
         if (name.StartsWith("actor.") || name.StartsWith("cam.")) return EmitCutscene(name, inv);
         if (name.StartsWith("model.")) return EmitModel(name, inv);
         if (name.StartsWith("xc.")) throw new UnsupportedException(inv, "An Execute chain must end with .Run(...): Execute.As(p).Run(() => { ... }).");

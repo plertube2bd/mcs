@@ -23,6 +23,7 @@ MC# ships with built-in libraries. All of them compile into the datapack itself,
 | **TeamLib** | `use TeamLib;` | `Team` (colors, prefixes, members), `Objective` (`kills[player] += 1`) |
 | **CutsceneLib** | `use CutsceneLib;` | `Camera` (fixed / moving cameras, first-person view of an entity), `Actor` (skinned player-like characters that walk; pathfinding with [mcs.jar](runtime.md)) |
 | **ModelLib** | `use ModelLib;` | `Model` (a glTF model from Blender drawn as coloured plates on item displays, with its animations; Minecraft 1.21.11+) |
+| **MPostLib** | `use MPostLib;` | `MPost.Start` / `Send` / `Stop`: numbers from the datapack to a post effect, through the separate resource pack M-POST (Minecraft 26.3 only) |
 | **InteractLib** | `use InteractLib;` | `Interactable` (look rays, hover / unhover / press handlers, remembers who pressed), `Player.Id`, `Player.ById` |
 | **ZoneLib** | `use ZoneLib;` | `Zone.Box` (named box zones with enter / leave handlers), `Contains`, `Count`, `Players` |
 | **TimeLib** | `use TimeLib;` | `Timer.After` / `Every` / `Cancel`, `Cooldown` (per-player countdowns), `Tween` (a number over time) |
@@ -811,6 +812,10 @@ Post effects (26.3+): `[PostEffect]` methods define `assets/<ns>/post_effect/<id
 }
 PostEffects.Add(Player.All, Tint);
 ```
+
+## MPostLib
+
+`MPost.Start(player, effect)` / `Send(lane, a, b, c)` / `Stop()` send numbers from the datapack to a `[PostEffect]`, through the separate resource pack M-POST (Minecraft 26.3 only, not included). See [numbers in post effects](mpost.md).
 
 ## CutsceneLib
 

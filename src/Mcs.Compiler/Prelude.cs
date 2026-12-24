@@ -940,6 +940,9 @@ public static class Prelude
                 public PostEffectBuilder Target(string name, int width = 0, int height = 0, bool persistent = false, int clearColor = 0) => this;
                 /// A pass running a fragment shader ("post/wave" = <ns>:post/wave; "minecraft:post/blit" for vanilla).
                 public PostPass Pass(string fragmentShader, string vertexShader = "minecraft:core/screenquad") => null;
+                /// Receives the numbers of MPost.Send (MPostLib) into a target. Write it first. Give the target to a pass
+                /// with In("Data", target) and read it in GLSL: #include <ns:mpost.glsl>, mpost(DataSampler, lane) = ivec3(a, b, c).
+                public PostEffectBuilder MPostData(string target) => this;
             }
 
             /// One pass of a post effect. Without Out(...) it draws into minecraft:main.
@@ -969,6 +972,23 @@ public static class Prelude
                 [MCS.Intrinsic("postfx.remove")] public static void Remove(PlayerLib.Player players, System.Action<PostEffectBuilder> effect) { }
                 [MCS.Intrinsic("postfx.remove")] public static void Remove(PlayerLib.Player players, string id) { }
                 [MCS.Intrinsic("postfx.clear")] public static void Clear(PlayerLib.Player players) { }
+            }
+        }
+        namespace MPostLib
+        {
+            /// Numbers from the datapack to a post effect (26.3), carried by the separate resource pack M-POST
+            /// (https://github.com/HO-RIZON/M-POST, by RA-IDER, Apache-2.0), which the player has to install.
+            /// MC# contains no part of it. For one player at a time (M-POST supports single-player).
+            public static class MPost
+            {
+                /// Turns M-POST and the effect on for a player (once, not every tick). The effect is a [PostEffect] method
+                /// that starts with fx.MPostData(...).
+                [MCS.Intrinsic("mpost.start")] public static void Start(PlayerLib.Player player, System.Action<RenderLib.PostEffectBuilder> effect) { }
+                /// Sends three whole numbers (0 - 65535, others wrap around) to the effect. lane: a constant 0 - 7; each lane
+                /// keeps its last numbers. A frame can miss a value, so send the current state, not one-time events.
+                [MCS.Intrinsic("mpost.send")] public static void Send(int lane, int a, int b = 0, int c = 0) { }
+                /// Turns the effect and M-POST off again.
+                [MCS.Intrinsic("mpost.stop")] public static void Stop() { }
             }
         }
 
