@@ -257,7 +257,7 @@ public sealed partial class Codegen
                 foreach (var p in lps)
                     if (cur.Model.GetDeclaredSymbol(p) is IParameterSymbol ps && !(Kind(ps.Type) != VK.Ref && cur.Locals.ContainsKey(ps)))   // a dialog's values are bound already
                         cur.Locals[ps] = new RefVar("@s") { Depth = cur.Depth, Type = ps.Type };
-                if (lam.Body is BlockSyntax b) EmitStatements(b.Statements); else EmitExprStatement((ExpressionSyntax)lam.Body);
+                Branch(lam, () => { if (lam.Body is BlockSyntax b) EmitStatements(b.Statements); else EmitExprStatement((ExpressionSyntax)lam.Body); });
             }
             finally { if (changesSelf) cur.Depth--; }
         });
@@ -458,9 +458,18 @@ public sealed partial class Codegen
         if (UnrollValues(fe.Expression) is List<Var> values)
         {
             if (fe.Statement.DescendantNodes(n => n is not (ForStatementSyntax or WhileStatementSyntax or DoStatementSyntax or ForEachStatementSyntax or SwitchStatementSyntax))
-                .Any(n => n is BreakStatementSyntax or ContinueStatementSyntax))
+                .Any(n => n is BreakStatementSyntax or ContinueStatementSyntax)
+                || fe.Statement.DescendantNodes(n => n is not (ForStatementSyntax or WhileStatementSyntax or DoStatementSyntax or ForEachStatementSyntax)).Any(n => n is ContinueStatementSyntax))   // also in a switch
                 throw new UnsupportedException(fe, "break/continue are not supported in compile-time (unrolled) loops.");
-            foreach (var v in values) { cur.Locals[loopSym] = v; EmitStmt(fe.Statement); }
+            unrolled.Add(fe);
+            bool may = MayAbort(fe.Statement);
+            foreach (var v in values)
+            {
+                cur.Locals[loopSym] = v;
+                if (!may || !cur.UsesCtl) { EmitStmt(fe.Statement); continue; }
+                EmitGuarded($"if score {cur.Info.Ctl} matches 0", Capture(() => EmitStmt(fe.Statement)), "cont");   // an earlier copy may have returned
+            }
+            unrolled.RemoveAt(unrolled.Count - 1);
             return;
         }
         if (ArrOf(fe.Expression) is ArrVar fa) { EmitArrayForEach(fe, fa, (ILocalSymbol)loopSym); return; }
@@ -472,7 +481,7 @@ public sealed partial class Codegen
         string sel = ClassOf(t)!.BaseSelector;
         if (args.Count > 0 && ConstStr(args[0].Expression) is { Length: > 0 } filter) sel = SelWith(sel, filter);
         bool at = args.Count > 1 && cur.Model.GetConstantValue(args[1].Expression).Value is true;
-        bool needTag = fe.Statement.DescendantNodes().Any(n => n is ForEachStatementSyntax or LambdaExpressionSyntax);
+        bool needTag = NestsContext(fe.Statement);
         string tag = $"mcs.{ns}.e{refCounter++}";
 
         WaitFrame? frame = null;
@@ -496,6 +505,7 @@ public sealed partial class Codegen
         {
             body = Capture(() =>
             {
+                if (needTag && recursive.Contains(cur.Info.Sym)) Emit(ClearTag(tag, ClassOf(t)!.IsPlayer));   // the entity of the outer call
                 if (needTag) Emit($"tag @s add {tag}");
                 if (frame != null) EmitStatements(Stmts(fe.Statement));
                 else EmitStmt(fe.Statement);
@@ -505,7 +515,7 @@ public sealed partial class Codegen
         }
         finally { cur.Depth--; cur.Loops.Pop(); cur.Frame = outerFrame; }
         if (loop.HasBreak) throw new UnsupportedException(fe, "break is not supported in entity loops (use continue or return).");
-        if (fe.Statement.DescendantNodes().OfType<ReturnStatementSyntax>().Any())
+        if (cur.UsesCtl && fe.Statement.DescendantNodes().OfType<ReturnStatementSyntax>().Any())
             body.Insert(0, $"execute unless score {cur.Info.Ctl} matches 0 run return 0");
         string cmd = body.Count == 1 ? body[0] : $"function {NewSub("each", body)}";
         string head = $"execute as {sel} {(at ? "at @s " : "")}";
@@ -529,11 +539,16 @@ public sealed partial class Codegen
         string t = ToTemp(v);
         var all = sections.SelectMany(x => x.values).ToList();
         var objectsBefore = cur.SaveObjects();
+        var stays = OnlyArm(sw);
+        Values? kept = null;
         var objectsAfter = new List<(Dictionary<Var, SyntaxNode>, Dictionary<Var, SyntaxNode>)>();
         foreach (var (s, values, isDefault, stmts) in sections)
         {
             cur.RestoreObjects(objectsBefore);
-            var cmds = Capture(() => EmitStatements(stmts));
+            var values0 = SaveValues();
+            var cmds = Capture(() => Branch(sw, () => EmitStatements(stmts), keep: true));
+            if (s == stays) kept = SaveValues();
+            RestoreValues(values0);
             objectsAfter.Add(cur.SaveObjects());
             if (cmds.Count == 0) continue;
             string cmd = cmds.Count == 1 ? cmds[0] : $"function {NewSub("case", cmds)}";
@@ -542,6 +557,7 @@ public sealed partial class Codegen
         }
         cur.RestoreObjects(objectsBefore);
         foreach (var o in objectsAfter) cur.MergeObjects(o);
+        if (kept != null) RestoreValues(kept);   // all the other sections leave
 
         static List<StatementSyntax> Body(SwitchSectionSyntax s)
         {
@@ -590,7 +606,8 @@ public sealed partial class Codegen
             cur.Locals[p] = val;
         }
         var savedModel = cur.Model;
-        cur.Model = comp.GetSemanticModel(decl.SyntaxTree);
+        cur.Model = ModelOf(decl.SyntaxTree);
+        inlineCalls.Add((inv, savedModel, outside.Count));
         Operand? result = null;
         try
         {
@@ -616,6 +633,7 @@ public sealed partial class Codegen
         finally
         {
             cur.Model = savedModel;
+            inlineCalls.RemoveAt(inlineCalls.Count - 1);
             foreach (var (sym, old) in bound) { if (old == null) cur.Locals.Remove(sym); else cur.Locals[sym] = old; }
             inlineDepth--;
         }

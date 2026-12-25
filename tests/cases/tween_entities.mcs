@@ -1,0 +1,50 @@
+// Tween handlers keep the entities (and numbers) of the call that started them, also when tweens overlap.
+// @do 0 join Alex
+// @do 0 join Steve
+// @ticks 45
+use TimeLib;
+use EntityLib;
+use PlayerLib;
+
+[Entity("minecraft:marker", "t.te")]
+public partial class Te : EntityObject {
+    [Score] public int num;
+    [Score] public int hits;
+    [Score] public int own;
+    public void Go(int n) { Tween.Start(this, 0, 10, 4, Ease.Linear, () => { own += n; }, () => m.Console.WriteLine($"this {num} own={this.own} n={n}")); }
+}
+
+static int calls;
+
+static void Bump(Te k, Te other) {
+    Tween.Start(k, 0, 10, 4, Ease.Linear, () => { k.hits++; other.hits += 100; }, () => m.Console.WriteLine($"done {k.num} other {other.num}"));
+}
+static void Tell(Te on, Player who, int part) {
+    Tween.Start(on, 0, 10, 3 , Ease.Out, () => { calls++; }, () => who.SendMessage($"part {part}"));
+}
+static void Chain(Te k) {
+    int step = 1;
+    Tween.Start(k, 0, 10, 2, Ease.Linear, () => { step += 5; },
+        () => { m.Console.WriteLine($"first {k.num} step={step}"); Tween.Start(k, 0, 10, 3, Ease.In, () => { k.hits += 1000; }, () => m.Console.WriteLine($"second {k.num}")); });
+}
+
+public static void Main() {
+    Te last = Entities.Spawn<Te>(Position.Here);
+    last.num = 9;
+    for (int i = 1; i <= 2; i++) {
+        var k = Entities.Spawn<Te>(Position.Here);
+        k.num = i;
+        Bump(k, last);
+        k.Go(i);
+    }
+    Timer.After(10, () => {
+        foreach (Te k in Entities.All<Te>()) m.Console.WriteLine($"num={k.num} hits={k.hits} own={k.own}");
+        Tell(last, Player.All, 1);
+    });
+    Timer.After(11, () => {
+        foreach (Te k in Entities.All<Te>("scores={tween_entities.num=1}")) Tell(k, Player.Named("Alex"), 2);
+        foreach (Te k in Entities.All<Te>("scores={tween_entities.num=2}")) Tell(k, Player.Named("Nobody"), 3);
+    });
+    Timer.After(20, () => { foreach (Te k in Entities.All<Te>()) Chain(k); });
+    Timer.After(35, () => { foreach (Te k in Entities.All<Te>()) m.Console.WriteLine($"end {k.num} hits={k.hits}"); });
+}

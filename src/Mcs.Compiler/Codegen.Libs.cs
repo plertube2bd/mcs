@@ -298,8 +298,19 @@ public sealed partial class Codegen
         {
             if (k == VK.Team) { if (!a.IsKind(SyntaxKind.SimpleAssignmentExpression)) throw new UnsupportedException(a, "Only '=' is supported here."); SetObjProp(EvalCtObj(target!.Expression), p, a.Right); return true; }
             if (!a.IsKind(SyntaxKind.SimpleAssignmentExpression)) throw new UnsupportedException(a, "Only '=' is supported here.");
-            SetObjProp(EvalLibObject(target.Expression, k), p, a.Right);
+            var obj = EvalLibObject(target.Expression, k);
+            var old = HasContents(obj) ? Contents(obj) : null;
+            SetObjProp(obj, p, a.Right);
+            // a compile-time property: a value set in a branch is not known after it
+            if (old != null && cur.Model.GetSymbolInfo(target.Expression).Symbol is (ILocalSymbol or IParameterSymbol) and var owner && !old.Zip(Contents(obj)).All(x => Same(x.First.value, x.Second.value)))
+            {
+                CheckReassign(owner, a, p.Name);
+                CheckShared(obj, owner, a, p.Name);
+            }
             return true;
+
+            static bool Same(object? x, object? y) => x is Dictionary<string, string> d ? d.OrderBy(e => e.Key).SequenceEqual(((Dictionary<string, string>)y!).OrderBy(e => e.Key))
+                : x is List<string> l ? l.SequenceEqual((List<string>)y!) : Equals(x, y);
         }
         if (k != VK.Ref) return false;
         var pl = target == null ? Resolve(ThisRef(a)) : GetRef(target.Expression);

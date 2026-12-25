@@ -1,0 +1,110 @@
+=== format 15 ===
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.er","mcs.entity_recursion.r9","mcs.entity_recursion.owned"]}
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.er","mcs.entity_recursion.r10","mcs.entity_recursion.owned"]}
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.er","mcs.entity_recursion.r11","mcs.entity_recursion.owned"]}
+[t0] down n=2 a=1 b=2
+[t0] down n=1 a=2 b=1
+[t0] down n=0 a=1 b=2
+[t0] up n=0 a=1 b=2
+[t0] up n=1 a=2 b=1
+[t0] up n=2 a=1 b=2
+[t0] deep n=0 me=1 o=2
+[t0] deep n=1 me=2 o=1
+[t0] deep n=2 me=1 o=2
+[t0] each n=0 k=1 j=3
+[t0] each n=0 k=2 j=3
+[t0] each n=1 k=1 j=3
+[t0] each n=1 k=2 j=3
+[t0] look n=0 f=2
+[t0] look n=1 f=1
+[t0] pair 1 2
+[t0] nest n=1 k=1
+[t0] nest n=0 k=1
+[t0] nest n=0 k=2
+[t0] nest n=1 k=2
+[t0] nest n=0 k=1
+[t0] nest n=0 k=2
+[t0] 121141
+=== format 48 ===
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.er","mcs.entity_recursion.r9","mcs.entity_recursion.owned"]}
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.er","mcs.entity_recursion.r10","mcs.entity_recursion.owned"]}
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.er","mcs.entity_recursion.r11","mcs.entity_recursion.owned"]}
+[t0] down n=2 a=1 b=2
+[t0] down n=1 a=2 b=1
+[t0] down n=0 a=1 b=2
+[t0] up n=0 a=1 b=2
+[t0] up n=1 a=2 b=1
+[t0] up n=2 a=1 b=2
+[t0] deep n=0 me=1 o=2
+[t0] deep n=1 me=2 o=1
+[t0] deep n=2 me=1 o=2
+[t0] each n=0 k=1 j=3
+[t0] each n=0 k=2 j=3
+[t0] each n=1 k=1 j=3
+[t0] each n=1 k=2 j=3
+[t0] look n=0 f=2
+[t0] look n=1 f=1
+[t0] pair 1 2
+[t0] nest n=1 k=1
+[t0] nest n=0 k=1
+[t0] nest n=0 k=2
+[t0] nest n=1 k=2
+[t0] nest n=0 k=1
+[t0] nest n=0 k=2
+[t0] 121141
+=== format 88 ===
+[t0] > forceload add ~ ~
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.er","mcs.entity_recursion.r9","mcs.entity_recursion.owned"]}
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.er","mcs.entity_recursion.r10","mcs.entity_recursion.owned"]}
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.er","mcs.entity_recursion.r11","mcs.entity_recursion.owned"]}
+[t0] down n=2 a=1 b=2
+[t0] down n=1 a=2 b=1
+[t0] down n=0 a=1 b=2
+[t0] up n=0 a=1 b=2
+[t0] up n=1 a=2 b=1
+[t0] up n=2 a=1 b=2
+[t0] deep n=0 me=1 o=2
+[t0] deep n=1 me=2 o=1
+[t0] deep n=2 me=1 o=2
+[t0] each n=0 k=1 j=3
+[t0] each n=0 k=2 j=3
+[t0] each n=1 k=1 j=3
+[t0] each n=1 k=2 j=3
+[t0] look n=0 f=2
+[t0] look n=1 f=1
+[t0] pair 1 2
+[t0] nest n=1 k=1
+[t0] nest n=0 k=1
+[t0] nest n=0 k=2
+[t0] nest n=1 k=2
+[t0] nest n=0 k=1
+[t0] nest n=0 k=2
+[t0] 121141
+=== format 101 ===
+[t0] > forceload add ~ ~
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.er","mcs.entity_recursion.r9","mcs.entity_recursion.owned"]}
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.er","mcs.entity_recursion.r10","mcs.entity_recursion.owned"]}
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.er","mcs.entity_recursion.r11","mcs.entity_recursion.owned"]}
+[t0] down n=2 a=1 b=2
+[t0] down n=1 a=2 b=1
+[t0] down n=0 a=1 b=2
+[t0] up n=0 a=1 b=2
+[t0] up n=1 a=2 b=1
+[t0] up n=2 a=1 b=2
+[t0] deep n=0 me=1 o=2
+[t0] deep n=1 me=2 o=1
+[t0] deep n=2 me=1 o=2
+[t0] each n=0 k=1 j=3
+[t0] each n=0 k=2 j=3
+[t0] each n=1 k=1 j=3
+[t0] each n=1 k=2 j=3
+[t0] look n=0 f=2
+[t0] look n=1 f=1
+[t0] pair 1 2
+[t0] nest n=1 k=1
+[t0] nest n=0 k=1
+[t0] nest n=0 k=2
+[t0] nest n=1 k=2
+[t0] nest n=0 k=1
+[t0] nest n=0 k=2
+[t0] 121141

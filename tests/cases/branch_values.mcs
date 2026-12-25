@@ -1,0 +1,36 @@
+// Compile-time variables (strings, positions) that get a value in a branch: the other branch and unrolled loops are not affected.
+use TimeLib;
+static int c = 0;
+
+[Inline] static void Pick(int n, bool k) { string s = "a"; if (n == 1 && k) s = "b"; m.Console.WriteLine($"{n} {s}"); }
+static void Leave() { string s = "a"; if (c == 0) { s = "b"; m.Console.WriteLine($"leave {s}"); return; } m.Console.WriteLine(s); }
+static void Breaks() { string s = "a"; int i = 0; while (i < 3) { if (i == 1) { s = "b"; m.Console.WriteLine($"break {s}"); break; } i++; m.Console.WriteLine($"round {s}"); } }
+static void Waits() {
+    const bool K = true;
+    string s = "a"; { s = "b"; Wait(1); s = "c"; } m.Console.WriteLine($"block {s}");
+    if (K) { s = "d"; Wait(1); } m.Console.WriteLine($"const {s}");
+    if (c == 0) { m.Console.WriteLine($"old {s}"); Wait(1); m.Console.WriteLine($"still {s}"); }
+    s = "e"; m.Console.WriteLine($"new {s}");
+}
+static void Lambda() { string s = "a"; Timer.After(2, () => { s = "b"; m.Console.WriteLine($"lambda {s}"); }); s = "c"; m.Console.WriteLine($"outside {s}"); }
+
+public static void Main() {
+    Pick(1, true); Pick(2, true); Pick(1, false);
+    Leave(); Breaks(); Waits(); Lambda();
+    string s = "a";
+    if (c == 1) { s = "b"; m.Console.WriteLine(s); } else m.Console.WriteLine($"else {s}");
+    s = "after";
+    m.Console.WriteLine(s);
+    Position p = new Position(1, 2, 3);
+    switch (c) {
+        case 0: p = new Position(4, 5, 6); m.SetBlock("stone", p); break;
+        default: m.SetBlock("dirt", p); break;
+    }
+    const int K = 1;
+    string q = "x";
+    if (K == 1) q = "y"; else q = "z";
+    string acc = q;
+    foreach (int i in Unroll.Range(0, 3)) acc = acc + i;
+    m.Console.WriteLine(acc);
+    for (int i = 0; i < 2; i++) { string t = "in"; t = t + "side"; m.Console.WriteLine(t); }
+}

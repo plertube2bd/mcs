@@ -1,0 +1,82 @@
+=== format 15 ===
+[t0] 1 b
+[t0] 2 a
+[t0] 1 a
+[t0] leave b
+[t0] round a
+[t0] break b
+[t0] outside c
+[t0] else a
+[t0] after
+[t0] > setblock 4 5 6 minecraft:stone
+[t0] y012
+[t0] inside
+[t0] inside
+[t1] block c
+[t2] lambda b
+[t2] const d
+[t2] old d
+[t3] still d
+[t3] new e
+=== format 48 ===
+[t0] 1 b
+[t0] 2 a
+[t0] 1 a
+[t0] leave b
+[t0] round a
+[t0] break b
+[t0] outside c
+[t0] else a
+[t0] after
+[t0] > setblock 4 5 6 minecraft:stone
+[t0] y012
+[t0] inside
+[t0] inside
+[t1] block c
+[t2] lambda b
+[t2] const d
+[t2] old d
+[t3] still d
+[t3] new e
+=== format 88 ===
+[t0] > forceload add ~ ~
+[t0] 1 b
+[t0] 2 a
+[t0] 1 a
+[t0] leave b
+[t0] round a
+[t0] break b
+[t0] outside c
+[t0] else a
+[t0] after
+[t0] > setblock 4 5 6 minecraft:stone
+[t0] y012
+[t0] inside
+[t0] inside
+[t1] block c
+[t2] lambda b
+[t2] const d
+[t2] old d
+[t3] still d
+[t3] new e
+=== format 101 ===
+[t0] > forceload add ~ ~
+[t0] 1 b
+[t0] 2 a
+[t0] 1 a
+[t0] leave b
+[t0] round a
+[t0] break b
+[t0] outside c
+[t0] else a
+[t0] after
+[t0] > setblock 4 5 6 minecraft:stone
+[t0] y012
+[t0] inside
+[t0] inside
+[t1] block c
+[t2] lambda b
+[t2] const d
+[t2] old d
+[t3] still d
+[t3] new e

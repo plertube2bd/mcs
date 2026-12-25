@@ -1,0 +1,38 @@
+// @error A timer runs later, so it cannot use 'this' or its members in a class that is not an entity
+// @error 'Bump' is an instance method. Use a lambda: () => Bump()
+// @error A timer cannot use the region 'g'
+// @error so it cannot use 'this' or its members
+// @error so it cannot use the local variable 'r'
+// @error The timer name 'twice' is used twice
+use TimeLib;
+use ZoneLib;
+use PlayerLib;
+use EntityLib;
+use BlockLib;
+
+class Vec { public int x; }
+class Shop { int id; public void Open() { Timer.After(2, () => m.Console.WriteLine($"shop {id}")); } }
+[Entity("minecraft:marker", "t.cl")]
+public partial class Cl : EntityObject {
+    [Score] public int hits;
+    void Bump() { hits++; }
+    public void Go() { Timer.After(2, Bump); }
+    public void Area() { Zone.Box("z", new Position(0, 60, 0), new Position(5, 65, 5), onEnter: (Player q) => { Vec v = new Vec { x = hits }; m.Console.WriteLine($"{v.x}"); }); }
+}
+static void Fill(Player p) {
+    Region g = new Region(p.Position, new Position(0, 60, 0));
+    Timer.After(3, () => { g.Fill("stone"); });
+}
+static void Room(Player p) {
+    Region r = new Region(p.Position, new Position(0, 60, 0));
+    Zone.Box("y", new Position(0, 60, 0), new Position(5, 65, 5), onEnter: (Player q) => { r.Fill("stone"); });
+}
+static void Names(int n) {
+    Timer.After(3, () => m.Console.WriteLine($"{n}"), name: "twice");
+    Timer.After(4, () => m.Console.WriteLine($"{n}"), name: "twice");
+}
+public static void Main() {
+    Shop s = new Shop(); s.Open();
+    Cl c = Entities.Spawn<Cl>(Position.Here); c.Go(); c.Area();
+    Fill(Player.Named("Steve")); Room(Player.Named("Steve")); Names(1);
+}

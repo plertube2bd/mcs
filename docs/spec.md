@@ -329,7 +329,7 @@ A method becomes one function; parameters and the return value are passed in fix
 
 9.4.10 (informative) An **`[Inline]`** method produces no function; it is expanded at each call site (13.2) and cannot be called from outside.
 
-9.4.12 A lambda that runs **later** (an `action` of `Timer.After` / `Timer.Every`, `onUpdate` / `onDone` of `Tween.Start`) may read local variables and parameters of type `int`, `bool`, `Milli` and `Q16` of the method around it. It sees the **values they had when the call ran** (a copy), not later changes, and a write inside the lambda does not reach the outside. A `Timer` lambda may also use entities of that method (parameters, looked-up or spawned entities, `foreach` variables, `this`): it acts on the entities they stood for when the call ran, and does nothing to one that is gone. A `Position` that follows such an entity is an error. For `Timer.After` the delay must be a constant. A lambda stored for many objects (`onEnter`, `onLeave` of `Zone.Box`, every handler of `Interactable.Spawn` / `Attach`, `onClick` of a `Dialog` button) cannot use such variables, nor `this`, arrays, objects, run-time strings or looked-up entities of that method (a `Player` parameter, for example): that is a compile error. Constants and fixed selectors (`Player.Named("Steve")`) can be used. A lambda that runs at once (`Execute.As(…).Run`, `Run` of an entity or player) keeps reading the variables themselves.
+9.4.12 A lambda that runs **later** (an `action` of `Timer.After` / `Timer.Every`, `onUpdate` / `onDone` of `Tween.Start`) may read local variables and parameters of type `int`, `bool`, `Milli` and `Q16` of the method around it. It sees the **values they had when the call ran** (a copy), not later changes, and a write inside the lambda does not reach the outside. Such a lambda may also use entities of that method (parameters, looked-up or spawned entities, `foreach` variables, `this`): it acts on the entities they stood for when the call ran, and does nothing to one that is gone. A `Position` that follows such an entity is an error. For `Timer.After` the delay must be a constant. A lambda stored for many objects (`onEnter`, `onLeave` of `Zone.Box`, every handler of `Interactable.Spawn` / `Attach`, `onClick` of a `Dialog` button) cannot use such variables, nor `this`, arrays, objects, run-time strings or looked-up entities of that method (a `Player` parameter, for example): that is a compile error. Constants and fixed selectors (`Player.Named("Steve")`) can be used. A lambda that runs at once (`Execute.As(…).Run`, `Run` of an entity or player) keeps reading the variables themselves.
 
 9.4.11 (informative) Built with the MC# runtime (`"runtime"` not `off`, 26.1+), `data/<ns>/mcs/symbols.json` records each method's name, function path, parameters and return holder.
 
@@ -613,9 +613,17 @@ Each is checked by `tests/cases/regressions.mcs` (D.9 by `and_store.mcs`, D.10 a
 | D.10 | base constructors | a base class's constructor without parameters did not run for a derived class | 12 |
 | D.11 | local arrays of recursive methods | with optimization on, elements were not saved across the recursive call | 10.7 |
 | D.12 | constants in constructors of static objects | read as 0 the first time the pack loaded | 9.3.4 |
-| D.13 | entities used by a `Timer` lambda | the entity of the latest call; `this` and `foreach` variables did nothing | 9.4.12 |
+| D.13 | entities used by a `Timer` or `Tween` lambda | the entity of the latest call; in timers `this` and `foreach` variables did nothing | 9.4.12 |
 | D.14 | entities (not players) passed to a method a second time | the parameter could stand for the entity of an earlier call | 9.4 |
 | D.15 | entities, arrays and `this` in zone and interactable handlers | compiled, and used those of the latest call | 9.4.12 |
+| D.16 | strings, positions, entities and other compile-time variables assigned in an `if`, `switch`, loop or lambda and read after it | the assigned value, whether or not the branch ran; now an error | 13 |
+| D.17 | entity variables after a recursive call, and swapped entity arguments (`F(b, a)` in `F(a, b)`) | those of the inner call | 9.4 |
+| D.18 | `Timer.Cancel` in the timer's own `Timer.Every` action | the timer went on | 9.4.12 |
+| D.19 | instance methods as an action (`Timer.After(5, Bump)`), and `this` of a class that is not an entity in a later lambda | compiled, and did nothing or used the latest object; now an error | 9.4.12 |
+| D.20 | a loop whose body has a `switch` with `break`; `return` in a `foreach` over a table or `Unroll.Range` | the loop ran once; the later copies still ran | 13.4 |
+| D.21 | properties of items, blocks, texts and buttons set in a branch, or after a `Wait()` | used also where the branch had not run (now an error), or before the wait | 13 |
+| D.22 | recursion inside a `foreach` over entities | the later entities saw values of the inner call | 9.4 |
+| D.23 | names with letters outside ASCII in function paths, tags and objectives | written as they are, which Minecraft refuses; now `u` and the character code | 9.2.4 |
 
 **Upgrading from an earlier edition:** D.3 changed the holder names of static fields in **nested** classes (for example `$static.state.lit` → `$static.lamps.state.lit`). Static fields of top-level classes and top-level fields are unchanged. In an existing world, renamed fields start again from their initial value (9.3.1).
 

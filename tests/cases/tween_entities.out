@@ -1,0 +1,99 @@
+=== format 15 ===
+[t0] * join Alex
+[t0] * join Steve
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.te","mcs.tween_entities.r0","mcs.tween_entities.owned"]}
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.te","mcs.tween_entities.r1","mcs.tween_entities.owned"]}
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.te","mcs.tween_entities.r1","mcs.tween_entities.owned"]}
+[t4] this 1 own=4 n=1
+[t4] this 2 own=8 n=2
+[t4] done 1 other 9
+[t4] done 2 other 9
+[t10] num=9 hits=800 own=
+[t10] num=1 hits=4 own=4
+[t10] num=2 hits=4 own=8
+[t13] to Alex,Steve: part 1
+[t13] to Alex: part 2
+[t22] first 9 step=1
+[t22] first 1 step=1
+[t22] first 2 step=1
+[t24] second 9
+[t24] second 1
+[t24] second 2
+[t35] end 9 hits=3800
+[t35] end 1 hits=3004
+[t35] end 2 hits=3004
+=== format 48 ===
+[t0] * join Alex
+[t0] * join Steve
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.te","mcs.tween_entities.r0","mcs.tween_entities.owned"]}
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.te","mcs.tween_entities.r1","mcs.tween_entities.owned"]}
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.te","mcs.tween_entities.r1","mcs.tween_entities.owned"]}
+[t4] this 1 own=4 n=1
+[t4] this 2 own=8 n=2
+[t4] done 1 other 9
+[t4] done 2 other 9
+[t10] num=9 hits=800 own=
+[t10] num=1 hits=4 own=4
+[t10] num=2 hits=4 own=8
+[t13] to Alex,Steve: part 1
+[t13] to Alex: part 2
+[t22] first 9 step=1
+[t22] first 1 step=1
+[t22] first 2 step=1
+[t24] second 9
+[t24] second 1
+[t24] second 2
+[t35] end 9 hits=3800
+[t35] end 1 hits=3004
+[t35] end 2 hits=3004
+=== format 88 ===
+[t0] * join Alex
+[t0] * join Steve
+[t0] > forceload add ~ ~
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.te","mcs.tween_entities.r0","mcs.tween_entities.owned"]}
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.te","mcs.tween_entities.r1","mcs.tween_entities.owned"]}
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.te","mcs.tween_entities.r1","mcs.tween_entities.owned"]}
+[t4] this 1 own=4 n=1
+[t4] this 2 own=8 n=2
+[t4] done 1 other 9
+[t4] done 2 other 9
+[t10] num=9 hits=800 own=
+[t10] num=1 hits=4 own=4
+[t10] num=2 hits=4 own=8
+[t13] to Alex,Steve: part 1
+[t13] to Alex: part 2
+[t22] first 9 step=1
+[t22] first 1 step=1
+[t22] first 2 step=1
+[t24] second 9
+[t24] second 1
+[t24] second 2
+[t35] end 9 hits=3800
+[t35] end 1 hits=3004
+[t35] end 2 hits=3004
+=== format 101 ===
+[t0] * join Alex
+[t0] * join Steve
+[t0] [mcsRuntimeServices] Warn: There is not MC# Runtime Server Mod. Performance may be reduced, but there are no issues with the datapack.
+[t0] > forceload add ~ ~
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.te","mcs.tween_entities.r0","mcs.tween_entities.owned"]}
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.te","mcs.tween_entities.r1","mcs.tween_entities.owned"]}
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.te","mcs.tween_entities.r1","mcs.tween_entities.owned"]}
+[t4] this 1 own=4 n=1
+[t4] this 2 own=8 n=2
+[t4] done 1 other 9
+[t4] done 2 other 9
+[t10] num=9 hits=800 own=
+[t10] num=1 hits=4 own=4
+[t10] num=2 hits=4 own=8
+[t13] to Alex,Steve: part 1
+[t13] to Alex: part 2
+[t22] first 9 step=1
+[t22] first 1 step=1
+[t22] first 2 step=1
+[t24] second 9
+[t24] second 1
+[t24] second 2
+[t35] end 9 hits=3800
+[t35] end 1 hits=3004
+[t35] end 2 hits=3004

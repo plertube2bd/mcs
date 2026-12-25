@@ -1,0 +1,55 @@
+// switch and break in loops, return in unrolled loops, conditions on arrays with &&, values set where every other branch leaves.
+// @do 0 join Steve
+// @mc 1.20.2-26.4.1
+use EntityLib;
+use ItemLib;
+use TimeLib;
+use PlayerLib;
+
+static int c = 1;
+static int[] a = new int[8];
+static readonly int[] Table = { 4, 5, 6 };
+[Entity("minecraft:marker", "t.bf")]
+public partial class Bf : EntityObject { [Score("t.bfnum")] public int num; }
+
+static int First(int x) { foreach (int i in Unroll.Range(0, 3)) if (i >= x) return i; return 9; }
+static int Above(int n) { foreach (int k in Table) { if (n < k) return k; } return 0; }
+[Inline] static void Both(Bf e) { foreach (Bf o in Entities.All<Bf>("scores={t.bfnum=2}")) m.Console.WriteLine($"both {o.num} {e.num}"); }
+static void Pick(int k) {
+    string s = "none";
+    switch (k) { case 0: s = "zero"; break; case 1: m.Console.WriteLine("one"); return; default: return; }
+    m.Console.WriteLine(s);
+}
+static void Only(int k) { string s = "a"; if (k == 0) { s = "b"; } else { m.Console.WriteLine("no"); return; } m.Console.WriteLine($"only {s}"); }
+const bool Debug = false;
+static void Dead() { foreach (Bf e in Entities.All<Bf>()) { if (Debug) return; m.Console.WriteLine($"dead code {e.num}"); } }
+[Inline] static void Mark(Item x) { x.Name = "M"; }
+[Inline] static void Maybe(Item x) { if (c == 3) { x.Name = "C"; m.GiveObject(x.Clone(), Player.All); } }
+static void Marks() {
+    Item a = new Item("dirt") { Name = "A" };
+    Mark(a); m.GiveObject(a.Clone(), Player.All);
+    if (c == 3) { a.Name = "N"; m.GiveObject(a.Clone(), Player.All); Item own = new Item("clay") { Name = "A" }; Mark(own); m.GiveObject(own, Player.All); }
+    Item b = new Item("sand") { Name = "A" };
+    Maybe(b);
+}
+static void Items() {
+    Item it = new Item("stone") { Name = "A" };
+    for (int i = 0; i < 2; i++) { m.GiveObject(it.Clone(), Player.All); Wait(1); }
+    it.Name = "B";
+    m.GiveObject(it, Player.All);
+}
+public static void Main() {
+    for (int i = 0; i < 3; i++) { switch (c) { case 1: m.Console.WriteLine($"switch {i}"); break; default: break; } }
+    int j = c + 2;
+    a[3] = 7;
+    if (a[j] > 2 && c == 1) m.Console.WriteLine($"array {a[j]}");
+    if (Table[c] == 5 && a[j] == 7) m.Console.WriteLine("table");
+    m.Console.WriteLine($"{First(0)} {First(1)} {First(5)} {Above(1)} {Above(4)} {Above(9)}");
+    Pick(0); Pick(1); Only(0); Only(1);
+    string d = "a"; do { d = "b"; c++; } while (c < 3); m.Console.WriteLine($"do {d}");
+    string s = "a"; if (c == 3) { if (j == 9) { s = "b"; m.Console.WriteLine(s); } } else m.Console.WriteLine($"else {s}");
+    for (int i = 1; i <= 2; i++) { var k = Entities.Spawn<Bf>(Position.Here); k.num = i; }
+    foreach (Bf e in Entities.All<Bf>()) Both(e);
+    Dead();
+}
+[OnJoin] static void Join(Player p) { Items(); Timer.After(1, () => Marks()); }

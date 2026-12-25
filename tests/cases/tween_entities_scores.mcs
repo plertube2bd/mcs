@@ -1,0 +1,26 @@
+// Overlapping and chained tweens with entity variables, without players: real servers compare the scores.
+// @ticks 40
+use TimeLib;
+use EntityLib;
+
+static int own, other, chained, group;
+
+[Entity("minecraft:marker", "t.ts")]
+public partial class Ts : EntityObject { [Score("t.tsnum")] public int num; [Score("t.tshits")] public int hits; }
+
+static void Bump(Ts k, Ts o) { Tween.Start(k, 0, 10, 4, Ease.Linear, () => { k.hits++; o.hits += 100; }, () => { own = own * 10 + k.num; }); }
+static void Chain(Ts k) {
+    Tween.Start(k, 0, 10, 2, Ease.Linear, () => { }, () => { Tween.Start(k, 0, 10, 3, Ease.In, () => { chained += k.num; }, () => { chained += 100; }); });
+}
+public static void Main() {
+    Ts last = Entities.Spawn<Ts>(Position.Here);
+    last.num = 9;
+    for (int i = 1; i <= 3; i++) {
+        var k = Entities.Spawn<Ts>(Position.Here);
+        k.num = i;
+        Bump(k, last);
+    }
+    Timer.After(10, () => { other = last.hits; Chain(last); });
+    Timer.After(11, () => { foreach (Ts k in Entities.All<Ts>("scores={t.tsnum=1}")) Chain(k); });
+    Timer.After(30, () => m.Console.WriteLine($"{own} {other} {chained}"));
+}

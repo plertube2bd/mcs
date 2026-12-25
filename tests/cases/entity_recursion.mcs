@@ -1,0 +1,49 @@
+// Recursive methods keep their entity parameters, looked-up entities, foreach variables and 'this' across the call.
+// @ticks 2
+use EntityLib;
+
+static int log;
+
+[Entity("minecraft:marker", "t.er")]
+public partial class Er : EntityObject {
+    [Score("t.ernum")] public int num;
+    public void Deep(int n, Er o) {
+        if (n > 0) o.Deep(n - 1, this);
+        log = log * 10 + num;
+        m.Console.WriteLine($"deep n={n} me={num} o={o.num}");
+    }
+}
+static void Swap(Er a, Er b, int n) {
+    m.Console.WriteLine($"down n={n} a={a.num} b={b.num}");
+    if (n > 0) Swap(b, a, n - 1);
+    log = log * 10 + a.num;
+    m.Console.WriteLine($"up n={n} a={a.num} b={b.num}");
+}
+static void Each(int n) {
+    foreach (Er k in Entities.All<Er>("scores={t.ernum=..2}")) {
+        if (n > 0 && k.num == 1) Each(n - 1);
+        foreach (Er j in Entities.All<Er>("scores={t.ernum=3}")) m.Console.WriteLine($"each n={n} k={k.num} j={j.num}");
+    }
+}
+static void Look(int n) {
+    Er f = Entities.First<Er>("scores={t.ernum=1}");
+    if (n == 0) { f = Entities.First<Er>("scores={t.ernum=2}"); m.Console.WriteLine($"look n=0 f={f.num}"); }
+    else { Look(n - 1); m.Console.WriteLine($"look n={n} f={f.num}"); }
+}
+static void Nest(int n) { foreach (Er k in Entities.All<Er>("scores={t.ernum=..2}")) { m.Console.WriteLine($"nest n={n} k={k.num}"); if (n > 0) Nest(n - 1); } }
+static int Sum(int n) { if (n == 0) return 5; int s = 0; foreach (Er k in Entities.All<Er>("scores={t.ernum=..2}")) s = s + Sum(n - 1); return s; }
+static void Pair(Er a, Er b) { m.Console.WriteLine($"pair {a.num} {b.num}"); }
+
+public static void Main() {
+    var x = Entities.Spawn<Er>(Position.Here); x.num = 1;
+    var y = Entities.Spawn<Er>(Position.Here); y.num = 2;
+    var z = Entities.Spawn<Er>(Position.Here); z.num = 3;
+    Swap(x, y, 2);
+    x.Deep(2, y);
+    Each(1);
+    Look(1);
+    foreach (Er a in Entities.All<Er>("scores={t.ernum=1}")) foreach (Er b in Entities.All<Er>("scores={t.ernum=2}")) Pair(a, b);
+    Nest(1);
+    log += Sum(2);
+    m.Console.WriteLine($"{log}");   // 121121 + 20
+}

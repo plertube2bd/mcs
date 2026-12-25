@@ -1,0 +1,29 @@
+// Named timers: helpers never collide with other names, a capturing timer can be cancelled, a timer can cancel itself.
+// @mc 1.20.2-26.4.1
+// @ticks 30
+use TimeLib;
+use EntityLib;
+
+static int a, b, c, d, spots;
+[Entity("minecraft:marker", "t.tn")]
+public partial class Tn : EntityObject { [Score("t.tnnum")] public int num; [Score("t.tnhits")] public int hits;
+    public void Init(int n) { num = n; Timer.After(2, () => { Vec v = new Vec { x = num }; d = d * 10 + v.x; }); } }
+class Vec { public int x; }
+
+static void Go(int n) { Timer.After(5, () => { a += n; }, name: "na"); }
+static void Stop(int n) { Timer.After(5, () => { b += n; }, name: "nb"); }
+static void Mark(int x) { Position at = new Position(x, 60, 0); Timer.After(3, () => m.SetBlock("stone", at)); }
+static void 인사(Tn 대상, int 수) {
+    Timer.After(3, () => { 대상.hits += 수; });
+    Tween.Start(대상, 0, 4, 2, Ease.Linear, () => { 대상.hits += 100; });
+}
+public static void Main() {
+    Go(3); Go(4);
+    Timer.After(6, () => { a += 100; }, name: "na_loop");
+    Stop(9);
+    Timer.After(2, () => Timer.Cancel("nb"));
+    Timer.Every(2, () => { c++; if (c == 3) Timer.Cancel("ev"); }, name: "ev");
+    Mark(1); Mark(2);
+    for (int i = 1; i <= 2; i++) { var k = Entities.Spawn<Tn>(Position.Here); k.Init(i); 인사(k, i); }
+    Timer.After(20, () => { m.Console.WriteLine($"a={a} b={b} c={c} d={d}"); foreach (Tn k in Entities.All<Tn>()) m.Console.WriteLine($"{k.num}: {k.hits}"); });
+}

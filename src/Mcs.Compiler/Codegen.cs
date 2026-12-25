@@ -345,6 +345,18 @@ public sealed partial class Codegen
         finally { subst = savedSubst; }
     }
 
+    readonly Dictionary<SyntaxTree, SemanticModel> models = new();
+    SemanticModel ModelOf(SyntaxTree tree) => models.TryGetValue(tree, out var m) ? m : models[tree] = comp.GetSemanticModel(tree);
+
+    /// Can code in n run as another entity (foreach, lambdas), also through [Inline] methods? Then @s needs a tag to be found from there.
+    bool NestsContext(SyntaxNode n, HashSet<SyntaxNode>? seen = null)
+    {
+        if (!(seen ??= new()).Add(n)) return false;
+        return n.DescendantNodesAndSelf().Any(x => x is ForEachStatementSyntax or LambdaExpressionSyntax
+            || x is InvocationExpressionSyntax inv && ModelOf(x.SyntaxTree).GetSymbolInfo(inv).Symbol is IMethodSymbol m && HasAttr(m, "InlineAttribute")
+                && m.OriginalDefinition.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() is { } body && NestsContext(body, seen));
+    }
+
     void GenFunctionBody(FnInfo info, SemanticModel model)
     {
         cur = new FnCtx(info, model) { ThisObj = info.ThisObj };
@@ -353,8 +365,9 @@ public sealed partial class Codegen
         bool tagThis = false;
         if (!info.Sym.IsStatic)
         {
-            tagThis = d.DescendantNodes().Any(n => n is ForEachStatementSyntax or LambdaExpressionSyntax);
+            tagThis = NestsContext(d);
             cur.This = new RefVar("@s") { Depth = 0, Tag = tagThis ? $"mcs.{ns}.this.{info.Prefix}" : null, Type = info.Sym.ContainingType };
+            if (tagThis && recursive.Contains(info.Sym)) Emit(ClearTag(cur.This.Tag!, ClassOf(info.Sym.ContainingType)?.IsPlayer == true));   // the entity of the outer call
             if (tagThis) Emit($"tag @s add {cur.This.Tag}");
         }
         WaitFrame? frame = null;
@@ -370,7 +383,7 @@ public sealed partial class Codegen
                 {
                     if (CalledFromCode(info.Sym))
                         throw new UnsupportedException(((MethodDeclarationSyntax)d).Identifier.Parent!, "An event method with a Player parameter that uses Wait() runs for the event's player: it cannot also be called from code. Move the shared part into another method.");
-                    eventTag = d.DescendantNodes().Any(n => n is ForEachStatementSyntax or LambdaExpressionSyntax) ? $"mcs.{ns}.this.{info.Prefix}" : null;
+                    eventTag = NestsContext(d) ? $"mcs.{ns}.this.{info.Prefix}" : null;
                     if (eventTag != null) Emit($"tag @s add {eventTag}");
                     cur.Locals[player] = new RefVar("@s") { Depth = 0, Tag = eventTag, Type = player.Type };
                     frame = new WaitFrame { Scope = d.Body, SelfTag = eventTag, Self = player };
@@ -421,9 +434,18 @@ public sealed partial class Codegen
                 var rest = list.Skip(i + 1).ToList();
                 try
                 {
+                    // { … Wait(); … } rest: one list, so that the rest sees the values set in the block
+                    if (list[i] is BlockSyntax inner) { EmitStatements(inner.Statements.Concat(rest), k); return; }
+                    if (list[i] is IfStatementSyntax ci && Fold(ci.Condition) is bool yes)
+                    {
+                        EmitStatements((yes ? Stmts(ci.Statement) : ci.Else != null ? Stmts(ci.Else.Statement) : new()).Concat(rest), k);
+                        return;
+                    }
                     CheckWaitContext(list[i]);
                     var held = cur.Locals.Values.ToList();   // declared before the wait (the rest is compiled first)
+                    var values = SaveValues();
                     string? kr = rest.Count > 0 ? ContFn("wait", () => EmitStatements(rest, k)) : k;
+                    RestoreValues(values);   // not the values the rest sets
                     waitLocals = held;
                     EmitWaitStmt(list[i], kr);
                 }
@@ -518,20 +540,20 @@ public sealed partial class Codegen
         var c = EvalCond(s.Condition);
         if (c.Const is bool b)
         {
-            if (b) EmitStatements(Stmts(s.Statement), kr);
-            else if (s.Else != null) EmitStatements(Stmts(s.Else.Statement), kr);
+            if (b) Branch(s, () => EmitStatements(Stmts(s.Statement), kr));
+            else if (s.Else != null) Branch(s, () => EmitStatements(Stmts(s.Else.Statement), kr));
             else if (kr != null) EmitCont(kr);
             return;
         }
         string t = Materialize(c);
         var before = cur.SaveObjects();
-        var thenCmds = Capture(() => { Emit($"scoreboard players set {t} 2"); EmitStatements(Stmts(s.Statement), kr); });
+        var thenCmds = Capture(() => { Emit($"scoreboard players set {t} 2"); Branch(s, () => EmitStatements(Stmts(s.Statement), kr)); });
         var afterThen = cur.SaveObjects();
         cur.RestoreObjects(before);
         var elseCmds = Capture(() =>
         {
             Emit($"scoreboard players set {t} 2");
-            if (s.Else != null) EmitStatements(Stmts(s.Else.Statement), kr);
+            if (s.Else != null) Branch(s, () => EmitStatements(Stmts(s.Else.Statement), kr));
             else if (kr != null) EmitCont(kr);
         });
         cur.MergeObjects(afterThen);
@@ -589,7 +611,10 @@ public sealed partial class Codegen
     }
 
     static bool MayAbort(SyntaxNode s) => s.DescendantNodesAndSelf(n => n is not (LambdaExpressionSyntax or LocalFunctionStatementSyntax))
-        .Any(n => n is ReturnStatementSyntax or BreakStatementSyntax or ContinueStatementSyntax);
+        .Any(n => n is ReturnStatementSyntax or ContinueStatementSyntax || n is BreakStatementSyntax && !EndsSection(n));
+
+    /// The break at the end of a switch section (not one that leaves a loop).
+    static bool EndsSection(SyntaxNode b) => b.Ancestors().First(a => a is SwitchStatementSyntax or WhileStatementSyntax or DoStatementSyntax or ForStatementSyntax or ForEachStatementSyntax || a.Parent == null) is SwitchStatementSyntax;
 
     void EmitStmt(StatementSyntax s)
     {
@@ -717,7 +742,7 @@ public sealed partial class Codegen
 
     string EntityTag(string name)
     {
-        string baseTag = $"mcs.{ns}.{cur.Info.Prefix}.{name}", t = baseTag;
+        string baseTag = $"mcs.{ns}.{cur.Info.Prefix}.{Ascii(name)}", t = baseTag;
         for (int n = 2; !cur.UsedHolders.Add("tag:" + t); n++) t = $"{baseTag}_{n}";
         return t;
     }
@@ -802,11 +827,28 @@ public sealed partial class Codegen
         Step(0, new(new(), null));
     }
 
+    /// The value of a condition that is known at compile time (also through [Inline] parameters and unrolled loop variables).
+    bool? Fold(ExpressionSyntax e)
+    {
+        if (cur.Model.GetConstantValue(e) is { HasValue: true, Value: bool b }) return b;
+        if (e.DescendantNodesAndSelf().Any(n => n is InvocationExpressionSyntax or AssignmentExpressionSyntax or PostfixUnaryExpressionSyntax
+                || n.IsKind(SyntaxKind.PreIncrementExpression) || n.IsKind(SyntaxKind.PreDecrementExpression))) return null;
+        var (temp, sub) = (cur.Temp, cur.Sub);
+        var functions = pack.Functions.Keys.ToHashSet();
+        Cond? c = null;
+        Capture(() => c = EvalCond(e));   // only a try: its commands and functions are thrown away
+        if (pack.Functions.Count > functions.Count)
+            foreach (var f in pack.Functions.Keys.Where(f => !functions.Contains(f) && f.StartsWith(cur.Info.Path + "/_")).ToList()) pack.Functions.Remove(f);   // not the shared helpers
+        (cur.Temp, cur.Sub) = (temp, sub);
+        return c!.Const;
+    }
+
     void EmitIf(IfStatementSyntax s)
     {
         if (s.Else == null && !cur.Model.GetConstantValue(s.Condition).HasValue && s.Condition.DescendantNodesAndSelf().Any(n => n.IsKind(SyntaxKind.LogicalAndExpression)))
         {
-            EmitWhen(s.Condition, () => Capture(() => EmitStmt(s.Statement)), "if");
+            if (Fold(s.Condition) is bool known) { if (known) EmitStmt(s.Statement); return; }
+            EmitWhen(s.Condition, () => Capture(() => Branch(s, () => EmitStmt(s.Statement))), "if");
             return;
         }
         var c = EvalCond(s.Condition);
@@ -814,17 +856,22 @@ public sealed partial class Codegen
         if (c.Const == true) { EmitStmt(s.Statement); return; }
         if (s.Else == null)
         {
-            var body = Capture(() => EmitStmt(s.Statement));
+            var body = Capture(() => Branch(s, () => EmitStmt(s.Statement)));
             EmitGuarded(c, body, "if");
             return;
         }
         if (c.Const is bool b) { EmitStmt(b ? s.Statement : s.Else.Statement); return; }
         string t = Materialize(c);
         var before = cur.SaveObjects();
-        var thenCmds = Capture(() => EmitStmt(s.Statement));
+        var values = SaveValues();
+        var stays = OnlyArm(s);
+        var thenCmds = Capture(() => Branch(s, () => EmitStmt(s.Statement), keep: true));
+        var afterThenValues = SaveValues();
+        RestoreValues(values);
         var afterThen = cur.SaveObjects();
         cur.RestoreObjects(before);
-        var elseCmds = Capture(() => EmitStmt(s.Else.Statement));
+        var elseCmds = Capture(() => Branch(s, () => EmitStmt(s.Else.Statement), keep: stays == s.Else.Statement));
+        if (stays == s.Statement) RestoreValues(afterThenValues);
         cur.MergeObjects(afterThen);
         EmitGuarded($"if score {t} matches 1", thenCmds, "if");
         EmitGuarded($"if score {t} matches 0", elseCmds, "else");
@@ -851,7 +898,7 @@ public sealed partial class Codegen
                 incr?.Invoke();
                 Emit($"function {head}");
             });
-            if (abortable) EmitGuarded($"if score {cur.Info.Ctl} matches 0", tail, "next");
+            if (abortable && cur.UsesCtl) EmitGuarded($"if score {cur.Info.Ctl} matches 0", tail, "next");
             else cur.Sink.AddRange(tail);
         });
         cur.Loops.Pop();
@@ -871,7 +918,7 @@ public sealed partial class Codegen
             EmitStmt(ds.Statement);
             if (loop.HasContinue) Emit($"execute if score {cur.Info.Ctl} matches 3 run scoreboard players set {cur.Info.Ctl} 0");
             var tail = Capture(() => EmitGuarded(EvalCond(ds.Condition), new() { $"function {body}" }, "x"));
-            if (MayAbort(ds.Statement)) EmitGuarded($"if score {cur.Info.Ctl} matches 0", tail, "next");
+            if (cur.UsesCtl && MayAbort(ds.Statement)) EmitGuarded($"if score {cur.Info.Ctl} matches 0", tail, "next");
             else cur.Sink.AddRange(tail);
         });
         cur.Loops.Pop();
@@ -949,6 +996,7 @@ public sealed partial class Codegen
         }
         if (sym is IPropertySymbol lprop && EmitLibPropertySet(lprop, a.Left as MemberAccessExpressionSyntax, a)) return null;
         var v = GetVar(a.Left);
+        if (sym is ILocalSymbol or IParameterSymbol && v is not (ScoreVar or NStrVar)) CheckReassign(sym, a);
         switch (v)
         {
             case ScoreVar sv:
@@ -1000,6 +1048,163 @@ public sealed partial class Codegen
                 return null;
         }
         throw new UnsupportedException(a, "Unsupported assignment target.");
+    }
+
+    readonly List<SyntaxNode> runtimeBlocks = new(), unrolled = new();
+
+    /// The compile-time variables, with the contents of blocks, items, texts and buttons (their properties change in place).
+    sealed record Values(Dictionary<ISymbol, Var> Locals, List<(Var v, List<(System.Reflection.FieldInfo f, object? value)> fields)> Contents);
+
+    static List<(System.Reflection.FieldInfo f, object? value)> Contents(Var v) => v.GetType()
+        .GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance).Where(f => !f.IsInitOnly)
+        .Select(f => (f, f.GetValue(v) switch { Dictionary<string, string> d => new Dictionary<string, string>(d), List<string> l => l.ToList(), var x => x })).ToList();
+
+    static bool HasContents(Var v) => v is BlockVar { Mounted: null } or ItemVar or StyleVar;   // a mounted block is changed in the world
+
+    Values SaveValues() => new(new(cur.Locals, SymbolEqualityComparer.Default), cur.Locals.Values.Where(HasContents).Distinct().Select(v => (v, Contents(v))).ToList());
+
+    void RestoreValues(Values saved)
+    {
+        foreach (var (s, v) in saved.Locals) if (v is not ScoreVar) cur.Locals[s] = v;
+        foreach (var (v, fields) in saved.Contents)
+            foreach (var (f, value) in fields)
+                f.SetValue(v, value switch { Dictionary<string, string> d => new Dictionary<string, string>(d), List<string> l => l.ToList(), _ => value });
+    }
+
+    /// Emits a branch that runs only sometimes. What it assigns to compile-time variables (strings, positions, entities, …)
+    /// holds only inside it, unless every other branch leaves (keep).
+    void Branch(SyntaxNode at, Action emit, bool keep = false)
+    {
+        var before = SaveValues();
+        runtimeBlocks.Add(at);
+        outside.Add((at, before));
+        try { emit(); } finally { runtimeBlocks.RemoveAt(runtimeBlocks.Count - 1); outside.RemoveAt(outside.Count - 1); }
+        if (!keep) RestoreValues(before);
+    }
+
+    readonly List<(SyntaxNode block, Values before)> outside = new();              // the branches being emitted
+    readonly List<(InvocationExpressionSyntax call, SemanticModel model, int branches)> inlineCalls = new();   // the [Inline] calls being emitted
+
+    /// A property of a block, item, … was set through one variable: the others that hold the same object (Item b = a, or the
+    /// argument of an [Inline] method) must not read it where its value is unknown either.
+    void CheckShared(Var obj, ISymbol owner, AssignmentExpressionSyntax at, string property)
+    {
+        static SyntaxNode? Method(SyntaxNode? n) => n?.AncestorsAndSelf().FirstOrDefault(x => x is BaseMethodDeclarationSyntax or LocalFunctionStatementSyntax);
+        foreach (var (s, v) in cur.Locals.ToList())
+        {
+            if (!ReferenceEquals(v, obj) || SymbolEqualityComparer.Default.Equals(s, owner)) continue;
+            var home = Method(s.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax());
+            if (home == null) continue;
+            if (home == Method(at)) { CheckReassign(s, at, property); continue; }
+            int i = inlineCalls.FindLastIndex(c => Method(c.call) == home);
+            if (i < 0) continue;
+            var (call, model, branches) = inlineCalls[i];
+            var saved = cur.Model;
+            cur.Model = model;
+            try
+            {
+                CheckReassign(s, call, property);
+                // set in a branch inside the [Inline] method
+                if ((outside.Skip(branches).Any(o => o.before.Contents.Any(c => ReferenceEquals(c.v, obj))) || at.Ancestors().Any(n => n is WhileStatementSyntax or ForStatementSyntax || n is ForEachStatementSyntax && !unrolled.Contains(n)))
+                    && home.DescendantNodes().OfType<IdentifierNameSyntax>().Any(r => r.SpanStart >= call.Span.End && r.Identifier.ValueText == s.Name && SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(r).Symbol, s)))
+                    throw new UnsupportedException(call, $"'{s.Name}.{property}' is fixed at compile time, but this method sets it only sometimes (in an if, switch, loop or lambda), so '{s.Name}' cannot be used after the call.");
+            }
+            finally { cur.Model = saved; }
+        }
+    }
+
+    /// Does an if / else branch or switch section never reach the statement after the if / switch?
+    bool Leaves(SyntaxNode arm)
+    {
+        var flow = arm is SwitchSectionSyntax s ? cur.Model.AnalyzeControlFlow(s.Statements.First(), s.Statements.Last()) : cur.Model.AnalyzeControlFlow((StatementSyntax)arm);
+        return flow is { Succeeded: true, EndPointIsReachable: false }
+            && !(arm is SwitchSectionSyntax && flow.ExitPoints.Any(x => x is BreakStatementSyntax && EndsSection(x)));
+    }
+
+    static List<SyntaxNode> Arms(SyntaxNode block) => block switch
+    {
+        IfStatementSyntax i => i.Else == null ? [i.Statement] : [i.Statement, i.Else.Statement],
+        SwitchStatementSyntax sw => [.. sw.Sections],
+        _ => [],
+    };
+
+    /// The only branch after which the program goes on: all the others leave (return, break, continue).
+    SyntaxNode? OnlyArm(SyntaxNode block)
+    {
+        if (block is IfStatementSyntax { Else: null } || block is SwitchStatementSyntax sw && !sw.Sections.Any(s => s.Labels.Any(l => l is DefaultSwitchLabelSyntax)) || ContainsWait(block)) return null;
+        var stay = Arms(block).Where(a => !Leaves(a)).ToList();
+        return stay.Count == 1 ? stay[0] : null;
+    }
+
+    /// Strings, positions, entities and other compile-time values: a value set in a branch or loop is unknown after it, and
+    /// in the next round of the loop. Reading it there is an error, unless another assignment surely runs first.
+    /// property: at sets this property of a block, item, … instead of the variable.
+    void CheckReassign(ISymbol sym, SyntaxNode at, string? property = null)
+    {
+        var decl = sym.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax();
+        var root = at.Ancestors().FirstOrDefault(n => n is BaseMethodDeclarationSyntax or LocalFunctionStatementSyntax);
+        if (root == null) return;
+        List<IdentifierNameSyntax>? refs = null;
+        bool conditional = false, left = false, onlyBreak = false;   // left: the branch ends with break / continue
+        foreach (var block in at.Ancestors().TakeWhile(n => n != root))
+        {
+            bool header = decl != null && block is ForStatementSyntax { Declaration: { } fd } && fd.Span.Contains(decl.Span);
+            if (decl != null && block.Span.Contains(decl.Span) && !header) break;
+            bool loop = block is WhileStatementSyntax or DoStatementSyntax or ForStatementSyntax || block is ForEachStatementSyntax && (conditional || !unrolled.Contains(block));
+            bool lambda = block is LambdaExpressionSyntax;
+            if (!loop && !lambda && !runtimeBlocks.Contains(block)) continue;
+            if (Arms(block).FirstOrDefault(a => a.Span.Contains(at.Span)) is { } arm)
+            {
+                if (Leaves(arm))
+                {
+                    var exits = (arm is SwitchSectionSyntax sec ? cur.Model.AnalyzeControlFlow(sec.Statements.First(), sec.Statements.Last()) : cur.Model.AnalyzeControlFlow((StatementSyntax)arm))!.ExitPoints;
+                    if (exits.All(x => x is ReturnStatementSyntax)) return;   // nothing after it sees the value
+                    left = true;
+                    onlyBreak = exits.All(x => x is ReturnStatementSyntax or BreakStatementSyntax);
+                }
+                else if (OnlyArm(block) == arm) continue;   // after the block, this branch surely ran
+            }
+            if (!loop) conditional = true;
+            refs ??= root.DescendantNodes().OfType<IdentifierNameSyntax>().Where(i => i.Identifier.ValueText == sym.Name && SymbolEqualityComparer.Default.Equals(cur.Model.GetSymbolInfo(i).Symbol, sym)).ToList();
+            bool after = (loop || !left) && !header && !(loop && SurelyRan(block))
+                && refs.Any(r => r.SpanStart >= block.Span.End && !OtherArm(block, r) && Reads(r, st => st.SpanStart >= block.Span.End));
+            bool again = loop && !(left && onlyBreak) && refs.Any(r => block.Span.Contains(r.Span) && Reads(r, st => block.Span.Contains(st.Span)));
+            if (after || again)
+                throw new UnsupportedException(at, $"'{sym.Name}{(property != null ? "." + property : "")}' is fixed at compile time, so the value it gets in {(loop ? "a loop" : lambda ? "a lambda" : "an if or switch")} cannot be used {(loop ? "in the next round or after it" : "after it")}. Use it inside the block, or declare the variable there.");
+            if (loop) left = false;
+            if (header) break;
+        }
+
+        // The simple assignment that r is the target of: r = …, or r.property = …
+        AssignmentExpressionSyntax? Sets(IdentifierNameSyntax r)
+        {
+            if (r.Parent is AssignmentExpressionSyntax { RawKind: (int)SyntaxKind.SimpleAssignmentExpression } a && a.Left == r) return a;
+            return property != null && PropertySet(r) is { } p && ((MemberAccessExpressionSyntax)p.Left).Name.Identifier.ValueText == property ? p : null;
+        }
+        static AssignmentExpressionSyntax? PropertySet(IdentifierNameSyntax r) => r.Parent is MemberAccessExpressionSyntax { Parent: AssignmentExpressionSyntax { RawKind: (int)SyntaxKind.SimpleAssignmentExpression } p } m && m.Expression == r && p.Left == m ? p : null;
+
+        // Is r a read that no assignment (accepted by where) surely comes before, in the same statement list or one around it?
+        bool Reads(IdentifierNameSyntax r, Func<StatementSyntax, bool> where) => Sets(r) == null && !(property != null && PropertySet(r) != null) && !refs!.Any(x =>
+            Sets(x) is { Parent: ExpressionStatementSyntax { Parent: BlockSyntax or SwitchSectionSyntax } st } a
+            && !refs!.Any(y => a.Right.Span.Contains(y.Span)) && st.Span.End <= r.SpanStart && st.Parent!.Span.Contains(r.Span) && where(st));
+
+        // Are they in different branches of one if / switch? (A loop around it is looked at when its turn comes.)
+        static bool OtherArm(SyntaxNode block, SyntaxNode r) => block.Ancestors().Any(n => Arms(n) is { Count: > 1 } arms
+            && arms.FindIndex(a => a.Span.Contains(block.Span)) is >= 0 and var i && arms.FindIndex(a => a.Span.Contains(r.Span)) is >= 0 and var j && i != j);
+
+        // do { x = …; } while (…) and while (true) { x = …; … }: the body starts at least once and gets as far as this assignment
+        bool SurelyRan(SyntaxNode loop)
+        {
+            var (body, always) = loop switch
+            {
+                DoStatementSyntax d => (d.Statement, true),
+                WhileStatementSyntax w => (w.Statement, cur.Model.GetConstantValue(w.Condition) is { HasValue: true, Value: true }),
+                ForStatementSyntax f => (f.Statement, f.Condition == null || cur.Model.GetConstantValue(f.Condition) is { HasValue: true, Value: true }),
+                _ => (null, false),
+            };
+            if (!always || ContainsWait(loop) || at.Parent is not ExpressionStatementSyntax st) return false;
+            return st == body || body is BlockSyntax b && st.Parent == b && !b.Statements.TakeWhile(x => x != st).Any(MayAbort);
+        }
     }
 
     void SetLocal(ISymbol sym, Var v)
@@ -1624,6 +1829,7 @@ public sealed partial class Codegen
                 if (vals[i] != null) SetHolder(((ScoreVar)callee.Params[ParamOf(sym, args, i).OriginalDefinition]).Holder, vals[i]!);
         }
         BindDefaults(callee, sym, args);
+        var ents = new List<(string sel, string tag, bool player)>();
         for (int i = 0; i < args.Count; i++)
         {
             var p = ParamOf(sym, args, i);
@@ -1632,19 +1838,23 @@ public sealed partial class Codegen
             {
                 case ScoreVar sv: if (!rec && !spill) AssignHolder(sv, args[i].Expression); break;
                 case EntVar ev:
-                    PassEntity(Sel(GetEnt(args[i].Expression)), ev.Tag, false);
+                    ents.Add((Sel(GetEnt(args[i].Expression)), ev.Tag, false));
                     break;
                 case RefVar pv:
-                    PassEntity(GetRef(args[i].Expression).Selector, pv.Tag!, ClassOf(pv.Type)?.IsPlayer == true);
+                    ents.Add((GetRef(args[i].Expression).Selector, pv.Tag!, ClassOf(pv.Type)?.IsPlayer == true));
                     break;
             }
         }
-        if (sym.IsStatic) Emit($"function {callee.Path}");
-        else
+        string recv = sym.IsStatic ? "@s" : (inv.Expression is MemberAccessExpressionSyntax rma ? GetRef(rma.Expression) : ThisRef(inv)).Selector;
+        if (ents.Any(x => recv.Contains($"tag={x.tag},") || recv.Contains($"tag={x.tag}]")))   // o.F(…) inside F(o): read o before the parameter changes
         {
-            var recv = inv.Expression is MemberAccessExpressionSyntax rma ? GetRef(rma.Expression) : ThisRef(inv);
-            Emit(recv.Selector == "@s" ? $"function {callee.Path}" : $"execute as {recv.Selector} at @s run function {callee.Path}");
+            string c = NewRefTag();
+            Emit(ClearTag(c, recv.StartsWith("@a")));
+            Emit($"tag {recv} add {c}");
+            recv = $"{recv[..2]}[tag={c}]";
         }
+        PassEntities(ents);
+        Emit(recv == "@s" ? $"function {callee.Path}" : $"execute as {recv} at @s run function {callee.Path}");
         if (rec) Emit($"function {FrameFn("restore", site)}");
         if (!want || sym.ReturnsVoid || Kind(sym.ReturnType) == VK.Ref) return null;
         return new ScoreOp(ToTemp(new ScoreOp(callee.Ret)));
@@ -2074,6 +2284,9 @@ public sealed partial class Codegen
         return string.Concat(parts.Select(p => p + "."));
     }
 
+    /// A C# name as a part of tags, objectives and function paths: Minecraft allows only ASCII letters there.
+    static string Ascii(string s) => s.All(c => char.IsAsciiLetterOrDigit(c) || c == '_') ? s : string.Concat(s.Select(c => char.IsAsciiLetterOrDigit(c) || c == '_' ? c.ToString() : $"u{(int)c:x4}"));
+
     public static string Snake(string s)
     {
         var sb = new StringBuilder();
@@ -2082,7 +2295,7 @@ public sealed partial class Codegen
             char c = s[i];
             if (char.IsUpper(c) && i > 0 && (char.IsLower(s[i - 1]) || char.IsDigit(s[i - 1]) || (i + 1 < s.Length && char.IsLower(s[i + 1]) && char.IsUpper(s[i - 1]))))
                 sb.Append('_');
-            sb.Append(char.IsLetterOrDigit(c) ? char.ToLowerInvariant(c) : '_');
+            sb.Append(char.IsAsciiLetterOrDigit(c) ? char.ToLowerInvariant(c) : char.IsLetterOrDigit(c) ? $"u{(int)c:x4}" : "_");
         }
         return sb.ToString();
     }

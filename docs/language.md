@@ -390,9 +390,10 @@ Reward(1); Reward(3);                           // 10 ticks later: +10, then +30
 ```
 
 - **`int`, `bool`, `Milli`, `Q16` locals and parameters** can be used in `Timer.After` (constant delay), `Timer.Every` and `Tween` handlers. The value is **copied when the call runs**: later changes are not seen, and writing it inside the lambda does not change the variable outside.
-- **Entities** (a `Player` parameter, a looked-up or spawned entity, a `foreach` variable, `this`) can be used in `Timer` lambdas too: each call remembers its own. If the entity is gone or the player is offline when the timer fires, commands on it do nothing.
+- **Entities** (a `Player` parameter, a looked-up or spawned entity, a `foreach` variable, `this`) can be used in `Timer` lambdas and `Tween` handlers too: each call remembers its own. If the entity is gone or the player is offline when the lambda runs, commands on it do nothing.
 - **Zone, interactable and dialog handlers, and `Timer.After` with a run-time delay,** cannot use any of these: it is a compile error (those handlers are shared by every object, or may fire out of order). Use a static variable or `data:`.
-- Run-time strings, arrays and objects are not captured, nor are entities in `Tween` handlers. A lambda that runs at once (`Execute.As(…).Run`) reads the variables themselves, as before.
+- `this` of a class that is not an entity cannot be used (a compile error): copy the values into local variables first.
+- Run-time strings, arrays and objects are not captured. A lambda that runs at once (`Execute.As(…).Run`) reads the variables themselves, as before.
 - Cost: a call that captures costs 4 + (variables) commands when it is made and 3 + (variables) when it fires; each entity adds about 4 and 7. A lambda without captures costs nothing extra.
 - **Before 3.2** such a lambda compiled and silently read the last value; now it is either correct or an error.
 

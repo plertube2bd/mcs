@@ -1,0 +1,185 @@
+=== format 18 ===
+[t0] * join Steve
+[t0] switch 0
+[t0] switch 1
+[t0] switch 2
+[t0] array 7
+[t0] table
+[t0] 0 1 9 4 5 0
+[t0] zero
+[t0] one
+[t0] only b
+[t0] no
+[t0] do b
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.bf","mcs.branch_flow.r1","mcs.branch_flow.owned"]}
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.bf","mcs.branch_flow.r1","mcs.branch_flow.owned"]}
+[t0] both 2 1
+[t0] both 2 2
+[t0] dead code 1
+[t0] dead code 2
+[t1] > give @a minecraft:stone{mcs_obj:"branch_flow:items.it",display:{Name:'{"text":"A","italic":false}'}} 1
+[t2] > give @a minecraft:stone{mcs_obj:"branch_flow:items.it",display:{Name:'{"text":"A","italic":false}'}} 1
+[t2] > give @a minecraft:dirt{mcs_obj:"branch_flow:marks.a",display:{Name:'{"text":"M","italic":false}'}} 1
+[t2] > give @a minecraft:dirt{mcs_obj:"branch_flow:marks.a",display:{Name:'{"text":"N","italic":false}'}} 1
+[t2] > give @a minecraft:clay{mcs_obj:"branch_flow:marks.own",display:{Name:'{"text":"M","italic":false}'}} 1
+[t2] > give @a minecraft:sand{mcs_obj:"branch_flow:marks.b",display:{Name:'{"text":"C","italic":false}'}} 1
+[t3] > give @a minecraft:stone{mcs_obj:"branch_flow:items.it",display:{Name:'{"text":"B","italic":false}'}} 1
+=== format 26 ===
+[t0] * join Steve
+[t0] switch 0
+[t0] switch 1
+[t0] switch 2
+[t0] array 7
+[t0] table
+[t0] 0 1 9 4 5 0
+[t0] zero
+[t0] one
+[t0] only b
+[t0] no
+[t0] do b
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.bf","mcs.branch_flow.r1","mcs.branch_flow.owned"]}
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.bf","mcs.branch_flow.r1","mcs.branch_flow.owned"]}
+[t0] both 2 1
+[t0] both 2 2
+[t0] dead code 1
+[t0] dead code 2
+[t1] > give @a minecraft:stone{mcs_obj:"branch_flow:items.it",display:{Name:'{"text":"A","italic":false}'}} 1
+[t2] > give @a minecraft:stone{mcs_obj:"branch_flow:items.it",display:{Name:'{"text":"A","italic":false}'}} 1
+[t2] > give @a minecraft:dirt{mcs_obj:"branch_flow:marks.a",display:{Name:'{"text":"M","italic":false}'}} 1
+[t2] > give @a minecraft:dirt{mcs_obj:"branch_flow:marks.a",display:{Name:'{"text":"N","italic":false}'}} 1
+[t2] > give @a minecraft:clay{mcs_obj:"branch_flow:marks.own",display:{Name:'{"text":"M","italic":false}'}} 1
+[t2] > give @a minecraft:sand{mcs_obj:"branch_flow:marks.b",display:{Name:'{"text":"C","italic":false}'}} 1
+[t3] > give @a minecraft:stone{mcs_obj:"branch_flow:items.it",display:{Name:'{"text":"B","italic":false}'}} 1
+=== format 41 ===
+[t0] * join Steve
+[t0] switch 0
+[t0] switch 1
+[t0] switch 2
+[t0] array 7
+[t0] table
+[t0] 0 1 9 4 5 0
+[t0] zero
+[t0] one
+[t0] only b
+[t0] no
+[t0] do b
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.bf","mcs.branch_flow.r1","mcs.branch_flow.owned"]}
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.bf","mcs.branch_flow.r1","mcs.branch_flow.owned"]}
+[t0] both 2 1
+[t0] both 2 2
+[t0] dead code 1
+[t0] dead code 2
+[t1] > give @a minecraft:stone[minecraft:custom_data={mcs_obj:"branch_flow:items.it"},minecraft:custom_name='{"text":"A","italic":false}'] 1
+[t2] > give @a minecraft:stone[minecraft:custom_data={mcs_obj:"branch_flow:items.it"},minecraft:custom_name='{"text":"A","italic":false}'] 1
+[t2] > give @a minecraft:dirt[minecraft:custom_data={mcs_obj:"branch_flow:marks.a"},minecraft:custom_name='{"text":"M","italic":false}'] 1
+[t2] > give @a minecraft:dirt[minecraft:custom_data={mcs_obj:"branch_flow:marks.a"},minecraft:custom_name='{"text":"N","italic":false}'] 1
+[t2] > give @a minecraft:clay[minecraft:custom_data={mcs_obj:"branch_flow:marks.own"},minecraft:custom_name='{"text":"M","italic":false}'] 1
+[t2] > give @a minecraft:sand[minecraft:custom_data={mcs_obj:"branch_flow:marks.b"},minecraft:custom_name='{"text":"C","italic":false}'] 1
+[t3] > give @a minecraft:stone[minecraft:custom_data={mcs_obj:"branch_flow:items.it"},minecraft:custom_name='{"text":"B","italic":false}'] 1
+=== format 48 ===
+[t0] * join Steve
+[t0] switch 0
+[t0] switch 1
+[t0] switch 2
+[t0] array 7
+[t0] table
+[t0] 0 1 9 4 5 0
+[t0] zero
+[t0] one
+[t0] only b
+[t0] no
+[t0] do b
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.bf","mcs.branch_flow.r1","mcs.branch_flow.owned"]}
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.bf","mcs.branch_flow.r1","mcs.branch_flow.owned"]}
+[t0] both 2 1
+[t0] both 2 2
+[t0] dead code 1
+[t0] dead code 2
+[t1] > give @a minecraft:stone[minecraft:custom_data={mcs_obj:"branch_flow:items.it"},minecraft:custom_name='{"text":"A","italic":false}'] 1
+[t2] > give @a minecraft:stone[minecraft:custom_data={mcs_obj:"branch_flow:items.it"},minecraft:custom_name='{"text":"A","italic":false}'] 1
+[t2] > give @a minecraft:dirt[minecraft:custom_data={mcs_obj:"branch_flow:marks.a"},minecraft:custom_name='{"text":"M","italic":false}'] 1
+[t2] > give @a minecraft:dirt[minecraft:custom_data={mcs_obj:"branch_flow:marks.a"},minecraft:custom_name='{"text":"N","italic":false}'] 1
+[t2] > give @a minecraft:clay[minecraft:custom_data={mcs_obj:"branch_flow:marks.own"},minecraft:custom_name='{"text":"M","italic":false}'] 1
+[t2] > give @a minecraft:sand[minecraft:custom_data={mcs_obj:"branch_flow:marks.b"},minecraft:custom_name='{"text":"C","italic":false}'] 1
+[t3] > give @a minecraft:stone[minecraft:custom_data={mcs_obj:"branch_flow:items.it"},minecraft:custom_name='{"text":"B","italic":false}'] 1
+=== format 71 ===
+[t0] * join Steve
+[t0] switch 0
+[t0] switch 1
+[t0] switch 2
+[t0] array 7
+[t0] table
+[t0] 0 1 9 4 5 0
+[t0] zero
+[t0] one
+[t0] only b
+[t0] no
+[t0] do b
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.bf","mcs.branch_flow.r1","mcs.branch_flow.owned"]}
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.bf","mcs.branch_flow.r1","mcs.branch_flow.owned"]}
+[t0] both 2 1
+[t0] both 2 2
+[t0] dead code 1
+[t0] dead code 2
+[t1] > give @a minecraft:stone[minecraft:custom_data={mcs_obj:"branch_flow:items.it"},minecraft:custom_name={"text":"A","italic":false}] 1
+[t2] > give @a minecraft:stone[minecraft:custom_data={mcs_obj:"branch_flow:items.it"},minecraft:custom_name={"text":"A","italic":false}] 1
+[t2] > give @a minecraft:dirt[minecraft:custom_data={mcs_obj:"branch_flow:marks.a"},minecraft:custom_name={"text":"M","italic":false}] 1
+[t2] > give @a minecraft:dirt[minecraft:custom_data={mcs_obj:"branch_flow:marks.a"},minecraft:custom_name={"text":"N","italic":false}] 1
+[t2] > give @a minecraft:clay[minecraft:custom_data={mcs_obj:"branch_flow:marks.own"},minecraft:custom_name={"text":"M","italic":false}] 1
+[t2] > give @a minecraft:sand[minecraft:custom_data={mcs_obj:"branch_flow:marks.b"},minecraft:custom_name={"text":"C","italic":false}] 1
+[t3] > give @a minecraft:stone[minecraft:custom_data={mcs_obj:"branch_flow:items.it"},minecraft:custom_name={"text":"B","italic":false}] 1
+=== format 88 ===
+[t0] * join Steve
+[t0] > forceload add ~ ~
+[t0] switch 0
+[t0] switch 1
+[t0] switch 2
+[t0] array 7
+[t0] table
+[t0] 0 1 9 4 5 0
+[t0] zero
+[t0] one
+[t0] only b
+[t0] no
+[t0] do b
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.bf","mcs.branch_flow.r1","mcs.branch_flow.owned"]}
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.bf","mcs.branch_flow.r1","mcs.branch_flow.owned"]}
+[t0] both 2 1
+[t0] both 2 2
+[t0] dead code 1
+[t0] dead code 2
+[t1] > give @a minecraft:stone[minecraft:custom_data={mcs_obj:"branch_flow:items.it"},minecraft:custom_name={"text":"A","italic":false}] 1
+[t2] > give @a minecraft:stone[minecraft:custom_data={mcs_obj:"branch_flow:items.it"},minecraft:custom_name={"text":"A","italic":false}] 1
+[t2] > give @a minecraft:dirt[minecraft:custom_data={mcs_obj:"branch_flow:marks.a"},minecraft:custom_name={"text":"M","italic":false}] 1
+[t2] > give @a minecraft:dirt[minecraft:custom_data={mcs_obj:"branch_flow:marks.a"},minecraft:custom_name={"text":"N","italic":false}] 1
+[t2] > give @a minecraft:clay[minecraft:custom_data={mcs_obj:"branch_flow:marks.own"},minecraft:custom_name={"text":"M","italic":false}] 1
+[t2] > give @a minecraft:sand[minecraft:custom_data={mcs_obj:"branch_flow:marks.b"},minecraft:custom_name={"text":"C","italic":false}] 1
+[t3] > give @a minecraft:stone[minecraft:custom_data={mcs_obj:"branch_flow:items.it"},minecraft:custom_name={"text":"B","italic":false}] 1
+=== format 101 ===
+[t0] * join Steve
+[t0] [mcsRuntimeServices] Warn: There is not MC# Runtime Server Mod. Performance may be reduced, but there are no issues with the datapack.
+[t0] > forceload add ~ ~
+[t0] switch 0
+[t0] switch 1
+[t0] switch 2
+[t0] array 7
+[t0] table
+[t0] 0 1 9 4 5 0
+[t0] zero
+[t0] one
+[t0] only b
+[t0] no
+[t0] do b
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.bf","mcs.branch_flow.r1","mcs.branch_flow.owned"]}
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.bf","mcs.branch_flow.r1","mcs.branch_flow.owned"]}
+[t0] both 2 1
+[t0] both 2 2
+[t0] dead code 1
+[t0] dead code 2
+[t1] > give @a minecraft:stone[minecraft:custom_data={mcs_obj:"branch_flow:items.it"},minecraft:custom_name={"text":"A","italic":false}] 1
+[t2] > give @a minecraft:stone[minecraft:custom_data={mcs_obj:"branch_flow:items.it"},minecraft:custom_name={"text":"A","italic":false}] 1
+[t2] > give @a minecraft:dirt[minecraft:custom_data={mcs_obj:"branch_flow:marks.a"},minecraft:custom_name={"text":"M","italic":false}] 1
+[t2] > give @a minecraft:dirt[minecraft:custom_data={mcs_obj:"branch_flow:marks.a"},minecraft:custom_name={"text":"N","italic":false}] 1
+[t2] > give @a minecraft:clay[minecraft:custom_data={mcs_obj:"branch_flow:marks.own"},minecraft:custom_name={"text":"M","italic":false}] 1
+[t2] > give @a minecraft:sand[minecraft:custom_data={mcs_obj:"branch_flow:marks.b"},minecraft:custom_name={"text":"C","italic":false}] 1
+[t3] > give @a minecraft:stone[minecraft:custom_data={mcs_obj:"branch_flow:items.it"},minecraft:custom_name={"text":"B","italic":false}] 1

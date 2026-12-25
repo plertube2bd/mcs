@@ -132,14 +132,23 @@ public sealed partial class Codegen
                     foreach (Match m in siteRx.Matches(l)) sites.Add(int.Parse(m.Groups[2].Value));
 
             var storage = StorageLocals(info).ToList();
-            Dictionary<int, SortedSet<string>>? live = opts.Optimize ? ComputeLive(info, members, holders, own, siteRx) : null;
+            // entity variables are tags: parameters and locals, looked-up entities (r0), foreach variables (e0), this
+            var tagRx = new Regex($@"mcs\.{Regex.Escape(ns)}\.(?:[re]\d+|this\.{Regex.Escape(info.Prefix)}|{Regex.Escape(info.Prefix)}\.\w+)(?![\w.])");
+            var tags = new SortedSet<string>(members.SelectMany(p => pack.Functions[p]).SelectMany(l => tagRx.Matches(l)).Select(m => m.Value), StringComparer.Ordinal);
+            var liveAll = opts.Optimize || tags.Count > 0 ? ComputeLive(info, members, holders, own, siteRx, tagRx, tags) : null;
+            var live = opts.Optimize ? liveAll : null;
+            // a parameter that every recursive call passes on unchanged needs no saving
+            var cycle = framed.Where(f => sccOf.TryGetValue(f.Sym, out var a) && sccOf.TryGetValue(info.Sym, out var b) && a == b)
+                .SelectMany(f => pack.Functions.Where(x => x.Key == f.Path || x.Key.StartsWith(f.Path + "/"))).SelectMany(x => x.Value).ToList();
+            bool Changes(string tag) => cycle.Any(l => l.EndsWith($" add {tag}") || l.EndsWith($" remove {tag}"));
             var inlineAt = new Dictionary<string, List<string>>();   // marker line → commands
             foreach (int k in sites)
             {
-                var frame = live != null && live.TryGetValue(k, out var lv) ? lv.ToList() : holders.ToList();
+                var frame = live != null && live.TryGetValue(k, out var lv) ? lv.Where(h => !tags.Contains(h)).ToList() : holders.ToList();
+                var tagFrame = liveAll != null && liveAll.TryGetValue(k, out var lt) ? lt.Where(tags.Contains).Where(Changes).ToList() : new();
                 var save = new List<string>();
                 var restore = new List<string>();
-                if (frame.Count > 0 || storage.Count > 0)
+                if (frame.Count > 0 || storage.Count > 0 || tagFrame.Count > 0)
                 {
                     save.Add($"data modify storage {Storage} stack append value {{}}");
                     for (int j = 0; j < frame.Count; j++)
@@ -155,6 +164,29 @@ public sealed partial class Codegen
                         restore.Add($"data remove storage {Storage} {p}");
                         restore.Add($"execute if data storage {Storage} stack[-1].s{s} run data modify storage {Storage} {p} set from storage {Storage} stack[-1].s{s}");
                         s++;
+                    }
+                    for (int j = 0; j < tagFrame.Count; j++)
+                    {
+                        string tag = tagFrame[j], id = H("#cap.id"), put = $"{dir}/t{k}_{j}s", get = $"{dir}/t{k}_{j}r";
+                        bool player = members.Any(p => pack.Functions[p].Any(l => l.Contains($"@a[tag={tag}") || l == $"tag @a remove {tag}"));
+                        string who = player ? "@a" : "@e";
+                        objectives[CapIdObj] = ("dummy", null, null);
+                        pack.Functions[put] = new()
+                        {
+                            $"execute unless score @s {CapIdObj} matches 1.. run function {NewCapId()}",
+                            $"data modify storage {Storage} stack[-1].t{j} append value 0",
+                            $"execute store result storage {Storage} stack[-1].t{j}[-1] int 1 run scoreboard players get @s {CapIdObj}",
+                        };
+                        pack.Functions[get] = new()
+                        {
+                            $"execute store result score {id} run data get storage {Storage} stack[-1].t{j}[0]",
+                            $"execute as {who} if score @s {CapIdObj} = {id} run tag @s add {tag}",
+                            $"data remove storage {Storage} stack[-1].t{j}[0]",
+                            $"execute if data storage {Storage} stack[-1].t{j}[0] run function {get}",
+                        };
+                        save.Add($"execute as {who}[tag={tag}] run function {put}");
+                        restore.Add(ClearTag(tag, player));
+                        restore.Add($"execute if data storage {Storage} stack[-1].t{j}[0] run function {get}");
                     }
                     restore.Add($"data remove storage {Storage} stack[-1]");
                 }
@@ -192,7 +224,7 @@ public sealed partial class Codegen
     /// Backward liveness over every function of the method (control flow: fall-through, 'function' calls with their
     /// returns, return commands). The recursive call itself changes nothing, the restore puts the values back.
     /// A score that anything outside the method mentions, or any method that is scheduled or tagged, is saved everywhere.
-    Dictionary<int, SortedSet<string>> ComputeLive(FnInfo info, List<string> members, SortedSet<string> holders, Regex own, Regex siteRx)
+    Dictionary<int, SortedSet<string>> ComputeLive(FnInfo info, List<string> members, SortedSet<string> holders, Regex own, Regex siteRx, Regex tagRx, SortedSet<string> tags)
     {
         var memberSet = new HashSet<string>(members);
         var result = new Dictionary<int, SortedSet<string>>();
@@ -256,6 +288,11 @@ public sealed partial class Codegen
                         uses[me] = toks.Where(t => t.Index != m.Groups[1].Index).Select(t => t.Value).ToList();
                     }
                 }
+                foreach (string tag in tagRx.Matches(l).Select(m => m.Value).Distinct())
+                {
+                    if (l == ClearTag(tag, true) || l == ClearTag(tag, false)) kill[me] = tag;
+                    else if (l.Contains($"tag={tag}")) uses[me].Add(tag);
+                }
                 if (IsReturnLine(l)) succ[me].Add(Ret(p));
                 foreach (Match c in callRx.Matches(l))
                 {
@@ -264,11 +301,16 @@ public sealed partial class Codegen
                     if (!memberSet.Contains(target)) continue;
                     succ[me].Add(baseOf[target]);
                     succ[Ret(target)].Add(next);
+                    if (Repeats(l)) succ[Ret(target)].Add(baseOf[target]);   // runs again for the next entity
                 }
                 var rm = siteRx.Match(l);
                 if (rm.Success && rm.Groups[1].Value == "restore") restoreNode[int.Parse(rm.Groups[2].Value)] = me;
             }
         }
+        // an instance method called for several entities (Player.All.F(5)) starts again with the same parameters
+        var self = new Regex(Regex.Escape($"function {info.Path}") + @"(?!\S)");
+        if (pack.Functions.Values.Any(f => f.Any(l => self.IsMatch(l) && Repeats(l)))) succ[Ret(info.Path)].Add(baseOf[info.Path]);
+
         var liveIn = new HashSet<string>[n];
         for (int i = 0; i < n; i++) liveIn[i] = new();
         for (bool changed = true; changed;)
@@ -286,7 +328,7 @@ public sealed partial class Codegen
         foreach (var (k, node) in restoreNode)
         {
             var set = new SortedSet<string>(StringComparer.Ordinal);
-            if (all) set.UnionWith(holders);
+            if (all) { set.UnionWith(holders); set.UnionWith(tags); }
             else
             {
                 foreach (int s in succ[node]) set.UnionWith(liveIn[s]);
@@ -297,6 +339,9 @@ public sealed partial class Codegen
         }
         return result;
     }
+
+    /// "execute as <several entities> run function …"
+    static bool Repeats(string l) => Regex.Matches(l, @" as (@[ea]\S*)").Any(m => !m.Value.Contains("limit=1"));
 
     static bool IsReturnLine(string l) => l.StartsWith("return ", StringComparison.Ordinal) || l.Contains(" run return ", StringComparison.Ordinal);
 }

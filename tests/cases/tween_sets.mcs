@@ -1,0 +1,24 @@
+// Groups of players captured by tweens that never stop: old sets are thrown away; names may differ only in case.
+// @do 0 join Alex
+// @do 0 join Steve
+// @ticks 300
+use TimeLib;
+use EntityLib;
+use PlayerLib;
+
+[Entity("minecraft:marker", "t.ws")]
+public partial class Ws : EntityObject { }
+static int rounds;
+static void Pulse(Ws k, Player w) { Tween.Start(k, 0, 10, 2, Ease.Linear, null, () => { rounds++; if (rounds % 50 == 0) w.SendMessage($"round {rounds}"); Pulse(k, w); }); }
+static void Two(Ws k, Player who, Player Who) { Tween.Start(k, 0, 10, 3, Ease.Linear, null, () => { who.SendMessage("lower"); Who.SendMessage("upper"); }); }
+public static void Main() {
+    Ws k = Entities.Spawn<Ws>(Position.Here);
+    Timer.After(3, () => { Pulse(k, Player.All); Two(k, Player.All, Player.Named("Alex")); });
+    Timer.After(290, () => {
+        int sets = 0;
+        asm execute store result score $sets t.sets run data get storage tween_sets:timer __sets
+        asm tellraw @a [{"text":"sets below 20: "},{"score":{"name":"$sets","objective":"t.sets"}}]
+    });
+}
+[Load] static void Obj() { asm scoreboard objectives add t.sets dummy
+}

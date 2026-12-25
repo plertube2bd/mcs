@@ -1,0 +1,46 @@
+// @error 's' is fixed at compile time, so the value it gets in an if or switch cannot be used after it
+// @error 'p' is fixed at compile time, so the value it gets in a loop cannot be used in the next round or after it
+// @error 't' is fixed at compile time, so the value it gets in an if or switch cannot be used after it
+// @error 'u1' is fixed at compile time
+// @error 'u2' is fixed at compile time
+// @error 'u3' is fixed at compile time
+// @error 'u4' is fixed at compile time
+// @error 'u5' is fixed at compile time
+// @error 'u6' is fixed at compile time
+// @error 'it.Name' is fixed at compile time
+// @error 'i1.Name' is fixed at compile time
+// @error 'i2.Name' is fixed at compile time
+// @error 'i3.Name' is fixed at compile time, but this method sets it only sometimes
+// @error break/continue are not supported
+use EntityLib;
+use ItemLib;
+use PlayerLib;
+use TimeLib;
+[Entity("minecraft:marker", "t.bv")]
+public partial class Bv : EntityObject { [Score] public int num; }
+static int c = 0;
+
+static void Text() { string s = "a"; if (c == 1) s = "b"; m.Console.WriteLine(s); }
+static void Loop() { Position p = Position.Here; for (int i = 0; i < 3; i++) { m.SetBlock("stone", p); p = new Position(1, 2, 3); } }
+static void Ent(Bv a, Bv b) { Bv t = a; if (c == 1) { t = b; } t.num = 5; }
+static void P(int x) { }
+static void Props() { Item it = new Item("stone") { Name = "A" }; if (c == 1) it.Name = "B"; m.GiveObject(it, Player.All); }
+[Inline] static void Mark(Item x) { x.Name = "B"; }
+[Inline] static void Maybe(Item x) { if (c == 1) x.Name = "B"; }
+static void Shared() {
+    Item i1 = new Item("stone") { Name = "A" }; if (c == 0) Mark(i1); m.GiveObject(i1, Player.All);
+    Item i2 = new Item("stone") { Name = "A" }; Item b = i2; if (c == 0) { b.Name = "B"; } m.GiveObject(i2, Player.All);
+    Item i3 = new Item("stone") { Name = "A" }; Maybe(i3); m.GiveObject(i3, Player.All);
+    foreach (int u in Unroll.Range(0, 3)) { switch (c) { case 0: if (u == 1) continue; break; default: break; } P(u); }
+}
+static void More() {
+    Shared();
+    Props();
+    string u1 = "a"; for (int i = 0; i < 3; i++) { if (i == 0) { u1 = "b"; } else m.Console.WriteLine(u1); }
+    string u2 = "a"; foreach (int i in Unroll.Range(0, 3)) { m.Console.WriteLine(u2); if (i == c) u2 = "b"; }
+    string u3 = "a"; if (c == 0) u3 = "b"; if (c == 5) { u3 = "c"; m.Console.WriteLine(u3); } else m.Console.WriteLine(u3);
+    string u4 = "a"; if (c == 1) { u4 = "b"; Wait(2); } m.Console.WriteLine(u4);
+    for (string u5 = "a"; c < 3; u5 = u5 + "x") { c++; m.Console.WriteLine(u5); }
+    string u6 = "a"; Timer.After(2, () => { u6 = "b"; }); m.Console.WriteLine(u6);
+}
+public static void Main() { More(); Text(); Loop(); Ent(Entities.First<Bv>(), Entities.First<Bv>()); }

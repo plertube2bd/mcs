@@ -114,9 +114,9 @@ public sealed partial class Codegen
                 info.Params[p.OriginalDefinition] = Kind(p.Type) switch
                 {
                     VK.Int or VK.Bool or VK.Fixed or VK.Double => new ScoreVar(H($"${prefix}.{p.Name}"), Kind(p.Type)),
-                    VK.Entity => new EntVar($"mcs.{ns}.{prefix}.{p.Name}") { Spawned = true },
+                    VK.Entity => new EntVar($"mcs.{ns}.{prefix}.{Ascii(p.Name)}") { Spawned = true },
                     VK.Array => arrays![p.Name],   // only ArrayFn makes these
-                    VK.Ref => new RefVar($"{(ClassOf(p.Type)?.IsPlayer == true ? "@a" : "@e")}[tag=mcs.{ns}.{prefix}.{p.Name}]") { Tag = $"mcs.{ns}.{prefix}.{p.Name}", Type = p.Type },
+                    VK.Ref => new RefVar($"{(ClassOf(p.Type)?.IsPlayer == true ? "@a" : "@e")}[tag=mcs.{ns}.{prefix}.{Ascii(p.Name)}]") { Tag = $"mcs.{ns}.{prefix}.{Ascii(p.Name)}", Type = p.Type },
                     VK.Obj or VK.NStr or VK.NArr => AllocVar(p.Type, $"${prefix}.{p.Name}", decl),
                     _ => Unsup<Var>(decl, $"Unsupported parameter type: {p.Type}"),
                 };
@@ -551,6 +551,7 @@ public sealed partial class Codegen
                     AssignVar(vals[i]!, args[i].Expression);
                 }
         BindDefaults(callee, sym, args);
+        var ents = new List<(string sel, string tag, bool player)>();
         for (int i = 0; i < args.Count; i++)
         {
             var pv = callee.Params[ParamOf(sym, args, i).OriginalDefinition];
@@ -561,21 +562,35 @@ public sealed partial class Codegen
                 case ScoreVar sv: AssignHolder(sv, args[i].Expression); break;
                 case ObjVar or NStrVar or NArrVar: AssignVar(pv, args[i].Expression); break;
                 case EntVar ev:
-                    PassEntity(Sel(GetEnt(args[i].Expression)), ev.Tag, false);
+                    ents.Add((Sel(GetEnt(args[i].Expression)), ev.Tag, false));
                     break;
                 case RefVar rv:
-                    PassEntity(GetRef(args[i].Expression).Selector, rv.Tag!, ClassOf(rv.Type)?.IsPlayer == true);
+                    ents.Add((GetRef(args[i].Expression).Selector, rv.Tag!, ClassOf(rv.Type)?.IsPlayer == true));
                     break;
             }
         }
+        PassEntities(ents);
     }
 
     /// Entity parameters are tags: the entity of the previous call loses the tag, the entity of this call gets it.
-    void PassEntity(string sel, string tag, bool player)
+    void PassEntities(List<(string sel, string tag, bool player)> ents)
     {
-        if (System.Text.RegularExpressions.Regex.IsMatch(sel, $@"[\[,]tag={System.Text.RegularExpressions.Regex.Escape(tag)}[,\]]")) return;   // a recursive call that passes its own parameter on
-        Emit(ClearTag(tag, player));
-        Emit($"tag {sel} add {tag}");
+        static bool Has(string sel, string tag) => System.Text.RegularExpressions.Regex.IsMatch(sel, $@"[\[,]tag={System.Text.RegularExpressions.Regex.Escape(tag)}[,\]]");
+        ents = ents.Where(e => !Has(e.sel, e.tag)).ToList();   // a recursive call that passes its own parameter on
+        // F(b, a) inside F(a, b): the arguments are read before the parameters change
+        if (ents.Any(e => ents.Any(o => Has(e.sel, o.tag))))
+            ents = ents.Select(e =>
+            {
+                string c = NewRefTag();
+                Emit(ClearTag(c, e.player));
+                Emit($"tag {e.sel} add {c}");
+                return ($"{(e.player ? "@a" : "@e")}[tag={c}]", e.tag, e.player);
+            }).ToList();
+        foreach (var (sel, tag, player) in ents)
+        {
+            Emit(ClearTag(tag, player));
+            Emit($"tag {sel} add {tag}");
+        }
     }
     static string ClearTag(string tag, bool player) => player ? $"tag @a remove {tag}" : $"tag @e[tag={tag}] remove {tag}";
 

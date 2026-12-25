@@ -1,0 +1,26 @@
+=== format 15 ===
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.ts","mcs.tween_entities_scores.r0","mcs.tween_entities_scores.owned"]}
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.ts","mcs.tween_entities_scores.r1","mcs.tween_entities_scores.owned"]}
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.ts","mcs.tween_entities_scores.r1","mcs.tween_entities_scores.owned"]}
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.ts","mcs.tween_entities_scores.r1","mcs.tween_entities_scores.owned"]}
+[t30] 123 1200 230
+=== format 48 ===
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.ts","mcs.tween_entities_scores.r0","mcs.tween_entities_scores.owned"]}
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.ts","mcs.tween_entities_scores.r1","mcs.tween_entities_scores.owned"]}
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.ts","mcs.tween_entities_scores.r1","mcs.tween_entities_scores.owned"]}
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.ts","mcs.tween_entities_scores.r1","mcs.tween_entities_scores.owned"]}
+[t30] 123 1200 230
+=== format 88 ===
+[t0] > forceload add ~ ~
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.ts","mcs.tween_entities_scores.r0","mcs.tween_entities_scores.owned"]}
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.ts","mcs.tween_entities_scores.r1","mcs.tween_entities_scores.owned"]}
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.ts","mcs.tween_entities_scores.r1","mcs.tween_entities_scores.owned"]}
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.ts","mcs.tween_entities_scores.r1","mcs.tween_entities_scores.owned"]}
+[t30] 123 1200 230
+=== format 101 ===
+[t0] > forceload add ~ ~
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.ts","mcs.tween_entities_scores.r0","mcs.tween_entities_scores.owned"]}
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.ts","mcs.tween_entities_scores.r1","mcs.tween_entities_scores.owned"]}
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.ts","mcs.tween_entities_scores.r1","mcs.tween_entities_scores.owned"]}
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.ts","mcs.tween_entities_scores.r1","mcs.tween_entities_scores.owned"]}
+[t30] 123 1200 230

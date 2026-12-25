@@ -1,0 +1,39 @@
+=== format 15 ===
+[t0] * join Alex
+[t0] * join Steve
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.ws","mcs.tween_sets.r0","mcs.tween_sets.owned"]}
+[t6] to Alex,Steve: lower
+[t6] to Alex: upper
+[t103] to Alex,Steve: round 50
+[t203] to Alex,Steve: round 100
+[t290] sets below 20: 1
+=== format 48 ===
+[t0] * join Alex
+[t0] * join Steve
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.ws","mcs.tween_sets.r0","mcs.tween_sets.owned"]}
+[t6] to Alex,Steve: lower
+[t6] to Alex: upper
+[t103] to Alex,Steve: round 50
+[t203] to Alex,Steve: round 100
+[t290] sets below 20: 1
+=== format 88 ===
+[t0] * join Alex
+[t0] * join Steve
+[t0] > forceload add ~ ~
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.ws","mcs.tween_sets.r0","mcs.tween_sets.owned"]}
+[t6] to Alex,Steve: lower
+[t6] to Alex: upper
+[t103] to Alex,Steve: round 50
+[t203] to Alex,Steve: round 100
+[t290] sets below 20: 1
+=== format 101 ===
+[t0] * join Alex
+[t0] * join Steve
+[t0] [mcsRuntimeServices] Warn: There is not MC# Runtime Server Mod. Performance may be reduced, but there are no issues with the datapack.
+[t0] > forceload add ~ ~
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.ws","mcs.tween_sets.r0","mcs.tween_sets.owned"]}
+[t6] to Alex,Steve: lower
+[t6] to Alex: upper
+[t103] to Alex,Steve: round 50
+[t203] to Alex,Steve: round 100
+[t290] sets below 20: 1
