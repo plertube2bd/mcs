@@ -2,6 +2,7 @@ import { posix } from 'node:path';
 import { highlight, esc } from './highlight.mjs';
 
 const REPO = 'https://github.com/plertube2bd/mcs';
+export const SITE_URL = 'https://plertube2bd.github.io/mcs/';
 const CH = ['01-first-pack', '02-variables', '03-order', '04-decimals', '05-classes', '06-context', '07-compile-time', '08-testing', '09-waiting', '10-update', '11-speed', '12-later'].map((c) => 'tutorial/' + c + '.md');
 
 const navFor = (t) => [
@@ -114,7 +115,6 @@ function header({ lang, other, url, counterpart }) {
     '</div></header>';
 }
 
-export const SITE_URL = 'https://plertube2bd.github.io/mcs/';
 const LOCALES = { en: 'en_US', ko: 'ko_KR' };
 const absUrl = (url) => SITE_URL + url.replace(/index\.html$/, '');          // the directory form of an index page
 

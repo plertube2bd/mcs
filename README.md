@@ -22,6 +22,7 @@ A C#-like language that compiles to a Minecraft datapack (`.mcfunction`). Curren
 **Debugging in a terminal:** `./mcs tui out/mypack` opens a Minecraft-like 3D text-mode world around the simulator ([mctui](docs/tui.md); Python only).
 
 **Development:** `python3 tests/run.py` runs the test suite in a simulator, `--real` also on real Minecraft servers ([details](docs/compiling.md#9-tests-and-the-simulator)). `python3 editors/vscode/install.py` installs the VS Code extension.
+
 **Recommended tools:**
 
 - **MC# for Claude Code** (this project's plugin): `/plugin install mcs --marketplace plertube2bd/mcs` teaches Claude MC#, so that it uses the libraries instead of `asm` ([details](docs/compiling.md#11-claude-code)).
