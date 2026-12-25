@@ -1,0 +1,79 @@
+=== format 15 ===
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.mk","mcs.timelib_entities.r0","mcs.timelib_entities.owned"]}
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.mk","mcs.timelib_entities.r0","mcs.timelib_entities.owned"]}
+[t1] * join Alex
+[t3] * join Steve
+[t5] param num=1
+[t5] param num=2
+[t6] this num=1 hits=1
+[t6] this num=2 hits=1
+[t6] to Alex: hello
+[t8] to Steve: hello
+[t15] loop num=1
+[t15] loop num=2
+[t16] to Alex,Steve: group 1
+[t16] to Alex: group 2
+[t20] end num=1 hits=21
+[t20] end num=2 hits=1
+[t20] to Alex: each
+[t20] to Steve: each
+=== format 48 ===
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.mk","mcs.timelib_entities.r0","mcs.timelib_entities.owned"]}
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.mk","mcs.timelib_entities.r0","mcs.timelib_entities.owned"]}
+[t1] * join Alex
+[t3] * join Steve
+[t5] param num=1
+[t5] param num=2
+[t6] this num=1 hits=1
+[t6] this num=2 hits=1
+[t6] to Alex: hello
+[t8] to Steve: hello
+[t15] loop num=1
+[t15] loop num=2
+[t16] to Alex,Steve: group 1
+[t16] to Alex: group 2
+[t20] end num=1 hits=21
+[t20] end num=2 hits=1
+[t20] to Alex: each
+[t20] to Steve: each
+=== format 88 ===
+[t0] > forceload add ~ ~
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.mk","mcs.timelib_entities.r0","mcs.timelib_entities.owned"]}
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.mk","mcs.timelib_entities.r0","mcs.timelib_entities.owned"]}
+[t1] * join Alex
+[t3] * join Steve
+[t5] param num=1
+[t5] param num=2
+[t6] this num=1 hits=1
+[t6] this num=2 hits=1
+[t6] to Alex: hello
+[t8] to Steve: hello
+[t15] loop num=1
+[t15] loop num=2
+[t16] to Alex,Steve: group 1
+[t16] to Alex: group 2
+[t20] end num=1 hits=21
+[t20] end num=2 hits=1
+[t20] to Alex: each
+[t20] to Steve: each
+=== format 101 ===
+[t0] > forceload add ~ ~
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.mk","mcs.timelib_entities.r0","mcs.timelib_entities.owned"]}
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.mk","mcs.timelib_entities.r0","mcs.timelib_entities.owned"]}
+[t1] * join Alex
+[t3] * join Steve
+[t5] param num=1
+[t5] param num=2
+[t6] this num=1 hits=1
+[t6] this num=2 hits=1
+[t6] to Alex: hello
+[t8] to Steve: hello
+[t15] loop num=1
+[t15] loop num=2
+[t16] to Alex,Steve: group 1
+[t16] to Alex: group 2
+[t20] [mcsRuntimeServices] Warn: There is not MC# Runtime Server Mod. Performance may be reduced, but there are no issues with the datapack.
+[t20] end num=1 hits=21
+[t20] end num=2 hits=1
+[t20] to Alex: each
+[t20] to Steve: each

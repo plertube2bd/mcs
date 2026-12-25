@@ -1632,13 +1632,10 @@ public sealed partial class Codegen
             {
                 case ScoreVar sv: if (!rec && !spill) AssignHolder(sv, args[i].Expression); break;
                 case EntVar ev:
-                    var src = GetEnt(args[i].Expression);
-                    Emit($"tag @e[tag={ev.Tag}] remove {ev.Tag}");
-                    Emit($"tag {Sel(src)} add {ev.Tag}");
+                    PassEntity(Sel(GetEnt(args[i].Expression)), ev.Tag, false);
                     break;
                 case RefVar pv:
-                    Emit($"tag @a remove {pv.Tag}");
-                    Emit($"tag {GetRef(args[i].Expression).Selector} add {pv.Tag}");
+                    PassEntity(GetRef(args[i].Expression).Selector, pv.Tag!, ClassOf(pv.Type)?.IsPlayer == true);
                     break;
             }
         }

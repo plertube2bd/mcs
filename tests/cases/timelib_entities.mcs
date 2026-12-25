@@ -1,0 +1,40 @@
+// Timer lambdas keep the entities (and players) their variables had when the timer was started.
+// @do 1 join Alex
+// @do 3 join Steve
+// @ticks 40
+use TimeLib;
+use EntityLib;
+use PlayerLib;
+
+[Entity("minecraft:marker", "t.mk")]
+public partial class Mk : EntityObject {
+    [Score] public int num;
+    [Score] public int hits;
+    public void Arm(int n) { num = n; Timer.After(6, () => { hits++; m.Console.WriteLine($"this num={num} hits={this.hits}"); }); }
+}
+
+static int seen;
+
+[OnJoin] static void Hello(Player p) { Timer.After(5, () => p.SendMessage("hello")); }
+
+static void Both(Player who, int due) { Timer.After(4, () => who.SendMessage($"group {due}")); }
+
+static void Show(Mk k) { Timer.After(5, () => { seen = seen * 10 + k.num; m.Console.WriteLine($"param num={k.num}"); }); }
+
+public static void Main() {
+    for (int i = 1; i <= 2; i++) {
+        var k = Entities.Spawn<Mk>(Position.Here);
+        k.Arm(i);
+        Show(k);
+    }
+    Mk one = Entities.First<Mk>();
+    Timer.Every(7, () => { one.hits += 10; }, name: "ev");
+    Timer.After(16, () => Timer.Cancel("ev"));
+    Timer.After(20, () => { foreach (Mk k in Entities.All<Mk>()) m.Console.WriteLine($"end num={k.num} hits={k.hits}"); });
+    Timer.After(12, () => {
+        Both(Player.All, 1);
+        Both(Player.Named("Alex"), 2);
+        foreach (Player q in Entities.All<Player>()) Timer.After(8, () => q.SendMessage("each"));
+        foreach (Mk k in Entities.All<Mk>()) Timer.After(3, () => m.Console.WriteLine($"loop num={k.num}"));
+    });
+}

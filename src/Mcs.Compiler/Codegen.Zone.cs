@@ -56,7 +56,9 @@ public sealed partial class Codegen
                 var (x2, y2, z2) = AbsPos(a["b"], "The second corner");
                 string dim = a.TryGetValue("dimension", out var de) ? DimOf(de) : "minecraft:overworld";
                 string vol = $"x={Fmt(Math.Min(x1, x2))},y={Fmt(Math.Min(y1, y2))},z={Fmt(Math.Min(z1, z2))},dx={Fmt(Math.Abs(x1 - x2))},dy={Fmt(Math.Abs(y1 - y2))},dz={Fmt(Math.Abs(z1 - z2))}";
-                zones[zn] = new ZoneDef { Name = zn, Dim = dim, Volume = vol, Enter = IaHandler(a, "onEnter"), Leave = IaHandler(a, "onLeave") };
+                var zone = zones[zn] = new ZoneDef { Name = zn, Dim = dim, Volume = vol };   // declared, even if a handler has an error
+                zone.Enter = IaHandler(a, "onEnter");
+                zone.Leave = IaHandler(a, "onLeave");
                 string act = ZoneAct(zn);
                 Emit($"execute unless score {act} matches 1 run scoreboard players add {ZoneCount} 1");
                 Emit($"scoreboard players set {act} 1");

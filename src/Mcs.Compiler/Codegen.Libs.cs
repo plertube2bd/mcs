@@ -395,7 +395,7 @@ public sealed partial class Codegen
             {
                 w = $"{ns}:__cb/{cb.Prefix.Replace('.', '/')}";
                 callbackWrappers[cb.Path] = w;
-                pack.Functions[w] = new() { $"tag @a remove {pv.Tag}", $"tag @s add {pv.Tag}", $"function {cb.Path}" };
+                pack.Functions[w] = new() { ClearTag(pv.Tag!, ClassOf(pv.Type)?.IsPlayer == true), $"tag @s add {pv.Tag}", $"function {cb.Path}" };
             }
             return $"function {w}";
         }

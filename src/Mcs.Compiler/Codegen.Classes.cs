@@ -561,17 +561,23 @@ public sealed partial class Codegen
                 case ScoreVar sv: AssignHolder(sv, args[i].Expression); break;
                 case ObjVar or NStrVar or NArrVar: AssignVar(pv, args[i].Expression); break;
                 case EntVar ev:
-                    var src = GetEnt(args[i].Expression);
-                    Emit($"tag @e[tag={ev.Tag}] remove {ev.Tag}");
-                    Emit($"tag {Sel(src)} add {ev.Tag}");
+                    PassEntity(Sel(GetEnt(args[i].Expression)), ev.Tag, false);
                     break;
                 case RefVar rv:
-                    Emit($"tag @a remove {rv.Tag}");
-                    Emit($"tag {GetRef(args[i].Expression).Selector} add {rv.Tag}");
+                    PassEntity(GetRef(args[i].Expression).Selector, rv.Tag!, ClassOf(rv.Type)?.IsPlayer == true);
                     break;
             }
         }
     }
+
+    /// Entity parameters are tags: the entity of the previous call loses the tag, the entity of this call gets it.
+    void PassEntity(string sel, string tag, bool player)
+    {
+        if (System.Text.RegularExpressions.Regex.IsMatch(sel, $@"[\[,]tag={System.Text.RegularExpressions.Regex.Escape(tag)}[,\]]")) return;   // a recursive call that passes its own parameter on
+        Emit(ClearTag(tag, player));
+        Emit($"tag {sel} add {tag}");
+    }
+    static string ClearTag(string tag, bool player) => player ? $"tag @a remove {tag}" : $"tag @e[tag={tag}] remove {tag}";
 
     /// The parameter of an argument: by name (F(b: 1)) or by position.
     static IParameterSymbol ParamOf(IMethodSymbol sym, SeparatedSyntaxList<ArgumentSyntax> args, int i) =>

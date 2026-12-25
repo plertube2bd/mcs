@@ -1,0 +1,25 @@
+=== format 15 ===
+[t0] * join Alex
+[t0] * join Steve
+[t1] * move Alex 100 64 100
+[t1] * move Steve 100 64 100
+[t2] * move Steve 2 61 2
+[t2] to Steve: welcome
+[t2] to Alex: visitor, score 5
+=== format 48 ===
+[t0] * join Alex
+[t0] * join Steve
+[t1] * move Alex 100 64 100
+[t1] * move Steve 100 64 100
+[t2] * move Steve 2 61 2
+[t2] to Steve: welcome
+[t2] to Alex: visitor, score 5
+=== format 101 ===
+[t0] * join Alex
+[t0] * join Steve
+[t0] [mcsRuntimeServices] Warn: There is not MC# Runtime Server Mod. Performance may be reduced, but there are no issues with the datapack.
+[t1] * move Alex 100 64 100
+[t1] * move Steve 100 64 100
+[t2] * move Steve 2 61 2
+[t2] to Steve: welcome
+[t2] to Alex: visitor, score 5

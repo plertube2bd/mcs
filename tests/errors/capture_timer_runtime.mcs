@@ -1,9 +1,19 @@
-// @error runtime delay
+// @error runtime delay cannot use the local variable 'x'
+// @error runtime delay cannot use the local variable 'p'
+// @error A timer cannot use the position 'spot'
 use TimeLib;
+use PlayerLib;
 
 static int d;
 
+static void Hi(Player p) { Timer.After(d, () => p.SendMessage("hi")); }
+static void Mark(Player p) {
+    Position spot = p.Position;
+    Timer.After(5, () => m.SetBlock("stone", spot));
+}
 public static void Main() {
     int x = 4;
     Timer.After(d, () => { m.Console.WriteLine($"{x}"); });
+    Hi(Player.Named("Steve"));
+    Mark(Player.Named("Steve"));
 }

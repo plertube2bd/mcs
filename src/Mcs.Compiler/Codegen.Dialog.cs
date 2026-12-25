@@ -206,7 +206,7 @@ public sealed partial class Codegen
         {
             if (e is LambdaExpressionSyntax lam)
             {
-                CheckDialogLambda(lam);
+                NoCapture(lam, "The handler of a dialog button", "runs later", "For the player who pressed the button, give the handler a Player parameter: (Player q) => …");
                 foreach (var p in ((IMethodSymbol)cur.Model.GetSymbolInfo(lam).Symbol!).Parameters)
                 {
                     if (ClassOf(p.Type)?.IsPlayer == true) continue;
@@ -232,32 +232,6 @@ public sealed partial class Codegen
             cmds.Add($"function {fn.Path}");
             return cmds.Count == 1 ? cmds[0] : $"function {NewSub("dlg", cmds)}";
         });
-    }
-
-    /// A handler runs when a button is pressed, maybe long after the method that showed the dialog has run again.
-    void CheckDialogLambda(LambdaExpressionSyntax lam)
-    {
-        foreach (var n in lam.DescendantNodes())
-        {
-            string? name = n is ThisExpressionSyntax or BaseExpressionSyntax ? "this" : null;
-            if (n is SimpleNameSyntax id && cur.Model.GetSymbolInfo(id).Symbol is { } s)
-            {
-                if (s is IFieldSymbol or IPropertySymbol or IMethodSymbol { MethodKind: MethodKind.Ordinary } && !s.IsStatic
-                    && !(id.Parent is MemberAccessExpressionSyntax ma && ma.Name == id) && id.Parent is not (AssignmentExpressionSyntax { Parent: InitializerExpressionSyntax } or MemberBindingExpressionSyntax or NameColonSyntax or NameEqualsSyntax))
-                    name = "this";
-                else if (s is ILocalSymbol or IParameterSymbol && !s.DeclaringSyntaxReferences.Any(r => r.SyntaxTree == lam.SyntaxTree && lam.Span.Contains(r.Span))
-                    && cur.Locals.TryGetValue(s, out var v)
-                    && v is ScoreVar or ArrVar or ObjVar or NStrVar or NArrVar or EntVar or RayVar || s is ILocalSymbol or IParameterSymbol && Moving(s))
-                    name = s.Name;
-            }
-            if (name != null)
-                throw new UnsupportedException(n, name == "this"
-                    ? "The handler of a dialog button runs later, so it cannot use 'this' or its members. Use static variables."
-                    : $"The handler of a dialog button runs later, so it cannot use the local variable '{name}'. Use a static variable, or for the player who pressed a Player parameter of the handler: (Player q) => …");
-        }
-        // a reference to an entity that was looked up, or a position that depends on one or on run-time numbers
-        bool Moving(ISymbol s) => !s.DeclaringSyntaxReferences.Any(r => r.SyntaxTree == lam.SyntaxTree && lam.Span.Contains(r.Span)) && cur.Locals.TryGetValue(s, out var v)
-            && (v is RefVar r2 && (r2.Tag != null || r2.Selector.StartsWith("@s")) || v is PosVar p && (p.Pos.Args.Length > 0 || p.Pos.Prefix.Contains("tag=mcs.") || p.Pos.Prefix.Contains("@s")));
     }
 
     // ================================================================ showing

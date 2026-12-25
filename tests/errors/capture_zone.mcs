@@ -1,8 +1,32 @@
-// @error shared by every object
+// @error so it cannot use the local variable 'who'
+// @error The onEnter handler runs later and is shared by every object created here, so it cannot use the local variable 'p'
+// @error The onPress handler runs later and is shared by every object created here, so it cannot use the local variable 'owner'
+// @error so it cannot use the local variable 'prices'
+// @error so it cannot use 'this' or its members
 use ZoneLib;
 use PlayerLib;
+use InteractLib;
 
+static void Welcome(Player p) {
+    Zone.Box("b", new Position(0, 60, 0), new Position(5, 65, 5), onEnter: (Player q) => p.SendMessage("wrong player"));
+}
+static void Sell(Player owner) {
+    Interactable.Spawn(new Position(0, 60, 0), onPress: (Player q) => owner.SendMessage("sold"));
+}
+static void Prices() {
+    int[] prices = { 5, 6 };
+    Interactable.Spawn(new Position(0, 60, 0), onHover: () => m.Console.WriteLine(prices[0]));
+}
+class Shop {
+    int sold;
+    public void Open() { Zone.Box("c", new Position(0, 60, 0), new Position(5, 65, 5), onEnter: (Player q) => sold++); }
+}
 public static void Main() {
     int who = 3;
     Zone.Box("a", new Position(0, 60, 0), new Position(5, 65, 5), onEnter: (Player p) => p.SendMessage($"hi {who}"));
+    Welcome(Player.Named("Steve"));
+    Sell(Player.Named("Steve"));
+    Prices();
+    Shop shop = new Shop();
+    shop.Open();
 }

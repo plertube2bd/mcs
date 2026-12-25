@@ -36,20 +36,151 @@ public sealed partial class Codegen
         return list.Distinct().ToList();
     }
 
-    /// Handlers that run later and for many objects at once (zones, interactables) cannot keep per-call values.
-    void NoCapture(ExpressionSyntax? e, string what)
+    /// Does a lambda use the entity whose method it is in ('this', or a member without a qualifier)?
+    bool UsesThis(LambdaExpressionSyntax lam) => lam.DescendantNodes().Any(n => n is ThisExpressionSyntax or BaseExpressionSyntax
+        || n is SimpleNameSyntax id && cur.Model.GetSymbolInfo(id).Symbol is (IFieldSymbol or IPropertySymbol or IMethodSymbol { MethodKind: MethodKind.Ordinary }) and { IsStatic: false }
+            && !(id.Parent is MemberAccessExpressionSyntax ma && ma.Name == id)
+            && id.Parent is not (AssignmentExpressionSyntax { Parent: InitializerExpressionSyntax } or MemberBindingExpressionSyntax or NameColonSyntax or NameEqualsSyntax));
+
+    /// An entity that a timer lambda reads from the method around it. The variable's own tag belongs to the latest call of
+    /// that method, so each timer call stores the numbers (CapIdObj) of its entities and tags them again when it fires.
+    sealed record CapRef(string Name, ISymbol? Sym, string From, string Tag, bool Player, Var Inner);
+    string CapIdObj => $"{ns}.cap.id";
+
+    List<CapRef> CapturedRefs(ExpressionSyntax e, string key)
     {
-        if (e == null) return;
-        var c = Captured(e);
-        if (c.Count > 0)
-            throw new UnsupportedException(e, $"{what} runs later and is shared by every object created here, so it cannot use the local variable '{c[0].name}'. Use a static variable, or pass a per-object value with data:.");
+        var list = new List<CapRef>();
+        if (e is not LambdaExpressionSyntax lam) return list;
+        CapRef Ref(string name, ISymbol? sym, RefVar r, ITypeSymbol? type)
+        {
+            string from = Resolve(r).Selector, tag = $"mcs.{ns}.cap.{key}.{name}";
+            bool player = ClassOf(type)?.IsPlayer == true;
+            // a parameter may stand for several entities (F(Player.All)): only a selector with one keeps limit=1
+            string one = from.StartsWith("@s") || from.Contains("limit=1") ? ",limit=1" : "";
+            return new(name, sym, from, tag, player, new RefVar($"{(player ? "@a" : "@e")}[tag={tag}{one}]") { Tag = tag, Type = type });
+        }
+        if (cur.This != null && UsesThis(lam)) list.Add(Ref("this", null, cur.This, cur.This.Type));
+        var flow = cur.Model.AnalyzeDataFlow(lam);
+        if (flow == null || !flow.Succeeded) return list;
+        foreach (var s in flow.ReadInside.Concat(flow.WrittenInside).Distinct(SymbolEqualityComparer.Default))
+        {
+            if (s is not (ILocalSymbol or IParameterSymbol) || flow.VariablesDeclared.Contains(s, SymbolEqualityComparer.Default) || !cur.Locals.TryGetValue(s, out var v)) continue;
+            switch (v)
+            {
+                // Player.Named("Steve"), Player.All, … are selectors that stay what they are
+                case RefVar r when r.Tag != null || r.Selector.StartsWith("@s") || r.Selector.Contains("limit=1"):
+                    list.Add(Ref(s.Name, s, r, r.Type ?? (s as ILocalSymbol)?.Type ?? ((IParameterSymbol)s).Type));
+                    break;
+                case EntVar { Spawned: true } ev:
+                {
+                    string tag = $"mcs.{ns}.cap.{key}.{s.Name}";
+                    list.Add(new(s.Name, s, Sel(ev), tag, false, new EntVar(tag) { Spawned = true, TypeId = ev.TypeId }));
+                    break;
+                }
+                case PosVar p when p.Pos.Prefix.Contains("tag=mcs.") || p.Pos.Prefix.Contains("@s"):
+                    throw new UnsupportedException(e, $"A timer cannot use the position '{s.Name}': it follows an entity that this method looked up. Use the entity itself in the lambda (p.Position).");
+            }
+        }
+        if (list.Count > 0) objectives[CapIdObj] = ("dummy", null, null);
+        return list;
+    }
+
+    /// Runs a with the captured entities in place of the variables of the method.
+    T WithRefs<T>(List<CapRef> refs, Func<T> a)
+    {
+        var (locals, self) = (new Dictionary<ISymbol, Var>(cur.Locals, SymbolEqualityComparer.Default), cur.This);
+        foreach (var r in refs)
+            if (r.Sym != null) cur.Locals[r.Sym] = r.Inner; else cur.This = (RefVar)r.Inner;
+        try { return a(); }
+        finally
+        {
+            cur.This = self;
+            foreach (var r in refs) if (r.Sym != null) cur.Locals[r.Sym] = locals[r.Sym];
+        }
+    }
+
+    /// Stores the numbers of the captured entities at a storage path (when the timer is started).
+    void StoreRefs(List<CapRef> refs, string at)
+    {
+        if (refs.Count == 0) return;
+        string newId = $"{ns}:__time/cap_id";
+        pack.Functions[newId] = new()
+        {
+            $"scoreboard players add {H("#cap.idnext")} 1",
+            $"scoreboard players operation @s {CapIdObj} = {H("#cap.idnext")}",
+        };
+        foreach (var r in refs)
+        {
+            string add = NewSub("cap", new List<string>
+            {
+                $"execute unless score @s {CapIdObj} matches 1.. run function {newId}",
+                $"data modify storage {CapStore} {at}.{r.Name} append value 0",
+                $"execute store result storage {CapStore} {at}.{r.Name}[-1] int 1 run scoreboard players get @s {CapIdObj}",
+            });
+            Emit($"execute as {r.From} run function {add}");
+        }
+    }
+
+    /// Commands that tag the captured entities again (when the timer fires).
+    IEnumerable<string> RestoreRefs(List<CapRef> refs, string at)
+    {
+        string id = H("#cap.id");
+        foreach (var r in refs)
+        {
+            string loop = ReservePath("timer");
+            pack.Functions[loop] = new()
+            {
+                $"execute store result score {id} run data get storage {CapStore} __ids[0]",
+                $"execute as {(r.Player ? "@a" : "@e")} if score @s {CapIdObj} = {id} run tag @s add {r.Tag}",
+                $"data remove storage {CapStore} __ids[0]",
+                $"execute if data storage {CapStore} __ids[0] run function {loop}",
+            };
+            yield return $"tag {(r.Player ? "@a" : "@e")}[tag={r.Tag}] remove {r.Tag}";
+            yield return $"data modify storage {CapStore} __ids set from storage {CapStore} {at}.{r.Name}";
+            yield return $"execute if data storage {CapStore} __ids[0] run function {loop}";
+        }
+    }
+
+    /// Handlers that run later, and for many objects or players at once (zones, interactables, dialog buttons), cannot keep
+    /// anything of the method that created them: its variables, looked-up entities and 'this' belong to its latest call.
+    void NoCapture(ExpressionSyntax? e, string what, string why = "runs later and is shared by every object created here", string hint = "For the player it runs for, use the handler's own Player parameter.")
+    {
+        if (e is not LambdaExpressionSyntax lam) return;
+        foreach (var n in lam.DescendantNodes())
+        {
+            if (n is ThisExpressionSyntax or BaseExpressionSyntax) throw This(n);
+            if (n is not SimpleNameSyntax id || cur.Model.GetSymbolInfo(id).Symbol is not { } s) continue;
+            if (s is IFieldSymbol or IPropertySymbol or IMethodSymbol { MethodKind: MethodKind.Ordinary })
+            {
+                // an unqualified instance member means this.member
+                bool qualified = id.Parent is MemberAccessExpressionSyntax ma && ma.Name == id
+                    || id.Parent is AssignmentExpressionSyntax { Parent: InitializerExpressionSyntax } or MemberBindingExpressionSyntax or NameColonSyntax or NameEqualsSyntax;
+                if (!s.IsStatic && !qualified) throw This(n);
+                continue;
+            }
+            if (s is not (ILocalSymbol { IsConst: false } or IParameterSymbol) || s.DeclaringSyntaxReferences.Any(r => r.SyntaxTree == lam.SyntaxTree && lam.Span.Contains(r.Span))) continue;
+            if (!cur.Locals.TryGetValue(s, out var v)) continue;
+            // compile-time values and fixed selectors (Player.Named("Steve"), Player.All) stay what they are
+            bool changes = v switch
+            {
+                ScoreVar or ArrVar or ObjVar or NStrVar or NArrVar or EntVar or RayVar => true,
+                RefVar r => r.Tag != null || r.Selector.StartsWith("@s"),
+                PosVar p => p.Pos.Args.Length > 0 || p.Pos.Prefix.Contains("tag=mcs.") || p.Pos.Prefix.Contains("@s"),
+                _ => false,
+            };
+            if (changes)
+                throw new UnsupportedException(n, $"{what} {why}, so it cannot use the local variable '{s.Name}'. Use a static variable. {(v is RefVar ? hint : "")}".TrimEnd());
+        }
+        UnsupportedException This(SyntaxNode at) => new(at, $"{what} {why}, so it cannot use 'this' or its members. Use static variables.");
     }
 
     string CapStore => $"{ns}:timer";
 
-    string TimerBody(string name, InvocationExpressionSyntax inv, ExpressionSyntax action, string? nameArg, List<string>? tail = null, List<(string name, string holder)>? caps = null, string? key = null, bool pop = false)
+    string TimerBody(string name, InvocationExpressionSyntax inv, ExpressionSyntax action, string? nameArg, List<string>? tail = null, List<(string name, string holder)>? caps = null, string? key = null, bool pop = false, List<CapRef>? refs = null)
     {
-        string cmd = ActionCommand(action, false);
+        refs ??= new();
+        bool any = caps is { Count: > 0 } || refs.Count > 0;
+        string cmd = WithRefs(refs, () => ActionCommand(action, false));
         if (cmd.Contains("$(")) cmd = $"function {NewSub("timer", new List<string> { cmd })}";
         var body = new List<string>();
         string? popPath = null;
@@ -57,10 +188,11 @@ public sealed partial class Codegen
         {
             foreach (var (n, h) in caps)
                 body.Add($"execute store result score {h} run data get storage {CapStore} {key}{(pop ? "[0]" : "")}.{n}");
-            if (pop) body.Add($"data remove storage {CapStore} {key}[0]");
+            body.AddRange(RestoreRefs(refs, key + (pop ? "[0]" : "")));
+            if (pop && any) body.Add($"data remove storage {CapStore} {key}[0]");
         }
         body.Add(cmd);
-        if (pop && caps is { Count: > 0 })
+        if (pop && any)
         {
             // Minecraft drops a second "schedule function f" for the same tick, so one scheduled run may stand for several
             // calls: it runs the body for every queue entry that is due, oldest first.
@@ -71,7 +203,7 @@ public sealed partial class Codegen
             pack.Functions[basePath + "_loop"] = new() { $"execute if data storage {CapStore} {key}[0] run function {basePath}_chk" };
             pack.Functions[basePath + "_chk"] = new()
             {
-                $"execute store result score {due} run data get storage {CapStore} {key}[0].due",
+                $"execute store result score {due} run data get storage {CapStore} {key}[0].__due",
                 $"execute if score {due} <= {now} run function {popPath}",
             };
             pack.Functions[basePath] = new() { $"execute store result score {now} run time query gametime", $"function {basePath}_loop" };
@@ -102,18 +234,20 @@ public sealed partial class Codegen
             {
                 var caps = Captured(a["action"]);
                 var t = EvalNum(a["ticks"], VK.Int);
-                if (caps.Count > 0 && t is not ConstOp)
-                    throw new UnsupportedException(a["action"], $"A timer with a runtime delay cannot use the local variable '{caps[0].name}' (timers with different delays do not run in order). Use a constant delay, or a static variable.");
                 string key = nm != null ? "n_" + nm : $"q{capSites++}";
-                string path = TimerBody(name, inv, a["action"], nm, null, caps, key, true);
-                if (caps.Count > 0)
+                var refs = CapturedRefs(a["action"], key);
+                if (caps.Count + refs.Count > 0 && t is not ConstOp)
+                    throw new UnsupportedException(a["action"], $"A timer with a runtime delay cannot use {(caps.Count == 0 && refs[0].Sym == null ? "'this' or its members" : $"the local variable '{(caps.Count > 0 ? caps[0].name : refs[0].Name)}'")} (timers with different delays do not run in order). Use a constant delay, or a static variable.");
+                string path = TimerBody(name, inv, a["action"], nm, null, caps, key, true, refs);
+                if (caps.Count + refs.Count > 0)
                 {
                     string at = H($"#cap.{key}.at");
                     Emit($"data modify storage {CapStore} {key} append value {{}}");
                     Emit($"execute store result score {at} run time query gametime");
                     Emit($"scoreboard players add {at} {((ConstOp)t).Value}");
-                    Emit($"execute store result storage {CapStore} {key}[-1].due int 1 run scoreboard players get {at}");
+                    Emit($"execute store result storage {CapStore} {key}[-1].__due int 1 run scoreboard players get {at}");
                     foreach (var (n, h) in caps) Emit($"execute store result storage {CapStore} {key}[-1].{n} int 1 run scoreboard players get {h}");
+                    StoreRefs(refs, key + "[-1]");
                 }
                 if (t is ConstOp c) Emit($"schedule function {path} {c.Value}t append");
                 else
@@ -129,11 +263,13 @@ public sealed partial class Codegen
                     throw new UnsupportedException(a["ticks"], "Timer.Every needs a constant of 1 or more ticks.");
                 var caps = Captured(a["action"]);
                 string key = nm != null ? "n_" + nm : $"q{capSites++}";
-                string path = TimerBody(name, inv, a["action"], nm, new() { $"schedule function {{path}} {c.Value}t" }, caps, key, false);
-                if (caps.Count > 0)
+                var refs = CapturedRefs(a["action"], key);
+                string path = TimerBody(name, inv, a["action"], nm, new() { $"schedule function {{path}} {c.Value}t" }, caps, key, false, refs);
+                if (caps.Count + refs.Count > 0)
                 {
                     Emit($"data modify storage {CapStore} {key} set value {{}}");
                     foreach (var (n, h) in caps) Emit($"execute store result storage {CapStore} {key}.{n} int 1 run scoreboard players get {h}");
+                    StoreRefs(refs, key);
                 }
                 Emit($"schedule function {path} {c.Value}t");
                 return null;

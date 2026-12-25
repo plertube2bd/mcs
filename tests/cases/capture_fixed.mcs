@@ -1,0 +1,22 @@
+// @do 0 join Steve
+// @do 0 join Alex
+// @do 1 move Alex 100 64 100
+// @do 1 move Steve 100 64 100
+// @do 2 move Steve 2 61 2
+// @ticks 5
+// What a zone handler may use from around it: constants, fixed selectors, its own parameters and variables, static variables.
+use ZoneLib;
+use PlayerLib;
+
+static int visits = 0;
+[Load] static void Setup() {
+    const int Bonus = 5;
+    string text = "welcome";
+    Player boss = Player.Named("Alex");
+    Zone.Box("vault", new Position(0, 60, 0), new Position(5, 65, 5), onEnter: (Player p) => {
+        int now = visits + Bonus;
+        visits++;
+        p.SendMessage(text);
+        boss.SendMessage($"visitor, score {now}");
+    });
+}

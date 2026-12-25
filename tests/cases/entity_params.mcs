@@ -1,0 +1,27 @@
+// An entity parameter is the entity of this call, not of an earlier one; a recursive call can pass it on.
+// @ticks 2
+use EntityLib;
+
+[Entity("minecraft:marker", "t.ep")]
+public partial class Ep : EntityObject { [Score] public int num; }
+
+class Holder {
+    public int seen;
+    public Holder(Ep e) { seen = e.num; }
+}
+
+static int seen;
+static void Show(Ep e) { seen = seen * 10 + e.num % 10; m.Console.WriteLine($"now {e.num}"); }
+static void Down(Ep e, int n) { if (n > 0) { e.num += 10; Down(e, n - 1); } }
+
+public static void Main() {
+    for (int i = 1; i <= 3; i++) {
+        var e = Entities.Spawn<Ep>(Position.Here);
+        e.num = i;
+        Show(e);
+        Down(e, 2);
+        Show(e);
+        Holder h = new Holder(e);
+        m.Console.WriteLine($"ctor {h.seen}");
+    }
+}

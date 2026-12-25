@@ -1,0 +1,27 @@
+// The same as timelib_entities without players, so that real servers can compare the scores.
+// @ticks 40
+use TimeLib;
+use EntityLib;
+
+static int byParam, byThis, byLoop, every, due;
+
+[Entity("minecraft:marker", "t.ms")]
+public partial class Ms : EntityObject {
+    [Score("t.msnum")] public int num;
+    public void Arm(int n) { num = n; Timer.After(6, () => { byThis = byThis * 10 + num; }); }
+}
+
+static void Show(Ms k, int due) { Timer.After(5, () => { byParam = byParam * 100 + k.num * 10 + due; }); }
+
+public static void Main() {
+    for (int i = 1; i <= 3; i++) {
+        var k = Entities.Spawn<Ms>(Position.Here);
+        k.Arm(i);
+        Show(k, i + 4);
+    }
+    foreach (Ms k in Entities.All<Ms>()) Timer.After(8, () => { byLoop += k.num * k.num; });
+    Ms two = Entities.First<Ms>("scores={t.msnum=2}");
+    Timer.Every(4, () => { every += two.num; }, name: "ev");
+    Timer.After(14, () => Timer.Cancel("ev"));
+    Timer.After(20, () => m.Console.WriteLine($"{byParam} {byThis} {byLoop} {every}"));   // 152637 123 14 6
+}
