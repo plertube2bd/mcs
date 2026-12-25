@@ -330,3 +330,11 @@ python3 editors/vscode/install.py              # .vsix를 만들고 `code`로 �
 **입력하는 동안 에러 표시**(확장이 저장하지 않은 내용으로 컴파일러를 `--check` 실행. `mcs.json`이 있으면 프로젝트 전체 검사), C# + MC# 문법 강조(`asm` 내용은 mcfunction으로), 스니펫, `mcs.json` 검증, 빌드 작업용 `$mcs` 문제 매처를 제공합니다. [editors/vscode](../../editors/vscode/README.md) 참고.
 
 **추천하는 커뮤니티 확장:** commandberry님의 [MC# Library Support](https://marketplace.visualstudio.com/items?itemName=commandberry.mcsharpsupport)는 문법 강조, Core API 자동 완성, 마우스를 올리면 나오는 문서를 더해 줍니다. 이 프로젝트가 아니라 커뮤니티 구성원이 만들었고, Microsoft VS Code 1.150 이상이 필요합니다(Open VSX에 없어서 VSCodium과 "Code - OSS" 빌드에서는 설치할 수 없습니다). 설치 도구가 MC# 확장 다음에 설치를 제안합니다(기본값은 아니오, `--yes`는 설치). 두 확장 모두 `.mcs` 파일을 자신의 언어로 등록하고 **함께 써서 확인해 보지는 않았습니다.** 편집기가 엉뚱한 쪽을 고르면 `"files.associations": { "*.mcs": "mcs" }`(이 프로젝트의 확장) 또는 `"*.mcs": "mcsharp"`(commandberry님의 확장)로 정하세요. `--uninstall`은 이 확장을 제거하지 않습니다.
+
+## 11. Claude Code
+
+```
+/plugin install mcs --marketplace plertube2bd/mcs
+```
+
+Claude에게 MC#을 가르쳐, 모든 것을 `asm`으로 쓰지 않고 라이브러리를 쓰게 하는 플러그인입니다. `/mcs <할 일>`은 코드를 작성하고, `/mcs check`는 프로젝트의 `asm` 중 MC# API가 있는 것을 보여 줍니다. Claude가 파일을 고칠 때마다 방금 쓴 `asm` 중 API가 있는 줄을 알려 줍니다. PATH에 있는 `mcs`와 Python 3이 필요합니다. [editors/claude-code](../../editors/claude-code/README.md) 참고.

@@ -1,0 +1,62 @@
+// Entities: classes, queries, spawning, displays, Execute chains.
+use EntityLib;
+use PlayerLib;
+use DisplayLib;
+use NbtLib;
+
+// An entity type + a tag. Fields are scores of the entity, methods run as it (@s), at its position.
+[Entity("minecraft:marker", "my.turret")]
+public partial class Turret : EntityObject {
+    [Score] public int Age;
+    [Score] public int Level;
+
+    public void Update() {
+        Age++;
+        if (Age > 1200) { Kill(); return; }
+        Player near = Entities.Nearest<Player>(Position.Here, 10);
+        if (near != null) near.ActionBar($"Turret level {Level}");
+    }
+    public void Explode() {
+        AddTag("primed");
+        Wait(20);                                                     // only this turret waits
+        SpawnEntity("tnt", Position.Here);
+        Kill();
+    }
+}
+
+[Tick] static void Update() { foreach (var t in Entities.All<Turret>()) t.Update(); }
+
+[Inline] static void Build(Position pos, int level) {
+    var t = Entities.Spawn<Turret>(pos);
+    t.Level = level;
+    var label = new TextDisplay("Turret") { Billboard = Billboard.Center, Scale = 0.8f };
+    m.SpawnEntityObject(label, pos.Offset(0, 2, 0));
+}
+
+static void Boss() {
+    new Entity : Zombie boss;
+    boss.maxHealth = 100f;                                            // before spawning: set right after the summon
+    boss.Health = 100f;
+    if (!m.SpawnEntityObject(boss, GetWorldSpawn())) return;
+    boss.AddTag("boss");
+    boss.Effect("glowing", 30);
+    boss.LookAt(Player.Nearest);
+    Milli y = Nbt.Get<Milli>(boss, "Pos[1]");
+    m.Console.WriteLine($"{boss} at height {y}, turrets: {Entities.Count<Turret>()}");
+}
+
+static void Mark() {
+    // execute as @a[…] at @s unless block ~ ~-1 ~ air run …
+    Execute.As("@a[gamemode=!spectator]").At("@s")
+        .UnlessBlock("air", Position.Here.Offset(0, -1, 0))
+        .Run(() => { Player.Self.AddTag("grounded"); });
+    // subcommands without a step of their own stay text; the action does not
+    Exec.Run("as @a at @s rotated ~ 0 positioned ^ ^ ^2", () => { m.SetBlock("torch", Position.Here); });
+}
+
+public static void Main() {
+    Build(new Position(0, 64, 0), 3);
+    Boss();
+    Mark();
+    foreach (var t in Entities.All<Turret>("scores={entities.level=3..}")) t.Explode();
+}

@@ -1,0 +1,15 @@
+{
+  "name": "mcs",
+  "owner": {
+    "name": "plertube2bd",
+    "url": "https://github.com/plertube2bd"
+  },
+  "description": "MC# (MCS): a C#-like language that compiles to Minecraft datapacks",
+  "plugins": [
+    {
+      "name": "mcs",
+      "source": "./editors/claude-code",
+      "description": "Teaches Claude the MC# language and libraries, so that it writes MC# instead of raw asm commands"
+    }
+  ]
+}

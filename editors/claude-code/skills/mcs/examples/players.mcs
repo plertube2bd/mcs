@@ -1,0 +1,52 @@
+// Players: messages, sounds, items, inventory, events, cooldown, ray.
+use PlayerLib;
+use TuiLib;
+use SoundLib;
+use ParticleLib;
+use ItemLib;
+use EntityLib;
+use TimeLib;
+use RayLib;
+
+[Entity("minecraft:player")]
+public partial class Hero : Player { [Score] public int Mana; }      // one score per player
+
+static Item wand = new Item("carrot_on_a_stick") { Name = "Wand", Lore = "Right-click", Glint = true };
+
+[OnFirstJoin] static void Kit(Player p) {
+    m.GiveObject(wand.Clone(), p);
+    p.Give("bread", 5);
+    p.SetSlot(Slot.Offhand, "shield");
+    p.SetSlot(Slot.Head, "leather_helmet[unbreakable={}]");          // components as in /give (1.20.5+)
+    foreach (int s in Unroll.Range(27, 36)) p.ClearSlot(s);          // expanded at compile time
+}
+
+[OnJoin] static void Hello(Player p) {
+    p.SendMessage(new Text("Welcome! ") { Color = Color.Gold, Bold = true }, "Type /trigger shop");
+    p.Title(new Text("Round 1") { Color = Color.Red }, "Get ready");
+    Sound.PlayTo(p, "block.note_block.bit", 1, 1.26f, SoundSource.Master);
+}
+
+[OnRightClickObject(nameof(wand))] static void Cast(Player p) {
+    if (!Cooldown.Ready(p, "wand")) { p.ActionBar($"{Cooldown.Left(p, "wand")} ticks left"); return; }
+    Cooldown.Start(p, "wand", 40);
+    RayHit hit = Ray.Cast(p, 40);
+    if (hit.IsEntity) hit.Entity.Damage(6, "magic", p);
+    if (hit.IsBlock) Particle.Spawn("flame", hit.Front, 0.3, 0.3, 0.3, 20, 0.05);
+    p.Effect("speed", 3, 1, true);
+}
+
+[OnTrigger("shop")] static void Shop(Player p) {                     // /trigger shop: no permission needed
+    Tui.Menu(p, "Shop", new Button("[Apple: 1 diamond]", BuyApple) { Color = Color.Green, Hover = "Buy" });
+}
+static void BuyApple(Player p) {
+    if (!p.HasItem("diamond")) { p.SendMessage("You have no diamond"); return; }
+    p.ClearItem("diamond", 1);
+    p.Give("apple");
+}
+
+[OnDeath] static void Died(Player p) { Sound.Play("entity.wither.spawn", Position.Here, 1, 0.5f, SoundSource.Hostile); }
+
+[Tick] static void Regen() {
+    foreach (var h in Entities.All<Hero>("gamemode=!spectator")) if (h.Mana < 100) h.Mana++;
+}

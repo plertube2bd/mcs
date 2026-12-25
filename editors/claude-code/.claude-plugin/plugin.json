@@ -1,0 +1,11 @@
+{
+  "name": "mcs",
+  "version": "0.1.0",
+  "description": "MC# for Claude Code: the /mcs skill and a check that points out asm lines MC# has an API for",
+  "author": {
+    "name": "plertube2bd"
+  },
+  "homepage": "https://plertube2bd.github.io/mcs/",
+  "repository": "https://github.com/plertube2bd/mcs",
+  "license": "MIT"
+}

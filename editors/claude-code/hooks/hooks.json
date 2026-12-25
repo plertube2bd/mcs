@@ -1,0 +1,28 @@
+{
+  "description": "Tells Claude that a project is MC#, and which new asm lines have an MC# API",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/mcs/scripts/asm_check.py\" --session",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/mcs/scripts/asm_check.py\" --hook",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -331,3 +331,11 @@ python3 editors/vscode/install.py              # packages a .vsix and installs i
 **Errors while you type** (the extension runs the compiler with `--check` on the unsaved text; with an `mcs.json` the whole project is checked), highlighting for C# plus MC# syntax (`asm` contents as mcfunction, `use`, `new T : K x;`, `Wait`), snippets, `mcs.json` validation, and a `$mcs` problem matcher for build tasks. See [editors/vscode](../editors/vscode/README.md).
 
 **Recommended community extension:** [MC# Library Support](https://marketplace.visualstudio.com/items?itemName=commandberry.mcsharpsupport) by commandberry adds syntax highlighting, completion for the Core API and documentation on hover. It is made by a community member, not by this project, and needs Microsoft's VS Code 1.150 or newer (it is not on Open VSX, so VSCodium and "Code - OSS" builds cannot install it). The installers offer it after the MC# extension (default: no; `--yes` accepts). Both extensions register `.mcs` files, and they have **not been tested together**: if the editor picks the wrong one, set `"files.associations": { "*.mcs": "mcs" }` (this project's extension) or `"*.mcs": "mcsharp"` (commandberry's). `--uninstall` does not remove it.
+
+## 11. Claude Code
+
+```
+/plugin install mcs --marketplace plertube2bd/mcs
+```
+
+The plugin teaches Claude MC#, so that it uses the libraries instead of writing `asm` for everything. `/mcs <task>` writes code, `/mcs check` lists the `asm` in a project that has an MC# API, and after each edit Claude is told which `asm` lines it just wrote have one. Needs `mcs` on PATH and Python 3. See [editors/claude-code](../editors/claude-code/README.md).

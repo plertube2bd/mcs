@@ -1,0 +1,61 @@
+// World: blocks, regions, teams, boards, boss bar, storage, NBT, zones, timers.
+use PlayerLib;
+use TuiLib;
+use WorldLib;
+use BlockLib;
+use GuiLib;
+use TeamLib;
+use NbtLib;
+use ZoneLib;
+use TimeLib;
+
+static int seconds = 60;
+static BossBar bar = new BossBar("time", "Time");
+static Board board = new Board("info", "Info");
+static Team red = new Team("red") { Color = Color.Red, FriendlyFire = false, Collision = Collision.Never };
+static Objective kills = new Objective("kills", "playerKillCount");   // the exact name, with a criterion
+static NArray<int> best = new NArray<int>();                          // a list in storage
+static NString last = "";                                             // run-time text
+
+[Load] static void Init() {
+    World.GameRule("keepInventory", true);
+    World.Difficulty = Difficulty.Normal;
+    World.Weather = Weather.Clear;
+    World.SetTime(6000);
+    Zone.Box("vault", new Position(0, 60, 0), new Position(5, 65, 5),
+        onEnter: (Player p) => p.SendMessage("You are in the vault"),
+        onLeave: (Player p) => p.SendMessage("Bye"));
+    bar.Max = 60;
+    bar.Show(Player.All);
+    board.Show();
+    Timer.Every(20, () => Second(), name: "clock");
+}
+
+static void Second() {
+    seconds--;
+    bar.Value = seconds;
+    board.Set("Seconds", seconds);
+    if (seconds > 0) return;
+    Timer.Cancel("clock");
+    best.Add(m.Random(1, 100));
+    last = $"round {best.Length}";
+    m.Console.WriteLine($"{last}: {best}");
+}
+
+[Inline] static void Arena(Position p) {
+    m.FillBlock("stone", p.Offset(-5, -1, -5), p.Offset(5, -1, 5));
+    m.SetBlock("oak_stairs[facing=east]", p);
+    var area = new Region(p.Offset(-5, 0, -5), p.Offset(5, 5, 5));
+    area.Replace("sea_lantern", "redstone_lamp");
+    area.Clone(p.Offset(20, 0, 0));
+}
+
+public static void Main() {
+    Arena(new Position(0, 100, 0));
+    red.Join(Player.Random);
+    kills[Player.All] = 0;
+    Storage.Set("config.level", 3);                                   // storage <namespace>:data
+    int other = Storage.Get<int>("score", "otherpack:data");          // another pack's storage
+    int count = Nbt.Get<int>(new Position(0, 101, 0), "Items[0].count");
+    if (m.IsBlock("chest", new Position(0, 101, 0)) && count > other) World.AddTime(100);
+}
