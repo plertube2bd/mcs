@@ -1,0 +1,197 @@
+=== format 15 ===
+[t0] > kill @e[type=minecraft:marker,tag=mcs.raylib.ray]
+[t0] > forceload add 0 0 47 47
+[t0] > kill @e[tag=eye]
+[t0] > kill @e[tag=dummy]
+[t0] > kill @e[tag=spot]
+[t1] > summon minecraft:marker 5.5 101.5 2.5 {Tags:["eye"],Rotation:[0f,0f]}
+[t1] > fill 0 100 0 20 104 20 minecraft:air
+[t1] > setblock 5 100 6 minecraft:grass_block
+[t1] > setblock 5 101 6 minecraft:fern
+[t1] > setblock 5 101 12 minecraft:stone
+[t1] > kill @e[type=minecraft:marker,tag=mcs.raylib.ray1]
+[t1] > summon minecraft:marker ~ ~ ~ {Tags:["mcs.raylib.ray","mcs.raylib.ray1","mcs.raylib.ray1p","mcs.raylib.owned"]}
+[t1] > summon minecraft:marker ^ ^ ^-0.0125 {Tags:["mcs.raylib.ray","mcs.raylib.ray1","mcs.raylib.ray1f","mcs.raylib.owned"]}
+[t1] > summon minecraft:armor_stand ~ ~ ~ {Tags:["spot","mcs.raylib.r1","mcs.raylib.owned"],NoGravity:1b,Marker:1b}
+[t1] > kill @e[tag=spot]
+[t1] > summon minecraft:armor_stand ~ ~ ~ {Tags:["spot","mcs.raylib.r2","mcs.raylib.owned"],NoGravity:1b,Marker:1b}
+[t1] > kill @e[tag=spot]
+[t1] > summon minecraft:armor_stand ~ ~ ~ {Tags:["spot","mcs.raylib.r3","mcs.raylib.owned"],NoGravity:1b,Marker:1b}
+[t1] > kill @e[tag=spot]
+[t1] > kill @e[type=minecraft:marker,tag=mcs.raylib.ray2]
+[t1] > summon minecraft:villager 5.5 100.5 8.5 {Tags:["dummy"],NoAI:1b,NoGravity:1b,Silent:1b}
+[t1] > kill @e[type=minecraft:marker,tag=mcs.raylib.ray3]
+[t1] > summon minecraft:marker ~ ~ ~ {Tags:["mcs.raylib.ray","mcs.raylib.ray3","mcs.raylib.ray3p","mcs.raylib.owned"]}
+[t1] > summon minecraft:marker ~ ~ ~ {Tags:["mcs.raylib.ray","mcs.raylib.ray3","mcs.raylib.ray3f","mcs.raylib.owned"]}
+[t1] > kill @e[type=minecraft:marker,tag=mcs.raylib.ray4]
+[t1] > summon minecraft:marker ~ ~ ~ {Tags:["mcs.raylib.ray","mcs.raylib.ray4","mcs.raylib.ray4p","mcs.raylib.owned"]}
+[t1] > summon minecraft:marker ^ ^ ^-0.0125 {Tags:["mcs.raylib.ray","mcs.raylib.ray4","mcs.raylib.ray4f","mcs.raylib.owned"]}
+[t1] > kill @e[type=minecraft:marker,tag=mcs.raylib.ray5]
+[t1] > summon minecraft:marker ~ ~ ~ {Tags:["mcs.raylib.ray","mcs.raylib.ray5","mcs.raylib.ray5p","mcs.raylib.owned"]}
+[t1] > summon minecraft:marker ~ ~ ~ {Tags:["mcs.raylib.ray","mcs.raylib.ray5","mcs.raylib.ray5f","mcs.raylib.owned"]}
+[t1] > kill @e[type=minecraft:marker,tag=mcs.raylib.ray6]
+[t1] > tp @e[tag=dummy] 5.5 100.5 15.5
+[t1] > kill @e[type=minecraft:marker,tag=mcs.raylib.ray7]
+[t1] > summon minecraft:marker ~ ~ ~ {Tags:["mcs.raylib.ray","mcs.raylib.ray7","mcs.raylib.ray7p","mcs.raylib.owned"]}
+[t1] > summon minecraft:marker ^ ^ ^-0.0125 {Tags:["mcs.raylib.ray","mcs.raylib.ray7","mcs.raylib.ray7f","mcs.raylib.owned"]}
+[t1] > kill @e[tag=dummy]
+[t1] 2 1 2 1 1 7 12
+[t2] > kill @e[type=minecraft:marker,tag=mcs.raylib.ray]
+=== format 18 ===
+[t0] > kill @e[type=minecraft:marker,tag=mcs.raylib.ray]
+[t0] > forceload add 0 0 47 47
+[t0] > kill @e[tag=eye]
+[t0] > kill @e[tag=dummy]
+[t0] > kill @e[tag=spot]
+[t1] > summon minecraft:marker 5.5 101.5 2.5 {Tags:["eye"],Rotation:[0f,0f]}
+[t1] > fill 0 100 0 20 104 20 minecraft:air
+[t1] > setblock 5 100 6 minecraft:grass_block
+[t1] > setblock 5 101 6 minecraft:fern
+[t1] > setblock 5 101 12 minecraft:stone
+[t1] > kill @e[type=minecraft:marker,tag=mcs.raylib.ray1]
+[t1] > summon minecraft:marker ~ ~ ~ {Tags:["mcs.raylib.ray","mcs.raylib.ray1","mcs.raylib.ray1p","mcs.raylib.owned"]}
+[t1] > summon minecraft:marker ^ ^ ^-0.0125 {Tags:["mcs.raylib.ray","mcs.raylib.ray1","mcs.raylib.ray1f","mcs.raylib.owned"]}
+[t1] > summon minecraft:armor_stand ~ ~ ~ {Tags:["spot","mcs.raylib.r1","mcs.raylib.owned"],NoGravity:1b,Marker:1b}
+[t1] > kill @e[tag=spot]
+[t1] > summon minecraft:armor_stand ~ ~ ~ {Tags:["spot","mcs.raylib.r2","mcs.raylib.owned"],NoGravity:1b,Marker:1b}
+[t1] > kill @e[tag=spot]
+[t1] > summon minecraft:armor_stand ~ ~ ~ {Tags:["spot","mcs.raylib.r3","mcs.raylib.owned"],NoGravity:1b,Marker:1b}
+[t1] > kill @e[tag=spot]
+[t1] > kill @e[type=minecraft:marker,tag=mcs.raylib.ray2]
+[t1] > summon minecraft:villager 5.5 100.5 8.5 {Tags:["dummy"],NoAI:1b,NoGravity:1b,Silent:1b}
+[t1] > kill @e[type=minecraft:marker,tag=mcs.raylib.ray3]
+[t1] > summon minecraft:marker ~ ~ ~ {Tags:["mcs.raylib.ray","mcs.raylib.ray3","mcs.raylib.ray3p","mcs.raylib.owned"]}
+[t1] > summon minecraft:marker ~ ~ ~ {Tags:["mcs.raylib.ray","mcs.raylib.ray3","mcs.raylib.ray3f","mcs.raylib.owned"]}
+[t1] > kill @e[type=minecraft:marker,tag=mcs.raylib.ray4]
+[t1] > summon minecraft:marker ~ ~ ~ {Tags:["mcs.raylib.ray","mcs.raylib.ray4","mcs.raylib.ray4p","mcs.raylib.owned"]}
+[t1] > summon minecraft:marker ^ ^ ^-0.0125 {Tags:["mcs.raylib.ray","mcs.raylib.ray4","mcs.raylib.ray4f","mcs.raylib.owned"]}
+[t1] > kill @e[type=minecraft:marker,tag=mcs.raylib.ray5]
+[t1] > summon minecraft:marker ~ ~ ~ {Tags:["mcs.raylib.ray","mcs.raylib.ray5","mcs.raylib.ray5p","mcs.raylib.owned"]}
+[t1] > summon minecraft:marker ~ ~ ~ {Tags:["mcs.raylib.ray","mcs.raylib.ray5","mcs.raylib.ray5f","mcs.raylib.owned"]}
+[t1] > kill @e[type=minecraft:marker,tag=mcs.raylib.ray6]
+[t1] > tp @e[tag=dummy] 5.5 100.5 15.5
+[t1] > kill @e[type=minecraft:marker,tag=mcs.raylib.ray7]
+[t1] > summon minecraft:marker ~ ~ ~ {Tags:["mcs.raylib.ray","mcs.raylib.ray7","mcs.raylib.ray7p","mcs.raylib.owned"]}
+[t1] > summon minecraft:marker ^ ^ ^-0.0125 {Tags:["mcs.raylib.ray","mcs.raylib.ray7","mcs.raylib.ray7f","mcs.raylib.owned"]}
+[t1] > kill @e[tag=dummy]
+[t1] 2 1 2 1 1 7 12
+[t2] > kill @e[type=minecraft:marker,tag=mcs.raylib.ray]
+=== format 48 ===
+[t0] > kill @e[type=minecraft:marker,tag=mcs.raylib.ray]
+[t0] > forceload add 0 0 47 47
+[t0] > kill @e[tag=eye]
+[t0] > kill @e[tag=dummy]
+[t0] > kill @e[tag=spot]
+[t1] > summon minecraft:marker 5.5 101.5 2.5 {Tags:["eye"],Rotation:[0f,0f]}
+[t1] > fill 0 100 0 20 104 20 minecraft:air
+[t1] > setblock 5 100 6 minecraft:grass_block
+[t1] > setblock 5 101 6 minecraft:fern
+[t1] > setblock 5 101 12 minecraft:stone
+[t1] > kill @e[type=minecraft:marker,tag=mcs.raylib.ray1]
+[t1] > summon minecraft:marker ~ ~ ~ {Tags:["mcs.raylib.ray","mcs.raylib.ray1","mcs.raylib.ray1p","mcs.raylib.owned"]}
+[t1] > summon minecraft:marker ^ ^ ^-0.0125 {Tags:["mcs.raylib.ray","mcs.raylib.ray1","mcs.raylib.ray1f","mcs.raylib.owned"]}
+[t1] > summon minecraft:armor_stand ~ ~ ~ {Tags:["spot","mcs.raylib.r1","mcs.raylib.owned"],NoGravity:1b,Marker:1b}
+[t1] > kill @e[tag=spot]
+[t1] > summon minecraft:armor_stand ~ ~ ~ {Tags:["spot","mcs.raylib.r2","mcs.raylib.owned"],NoGravity:1b,Marker:1b}
+[t1] > kill @e[tag=spot]
+[t1] > summon minecraft:armor_stand ~ ~ ~ {Tags:["spot","mcs.raylib.r3","mcs.raylib.owned"],NoGravity:1b,Marker:1b}
+[t1] > kill @e[tag=spot]
+[t1] > kill @e[type=minecraft:marker,tag=mcs.raylib.ray2]
+[t1] > summon minecraft:villager 5.5 100.5 8.5 {Tags:["dummy"],NoAI:1b,NoGravity:1b,Silent:1b}
+[t1] > kill @e[type=minecraft:marker,tag=mcs.raylib.ray3]
+[t1] > summon minecraft:marker ~ ~ ~ {Tags:["mcs.raylib.ray","mcs.raylib.ray3","mcs.raylib.ray3p","mcs.raylib.owned"]}
+[t1] > summon minecraft:marker ~ ~ ~ {Tags:["mcs.raylib.ray","mcs.raylib.ray3","mcs.raylib.ray3f","mcs.raylib.owned"]}
+[t1] > kill @e[type=minecraft:marker,tag=mcs.raylib.ray4]
+[t1] > summon minecraft:marker ~ ~ ~ {Tags:["mcs.raylib.ray","mcs.raylib.ray4","mcs.raylib.ray4p","mcs.raylib.owned"]}
+[t1] > summon minecraft:marker ^ ^ ^-0.0125 {Tags:["mcs.raylib.ray","mcs.raylib.ray4","mcs.raylib.ray4f","mcs.raylib.owned"]}
+[t1] > kill @e[type=minecraft:marker,tag=mcs.raylib.ray5]
+[t1] > summon minecraft:marker ~ ~ ~ {Tags:["mcs.raylib.ray","mcs.raylib.ray5","mcs.raylib.ray5p","mcs.raylib.owned"]}
+[t1] > summon minecraft:marker ~ ~ ~ {Tags:["mcs.raylib.ray","mcs.raylib.ray5","mcs.raylib.ray5f","mcs.raylib.owned"]}
+[t1] > kill @e[type=minecraft:marker,tag=mcs.raylib.ray6]
+[t1] > tp @e[tag=dummy] 5.5 100.5 15.5
+[t1] > kill @e[type=minecraft:marker,tag=mcs.raylib.ray7]
+[t1] > summon minecraft:marker ~ ~ ~ {Tags:["mcs.raylib.ray","mcs.raylib.ray7","mcs.raylib.ray7p","mcs.raylib.owned"]}
+[t1] > summon minecraft:marker ^ ^ ^-0.0125 {Tags:["mcs.raylib.ray","mcs.raylib.ray7","mcs.raylib.ray7f","mcs.raylib.owned"]}
+[t1] > kill @e[tag=dummy]
+[t1] 2 1 2 1 1 7 12
+[t2] > kill @e[type=minecraft:marker,tag=mcs.raylib.ray]
+=== format 88 ===
+[t0] > kill @e[type=minecraft:marker,tag=mcs.raylib.ray]
+[t0] > forceload add ~ ~
+[t0] > forceload add 0 0 47 47
+[t0] > kill @e[tag=eye]
+[t0] > kill @e[tag=dummy]
+[t0] > kill @e[tag=spot]
+[t1] > summon minecraft:marker 5.5 101.5 2.5 {Tags:["eye"],Rotation:[0f,0f]}
+[t1] > fill 0 100 0 20 104 20 minecraft:air
+[t1] > setblock 5 100 6 minecraft:grass_block
+[t1] > setblock 5 101 6 minecraft:fern
+[t1] > setblock 5 101 12 minecraft:stone
+[t1] > kill @e[type=minecraft:marker,tag=mcs.raylib.ray1]
+[t1] > summon minecraft:marker ~ ~ ~ {Tags:["mcs.raylib.ray","mcs.raylib.ray1","mcs.raylib.ray1p","mcs.raylib.owned"]}
+[t1] > summon minecraft:marker ^ ^ ^-0.0125 {Tags:["mcs.raylib.ray","mcs.raylib.ray1","mcs.raylib.ray1f","mcs.raylib.owned"]}
+[t1] > summon minecraft:armor_stand ~ ~ ~ {Tags:["spot","mcs.raylib.r1","mcs.raylib.owned"],NoGravity:1b,Marker:1b}
+[t1] > kill @e[tag=spot]
+[t1] > summon minecraft:armor_stand ~ ~ ~ {Tags:["spot","mcs.raylib.r2","mcs.raylib.owned"],NoGravity:1b,Marker:1b}
+[t1] > kill @e[tag=spot]
+[t1] > summon minecraft:armor_stand ~ ~ ~ {Tags:["spot","mcs.raylib.r3","mcs.raylib.owned"],NoGravity:1b,Marker:1b}
+[t1] > kill @e[tag=spot]
+[t1] > kill @e[type=minecraft:marker,tag=mcs.raylib.ray2]
+[t1] > summon minecraft:villager 5.5 100.5 8.5 {Tags:["dummy"],NoAI:1b,NoGravity:1b,Silent:1b}
+[t1] > kill @e[type=minecraft:marker,tag=mcs.raylib.ray3]
+[t1] > summon minecraft:marker ~ ~ ~ {Tags:["mcs.raylib.ray","mcs.raylib.ray3","mcs.raylib.ray3p","mcs.raylib.owned"]}
+[t1] > summon minecraft:marker ~ ~ ~ {Tags:["mcs.raylib.ray","mcs.raylib.ray3","mcs.raylib.ray3f","mcs.raylib.owned"]}
+[t1] > kill @e[type=minecraft:marker,tag=mcs.raylib.ray4]
+[t1] > summon minecraft:marker ~ ~ ~ {Tags:["mcs.raylib.ray","mcs.raylib.ray4","mcs.raylib.ray4p","mcs.raylib.owned"]}
+[t1] > summon minecraft:marker ^ ^ ^-0.0125 {Tags:["mcs.raylib.ray","mcs.raylib.ray4","mcs.raylib.ray4f","mcs.raylib.owned"]}
+[t1] > kill @e[type=minecraft:marker,tag=mcs.raylib.ray5]
+[t1] > summon minecraft:marker ~ ~ ~ {Tags:["mcs.raylib.ray","mcs.raylib.ray5","mcs.raylib.ray5p","mcs.raylib.owned"]}
+[t1] > summon minecraft:marker ~ ~ ~ {Tags:["mcs.raylib.ray","mcs.raylib.ray5","mcs.raylib.ray5f","mcs.raylib.owned"]}
+[t1] > kill @e[type=minecraft:marker,tag=mcs.raylib.ray6]
+[t1] > tp @e[tag=dummy] 5.5 100.5 15.5
+[t1] > kill @e[type=minecraft:marker,tag=mcs.raylib.ray7]
+[t1] > summon minecraft:marker ~ ~ ~ {Tags:["mcs.raylib.ray","mcs.raylib.ray7","mcs.raylib.ray7p","mcs.raylib.owned"]}
+[t1] > summon minecraft:marker ^ ^ ^-0.0125 {Tags:["mcs.raylib.ray","mcs.raylib.ray7","mcs.raylib.ray7f","mcs.raylib.owned"]}
+[t1] > kill @e[tag=dummy]
+[t1] 2 1 2 1 1 7 12
+[t2] > kill @e[type=minecraft:marker,tag=mcs.raylib.ray]
+=== format 101 ===
+[t0] > kill @e[type=minecraft:marker,tag=mcs.raylib.ray]
+[t0] > forceload add ~ ~
+[t0] > forceload add 0 0 47 47
+[t0] > kill @e[tag=eye]
+[t0] > kill @e[tag=dummy]
+[t0] > kill @e[tag=spot]
+[t1] > summon minecraft:marker 5.5 101.5 2.5 {Tags:["eye"],Rotation:[0f,0f]}
+[t1] > fill 0 100 0 20 104 20 minecraft:air
+[t1] > setblock 5 100 6 minecraft:grass_block
+[t1] > setblock 5 101 6 minecraft:fern
+[t1] > setblock 5 101 12 minecraft:stone
+[t1] > kill @e[type=minecraft:marker,tag=mcs.raylib.ray1]
+[t1] > summon minecraft:marker ~ ~ ~ {Tags:["mcs.raylib.ray","mcs.raylib.ray1","mcs.raylib.ray1p","mcs.raylib.owned"]}
+[t1] > summon minecraft:marker ^ ^ ^-0.0125 {Tags:["mcs.raylib.ray","mcs.raylib.ray1","mcs.raylib.ray1f","mcs.raylib.owned"]}
+[t1] > summon minecraft:armor_stand ~ ~ ~ {Tags:["spot","mcs.raylib.r1","mcs.raylib.owned"],NoGravity:1b,Marker:1b}
+[t1] > kill @e[tag=spot]
+[t1] > summon minecraft:armor_stand ~ ~ ~ {Tags:["spot","mcs.raylib.r2","mcs.raylib.owned"],NoGravity:1b,Marker:1b}
+[t1] > kill @e[tag=spot]
+[t1] > summon minecraft:armor_stand ~ ~ ~ {Tags:["spot","mcs.raylib.r3","mcs.raylib.owned"],NoGravity:1b,Marker:1b}
+[t1] > kill @e[tag=spot]
+[t1] > kill @e[type=minecraft:marker,tag=mcs.raylib.ray2]
+[t1] > summon minecraft:villager 5.5 100.5 8.5 {Tags:["dummy"],NoAI:1b,NoGravity:1b,Silent:1b}
+[t1] > kill @e[type=minecraft:marker,tag=mcs.raylib.ray3]
+[t1] > summon minecraft:marker ~ ~ ~ {Tags:["mcs.raylib.ray","mcs.raylib.ray3","mcs.raylib.ray3p","mcs.raylib.owned"]}
+[t1] > summon minecraft:marker ~ ~ ~ {Tags:["mcs.raylib.ray","mcs.raylib.ray3","mcs.raylib.ray3f","mcs.raylib.owned"]}
+[t1] > kill @e[type=minecraft:marker,tag=mcs.raylib.ray4]
+[t1] > summon minecraft:marker ~ ~ ~ {Tags:["mcs.raylib.ray","mcs.raylib.ray4","mcs.raylib.ray4p","mcs.raylib.owned"]}
+[t1] > summon minecraft:marker ^ ^ ^-0.0125 {Tags:["mcs.raylib.ray","mcs.raylib.ray4","mcs.raylib.ray4f","mcs.raylib.owned"]}
+[t1] > kill @e[type=minecraft:marker,tag=mcs.raylib.ray5]
+[t1] > summon minecraft:marker ~ ~ ~ {Tags:["mcs.raylib.ray","mcs.raylib.ray5","mcs.raylib.ray5p","mcs.raylib.owned"]}
+[t1] > summon minecraft:marker ~ ~ ~ {Tags:["mcs.raylib.ray","mcs.raylib.ray5","mcs.raylib.ray5f","mcs.raylib.owned"]}
+[t1] > kill @e[type=minecraft:marker,tag=mcs.raylib.ray6]
+[t1] > tp @e[tag=dummy] 5.5 100.5 15.5
+[t1] > kill @e[type=minecraft:marker,tag=mcs.raylib.ray7]
+[t1] > summon minecraft:marker ~ ~ ~ {Tags:["mcs.raylib.ray","mcs.raylib.ray7","mcs.raylib.ray7p","mcs.raylib.owned"]}
+[t1] > summon minecraft:marker ^ ^ ^-0.0125 {Tags:["mcs.raylib.ray","mcs.raylib.ray7","mcs.raylib.ray7f","mcs.raylib.owned"]}
+[t1] > kill @e[tag=dummy]
+[t1] 2 1 2 1 1 7 12
+[t2] > kill @e[type=minecraft:marker,tag=mcs.raylib.ray]

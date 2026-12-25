@@ -1,0 +1,32 @@
+// @mc 1.21.6-26.4.1
+// @warning A dialog with an Input
+// @do 0 join Steve
+// @ticks 6
+// Text inputs go through storage (operators only). The commands below are what the client would run.
+use DialogLib;
+use PlayerLib;
+
+static NString last = "";
+
+static void OnName(Player p, NString name, int age, bool ok) {
+    last = name;
+    m.Console.WriteLine($"{p} is {name}, {age}, {ok}");
+}
+
+[OnJoin] static void Join(Player p) {
+    int n = 3;
+    new Dialog($"Form {n}").Input("name", "Name", "Player \"one\"", maxLength: 40, lines: 3).Slider("age", "Age", 1, 120).Toggle("ok", "OK?")
+        .Button("Send", OnName)
+        .Button("Clear", (Player q, NString name) => { m.Console.WriteLine($"cleared {name}"); }).Show(p);
+}
+
+[Tick] static void T() {
+    static_count++;
+    if (static_count == 4) {
+        asm data modify storage dialog_text:mcs dlg.q append value {d:0,b:1,p:1,v:{name:"A \"B\"",age:30,ok:1}}
+        asm data modify storage dialog_text:mcs dlg.q append value {d:0,b:2,p:1,v:{name:"Zed",age:30,ok:0}}
+        asm data modify storage dialog_text:mcs dlg.q append value {d:0,b:1,p:1,v:{name:"bad",age:300,ok:0}}
+        asm data modify storage dialog_text:mcs dlg.q append value {d:0,b:1,p:9,v:{name:"nobody",age:30,ok:0}}
+    }
+}
+static int static_count = 0;

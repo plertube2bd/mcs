@@ -295,7 +295,7 @@ Rules about observable behaviour are checked by tests. Which test checks which r
 
 A method becomes one function; parameters and the return value are passed in fixed holders. 9.4.1–9.4.4 are **normative**: other datapacks, commands, `[McsPack]` ([language guide](language.md#calling-other-datapacks)) and the runtime mod (`/mcsi`) call MC# methods by this convention. 9.4.5 onwards is **informative**.
 
-9.4.1 **Prefix and function path.** The prefix `<p>` of a method is its name in snake_case. A method in a class is preceded by the class path (as in 9.2.1) and `.`. A generic method is followed by `_<type arguments>`; a constructor is named `ctor`. The function path is `<ns>:<p>` with `.` replaced by `/`. 9.2.3 applies to collisions.
+9.4.1 **Prefix and function path.** The prefix `<p>` of a method is its name in snake_case. A method in a class is preceded by the class path (as in 9.2.1) and `.`. A generic method is followed by `_<type arguments>`; a constructor is named `ctor`. A method with array parameters has one copy per combination of arrays, with `__<array>` for each at the end (`sum__grid`); those names are informative and such a method has no fixed prefix. The function path is `<ns>:<p>` with `.` replaced by `/`. 9.2.3 applies to collisions.
 
 | Method | `<p>` | Function |
 |---|---|---|
@@ -520,9 +520,9 @@ A method becomes one function; parameters and the return value are passed in fix
 
 14.4 IDs in namespaces other than `minecraft:` are an error.
 
-14.5 This document defines **MC# language 3.4**. 3.4 adds the library MPostLib. 3.3 adds the libraries ModelLib and CoordLib. 3.2 adds the libraries InteractLib, ZoneLib and TimeLib, lets `[Entity]` classes extend `BlockDisplay`, `ItemDisplay` and `TextDisplay` (and take `Tag =`), adds `Player.Id` / `Player.ById`, and gives lambdas that run later a copy of the local variables they read (9.4.12; before 3.2 they silently read the last value, so a program that relied on that is now a compile error). 3.1 lets `Exec.Run` take an interpolated string with run-time values (function macros, 1.20.2+), lets `ItemDisplay` items carry components (`"paper[item_model=\"ns:m\"]"`), and turns an `NString` field of an entity class into a compile error. 3.0 changes the default meaning of `int` `/` and `%` to floor division (the 2.x behaviour is `"division": "csharp"`); 3.0 also adds `volatile` (9.5). 2.0 added the `#/` and `~/` operators. A language version is `<major>.<minor>`. A new minor version adds features without changing the meaning of conforming programs; only a new major version may change it.
+14.5 This document defines **MC# language 3.5**. 3.5 adds the libraries DialogLib and RayLib, array parameters of methods and constructors, and constructor chaining (`: this(…)`, `: base(…)`); constructors of base classes without parameters now run for derived classes (D.10). 3.4 adds the library MPostLib. 3.3 adds the libraries ModelLib and CoordLib. 3.2 adds the libraries InteractLib, ZoneLib and TimeLib, lets `[Entity]` classes extend `BlockDisplay`, `ItemDisplay` and `TextDisplay` (and take `Tag =`), adds `Player.Id` / `Player.ById`, and gives lambdas that run later a copy of the local variables they read (9.4.12; before 3.2 they silently read the last value, so a program that relied on that is now a compile error). 3.1 lets `Exec.Run` take an interpolated string with run-time values (function macros, 1.20.2+), lets `ItemDisplay` items carry components (`"paper[item_model=\"ns:m\"]"`), and turns an `NString` field of an entity class into a compile error. 3.0 changes the default meaning of `int` `/` and `%` to floor division (the 2.x behaviour is `"division": "csharp"`); 3.0 also adds `volatile` (9.5). 2.0 added the `#/` and `~/` operators. A language version is `<major>.<minor>`. A new minor version adds features without changing the meaning of conforming programs; only a new major version may change it.
 
-14.6 An implementation defines `MCS_<major>_<minor>_OR_GREATER` for every language version up to the one it implements (`MCS_1_0_OR_GREATER`, `MCS_2_0_OR_GREATER` and `MCS_3_0_OR_GREATER`, `MCS_3_1_OR_GREATER`, `MCS_3_2_OR_GREATER`, `MCS_3_3_OR_GREATER` and `MCS_3_4_OR_GREATER` for 3.4). `mcs --version` prints the language version.
+14.6 An implementation defines `MCS_<major>_<minor>_OR_GREATER` for every language version up to the one it implements (`MCS_1_0_OR_GREATER`, `MCS_2_0_OR_GREATER` and `MCS_3_0_OR_GREATER`, `MCS_3_1_OR_GREATER`, `MCS_3_2_OR_GREATER`, `MCS_3_3_OR_GREATER`, `MCS_3_4_OR_GREATER` and `MCS_3_5_OR_GREATER` for 3.5). `mcs --version` prints the language version.
 
 14.7 `"language"` in `mcs.json` (or `--language`) is the language version a project requires. It is an error if higher than the implementation's, or not of the form `<major>.<minor>`. If `"division"` is not set and the required version is below 3.0, `int` `/` and `%` are the C# division of 8.1.3.
 
@@ -597,7 +597,7 @@ The simulator marks commands Minecraft would reject with `! <error>`. The `--rea
 
 ## Annex D (informative) Defects fixed in this edition
 
-Each is checked by `tests/cases/regressions.mcs` (D.7 by `tests/errors/by_reference.mcs`, D.8 by `tests/cases/timelib_capture.mcs` and `tests/errors/capture_*.mcs`).
+Each is checked by `tests/cases/regressions.mcs` (D.9 by `and_store.mcs`, D.10 and D.12 by `ctor_chain.mcs`, D.11 by `array_params.mcs`, D.7 by `tests/errors/by_reference.mcs`, D.8 by `tests/cases/timelib_capture.mcs` and `tests/errors/capture_*.mcs`).
 
 | # | Defect | Previous behaviour | Rule |
 |---|---|---|---|
@@ -609,6 +609,10 @@ Each is checked by `tests/cases/regressions.mcs` (D.7 by `tests/errors/by_refere
 | D.6 | constant `Milli`/`Q16` arguments of `[Inline]` in commands | the raw score was inserted (`0.37f` → `370`) | 13.3.2 |
 | D.7 | `ref` / `out` parameters | compiled, and what the method wrote was lost | 9.4.2 |
 | D.8 | local variables read by a lambda that runs later | compiled, and every run read the last value (`Later(3); Later(5);` ran both with 5) | 9.4.12 |
+| D.9 | `a && b` stored in a variable or argument | when `a` was false, Minecraft stored nothing and the old value stayed | — |
+| D.10 | base constructors | a base class's constructor without parameters did not run for a derived class | 12 |
+| D.11 | local arrays of recursive methods | with optimization on, elements were not saved across the recursive call | 10.7 |
+| D.12 | constants in constructors of static objects | read as 0 the first time the pack loaded | 9.3.4 |
 
 **Upgrading from an earlier edition:** D.3 changed the holder names of static fields in **nested** classes (for example `$static.state.lit` → `$static.lamps.state.lit`). Static fields of top-level classes and top-level fields are unchanged. In an existing world, renamed fields start again from their initial value (9.3.1).
 
@@ -645,5 +649,7 @@ Each is checked by `tests/cases/regressions.mcs` (D.7 by `tests/errors/by_refere
 | libraries of 3.2 | `interactlib.mcs`, `zonelib.mcs`, `timelib.mcs`, `timelib_scores.mcs`, `display_entity.mcs`, `errors/item_model_old.mcs`, `tutorial/examples/t12_zone.mcs`, `cookbook/examples/r05_greeter.mcs`–`r07_fade.mcs` |
 | libraries of 3.3 | `model.mcs`, `errors/model_*.mcs`, `coordlib.mcs`, `coordlib_calls.mcs`, `coordlib_world.mcs`, `errors/coord_*.mcs` |
 | libraries of 3.4 | `mpostlib.mcs`, `mpostlib_264.mcs`, `errors/mpostlib*.mcs` |
+| array parameters, constructor chaining | `array_params.mcs`, `array_alias.mcs`, `ctor_chain.mcs`, `errors/arrays.mcs` |
+| DialogLib, RayLib | `dialog.mcs`, `dialog_text.mcs`, `raylib.mcs`, `raylib_player.mcs`, `errors/dialog*.mcs`, `errors/raylib.mcs` |
 | Annex B sounds | `tutorial/examples/t06_context.mcs` |
 | API reference matches the implementation | `docs/api.md` (the test runner compares it with `mcs --api-docs`) |

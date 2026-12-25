@@ -24,9 +24,11 @@ are in the [specification](ko/spec.md).
 - [BlockLib](#blocklib)
 - [PlayerLib](#playerlib)
 - [ZoneLib](#zonelib)
+- [RayLib](#raylib)
 - [TimeLib](#timelib)
 - [InteractLib](#interactlib)
 - [TuiLib](#tuilib)
+- [DialogLib](#dialoglib)
 - [RenderLib](#renderlib)
 - [MPostLib](#mpostlib)
 - [CutsceneLib](#cutscenelib)
@@ -907,6 +909,49 @@ public static class Zone
 }
 ```
 
+## RayLib
+
+Load with `use RayLib;`.
+
+### Ray
+
+```csharp
+/// What a line of sight hits: from an entity's eyes, in the direction it looks.
+public static class Ray
+{
+    /// The first block or entity within range blocks (a constant, 1 - 256). from: an Entity or an entity reference; it does not hit itself
+    /// or its vehicle. filter: a selector filter for the entities ("type=zombie"). through: one more block or
+    /// "#block_tag" the ray goes through; it always goes through air, water, lava, plants and other blocks without collision.
+    public static RayHit Cast(object from, int range, string filter = "", string through = "");
+    /// The first block; entities are ignored.
+    public static RayHit Block(object from, int range, string through = "");
+}
+```
+
+### RayHit
+
+```csharp
+/// The result of a cast. Keep it in a local variable; it is valid until the end of the tick. After a miss the positions and entities
+/// are "nowhere": commands that use them do nothing.
+public struct RayHit
+{
+    /// Was anything hit?
+    public bool Hit { get; }
+    public bool IsBlock { get; }
+    public bool IsEntity { get; }
+    /// The exact point (to about 0.01 blocks at a block, 0.1 at an entity).
+    public Position Position { get; }
+    /// The block that was hit (bottom center).
+    public Position Block { get; }
+    /// The free block in front of it, on the side the ray came from: the place to build or to spawn something.
+    public Position Front { get; }
+    /// The entity that was hit (players too).
+    public EntityLib.Entity Entity { get; }
+    /// The entity that was hit, if it is a player.
+    public PlayerLib.Player Player { get; }
+}
+```
+
 ## TimeLib
 
 Load with `use TimeLib;`.
@@ -1074,6 +1119,40 @@ public static class Tui
     public static void Clear(PlayerLib.Player to);
     public static void Title(PlayerLib.Player to, object title, object subtitle = null);
     public static void ActionBar(PlayerLib.Player to, object text);
+}
+```
+
+## DialogLib
+
+Load with `use DialogLib;`.
+
+### Dialog
+
+```csharp
+/// A window with texts, inputs and buttons (/dialog, 1.21.6+). Describe it once, then Show it to players.
+/// Texts are constants, $"…" strings with numbers in them, or a TuiLib.Text without run-time values. Texts and initial values
+/// are read when the dialog is shown.
+public sealed class Dialog
+{
+    public Dialog(object title);
+    /// A paragraph.
+    public Dialog Text(object text, int width = 200);
+    /// A check box. Handler parameter: bool <key>.
+    public Dialog Toggle(string key, object label, bool initial = false);
+    /// A whole number from min to max. Handler parameter: int <key>. min, max and step are constants; without initial it starts at min.
+    public Dialog Slider(string key, object label, int min, int max, int step = 1, int initial = 0, int width = 200);
+    /// A button that goes through the options. Handler parameter: int <key> (0 = the first option), or an enum.
+    public Dialog Choice(string key, object label, string[] options, int initial = 0, int width = 200);
+    /// A text field. Handler parameter: NString <key>. For operators only: other players cannot send text to a datapack.
+    public Dialog Input(string key, object label, string initial = "", int maxLength = 32, int lines = 1, int width = 200);
+    /// A button. onClick (a static method or a lambda) runs as the player who pressed it; its parameters are a Player and the
+    /// inputs it wants, by name. Every button closes the dialog; one without onClick does nothing else.
+    public Dialog Button(object label, System.Delegate onClick = null, object hover = null, int width = 150);
+    /// Buttons per row (2 by default).
+    public Dialog Columns(int n);
+    public void Show(PlayerLib.Player to);   // since 1.21.6
+    /// Closes the dialog the players have open (any dialog).
+    public static void Close(PlayerLib.Player players);   // since 1.21.6
 }
 ```
 

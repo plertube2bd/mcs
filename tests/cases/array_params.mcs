@@ -1,0 +1,64 @@
+// Arrays as parameters of ordinary methods: a reference to the caller's array, compiled once per array.
+static int[] grid = { 5, 3, 9, 1 };
+static int[] big = new int[40];
+static Milli[] ms = { 1.5f, 2.25f };
+
+static int Sum(int[] xs) { int s = 0; foreach (int x in xs) s += x; return s; }
+static void Fill(int[] xs, int v) { for (int i = 0; i < xs.Length; i++) xs[i] = v + i; }
+static void Copy(int[] from, int[] to) { for (int i = 0; i < from.Length && i < to.Length; i++) to[i] = from[i]; }
+static Milli Total(Milli[] xs) => xs[0] + xs[1];
+static int Count(params int[] xs) => xs.Length * 100 + xs[0];
+static bool Has(int[] xs, int v) { foreach (int x in xs) if (x == v) return true; return false; }
+static T Last<T>(T[] xs) => xs[xs.Length - 1];
+static int Outer(int[] xs) { xs[0]++; return Sum(xs); }        // passes its parameter on
+static Bag Pack(int[] xs) { Bag b = new Bag(xs); b.n = 77; return b; }   // the result of a copy
+
+static void Sort(int[] xs, int lo, int hi) {                    // recursive, sorts in place
+    if (lo >= hi) return;
+    int p = xs[hi];
+    int i = lo;
+    for (int j = lo; j < hi; j++) if (xs[j] < p) { int t = xs[i]; xs[i] = xs[j]; xs[j] = t; i++; }
+    int u = xs[i]; xs[i] = xs[hi]; xs[hi] = u;
+    Sort(xs, lo, i - 1);
+    Sort(xs, i + 1, hi);
+}
+
+static int Walk(int n) {                                        // a local array survives the recursive call
+    int[] a = new int[3];
+    a[0] = n; a[1] = n * 10; a[2] = 7;
+    if (n > 0) Walk(n - 1);
+    int k = n > 1 ? 1 : 0;
+    return a[0] + a[1] + a[2] + a[k];
+}
+
+class Bag {
+    public int[] xs = { 1, 2, 3 };
+    public int n;
+    public Bag() { }
+    public Bag(int[] init) { for (int i = 0; i < 3; i++) xs[i] = init[i]; n = init.Length; }
+    public int At(int i) => xs[i];
+    public void Double() { Scale(xs, 2); }                      // changes this through a method that takes an array
+    public int Dot(int[] other) { int s = 0; for (int i = 0; i < 3; i++) s += xs[i] * other[i]; return s; }
+}
+static void Scale(int[] xs, int k) { for (int i = 0; i < xs.Length; i++) xs[i] *= k; }
+
+public static void Main() {
+    int[] a = { 1, 2, 3 };
+    m.Console.WriteLine($"{Sum(a)} {Sum(grid)} {Sum(new int[] { 4, 5 })} {Sum(new[] { 7 })}");
+    Fill(a, 10);
+    m.Console.WriteLine($"{Outer(a)} {a}");
+    Fill(big, 0);
+    m.Console.WriteLine($"{Sum(big)} {big[39]}");
+    Copy(grid, a);
+    m.Console.WriteLine($"{a}");
+    Sort(grid, 0, 3);
+    m.Console.WriteLine($"{grid} {Has(grid, 9)} {Has(grid, 4)}");
+    m.Console.WriteLine($"{Total(ms)} {Last(ms)} {Last(grid)} {Count(8, 9)} {Count(grid)}");
+    Bag made = Pack(grid);
+    m.Console.WriteLine($"{made.xs} {made.n} {Walk(2)}");
+    Bag b = new Bag(grid);
+    b.Double();
+    int k = 1;
+    b.xs[k] += 4;
+    m.Console.WriteLine($"{b.xs} {b.At(2)} {b.n} {b.Dot(a)} {Sum(b.xs)} {b.xs.Length}");
+}

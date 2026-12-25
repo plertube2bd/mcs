@@ -89,6 +89,8 @@ public sealed partial class Codegen
             case "ex" or "interaction": result = EmitInteraction(name, inv); return true;
             case "ia": result = EmitIa(name, inv); return true;
             case "zone": result = EmitZone(name, inv); return true;
+            case "dlg": result = EmitDialog(name, inv); return true;
+            case "ray": throw new UnsupportedException(inv, "Keep the result of the cast: RayHit hit = Ray.Cast(…);");
             case "timer": result = EmitTimer(name, inv); return true;
             case "coord": result = EmitCoord(name, inv); return true;
             case "cooldown": result = EmitCooldown(name, inv); return true;
@@ -505,6 +507,7 @@ public sealed partial class Codegen
             }
             case "ex.exists": return StoreT("success", $"if entity {AnySel(ma!.Expression)}");
             case var n when n != null && n.StartsWith("ia."): return IaProp(n, ma);
+            case var n when n != null && n.StartsWith("ray."): return RayProp(n, ma!.Expression);
             case "tween.value" or "tween.progress": return TweenProp(Intrinsic(p)!);
             case "rt.available": return RuntimeAvailable();
             case "actor.walking": RequireActor(ma ?? (SyntaxNode)cur.Info.Decl); return ActorWalking(ma != null ? AnySel(ma.Expression) : Resolve(ThisRef(cur.Info.Decl)).Selector);
@@ -529,6 +532,7 @@ public sealed partial class Codegen
         {
             case "ia.pressed": return new RefVar($"@e[tag={IaTag}.pressed,limit=1]") { Type = ((IPropertySymbol)sym!).Type };
             case "ia.lastpresser" or "ia.prevpresser": return IaPresser(Intrinsic(sym)!, e, ((IPropertySymbol)sym!).Type);
+            case "ray.player": return new RefVar($"@a[tag={RayTag(RayOf(((MemberAccessExpressionSyntax)e).Expression).Id, "e")},limit=1]") { Type = ((IPropertySymbol)sym!).Type };
             case "team.players":
                 return new RefVar($"@a[team={((TeamVar)EvalCtObj(((MemberAccessExpressionSyntax)e).Expression)).Name}]") { Type = ((IPropertySymbol)sym!).Type };
             case "interaction.clicker" or "interaction.attacker":
@@ -904,6 +908,7 @@ public sealed partial class Codegen
                 else if (k == VK.Bool)
                 {
                     var c = EvalCond(x);
+                    if (Compound(c)) c = Cond.Of($"if score {Materialize(c)} matches 1");
                     Emit(c.Const is bool b ? $"data modify storage {Storage} {path} set value {(b ? 1 : 0)}" : $"execute store success storage {Storage} {path} int 1 {string.Join(" ", c.Parts)}");
                 }
                 else

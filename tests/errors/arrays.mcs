@@ -1,6 +1,10 @@
 static int[] noinit;
 static int[] tbl = new int[3];
+static readonly int[] table = { 1, 2 };
 static int F(int[] xs) => 0;
+static int Rec(int[] xs, int n) { int[] own = new int[2]; return n == 0 ? 0 : Rec(own, n - 1); }
+static int Strings(string[] xs) => 0;
+[Tick] public static void OnTick(int[] xs) { }
 public static void Main() {
     int n = 3;
     int[] r = new int[n];
@@ -8,9 +12,14 @@ public static void Main() {
     int[] s = new int[2];
     int v = s[5];
     string[] names = { "a" };
+    F(table);
+    Rec(s, 2);
 }
 // @error Static arrays need a size or elements
-// @error Array parameters (xs) are only supported in [Inline] methods
+// @error table is a compile-time table (static readonly)
+// @error A recursive call can pass on a static array or an array parameter
+// @error Unsupported array type: string[] xs
+// @error OnTick is run by Minecraft, so it cannot take an array
 // @error The array length must be a compile-time constant.
 // @error Static array fields cannot be reassigned
 // @error Index 5 is out of range (length 2).

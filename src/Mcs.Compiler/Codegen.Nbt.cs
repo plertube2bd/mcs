@@ -666,6 +666,7 @@ public sealed partial class Codegen
             {
                 var (tg, pf) = NbtTarget(args[0].Expression);
                 string t = Temp();
+                if (pf.Length > 0) Emit($"scoreboard players set {t} 0");   // stays 0 without the entity (execute doesn't run)
                 Emit($"execute store success score {t} {(pf.Length > 0 ? pf + " " : "")}if data {tg} {ConstStr(args[1].Expression)}");
                 return new ScoreOp(t);
             }

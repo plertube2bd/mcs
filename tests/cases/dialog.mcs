@@ -1,0 +1,56 @@
+// @mc 1.21.6-26.4.1
+// @do 0 join Steve
+// @do 2 trigger Steve dialog.dlg1 set -35211
+// @do 3 trigger Steve dialog.dlg1 set 40012
+// @do 4 trigger Steve dialog.dlg0 set 7
+// @do 6 trigger Steve dialog.dlg2 set 451205
+// @do 7 trigger Steve dialog.dlg5 set 21
+// @do 8 trigger Steve dialog.dlg7 set 1
+// @ticks 9
+// Values reach the handler through one /trigger number: [slider][choices and toggles][button].
+use DialogLib;
+use PlayerLib;
+use TuiLib;
+
+enum Mode { Easy, Normal, Hard }
+static int volume = 5;
+static Mode mode = Mode.Normal;
+static bool music = true;
+
+static Dialog settings = new Dialog("Settings \"A\"")
+    .Text("Costs $(5) and 100%")
+    .Text(new Text("Careful") { Color = Color.Red, Bold = true }, width: 300)
+    .Slider("volume", "Volume", -40, 40, step: 5, initial: volume)
+    .Choice("mode", "Mode", ["Easy", "Normal", "Hard"], (int)mode)
+    .Toggle("music", "Music", music)
+    .Button("Save", OnSave, hover: "Keep them")
+    .Button("Reset", (Player p, int volume) => { m.Console.WriteLine($"reset, was {volume}"); })
+    .Button("Cancel");
+
+static void OnSave(Player p, bool music, int volume, Mode mode) {
+    m.Console.WriteLine($"{p}: volume {volume}, mode {(int)mode}, music {music}");
+    new Dialog("Again").Slider("a", "A", 10, 99).Slider("c", "C", 0, 500).Choice("k", "K", ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"])
+        .Button("OK", (int c, int a, int k) => { m.Console.WriteLine($"{a} {k} {c}"); }).Show(p);
+    settings.Show(p);
+}
+
+static void Ask(Player p) {
+    int price = 30;
+    Dialog buy = new Dialog($"Buy for {price}?").Button("Yes", () => { m.Console.WriteLine("bought"); }).Button("No").Columns(1);
+    buy.Show(p);
+}
+
+// every copy of a description has its own handler: [Inline] arguments, Unroll loops
+[Inline] static void Shop(Player p, int price, int max) {
+    new Dialog($"Buy at {price}").Slider("n", "N", 0, max).Button("Yes", (int n) => { m.Console.WriteLine($"paid {price}*{n}"); }).Show(p);
+}
+
+[OnJoin] static void Join(Player p) {
+    settings.Show(p);
+    Ask(p);
+    new Dialog("Hello").Text("Nothing to send").Show(Player.All);
+    Shop(p, 5, 9);
+    Shop(p, 70, 5000);
+    foreach (int i in Unroll.Range(0, 2)) new Dialog($"No. {i}").Button("OK", () => { m.Console.WriteLine($"number {i}"); }).Show(p);
+    Dialog.Close(Player.Named("Nobody"));
+}

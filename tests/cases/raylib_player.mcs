@@ -1,0 +1,16 @@
+// @do 0 join Steve
+// @do 0 join Alex
+// @do 0 move Steve 0.5 64 0.5
+// @do 0 look Steve 0 0
+// @do 0 move Alex 0.7 64 9.5
+// @do 4 move Alex 2.5 64 9.5
+// @do 6 look Steve 0 90
+// @ticks 9
+use RayLib;
+use PlayerLib;
+[Tick] static void Go() {
+    Player p = Player.Named("Steve");
+    RayHit hit = Ray.Cast(p, 12);
+    if (hit.IsEntity) hit.Player.SendMessage("You are being watched");
+    if (hit.Hit) m.Console.WriteLine($"hit {(hit.IsBlock)}"); else m.Console.WriteLine("nothing");
+}

@@ -47,6 +47,7 @@ def wrap_degrees(d):
     return d - 360.0 if d >= 180.0 else d
 
 
+RAY_THROUGH = ('minecraft:air', 'minecraft:fern')    # the part of #<ns>:mcs/ray_through the tests use
 MAX_CHAIN = 65536          # gamerule maxCommandChainLength
 DEFAULT_TICK_RUN = 20      # ticks to simulate when the pack has #tick functions and --ticks is not given
 MAX_IDLE_TICKS = 100000
@@ -392,6 +393,7 @@ class Sim:
         self.storage = {}              # rl → compound
         self.bossbars = {}             # id → {value, max}
         self.entities = []
+        self.blocks = {}               # position → id of blocks placed with setblock (only RayLib's rays look at them)
         self.rng = random.Random(0)    # @r and sort=random: the same trace on every run
         self.here = None               # the position the running command inherited from an execute chain (None: its entity's)
         self.schedule = []             # (due tick, seq, function)
@@ -519,6 +521,11 @@ class Sim:
             return 1
         if head in ('tp', 'teleport'):
             return self.teleport(t[1:], cmd, ctx)
+        if head == 'setblock':
+            p = tuple(math.floor(v) for v in self.coords(t[1:4], ctx, self.here_of(ctx)))
+            self.blocks[p] = t[4]
+            self.log(cmd)
+            return 1
         if head == 'summon':
             return self.summon(cmd, ctx)
         if head == 'tag':
@@ -975,7 +982,7 @@ class Sim:
             box = [(min(l, l + d), max(l, l + d) + 1.0) for l, d in zip(lo, ext)]
             def touches(e, box=box):
                 px, py, pz = self.entity_here(e)[:3]
-                w, h = (0.3, 1.8) if e.is_player else (0.0, 0.0)
+                w, h = (0.3, 1.8) if e.is_player else (0.3, 1.95) if e.type == 'minecraft:villager' else (0.0, 0.0)
                 for (a0, a1), (b0, b1) in zip(box, ((px - w, px + w), (py, py + h), (pz - w, pz + w))):
                     if b1 < a0 or b0 >= a1 + (1e-9 if b0 == b1 else 0.0):
                         return False
@@ -1123,12 +1130,18 @@ class Sim:
                 elif kind == 'loaded':
                     test = lambda c, p: True
                     i += 5
+                elif kind == 'block' and (t[i + 5].endswith(':mcs/ray_through') or i >= 6 and t[i - 1].endswith(':mcs/ray_through')):
+                    # RayLib (and the through: block after it): a world of air, except for the blocks placed with setblock
+                    def test(c, p, co=t[i + 2:i + 5], block=t[i + 5]):
+                        there = self.blocks.get(tuple(math.floor(v) for v in self.coords(co, c, self.here_of(c, p))), 'minecraft:air')
+                        return there in RAY_THROUGH if block.startswith('#') else there == block
+                    i += 6
                 else:
                     self.log(cmd)                       # blocks, items, predicates…: not simulated
                     return 0
                 ctxs = [(c, p) for c, p in ctxs if test(c, p) == want]
-                if not ctxs and i < len(t):             # a failed condition ends the chain: only the stores before it get 0
-                    return self.finish_stores(stores, 0, False)
+                if not ctxs and i < len(t):             # a failed condition in the middle ends the chain: nothing is stored
+                    return 0
                 if i >= len(t):
                     return self.finish_stores(stores, len(ctxs), len(ctxs) > 0)
             elif w == 'as':

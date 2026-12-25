@@ -25,10 +25,11 @@ const en = {
     installTitle: 'Install and run', installNote: 'The installer builds MC# from source and sets up the .NET 8 SDK if it is missing. Python 3 is only needed for mcs run.',
     install: [['Linux', 'git clone https://github.com/plertube2bd/mcs && cd mcs && ./install.sh'], ['macOS', 'git clone https://github.com/plertube2bd/mcs && cd mcs && ./install.zsh'], ['Windows', 'git clone https://github.com/plertube2bd/mcs && cd mcs && install.cmd']],
     firstRun: 'echo \'public static void Main() { m.Console.WriteLine("hi"); }\' > hello.mcs && mcs run hello.mcs',
-    newsTitle: 'New in MC# 3.4', news: [
+    newsTitle: 'New in MC# 3.5', news: [
+      ['libraries.md', 'dialoglib', 'Dialog windows', 'DialogLib: buttons, check boxes, sliders and choices. The values arrive as parameters of your method (1.21.6+).'],
+      ['libraries.md', 'raylib', 'What is the player looking at?', 'RayLib finds the first block or entity on a line of sight, for guns, spells and building tools.'],
+      ['language.md', 'arrays', 'Arrays as parameters', 'Any method can take an array and change it. Constructors can call this(…) and base(…), as in C#.'],
       ['mpost.md', '', 'Numbers in post effects', 'MPostLib sends health, timers and other scores to a shader, together with the separate pack M-POST (26.3).'],
-      ['compiling.md', '5-errors', 'Shorter error messages', 'A wrong file name or setting gives one line with a suggestion, not a .NET stack trace.'],
-      ['compiling.md', 'what-the-compiler-branches-on-automatically', 'Minecraft 26.4 and 26.4.1', 'Since 3.3. The same source still builds for 1.20.1 and later.'],
     ],
     readTitle: 'Read the docs',
     entries: [
@@ -65,10 +66,11 @@ const ko = {
     installTitle: '설치하고 실행하기', installNote: '설치 스크립트가 소스에서 MC#을 빌드하고, .NET 8 SDK가 없으면 함께 설치합니다. Python 3은 mcs run에만 필요합니다.',
     install: [['Linux', 'git clone https://github.com/plertube2bd/mcs && cd mcs && ./install.sh'], ['macOS', 'git clone https://github.com/plertube2bd/mcs && cd mcs && ./install.zsh'], ['Windows', 'git clone https://github.com/plertube2bd/mcs && cd mcs && install.cmd']],
     firstRun: 'echo \'public static void Main() { m.Console.WriteLine("hi"); }\' > hello.mcs && mcs run hello.mcs',
-    newsTitle: 'MC# 3.4의 새 기능', news: [
+    newsTitle: 'MC# 3.5의 새 기능', news: [
+      ['libraries.md', 'dialoglib', '다이얼로그 창', 'DialogLib: 버튼, 체크 상자, 슬라이더, 선택지. 입력한 값은 메서드의 매개변수로 들어옵니다 (1.21.6+).'],
+      ['libraries.md', 'raylib', '플레이어가 무엇을 보고 있을까?', 'RayLib가 시선에 처음 닿는 블록이나 엔티티를 찾습니다. 총, 마법, 건축 도구에 쓸 수 있습니다.'],
+      ['language.md', '배열', '배열 매개변수', '어떤 메서드든 배열을 받아 바꿀 수 있습니다. 생성자에서 C#처럼 this(…)와 base(…)도 부를 수 있습니다.'],
       ['mpost.md', '', '후처리 효과에 숫자 보내기', 'MPostLib로 체력이나 타이머 같은 점수를 셰이더에 보냅니다. 별도 리소스팩 M-POST와 함께 씁니다 (26.3).'],
-      ['compiling.md', '5-오류', '짧아진 오류 메시지', '파일 이름이나 설정이 틀리면 .NET 오류 덩어리 대신, 고칠 방법을 담은 한 줄이 나옵니다.'],
-      ['compiling.md', '컴파일러가-자동으로-분기하는-항목', 'Minecraft 26.4, 26.4.1', '3.3부터 지원합니다. 같은 소스가 여전히 1.20.1부터 빌드됩니다.'],
     ],
     readTitle: '문서 읽기',
     entries: [

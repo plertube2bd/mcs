@@ -1,0 +1,58 @@
+// An array parameter that is a field of an object which is passed too: the method sees one array, as in C#.
+class Inner { public int[] ys = { 0, 0 }; }
+class Bag {
+    public int[] xs = { 1, 2, 3 };
+    public int n;
+    public Inner inner = new Inner();
+    public void Add(int[] t) { t[0] += 5; n += xs[0]; }
+    public void Go() { Add(xs); }
+    public void Deep() { Add(inner.ys); }
+}
+class C {
+    public int[] d = { 1, 2 };
+    public int n;
+    public C(int s) { n = s; Fill(d, s); n++; }
+    void Fill(int[] q, int s) { q[1] = s; n += 10; }
+}
+static void F(Bag b, int[] t) { t[0] = 9; b.n = t[0] + b.xs[0]; }
+static void Pass(Bag b) { F(b, b.xs); }
+
+abstract class A {
+    public int v;
+    public A(int[] xs) { v = Get() + xs[0]; }
+    public abstract int Get();
+}
+class B : A {
+    public int q = 7;
+    public B(int[] ys) : base(ys) { q++; }
+    public override int Get() => 100 + q;
+}
+
+static int next = 1;
+static int Next() { next++; return next; }
+static int S(int k, int[] a) => k * 100 + a[0] * 10 + a[1];
+static int R(int k, int[] a, int l) => k * 1000 + a[0] * 100 + l;
+
+public static void Main() {
+    Bag b = new Bag();
+    b.Go();
+    b.Add(b.xs);
+    m.Console.WriteLine($"{b.xs} {b.n}");
+    b.Deep();
+    b.Add(b.inner.ys);
+    m.Console.WriteLine($"{b.inner.ys} {b.n}");
+    Bag o = new Bag();
+    b.Add(o.xs);
+    m.Console.WriteLine($"{o.xs} {b.xs}");
+    F(b, b.xs);
+    m.Console.WriteLine($"{b.xs} {b.n}");
+    Pass(o);
+    m.Console.WriteLine($"{o.xs} {o.n}");
+    C c = new C(5);
+    m.Console.WriteLine($"{c.d} {c.n}");
+    int[] a = { 5 };
+    B d = new B(a);
+    m.Console.WriteLine($"{d.v} {d.q}");
+    m.Console.WriteLine($"{S(Next(), new int[] { Next(), Next() })}");
+    m.Console.WriteLine($"{R(Next(), new int[] { Next() }, Next())}");
+}

@@ -26,6 +26,8 @@ MC#에는 여러 내장 라이브러리가 있습니다. 모두 데이터팩 안
 | **MPostLib** | `use MPostLib;` | `MPost.Start` / `Send` / `Stop`: 별도 리소스팩 M-POST를 통해 데이터팩의 숫자를 후처리 효과로 전달 (Minecraft 26.3 전용) |
 | **InteractLib** | `use InteractLib;` | `Interactable` (시선 레이, hover / unhover / press 핸들러, 누른 사람 기억), `Player.Id`, `Player.ById` |
 | **ZoneLib** | `use ZoneLib;` | `Zone.Box`(들어옴/나감 핸들러가 있는 이름 붙은 상자 구역), `Contains`, `Count`, `Players` |
+| **DialogLib** | `use DialogLib;` | `Dialog`(버튼, 체크 상자, 슬라이더, 선택지, 글 입력칸을 MC# 메서드에 연결한 창, Minecraft 1.21.6+) |
+| **RayLib** | `use RayLib;` | `Ray.Cast` / `Ray.Block`: 시선에 처음 닿는 블록이나 엔티티와 그 위치 |
 | **TimeLib** | `use TimeLib;` | `Timer.After` / `Every` / `Cancel`, `Cooldown`(플레이어별 카운트다운), `Tween`(시간에 따라 변하는 숫자) |
 
 ### ID는 버전별로 검사됩니다
@@ -1031,6 +1033,89 @@ Zone.Remove("vault");
 - 이름은 `a-z`, `0-9`, `_`만 씁니다. `Zone.Box`가 실행되면 구역이 켜지고(다시 불러도 아무 일 없음) `/reload` 뒤에도 유지됩니다. 핸들러는 구역을 선언한 메서드의 지역 변수를 쓸 수 없고(구역 전체가 공유하므로 컴파일 오류) 상수와 static 변수만 씁니다.
 - **비용:** 켜진 구역이 없으면 틱 함수가 예약되지 않아 **틱당 0 명령**입니다. 있으면 플레이어 수와 관계없이 **켜진 구역마다 틱당 3 명령**이고, 들어오고 나갈 때 핸들러가 더해집니다.
 - **버전:** 1.20.1 이상.
+
+---
+
+## DialogLib
+
+글, 입력칸, 버튼이 있는 창입니다(`/dialog`, **Minecraft 1.21.6+**). 버튼은 MC# 메서드를 부르고, 입력칸의 값은 그 메서드의 매개변수로 들어옵니다.
+
+```csharp
+use DialogLib;
+use PlayerLib;
+
+enum Mode { Easy, Normal, Hard }
+static int volume = 50;
+static Mode mode = Mode.Normal;
+
+static Dialog settings = new Dialog("설정")
+    .Text("바로 적용됩니다.")
+    .Slider("volume", "음량", 0, 100, step: 5, initial: volume)
+    .Choice("mode", "난이도", ["쉬움", "보통", "어려움"], initial: (int)mode)
+    .Toggle("music", "음악", initial: true)
+    .Button("저장", OnSave)
+    .Button("취소");
+
+static void OnSave(Player p, int volume, Mode mode, bool music) {
+    p.SendMessage($"음량 {volume}, 음악 {music}");
+}
+
+[OnJoin] static void Join(Player p) { settings.Show(p); }
+```
+
+| 멤버 | 핸들러 매개변수 |
+|---|---|
+| `new Dialog(title)`, `.Text(text, width)` | — |
+| `.Toggle(key, label, initial)` | `bool` |
+| `.Slider(key, label, min, max, step, initial, width)` | `int` |
+| `.Choice(key, label, options, initial, width)` | `int`(0 = 첫 번째) 또는 열거형 |
+| `.Input(key, label, initial, maxLength, lines, width)` | `NString`(**관리자 전용**, 아래 참고) |
+| `.Button(label, onClick, hover, width)` | `onClick`: 정적 메서드나 람다 |
+| `.Columns(n)` | 한 줄의 버튼 수(2) |
+| `.Show(player)`, `Dialog.Close(player)` | |
+
+- **매개변수는 이름으로 연결됩니다.** `int volume`은 키가 `"volume"`인 입력칸의 값을 받습니다. 필요한 것만, 원하는 순서로 받으면 됩니다. `Player` 매개변수는 버튼을 누른 플레이어이고, 핸들러는 그 플레이어로서 실행됩니다.
+- 모든 버튼은 창을 닫습니다. `onClick`이 없는 버튼은 닫기만 합니다. 계속 열어 두려면 핸들러에서 `Show`를 다시 부르세요.
+- **글**은 상수, 숫자가 든 `$"…"` 문자열(`$"{price}원에 살까요?"`), 실행 중 값이 없는 `TuiLib.Text`입니다. 글과 `initial`은 창을 띄울 때마다 읽습니다. 상수가 아닌 `initial`은 슬라이더 범위 안으로 제한됩니다.
+- **담을 수 있는 양:** 권한이 없는 플레이어가 데이터팩에 보낼 수 있는 것은 숫자 하나(`/trigger`)뿐입니다. 그래서 버튼은 모든 값을 32비트 숫자 하나의 자릿수에 나누어 담습니다. 약 9자리입니다(`Toggle` 1자리, 선택지 10개까지의 `Choice` 1자리, 100까지의 `Slider` 2~3자리). 자릿수가 변하는 `Slider`(0~100)는 창마다 하나만 됩니다. 나머지는 자릿수가 일정해야 합니다(10~99). 넘치면 컴파일 오류입니다.
+- **`Input`(글 입력)**은 숫자에 담을 수 없습니다. 이 입력칸이 있는 창은 **관리자(op)에게만** 동작하고, 게임이 명령 실행을 확인받습니다. 컴파일러가 경고로 알려 줍니다.
+- **값을 증거로 믿지 마세요.** 값은 항상 입력칸의 범위 안이지만, 창을 한 번 띄운 뒤에는 플레이어가 버튼을 누르지 않고 `/trigger`를 직접 입력해 다른 값을 보낼 수도 있습니다. 돈이나 권한은 핸들러에서 검사하세요.
+- 핸들러는 나중에 실행되므로 창을 띄우는 메서드의 실행 중 지역 변수나 `this`를 쓸 수 없고(컴파일 오류) 자기 매개변수, 상수, static 변수만 씁니다.
+- 버튼을 누를 때마다 채팅에 "Triggered […]" 줄이 나옵니다. `/gamerule sendCommandFeedback false`(새 버전은 `send_command_feedback`)로 숨길 수 있습니다.
+
+---
+
+## RayLib
+
+플레이어가 무엇을 보고 있는지 알아냅니다. 광선은 엔티티의 **눈**에서 보는 방향으로 나가 처음 만난 블록이나 엔티티에서 멈춥니다. 총, 마법, 건축 도구에 씁니다.
+
+```csharp
+use RayLib;
+use PlayerLib;
+
+[OnRightClick("carrot_on_a_stick")] static void Wand(Player p) {
+    RayHit hit = Ray.Cast(p, 40);
+    if (hit.IsEntity) hit.Entity.Damage(6, "magic", p);
+    if (hit.IsBlock) m.SetBlock("torch", hit.Front);
+}
+```
+
+| 멤버 | |
+|---|---|
+| `Ray.Cast(from, range, filter, through)` | 처음 만난 블록 **또는 엔티티**. `filter`: 선택자 필터(`"type=zombie"`, `"tag=target"`) |
+| `Ray.Block(from, range, through)` | 처음 만난 블록. 엔티티는 무시합니다 |
+| `hit.Hit`, `hit.IsBlock`, `hit.IsEntity` | 무엇에 닿았는지 |
+| `hit.Position` | 정확한 지점 |
+| `hit.Block`, `hit.Front` | 닿은 블록과 그 앞의 빈 블록(바닥 가운데) |
+| `hit.Entity`, `hit.Player` | 닿은 엔티티. `Player`는 플레이어일 때만 |
+
+- **거리:** 1~256블록의 상수입니다. `from`은 엔티티 오브젝트나 참조이고, 광선은 그 엔티티와 탈것에는 닿지 않습니다.
+- **통과하는 것:** 공기, 물, 용암과 충돌이 없는 블록(식물, 횃불, 표지판, 레일 등. 목록은 블록 태그 `<ns>:mcs/ray_through`). `through:`로 블록 하나나 `"#블록_태그"`를 더할 수 있습니다. 예를 들어 유리는 `"#minecraft:impermeable"`입니다.
+- **나머지 블록은 모두 꽉 찬 정육면체로 봅니다.** 반 블록 위나 울타리 사이로 지나가는 광선도 닿은 것이 됩니다. 0.1블록마다 검사하므로, 그보다 얇게 스치는 모서리는 지나칠 수 있습니다. 블록에 닿은 지점의 오차는 약 0.01블록입니다.
+- `type=` 필터가 없으면 마커, 아이템, 경험치 구슬, 효과 구름, 디스플레이에는 닿지 않습니다. 관전자에게는 항상 닿지 않습니다.
+- **`RayHit`은 광선을 쏜 틱에만 유효합니다**(`Wait()` 뒤, `Timer` 람다 안, 재귀 호출 뒤에 쓰면 컴파일 오류). 아무것도 닿지 않았으면 그 위치나 엔티티를 쓰는 명령은 아무 일도 하지 않습니다. 지역 변수에 담아 쓰세요. 여기서 꺼낸 `Position`도 참조입니다. 다음 틱에는 사라지고, 같은 줄에서 광선을 다시 쏘면 따라 바뀝니다.
+- **비용:** 거리 1블록에 약 13 명령, 엔티티 옆 블록에서는 약 23 명령입니다. 쏘지 않을 때는 0입니다. 아무것도 닿지 않는 40블록은 약 520 명령이므로, 모든 플레이어가 매 틱 쏘기보다 클릭할 때 쏘세요.
+- **버전:** 1.20.1 이상. 계속 바라보는 대상(hover, press)에는 [InteractLib](#interactlib)을 쓰세요.
 
 ---
 

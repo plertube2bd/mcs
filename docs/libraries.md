@@ -26,6 +26,8 @@ MC# ships with built-in libraries. All of them compile into the datapack itself,
 | **MPostLib** | `use MPostLib;` | `MPost.Start` / `Send` / `Stop`: numbers from the datapack to a post effect, through the separate resource pack M-POST (Minecraft 26.3 only) |
 | **InteractLib** | `use InteractLib;` | `Interactable` (look rays, hover / unhover / press handlers, remembers who pressed), `Player.Id`, `Player.ById` |
 | **ZoneLib** | `use ZoneLib;` | `Zone.Box` (named box zones with enter / leave handlers), `Contains`, `Count`, `Players` |
+| **DialogLib** | `use DialogLib;` | `Dialog` (windows with buttons, check boxes, sliders, choices and text fields wired to MC# methods; Minecraft 1.21.6+) |
+| **RayLib** | `use RayLib;` | `Ray.Cast` / `Ray.Block`: the first block or entity on a line of sight, with its position |
 | **TimeLib** | `use TimeLib;` | `Timer.After` / `Every` / `Cancel`, `Cooldown` (per-player countdowns), `Tween` (a number over time) |
 
 ### IDs are checked per version
@@ -1031,6 +1033,89 @@ Zone.Remove("vault");
 - Names use `a-z`, `0-9` and `_`. A zone is active once `Zone.Box` has run (calling it again does nothing) and stays active after `/reload`. Handlers cannot use local variables of the method that declares the zone (a compile error: they are shared by the whole zone), only constants and static variables.
 - **Cost:** while no zone is active the tick function is not scheduled: **0 commands per tick**. Otherwise **3 commands per active zone per tick**, however many players there are, plus the handlers when a player enters or leaves.
 - **Versions:** 1.20.1 and above.
+
+---
+
+## DialogLib
+
+Windows with texts, inputs and buttons (`/dialog`, **Minecraft 1.21.6+**). A button calls an MC# method, and the values of the inputs arrive as its parameters.
+
+```csharp
+use DialogLib;
+use PlayerLib;
+
+enum Mode { Easy, Normal, Hard }
+static int volume = 50;
+static Mode mode = Mode.Normal;
+
+static Dialog settings = new Dialog("Settings")
+    .Text("Changes apply at once.")
+    .Slider("volume", "Volume", 0, 100, step: 5, initial: volume)
+    .Choice("mode", "Mode", ["Easy", "Normal", "Hard"], initial: (int)mode)
+    .Toggle("music", "Music", initial: true)
+    .Button("Save", OnSave)
+    .Button("Cancel");
+
+static void OnSave(Player p, int volume, Mode mode, bool music) {
+    p.SendMessage($"Volume {volume}, music {music}");
+}
+
+[OnJoin] static void Join(Player p) { settings.Show(p); }
+```
+
+| Member | Handler parameter |
+|---|---|
+| `new Dialog(title)`, `.Text(text, width)` | — |
+| `.Toggle(key, label, initial)` | `bool` |
+| `.Slider(key, label, min, max, step, initial, width)` | `int` |
+| `.Choice(key, label, options, initial, width)` | `int` (0 = the first option) or an enum |
+| `.Input(key, label, initial, maxLength, lines, width)` | `NString` (**operators only**, see below) |
+| `.Button(label, onClick, hover, width)` | `onClick`: a static method or a lambda |
+| `.Columns(n)` | buttons per row (2) |
+| `.Show(player)`, `Dialog.Close(player)` | |
+
+- **Parameters are matched by name:** `int volume` receives the input with the key `"volume"`. Take only the ones you need, in any order. A `Player` parameter is the player who pressed the button; the handler runs as that player.
+- Every button closes the dialog, and one without `onClick` does nothing else. To keep it open, call `Show` again in the handler.
+- **Texts** are constants, `$"…"` strings with numbers in them (`$"Buy for {price}?"`), or a `TuiLib.Text` without run-time values. Texts and `initial` values are read each time the dialog is shown. An `initial` that is not a constant is limited to the slider's range.
+- **How much fits:** a player without permissions can send a datapack one number (`/trigger`), so a button packs all values into the digits of one 32-bit number: about 9 digits (1 per `Toggle`, 1 per `Choice` of up to 10 options, 2 or 3 for a `Slider` to 100). Only one `Slider` in a dialog can have a varying number of digits (0 to 100); others need a fixed number (10 to 99). Too much is a compile error.
+- **`Input` (text)** does not fit into a number. A dialog with one works for **operators only**, and the game asks them to confirm the command. The compiler warns about it.
+- **Do not trust the values as proof of anything:** they are always within the range of their input, but once a dialog has been shown, a player can also type the `/trigger` by hand with other values, and without pressing a button. Check money, permissions and so on in the handler.
+- A handler runs later, so it cannot use run-time local variables or `this` of the method that shows the dialog (a compile error), only its own parameters, constants and static variables.
+- The chat line "Triggered […]" appears for each button; `/gamerule sendCommandFeedback false` (`send_command_feedback` on newer versions) hides it.
+
+---
+
+## RayLib
+
+What does a player look at? A ray starts at the **eyes** of an entity, in the direction it looks, and stops at the first block or entity: guns, spells, building tools.
+
+```csharp
+use RayLib;
+use PlayerLib;
+
+[OnRightClick("carrot_on_a_stick")] static void Wand(Player p) {
+    RayHit hit = Ray.Cast(p, 40);
+    if (hit.IsEntity) hit.Entity.Damage(6, "magic", p);
+    if (hit.IsBlock) m.SetBlock("torch", hit.Front);
+}
+```
+
+| Member | |
+|---|---|
+| `Ray.Cast(from, range, filter, through)` | The first block **or entity**. `filter`: a selector filter (`"type=zombie"`, `"tag=target"`) |
+| `Ray.Block(from, range, through)` | The first block; entities are ignored |
+| `hit.Hit`, `hit.IsBlock`, `hit.IsEntity` | What was hit |
+| `hit.Position` | The exact point |
+| `hit.Block`, `hit.Front` | The block that was hit, and the free block in front of it (bottom center) |
+| `hit.Entity`, `hit.Player` | The entity that was hit; `Player` only if it is a player |
+
+- **Range:** a constant from 1 to 256 blocks. `from` is an entity object or reference; the ray does not hit that entity or its vehicle.
+- **The ray goes through** air, water, lava and blocks without collision (plants, torches, signs, rails, …; the list is the block tag `<ns>:mcs/ray_through`). `through:` adds one block or `"#block_tag"`, for example `"#minecraft:impermeable"` for glass.
+- **Every other block counts as a full cube:** a ray over a slab, or between the bars of a fence, hits it. The ray is sampled every 0.1 blocks, so it can slip past an edge it cuts by less than that. The point of a block hit is exact to about 0.01 blocks.
+- Without a `type=` filter, markers, items, experience orbs, area effect clouds and displays are not hit. Spectators never are.
+- **A `RayHit` is valid only in the tick of the cast** (not after a `Wait()`, in a `Timer` lambda or after a recursive call: a compile error). After a miss, commands at its positions or on its entity do nothing. Keep it in a local variable. A `Position` taken from it is a reference too: it is gone in the next tick, and moves when the same line casts again.
+- **Cost:** about 13 commands per block of distance, and about 23 in the blocks next to an entity; nothing between casts. A 40-block cast that hits nothing is about 520 commands, so cast on a click rather than every tick for every player.
+- **Versions:** 1.20.1 and above. For objects a player looks at all the time (hover, press), use [InteractLib](#interactlib).
 
 ---
 

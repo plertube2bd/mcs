@@ -1,0 +1,60 @@
+// @ticks 60
+// RayLib: the first block or entity on a line of sight; the places and the entity of the hit.
+use RayLib;
+use EntityLib;
+
+[Entity("minecraft:marker", "eye")] class Eye : EntityObject { }
+[Entity("minecraft:armor_stand", "spot")] class Spot : EntityObject { }
+[Entity("minecraft:villager", "dummy")] class Dummy : EntityObject { [Score("ray.hp")] public int hp; }
+
+static int blocks = 0, entities = 0, misses = 0, hp = 0, inFront = 0, exact = 0, through = 0;
+
+[Load] static void Setup() {
+    asm forceload add 0 0 47 47
+    asm kill @e[tag=eye]
+    asm kill @e[tag=dummy]
+    asm kill @e[tag=spot]
+}
+
+[Tick] static void Go() {
+    if (done) return;
+    asm summon minecraft:marker 5.5 101.5 2.5 {Tags:["eye"],Rotation:[0f,0f]}
+    if (!Entities.Any<Eye>()) return;                   // the chunk is not loaded yet
+    done = true;
+    asm fill 0 100 0 20 104 20 minecraft:air
+    asm setblock 5 100 6 minecraft:grass_block
+    asm setblock 5 101 6 minecraft:fern
+    asm setblock 5 101 12 minecraft:stone
+    var eye = Entities.First<Eye>();
+
+    RayHit hit = Ray.Block(eye, 20);
+    if (hit.Hit && hit.IsBlock && !hit.IsEntity) blocks++;
+    Entities.Spawn<Spot>(hit.Front, "NoGravity:1b,Marker:1b");
+    if (Entities.Any<Spot>("x=5.5,y=101,z=11.5,distance=..0.01")) inFront = 1;
+    asm kill @e[tag=spot]
+    Entities.Spawn<Spot>(hit.Position, "NoGravity:1b,Marker:1b");
+    if (Entities.Any<Spot>("x=5.5,y=101.5,z=12.0,distance=..0.02")) exact = 1;
+    asm kill @e[tag=spot]
+    Entities.Spawn<Spot>(hit.Block, "NoGravity:1b,Marker:1b");
+    if (Entities.Any<Spot>("x=5.5,y=101,z=12.5,distance=..0.01")) exact++;
+    asm kill @e[tag=spot]
+
+    if (!Ray.Block(eye, 5).Hit) misses++;               // the block is 9.5 blocks away
+    asm summon minecraft:villager 5.5 100.5 8.5 {Tags:["dummy"],NoAI:1b,NoGravity:1b,Silent:1b}
+    Entities.First<Dummy>().hp = 7;
+    RayHit second = Ray.Cast(eye, 20);
+    if (second.IsEntity) {
+        entities++;
+        Entity e = second.Entity;
+        e.AddTag("shot");
+        hp = Entities.First<Dummy>("tag=shot").hp;
+    }
+    if (Ray.Cast(eye, 20, filter: "type=minecraft:cow").IsBlock) through = 1;
+    if (Ray.Cast(eye, 20, filter: "type=minecraft:villager").IsEntity) through++;
+    if (!Ray.Block(eye, 20, through: "minecraft:stone").Hit) through += 10;
+    asm tp @e[tag=dummy] 5.5 100.5 15.5
+    if (Ray.Cast(eye, 20).IsBlock) blocks++;            // the villager is behind the block now
+    asm kill @e[tag=dummy]
+    m.Console.WriteLine($"{blocks} {inFront} {exact} {misses} {entities} {hp} {through}");
+}
+static bool done = false;

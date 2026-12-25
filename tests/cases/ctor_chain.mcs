@@ -1,0 +1,45 @@
+// : this(...), : base(...) and the implicit call of the base class constructor.
+class Unit {
+    public int hp = 10;
+    public int level;
+    public int log;
+    public Unit() { hp += 1; log = log * 10 + 1; }
+    public Unit(int hp) : this(hp, 1) { log = log * 10 + 3; }
+    public Unit(int hp, int level) { this.hp = hp; this.level = level; log = log * 10 + 2; }
+}
+class Knight : Unit {
+    public int armor = 5;
+    public Knight() { armor++; }                                 // runs Unit()
+    public Knight(int hp, int armor) : base(hp * 2, 7) { this.armor = armor + level; }
+    public Knight(int n) : this(n, n) { hp += 100; }
+}
+class Squire : Knight { public int age = 3; }                   // no constructor: Knight(), and through it Unit()
+
+abstract class Shape {
+    public int area;
+    public int seen;
+    public Shape(int k) { area = Area() * k; }
+    public abstract int Area();
+}
+class Rect : Shape {
+    public int w = 2;
+    public int h = 3;
+    public Rect(int k) : base(k) { seen = w; }
+    public override int Area() => w * h;                         // reached from the base constructor
+}
+class Box<T> { public T v; public Box(T v) { this.v = v; } }
+class IntBox : Box<int> { public int twice; public IntBox(int v) : base(v) { twice = this.v * 2; } }
+
+static Knight hero = new Knight(4);
+
+public static void Main() {
+    Unit a = new Unit(), b = new Unit(50), c = new Unit(60, 2);
+    m.Console.WriteLine($"{a} {b} {c}");
+    Knight k = new Knight(), l = new Knight(20, 1), n = new Knight(3);
+    m.Console.WriteLine($"{k} {l} {n}");
+    Squire s = new Squire();
+    m.Console.WriteLine($"{s} {hero}");
+    Rect r = new Rect(10);
+    IntBox x = new IntBox(21);
+    m.Console.WriteLine($"{r} {x}");
+}

@@ -1,0 +1,11 @@
+=== format 80 ===
+[t0] * join Steve
+[t1] > dialog show @s {"type":"minecraft:multi_action","title":"Form 3","pause":false,"after_action":"close","inputs":[{"key":"name","label":"Name","type":"minecraft:text","initial":"Player \"one\"","max_length":40,"width":200,"multiline":{"max_lines":3,"height":44}},{"key":"age","label":"Age","type":"minecraft:number_range","start":1,"end":120,"step":1,"initial":1,"width":200},{"key":"ok","label":"OK?","type":"minecraft:boolean","initial":false,"on_true":"1","on_false":"0"}],"columns":2,"actions":[{"label":"Send","width":150,"action":{"type":"minecraft:dynamic/run_command","template":"data modify storage dialog_text:mcs dlg.q append value {d:0,b:1,p:1,v:{name:\"$(name)\",age:$(age),ok:$(ok)}}"}},{"label":"Clear","width":150,"action":{"type":"minecraft:dynamic/run_command","template":"data modify storage dialog_text:mcs dlg.q append value {d:0,b:2,p:1,v:{name:\"$(name)\",age:$(age),ok:$(ok)}}"}}]}
+[t5] player is A "B", 30, True
+[t5] cleared Zed
+=== format 101 ===
+[t0] * join Steve
+[t0] [mcsRuntimeServices] Warn: There is not MC# Runtime Server Mod. Performance may be reduced, but there are no issues with the datapack.
+[t1] > dialog show @s {"type":"minecraft:multi_action","title":"Form 3","pause":false,"after_action":"close","inputs":[{"key":"name","label":"Name","type":"minecraft:text","initial":"Player \"one\"","max_length":40,"width":200,"multiline":{"max_lines":3,"height":44}},{"key":"age","label":"Age","type":"minecraft:number_range","start":1,"end":120,"step":1,"initial":1,"width":200},{"key":"ok","label":"OK?","type":"minecraft:boolean","initial":false,"on_true":"1","on_false":"0"}],"columns":2,"actions":[{"label":"Send","width":150,"action":{"type":"minecraft:dynamic/run_command","template":"data modify storage dialog_text:mcs dlg.q append value {d:0,b:1,p:1,v:{name:\"$(name)\",age:$(age),ok:$(ok)}}"}},{"label":"Clear","width":150,"action":{"type":"minecraft:dynamic/run_command","template":"data modify storage dialog_text:mcs dlg.q append value {d:0,b:2,p:1,v:{name:\"$(name)\",age:$(age),ok:$(ok)}}"}}]}
+[t5] player is A "B", 30, True
+[t5] cleared Zed

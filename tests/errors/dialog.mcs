@@ -1,0 +1,46 @@
+// @mc 26.2
+use DialogLib;
+use PlayerLib;
+static Dialog shared;
+static void H(Player p, int level) { }
+static void S(Player p, bool volume) { }
+class Shop {
+    int price = 3;
+    public void Open(Player p) { new Dialog("m").Button("Buy", () => { m.Console.WriteLine(price); }).Show(p); }
+}
+static void Ask(Player p) { new Dialog("n").Button("Yes", () => { p.SendMessage("yours"); }).Show(p); }
+static void Pay(Player p) { int[] cost = { 5, 6 }; new Dialog("o").Button("Yes", () => { m.Console.WriteLine(cost[0]); }).Show(p); }
+public static void Main() {
+    Shop shop = new Shop();
+    shop.Open(Player.All);
+    Ask(Player.All);
+    Pay(Player.All);
+    new Dialog("a").Button("x", H).Show(Player.All);
+    new Dialog("b").Slider("volume", "V", 0, 100).Button("x", S).Show(Player.All);
+    new Dialog("c").Slider("a", "A", 0, 100).Slider("b", "B", 0, 100).Button("x", () => { }).Show(Player.All);
+    new Dialog("d").Slider("a", "A", 5, 1).Show(Player.All);
+    new Dialog("e").Toggle("no good", "A").Show(Player.All);
+    new Dialog("f").Toggle("a", "A").Toggle("a", "B").Show(Player.All);
+    new Dialog("g").Slider("a", "A", 0, 10000).Choice("b", "B", ["1", "2"]).Slider("c", "C", 100000, 999999).Button("x", () => { }).Show(Player.All);
+    new Dialog("h").Choice("a", "A", ["x", "y"], initial: 2).Show(Player.All);
+    int n = 1;
+    new Dialog("i").Button("x", () => { m.Console.WriteLine(n); }).Show(Player.All);
+    new Dialog("j").Button("x");
+    NString s = "abc";
+    new Dialog($"k {s}").Show(Player.All);
+}
+// @error shared needs a value
+// @error The parameter 'level' matches no input of the dialog (it has no inputs)
+// @error 'volume' must be an int
+// @error cannot be in one dialog
+// @error A Slider needs min < max
+// @error cannot be a key
+// @error two inputs named 'a'
+// @error too many inputs
+// @error There is no option 2
+// @error cannot use the local variable 'n'
+// @error cannot use 'this'
+// @error cannot use the local variable 'p'
+// @error cannot use the local variable 'cost'
+// @error describes a dialog
+// @error A dialog text can contain constants and numbers

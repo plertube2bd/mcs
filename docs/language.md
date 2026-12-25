@@ -113,7 +113,8 @@ How it compiles:
 - **Objects in fields are embedded.** `class Rect { public Vec Min; }` stores the `Vec`'s fields inside the `Rect`; assigning `r.Min = v` copies `v`'s fields. A class therefore cannot contain its own type (no linked lists).
 - **Virtual calls are resolved at compile time** from the object's actual class. A method inherited from a base class gets one copy per class, so its calls reach that class's overrides.
 - `ToString()` must be a single expression (`=> $"…"`); it is evaluated where the object is printed. Without it, objects print as `Vec(X: 3, Y: 4)`.
-- Not supported: constructor chaining (`: this(…)` / `: base(…)`), `null`, computed properties (use methods), recursive methods that take or return objects.
+- **Constructor chaining** (`: this(…)`, `: base(…)`) works as in C#: field initializers, then the base constructor, then the body. A base constructor without parameters runs even if it is not written.
+- Not supported: `null`, computed properties (use methods), recursive methods that take or return objects.
 
 ## Generics
 
@@ -201,7 +202,7 @@ public static void Main()
 - **Static arrays** are initialized once and keep their values across `/reload`, like other static fields. Their elements must be constants. **Local arrays** are created each time the declaration runs.
 - **Length:** a compile-time constant, at most 16384. `new int[n]` with a runtime `n` is not supported.
 - **Array variables** are bound at compile time: reassigning a local (`a = b;`, `a = new int[3];`) should not happen inside a branch. Static array fields cannot be reassigned.
-- **Parameters:** methods can take arrays only if they are `[Inline]` (`[Inline] static int Sum(int[] xs)`). Methods cannot return arrays. Multi-dimensional and jagged arrays are not supported.
+- **Parameters:** a method can take arrays (`static int Sum(int[] xs)`, also `params int[] xs`), and changes it makes reach the caller's array. The method is compiled once for each array it is called with (at most 256 combinations), so a call copies nothing. `static readonly` tables cannot be passed, and a recursive call can pass on only a static array or its own array parameter. Methods cannot return arrays. Multi-dimensional and jagged arrays are not supported.
 - `static readonly` arrays stay compile-time **tables** (below) — use them for constant data, including strings.
 
 ## Compile-time code (replaces code generators)

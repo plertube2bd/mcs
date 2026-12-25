@@ -2,7 +2,7 @@
 
 English · [한국어](README.ko.md)
 
-A C#-like language that compiles to a Minecraft datapack (`.mcfunction`). Current language version: **MC# 3.4** ([specification](docs/spec.md), `mcs --version`).
+A C#-like language that compiles to a Minecraft datapack (`.mcfunction`). Current language version: **MC# 3.5** ([specification](docs/spec.md), `mcs --version`).
 
 - **Front end:** Roslyn (the C# compiler) handles parsing, type checking, and constant folding.
 - **Target:** Minecraft **1.20.1 – 26.4.1**. The build branches per version (`--mc` / `mcs.json`), and code can branch with `#if MC_1_21_OR_GREATER`. Other versions are a build error.
@@ -115,6 +115,8 @@ Methods and fields can be written at the top level without a class. They are wra
 | `use TeamLib;` | `Team` (color, prefix, members), `Objective` (`kills[player] += 1`) |
 | `use InteractLib;` | `Interactable.Spawn(pos, reach, radius, onHover, onUnhover, onPress)`: objects you look at and right-click, one look ray per player per tick |
 | `use ZoneLib;` | `Zone.Box(name, a, b, onEnter, onLeave)`, `Contains`, `Count`, `Players`: 3 commands per zone per tick, 0 with no zone |
+| `use DialogLib;` | `Dialog`: windows with buttons, check boxes, sliders and choices; the values arrive as parameters of your method (Minecraft 1.21.6+) |
+| `use RayLib;` | `Ray.Cast(player, 40)`: the first block or entity on a line of sight, with its position |
 | `use TimeLib;` | `Timer.After` / `Every` / `Cancel`, per-player `Cooldown`, `Tween` with easing; lambdas remember the locals they read |
 
 Block/item/entity/effect IDs are validated per target version. See the [library reference](docs/libraries.md).

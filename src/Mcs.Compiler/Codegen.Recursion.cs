@@ -25,11 +25,11 @@ public sealed partial class Codegen
     void FindRecursion()
     {
         var edges = new Dictionary<IMethodSymbol, HashSet<IMethodSymbol>>(SymbolEqualityComparer.Default);
-        foreach (var f in fns.Values)
+        foreach (var (sym, decl) in fns.Values.Select(f => (f.Sym, f.Decl)).Concat(arrayFns.Select(f => (f.Key, f.Value))))
         {
             var targets = new HashSet<IMethodSymbol>(SymbolEqualityComparer.Default);
-            CollectCalls(f.Decl, comp.GetSemanticModel(f.Decl.SyntaxTree), targets, new(SymbolEqualityComparer.Default));
-            edges[f.Sym] = targets;
+            CollectCalls(decl, comp.GetSemanticModel(decl.SyntaxTree), targets, new(SymbolEqualityComparer.Default));
+            edges[sym] = targets;
         }
 
         int index = 0, comps = 0;
@@ -62,7 +62,7 @@ public sealed partial class Codegen
         {
             if (model.GetSymbolInfo(inv).Symbol is not IMethodSymbol m) continue;
             var def = m.OriginalDefinition;
-            if (fns.ContainsKey(def)) into.Add(def);
+            if (fns.ContainsKey(def) || arrayFns.ContainsKey(def)) into.Add(def);
             else if (HasAttr(def, "InlineAttribute") && inlined.Add(def)
                      && def.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() is MethodDeclarationSyntax md)
                 CollectCalls(md, comp.GetSemanticModel(md.SyntaxTree), into, inlined);
@@ -104,7 +104,7 @@ public sealed partial class Codegen
         return paths;
     }
 
-    static readonly Regex TokenRx = new(@"(?<![\w$])\$[\w.#]+", RegexOptions.Compiled);
+    static readonly Regex TokenRx = new(@"(?<![\w$])\$[\w.#]+(?:\[\d+\][\w.#]*)*", RegexOptions.Compiled)   /* with the index of an array element */;
 
     /// Every recursive call site gets its own save / restore pair that holds only what is still read after the call
     /// (liveness over the method's functions; see ComputeLive). With optimization on, a pair whose marker line stands
@@ -114,7 +114,7 @@ public sealed partial class Codegen
         foreach (var info in framed)
         {
             var rx = new Regex(@"(?<![^\s])(\$" + Regex.Escape(info.Prefix) + @"[.#]\S*) " + Regex.Escape(Obj) + @"(?!\S)");
-            var own = new Regex(@"(?<![\w$])\$" + Regex.Escape(info.Prefix) + @"[.#][\w.#]*");
+            var own = new Regex(@"(?<![\w$])\$" + Regex.Escape(info.Prefix) + @"[.#][\w.#]*(?:\[\d+\][\w.#]*)*");
             var members = pack.Functions.Keys.Where(p => p == info.Path || p.StartsWith(info.Path + "/")).ToList();
             var holders = new SortedSet<string>(StringComparer.Ordinal);
             foreach (var p in members)

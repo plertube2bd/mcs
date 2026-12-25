@@ -295,7 +295,7 @@
 
 메서드 하나는 함수 하나가 되고, 매개변수와 반환 값은 고정된 홀더로 주고받습니다. 9.4.1–9.4.4는 **규정**입니다. 다른 데이터팩, 명령어, `[McsPack]`([언어 가이드](language.md#다른-데이터팩-호출)), 런타임 모드(`/mcsi`)가 이 규약으로 MC# 메서드를 부릅니다. 9.4.5 이후는 **참고**입니다.
 
-9.4.1 **접두사와 함수 경로.** 메서드의 접두사 `<p>`는 메서드 이름의 snake_case입니다. 클래스 안의 메서드는 앞에 클래스 경로(9.2.1과 같은 규칙)와 `.`이 붙습니다. 제네릭 메서드는 뒤에 `_<타입 인자>`가 붙고, 생성자의 이름은 `ctor`입니다. 함수 경로는 `<ns>:<p>`에서 `.`을 `/`로 바꾼 것입니다. 겹치면 9.2.3이 적용됩니다.
+9.4.1 **접두사와 함수 경로.** 메서드의 접두사 `<p>`는 메서드 이름의 snake_case입니다. 클래스 안의 메서드는 앞에 클래스 경로(9.2.1과 같은 규칙)와 `.`이 붙습니다. 제네릭 메서드는 뒤에 `_<타입 인자>`가 붙고, 생성자의 이름은 `ctor`입니다. 배열을 받는 메서드는 넘긴 배열의 조합마다 한 벌이 있고, 끝에 배열마다 `__<배열>`이 붙습니다(`sum__grid`). 이 이름은 참고이며, 그런 메서드에는 고정된 접두사가 없습니다. 함수 경로는 `<ns>:<p>`에서 `.`을 `/`로 바꾼 것입니다. 겹치면 9.2.3이 적용됩니다.
 
 | 메서드 | `<p>` | 함수 |
 |---|---|---|
@@ -516,9 +516,9 @@
 
 14.2 각 팩 포맷 그룹의 첫 버전마다 `MC_<버전>_OR_GREATER` 기호가 정의됩니다 (`mcs --versions`). `#if`로 분기할 수 있습니다.
 
-14.5 이 문서는 **MC# 언어 3.4**를 정합니다. 3.4는 MPostLib를 더합니다. 3.3은 ModelLib와 CoordLib를 더합니다. 3.2는 InteractLib, ZoneLib, TimeLib를 더하고, `[Entity]` 클래스가 `BlockDisplay`, `ItemDisplay`, `TextDisplay`를 상속하게 하며(`Tag =` 포함), `Player.Id` / `Player.ById`를 더하고, 나중에 실행되는 람다가 읽는 지역 변수의 복사본을 갖게 합니다(9.4.12. 3.2 이전에는 마지막 값을 조용히 읽었으므로, 그 동작에 기대던 프로그램은 이제 컴파일 오류입니다). 3.1은 `Exec.Run`이 실행 중 값이 든 보간 문자열을 받게 하고(함수 매크로, 1.20.2+), `ItemDisplay`의 아이템에 컴포넌트를 붙일 수 있게 하며(`"paper[item_model=\"ns:m\"]"`), 엔티티 클래스의 `NString` 필드를 컴파일 오류로 만듭니다. 3.0은 `int` `/`, `%`의 기본 의미를 내림 나눗셈으로 바꿉니다(2.x의 동작은 `"division": "csharp"`). 3.0은 `volatile`(9.5)도 더합니다. 2.0은 `#/`, `~/` 연산자를 더했습니다. 언어 버전은 `<주>.<부>`입니다. 부 버전이 오르면 기능이 추가되고 기존 적합 프로그램의 의미는 바뀌지 않습니다. 주 버전이 오를 때만 기존 프로그램의 의미가 바뀔 수 있습니다.
+14.5 이 문서는 **MC# 언어 3.5**를 정합니다. 3.5는 DialogLib와 RayLib, 메서드와 생성자의 배열 매개변수, 생성자 연결(`: this(…)`, `: base(…)`)을 더하고, 매개변수 없는 기반 클래스 생성자가 파생 클래스에서도 실행되게 합니다(D.10). 3.4는 MPostLib를 더합니다. 3.3은 ModelLib와 CoordLib를 더합니다. 3.2는 InteractLib, ZoneLib, TimeLib를 더하고, `[Entity]` 클래스가 `BlockDisplay`, `ItemDisplay`, `TextDisplay`를 상속하게 하며(`Tag =` 포함), `Player.Id` / `Player.ById`를 더하고, 나중에 실행되는 람다가 읽는 지역 변수의 복사본을 갖게 합니다(9.4.12. 3.2 이전에는 마지막 값을 조용히 읽었으므로, 그 동작에 기대던 프로그램은 이제 컴파일 오류입니다). 3.1은 `Exec.Run`이 실행 중 값이 든 보간 문자열을 받게 하고(함수 매크로, 1.20.2+), `ItemDisplay`의 아이템에 컴포넌트를 붙일 수 있게 하며(`"paper[item_model=\"ns:m\"]"`), 엔티티 클래스의 `NString` 필드를 컴파일 오류로 만듭니다. 3.0은 `int` `/`, `%`의 기본 의미를 내림 나눗셈으로 바꿉니다(2.x의 동작은 `"division": "csharp"`). 3.0은 `volatile`(9.5)도 더합니다. 2.0은 `#/`, `~/` 연산자를 더했습니다. 언어 버전은 `<주>.<부>`입니다. 부 버전이 오르면 기능이 추가되고 기존 적합 프로그램의 의미는 바뀌지 않습니다. 주 버전이 오를 때만 기존 프로그램의 의미가 바뀔 수 있습니다.
 
-14.6 구현은 자신이 구현하는 언어 버전까지의 모든 버전에 대해 `MCS_<주>_<부>_OR_GREATER` 기호를 정의합니다 (3.4에서는 `MCS_1_0_OR_GREATER`, `MCS_2_0_OR_GREATER`, `MCS_3_0_OR_GREATER`, `MCS_3_1_OR_GREATER`, `MCS_3_2_OR_GREATER`, `MCS_3_3_OR_GREATER`, `MCS_3_4_OR_GREATER`). `mcs --version`이 언어 버전을 출력합니다.
+14.6 구현은 자신이 구현하는 언어 버전까지의 모든 버전에 대해 `MCS_<주>_<부>_OR_GREATER` 기호를 정의합니다 (3.5에서는 `MCS_1_0_OR_GREATER`, `MCS_2_0_OR_GREATER`, `MCS_3_0_OR_GREATER`, `MCS_3_1_OR_GREATER`, `MCS_3_2_OR_GREATER`, `MCS_3_3_OR_GREATER`, `MCS_3_4_OR_GREATER`, `MCS_3_5_OR_GREATER`). `mcs --version`이 언어 버전을 출력합니다.
 
 14.7 `mcs.json`의 `"language"`(또는 `--language`)는 프로젝트가 요구하는 언어 버전입니다. 구현의 언어 버전보다 높으면 오류 진단입니다. 형식이 `<주>.<부>`가 아니어도 오류 진단입니다. `"division"`이 없고 요구 버전이 3.0보다 낮으면 `int`의 `/`, `%`는 8.1.3의 C# 나눗셈입니다.
 
@@ -597,7 +597,7 @@
 
 ## 부속서 D (참고) 이 판에서 고친 결함
 
-이 판과 함께 다음 결함을 고쳤습니다. 각 항목은 `tests/cases/regressions.mcs`로 검사합니다(D.7은 `tests/errors/by_reference.mcs`, D.8은 `tests/cases/timelib_capture.mcs`와 `tests/errors/capture_*.mcs`).
+이 판과 함께 다음 결함을 고쳤습니다. 각 항목은 `tests/cases/regressions.mcs`로 검사합니다(D.9는 `and_store.mcs`, D.10과 D.12는 `ctor_chain.mcs`, D.11은 `array_params.mcs`, D.7은 `tests/errors/by_reference.mcs`, D.8은 `tests/cases/timelib_capture.mcs`와 `tests/errors/capture_*.mcs`).
 
 | # | 결함 | 이전 동작 | 관련 규칙 |
 |---|---|---|---|
@@ -609,6 +609,10 @@
 | D.6 | `[Inline]`의 상수 `Milli`/`Q16` 인자를 명령에 넣기 | 원시 스코어가 들어감 (`0.37f` → `370`) | 13.3.2 |
 | D.7 | `ref` / `out` 매개변수 | 컴파일은 되지만 메서드가 쓴 값이 사라짐 | 9.4.2 |
 | D.8 | 나중에 실행되는 람다가 읽는 지역 변수 | 컴파일은 되지만 매번 마지막 값을 읽음(`Later(3); Later(5);`가 둘 다 5로 실행) | 9.4.12 |
+| D.9 | 변수나 인자에 저장하는 `a && b` | `a`가 거짓이면 마인크래프트가 아무것도 저장하지 않아 이전 값이 남음 | — |
+| D.10 | 기반 클래스 생성자 | 매개변수 없는 기반 생성자가 파생 클래스에서 실행되지 않음 | 12 |
+| D.11 | 재귀 메서드의 지역 배열 | 최적화를 켜면 재귀 호출 전후로 원소가 보존되지 않음 | 10.7 |
+| D.12 | 정적 객체 생성자 안의 상수 | 팩을 처음 로드할 때 0으로 읽힘 | 9.3.4 |
 
 **이전 판에서 업그레이드할 때:** D.3으로 **중첩 클래스** 안 정적 필드의 홀더 이름이 바뀌었습니다 (예: `$static.state.lit` → `$static.lamps.state.lit`). 최상위 클래스의 정적 필드(`$static.a.lit`)와 최상위 필드(`$static.x`)는 그대로입니다. 기존 월드에서 이름이 바뀐 필드는 9.3.1에 따라 초기값으로 다시 시작합니다.
 
@@ -645,5 +649,7 @@
 | 3.2의 라이브러리 | `interactlib.mcs`, `zonelib.mcs`, `timelib.mcs`, `timelib_scores.mcs`, `display_entity.mcs`, `errors/item_model_old.mcs`, `tutorial/examples/t12_zone.mcs`, `cookbook/examples/r05_greeter.mcs`–`r07_fade.mcs` |
 | 3.3의 라이브러리 | `model.mcs`, `errors/model_*.mcs`, `coordlib.mcs`, `coordlib_calls.mcs`, `coordlib_world.mcs`, `errors/coord_*.mcs` |
 | 3.4의 라이브러리 | `mpostlib.mcs`, `mpostlib_264.mcs`, `errors/mpostlib*.mcs` |
+| 배열 매개변수, 생성자 연결 | `array_params.mcs`, `array_alias.mcs`, `ctor_chain.mcs`, `errors/arrays.mcs` |
+| DialogLib, RayLib | `dialog.mcs`, `dialog_text.mcs`, `raylib.mcs`, `raylib_player.mcs`, `errors/dialog*.mcs`, `errors/raylib.mcs` |
 | 부속서 B 소리 | `tutorial/examples/t06_context.mcs` |
 | API 레퍼런스가 구현과 같음 | `docs/api.md` (테스트 실행기가 `mcs --api-docs`와 비교) |

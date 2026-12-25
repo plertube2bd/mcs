@@ -130,9 +130,10 @@ public sealed partial class Codegen
                 return new RefVar($"@e[tag={c},limit=1]") { Tag = c, Type = t };
             }
         }
-        if (fns.TryGetValue(m.OriginalDefinition, out var callee) && Kind(m.ReturnType) == VK.Ref)
+        if ((fns.TryGetValue(m.OriginalDefinition, out var callee) || arrayFns.ContainsKey(m.OriginalDefinition)) && Kind(m.ReturnType) == VK.Ref)
         {
             EmitInvocation(inv, false);
+            callee ??= arrayCalls[inv];
             string c = NewRefTag();
             Emit($"tag @e[tag={c}] remove {c}");
             Emit($"tag @e[tag={RetTag(callee)}] add {c}");
@@ -254,7 +255,7 @@ public sealed partial class Codegen
                 var lps = lam is SimpleLambdaExpressionSyntax sl ? new List<ParameterSyntax> { sl.Parameter }
                     : ((ParenthesizedLambdaExpressionSyntax)lam).ParameterList.Parameters.ToList();
                 foreach (var p in lps)
-                    if (cur.Model.GetDeclaredSymbol(p) is IParameterSymbol ps)
+                    if (cur.Model.GetDeclaredSymbol(p) is IParameterSymbol ps && !(Kind(ps.Type) != VK.Ref && cur.Locals.ContainsKey(ps)))   // a dialog's values are bound already
                         cur.Locals[ps] = new RefVar("@s") { Depth = cur.Depth, Type = ps.Type };
                 if (lam.Body is BlockSyntax b) EmitStatements(b.Statements); else EmitExprStatement((ExpressionSyntax)lam.Body);
             }

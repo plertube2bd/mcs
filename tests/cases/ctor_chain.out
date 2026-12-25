@@ -1,0 +1,4 @@
+[t0] Unit(hp: 11, level: 0, log: 1) Unit(hp: 50, level: 1, log: 23) Unit(hp: 60, level: 2, log: 2)
+[t0] Knight(hp: 11, level: 0, log: 1, armor: 6) Knight(hp: 40, level: 7, log: 2, armor: 8) Knight(hp: 106, level: 7, log: 2, armor: 10)
+[t0] Squire(hp: 11, level: 0, log: 1, armor: 6, age: 3) Knight(hp: 108, level: 7, log: 2, armor: 11)
+[t0] Rect(area: 60, seen: 2, w: 2, h: 3) IntBox(v: 21, twice: 42)

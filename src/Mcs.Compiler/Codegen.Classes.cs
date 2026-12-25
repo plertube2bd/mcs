@@ -96,10 +96,12 @@ public sealed partial class Codegen
     };
 
     // ================================================================ functions (registration and generic instances)
-    FnInfo MakeFn(IMethodSymbol sym, BaseMethodDeclarationSyntax decl, INamedTypeSymbol? thisType = null)
+    FnInfo MakeFn(IMethodSymbol sym, BaseMethodDeclarationSyntax decl, INamedTypeSymbol? thisType = null, Dictionary<string, ArrVar>? arrays = null)
     {
-        string prefix = thisType != null ? TypeKey(thisType) + "." + Snake(sym.Name) : MethodPrefix(sym);
-        while (fns.Values.Any(f => f.Prefix == prefix) || instances.Values.Any(f => f.Prefix == prefix)) prefix += "_";
+        string prefix = thisType != null ? TypeKey(thisType) + "." + (sym.MethodKind == MethodKind.Constructor ? "base_ctor" : Snake(sym.Name)) : MethodPrefix(sym);
+        if (arrays != null) prefix += "__" + string.Join("__", arrays.Values.Select(ArrayKey));
+        while (fns.Values.Any(f => f.Prefix == prefix) || instances.Values.Any(f => f.Prefix == prefix) || inherited.Values.Any(f => f.Prefix == prefix)
+               || arrayInstances.Values.Any(l => l.Any(x => x.fn.Prefix == prefix))) prefix += "_";
         var info = new FnInfo { Sym = sym, Decl = decl, Prefix = prefix, Path = $"{ns}:{prefix.Replace('.', '/')}", Obj = Obj, Subst = SubstOf(sym) };
         var saved = subst;
         subst = info.Subst;
@@ -113,7 +115,7 @@ public sealed partial class Codegen
                 {
                     VK.Int or VK.Bool or VK.Fixed or VK.Double => new ScoreVar(H($"${prefix}.{p.Name}"), Kind(p.Type)),
                     VK.Entity => new EntVar($"mcs.{ns}.{prefix}.{p.Name}") { Spawned = true },
-                    VK.Array => Unsup<Var>(decl, $"Array parameters ({p.Name}) are only supported in [Inline] methods — or use a static array field, or NArray<T>."),
+                    VK.Array => arrays![p.Name],   // only ArrayFn makes these
                     VK.Ref => new RefVar($"{(ClassOf(p.Type)?.IsPlayer == true ? "@a" : "@e")}[tag=mcs.{ns}.{prefix}.{p.Name}]") { Tag = $"mcs.{ns}.{prefix}.{p.Name}", Type = p.Type },
                     VK.Obj or VK.NStr or VK.NArr => AllocVar(p.Type, $"${prefix}.{p.Name}", decl),
                     _ => Unsup<Var>(decl, $"Unsupported parameter type: {p.Type}"),
@@ -160,7 +162,7 @@ public sealed partial class Codegen
     FnInfo GetMethodFor(IMethodSymbol m, INamedTypeSymbol type, SyntaxNode at)
     {
         var c = ConcreteMethod(m);
-        if (SymbolEqualityComparer.Default.Equals(c.ContainingType, type) || c.MethodKind == MethodKind.Constructor) return GetFn(m, at);
+        if (SymbolEqualityComparer.Default.Equals(c.ContainingType, type)) return GetFn(m, at);
         var key = (c, type);
         if (inherited.TryGetValue(key, out var f)) return f;
         if (c.OriginalDefinition.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() is not BaseMethodDeclarationSyntax decl)
@@ -262,7 +264,13 @@ public sealed partial class Codegen
     /// Default values, then the field initializers of the class (run with `this` = o).
     void InitObj(ObjVar o)
     {
-        foreach (var f in InstanceFields(o.Type))
+        for (var t = o.Type; t != null && IsUserClass(t); t = t.BaseType) InitFields(o, t);
+    }
+
+    /// The fields declared in one class of the hierarchy.
+    void InitFields(ObjVar o, INamedTypeSymbol level)
+    {
+        foreach (var f in InstanceFields(level).Where(f => SymbolEqualityComparer.Default.Equals(f.ContainingType, level)))
         {
             var fv = o.Fields[f.Name];
             var init = FieldInit(f);
@@ -348,16 +356,9 @@ public sealed partial class Codegen
     void ConstructInto(ObjVar target, BaseObjectCreationExpressionSyntax oc)
     {
         var ctor = cur.Model.GetSymbolInfo(oc).Symbol as IMethodSymbol ?? throw new UnsupportedException(oc, "Cannot resolve the constructor.");
-        var ctorFn = ctor.DeclaringSyntaxReferences.Length > 0 ? GetFn(ctor, oc) : null;
         if (ConstructCoord(target, ctor, oc)) { }
-        else if (ctorFn != null)
-        {
-            BindArgs(ctorFn, ctor, oc.ArgumentList?.Arguments ?? default, oc);
-            Emit($"function {ctorFn.Path}");
-            CopyBackArgs(ctorFn, ctor, oc.ArgumentList?.Arguments ?? default);
-            CopyObj(ctorFn.ThisObj!, target);
-        }
-        else InitObj(target);
+        else if (HasBody(ctor)) CallCtor(target, ctor, oc.ArgumentList?.Arguments ?? default, oc, null);
+        else ConstructLevel(target, target.Type, oc);
         if (oc.Initializer != null)
             foreach (var x in oc.Initializer.Expressions)
             {
@@ -366,6 +367,56 @@ public sealed partial class Codegen
                 if (!target.Fields.TryGetValue(name.Identifier.ValueText, out var fv)) throw new UnsupportedException(name, $"{target.Type.Name} has no field {name}.");
                 AssignVar(fv, a.Right);
             }
+    }
+
+    static bool HasBody(IMethodSymbol ctor) => ctor.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() is ConstructorDeclarationSyntax;
+
+    /// Runs a declared constructor on `target`. type: the class being built when this is a base constructor whose
+    /// virtual calls must reach that class (it then gets its own copy, working on the whole object).
+    void CallCtor(ObjVar target, IMethodSymbol ctor, SeparatedSyntaxList<ArgumentSyntax> args, SyntaxNode at, INamedTypeSymbol? type)
+    {
+        Dictionary<int, List<string>>? made = null;
+        var fn = TakesArrays(ctor) ? ArrayFn(ctor, type, args, at, null, out made) : type != null ? GetMethodFor(ctor, type, at) : GetFn(ctor, at);
+        BindArgs(fn, ctor, args, at, made);
+        if (type != null)
+        {
+            // the derived class's fields are set already; the ones the constructor sets itself have no value yet
+            var own = InstanceFields(ctor.ContainingType).Select(f => f.Name).ToHashSet();
+            foreach (var (name, f) in fn.ThisObj!.Fields)
+                if (!own.Contains(name)) CopyVar(target.Fields[name], f);
+        }
+        Emit($"function {fn.Path}");
+        CopyBackArgs(fn, ctor, args);
+        CopyObj(fn.ThisObj!, target);
+    }
+
+    /// What a constructor without ': this(…)' does before its body, and all a class without constructors does:
+    /// the fields declared in the class itself, then the base class.
+    void ConstructLevel(ObjVar o, INamedTypeSymbol level, SyntaxNode at, ConstructorInitializerSyntax? init = null)
+    {
+        InitFields(o, level);
+        if (level.BaseType is not { } b || !IsUserClass(b)) return;
+        var ctor = init != null ? cur.Model.GetSymbolInfo(init).Symbol as IMethodSymbol
+            : b.InstanceConstructors.FirstOrDefault(c => c.Parameters.Length == 0)
+              ?? b.InstanceConstructors.FirstOrDefault(c => c.Parameters.All(p => p.IsOptional || p.IsParams));
+        if (ctor == null || !HasBody(ctor)) { ConstructLevel(o, b, at); return; }
+        bool virtuals = false;
+        for (var t = b; t != null && IsUserClass(t); t = t.BaseType)
+            virtuals |= t.GetMembers().OfType<IMethodSymbol>().Any(x => (x.IsVirtual || x.IsAbstract || x.IsOverride) && x.Name != "ToString");
+        CallCtor(o, ctor, init?.ArgumentList.Arguments ?? default, (SyntaxNode?)init ?? at, virtuals ? o.Type : null);
+    }
+
+    /// The part of a constructor before its body.
+    void EmitCtorStart(ConstructorDeclarationSyntax cd)
+    {
+        var self = cur.ThisObj!;
+        if (cd.Initializer is { RawKind: (int)SyntaxKind.ThisConstructorInitializer } chain)
+        {
+            var target = cur.Model.GetSymbolInfo(chain).Symbol as IMethodSymbol ?? throw new UnsupportedException(chain, "Cannot resolve the constructor.");
+            if (HasBody(target)) CallCtor(self, target, chain.ArgumentList.Arguments, chain, SymbolEqualityComparer.Default.Equals(self.Type, cur.Info.Sym.ContainingType) ? null : self.Type);
+            else ConstructLevel(self, cur.Info.Sym.ContainingType, chain);   // struct: the default constructor
+        }
+        else ConstructLevel(self, cur.Info.Sym.ContainingType, cd, cd.Initializer);
     }
 
     /// The object an expression refers to.
@@ -409,6 +460,7 @@ public sealed partial class Codegen
     Var? CallResult(InvocationExpressionSyntax inv) =>
         cur.Model.GetSymbolInfo(inv).Symbol is not IMethodSymbol m ? null
         : Intrinsic(m) == "coord.of" ? CoordResult(inv)
+        : arrayCalls.TryGetValue(inv, out var af) ? af.RetVal
         : FindFn(m) is FnInfo f ? f.RetVal : null;
 
     /// A field of an object (`o.x`, or `x` / `this.x` inside an instance method).
@@ -484,14 +536,16 @@ public sealed partial class Codegen
 
     // ================================================================ calls
     /// Arguments into the callee's parameters (objects, NStrings and NArrays are copied in).
-    void BindArgs(FnInfo callee, IMethodSymbol sym, SeparatedSyntaxList<ArgumentSyntax> args, SyntaxNode at)
+    void BindArgs(FnInfo callee, IMethodSymbol sym, SeparatedSyntaxList<ArgumentSyntax> args, SyntaxNode at, Dictionary<int, List<string>>? made = null)
     {
         CheckCoordArgs(sym, args);
         // an argument that calls a method (maybe this one) would overwrite the parameters already set: evaluate all of them first
         var vals = new Var?[args.Count];
-        if (args.Skip(1).Any(a => MayCall(a.Expression)))
+        bool first = args.Skip(1).Any(a => MayCall(a.Expression));
+        if (first)
             for (int i = 0; i < args.Count; i++)
-                if (callee.Params[ParamOf(sym, args, i).OriginalDefinition] is ScoreVar or ObjVar or NStrVar or NArrVar)
+                if (made != null && made.TryGetValue(i, out var fill)) cur.Sink.AddRange(fill);
+                else if (callee.Params[ParamOf(sym, args, i).OriginalDefinition] is ScoreVar or ObjVar or NStrVar or NArrVar)
                 {
                     vals[i] = AllocVar(SubstType(ParamOf(sym, args, i).Type), $"${cur.Info.Prefix}#o{objTemp++}", args[i]);
                     AssignVar(vals[i]!, args[i].Expression);
@@ -500,6 +554,7 @@ public sealed partial class Codegen
         for (int i = 0; i < args.Count; i++)
         {
             var pv = callee.Params[ParamOf(sym, args, i).OriginalDefinition];
+            if (!first && made != null && made.TryGetValue(i, out var fill)) cur.Sink.AddRange(fill);
             if (vals[i] is Var val) { CopyVar(val, pv); continue; }
             switch (pv)
             {
@@ -520,7 +575,7 @@ public sealed partial class Codegen
 
     /// The parameter of an argument: by name (F(b: 1)) or by position.
     static IParameterSymbol ParamOf(IMethodSymbol sym, SeparatedSyntaxList<ArgumentSyntax> args, int i) =>
-        args[i].NameColon is { } n ? sym.Parameters.First(p => p.Name == n.Name.Identifier.ValueText) : sym.Parameters[i];
+        args[i].NameColon is { } n ? sym.Parameters.First(p => p.Name == n.Name.Identifier.ValueText) : sym.Parameters[Math.Min(i, sym.Parameters.Length - 1)];   // more arguments: params
 
     /// Parameters without an argument get their default value.
     void BindDefaults(FnInfo callee, IMethodSymbol sym, SeparatedSyntaxList<ArgumentSyntax> args)
@@ -596,7 +651,7 @@ public sealed partial class Codegen
                 || i.Expression is MemberAccessExpressionSyntax na && IsMine(na.Expression) && IsNArrType(model.GetTypeInfo(na.Expression).Type)
                 // this, or a field holding an object / NArray, passed to another method (which may change it)
                 || i.ArgumentList.Arguments.Any(x => x.Expression is ThisExpressionSyntax
-                    || IsMine(x.Expression) && model.GetTypeInfo(x.Expression).Type is var at && (IsNArrType(at) || IsUserClass(at))),
+                    || IsMine(x.Expression) && model.GetTypeInfo(x.Expression).Type is var at && (IsNArrType(at) || IsUserClass(at) || at is IArrayTypeSymbol)),
             _ => false,
         });
         mutatesThis[f] = any;

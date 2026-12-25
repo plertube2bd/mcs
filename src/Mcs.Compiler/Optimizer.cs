@@ -90,7 +90,7 @@ sealed partial class Optimizer
     static readonly HashSet<string> Harmless = new()
     {
         "scoreboard", "data", "compute", "say", "tellraw", "title", "particle", "playsound", "tag", "schedule", "return",
-        "summon", "setblock", "fill", "tp", "teleport", "effect", "bossbar", "team",
+        "summon", "setblock", "fill", "tp", "teleport", "effect", "bossbar", "team", "dialog",
     };
 
     /// The command a line finally runs ("" for an execute without run).

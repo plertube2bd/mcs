@@ -791,6 +791,40 @@ public static class Prelude
             }
         }
 
+        namespace RayLib
+        {
+            /// What a line of sight hits: from an entity's eyes, in the direction it looks.
+            public static class Ray
+            {
+                /// The first block or entity within range blocks (a constant, 1 - 256). from: an Entity or an entity reference; it does not hit itself
+                /// or its vehicle. filter: a selector filter for the entities ("type=zombie"). through: one more block or
+                /// "#block_tag" the ray goes through; it always goes through air, water, lava, plants and other blocks without collision.
+                [MCS.Intrinsic("ray.cast")] public static RayHit Cast(object from, int range, string filter = "", string through = "") => default;
+                /// The first block; entities are ignored.
+                [MCS.Intrinsic("ray.block")] public static RayHit Block(object from, int range, string through = "") => default;
+            }
+
+            /// The result of a cast. Keep it in a local variable; it is valid until the end of the tick. After a miss the positions and entities
+            /// are "nowhere": commands that use them do nothing.
+            public struct RayHit
+            {
+                /// Was anything hit?
+                [MCS.Intrinsic("ray.any")] public bool Hit => false;
+                [MCS.Intrinsic("ray.isblock")] public bool IsBlock => false;
+                [MCS.Intrinsic("ray.isentity")] public bool IsEntity => false;
+                /// The exact point (to about 0.01 blocks at a block, 0.1 at an entity).
+                [MCS.Intrinsic("ray.pos")] public MCS.Position Position => default;
+                /// The block that was hit (bottom center).
+                [MCS.Intrinsic("ray.blockpos")] public MCS.Position Block => default;
+                /// The free block in front of it, on the side the ray came from: the place to build or to spawn something.
+                [MCS.Intrinsic("ray.front")] public MCS.Position Front => default;
+                /// The entity that was hit (players too).
+                [MCS.Intrinsic("ray.entity")] public EntityLib.Entity Entity => null;
+                /// The entity that was hit, if it is a player.
+                [MCS.Intrinsic("ray.player")] public PlayerLib.Player Player => null;
+            }
+        }
+
         namespace TimeLib
         {
             public enum Ease { Linear, In, Out, InOut }
@@ -922,6 +956,35 @@ public static class Prelude
                 [MCS.Intrinsic("tui.clear")] public static void Clear(PlayerLib.Player to) { }
                 [MCS.Intrinsic("tui.title")] public static void Title(PlayerLib.Player to, object title, object subtitle = null) { }
                 [MCS.Intrinsic("tui.actionbar")] public static void ActionBar(PlayerLib.Player to, object text) { }
+            }
+        }
+
+        namespace DialogLib
+        {
+            /// A window with texts, inputs and buttons (/dialog, 1.21.6+). Describe it once, then Show it to players.
+            /// Texts are constants, $"…" strings with numbers in them, or a TuiLib.Text without run-time values. Texts and initial values
+            /// are read when the dialog is shown.
+            public sealed class Dialog
+            {
+                [MCS.Intrinsic("dlg.new")] public Dialog(object title) { }
+                /// A paragraph.
+                [MCS.Intrinsic("dlg.text")] public Dialog Text(object text, int width = 200) => this;
+                /// A check box. Handler parameter: bool <key>.
+                [MCS.Intrinsic("dlg.toggle")] public Dialog Toggle(string key, object label, bool initial = false) => this;
+                /// A whole number from min to max. Handler parameter: int <key>. min, max and step are constants; without initial it starts at min.
+                [MCS.Intrinsic("dlg.slider")] public Dialog Slider(string key, object label, int min, int max, int step = 1, int initial = 0, int width = 200) => this;
+                /// A button that goes through the options. Handler parameter: int <key> (0 = the first option), or an enum.
+                [MCS.Intrinsic("dlg.choice")] public Dialog Choice(string key, object label, string[] options, int initial = 0, int width = 200) => this;
+                /// A text field. Handler parameter: NString <key>. For operators only: other players cannot send text to a datapack.
+                [MCS.Intrinsic("dlg.input")] public Dialog Input(string key, object label, string initial = "", int maxLength = 32, int lines = 1, int width = 200) => this;
+                /// A button. onClick (a static method or a lambda) runs as the player who pressed it; its parameters are a Player and the
+                /// inputs it wants, by name. Every button closes the dialog; one without onClick does nothing else.
+                [MCS.Intrinsic("dlg.button")] public Dialog Button(object label, System.Delegate onClick = null, object hover = null, int width = 150) => this;
+                /// Buttons per row (2 by default).
+                [MCS.Intrinsic("dlg.columns")] public Dialog Columns(int n) => this;
+                [MCS.Since(80, "1.21.6"), MCS.Intrinsic("dlg.show")] public void Show(PlayerLib.Player to) { }
+                /// Closes the dialog the players have open (any dialog).
+                [MCS.Since(80, "1.21.6"), MCS.Intrinsic("dlg.close")] public static void Close(PlayerLib.Player players) { }
             }
         }
 

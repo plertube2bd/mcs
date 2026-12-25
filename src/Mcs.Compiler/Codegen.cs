@@ -189,6 +189,12 @@ public sealed partial class Codegen
                 if (IsPostEffectMethod(sym)) { postFxMethods[sym] = md; continue; }   // run at compile time (resource pack)
                 if (sym.IsExtern || HasAttr(sym, "ExternalAttribute")) { RegisterExtern(sym, md); continue; }
                 if (md.Body == null && md.ExpressionBody == null) continue;   // abstract / partial declarations
+                if (TakesArrays(sym) && (sym.IsStatic || IsEntityClass(sym.ContainingType) || IsUserClass(sym.ContainingType)))
+                {
+                    // compiled per array it is called with
+                    try { RegisterArrayFn(sym, md); } catch (UnsupportedException e) { Error(e.Node, e.Message); }
+                    continue;
+                }
                 if (IsTemplate(sym)) continue;                   // generic: compiled per type arguments on first use
                 if (sym is { Name: "ToString", IsOverride: true }) continue;   // evaluated where an object is printed
                 if (!sym.IsStatic && sym.ContainingType.IsAbstract) continue;  // compiled for each class that inherits it
@@ -226,6 +232,8 @@ public sealed partial class Codegen
         FinishMath();
         FinishGui(load);
         FinishObjects(load);
+        FinishDialogs(load);
+        FinishRays(load);
         FinishInteract(load);
         FinishZones(load);
         FinishTime(load);
@@ -238,7 +246,7 @@ public sealed partial class Codegen
         FinishEvents(load);
         foreach (var obj in mountObjectives) load.Add($"scoreboard objectives add {obj} dummy");
         FinishEntities(load);
-        foreach (var c in consts) load.Add($"scoreboard players set {H($"#{c}")} {c}");
+        load.InsertRange(1, consts.Select(c => $"scoreboard players set {H($"#{c}")} {c}"));   // before the constructors of static objects
         foreach (var (v, init) in staticInits)
             load.Add($"execute unless score {v.Holder} = {v.Holder} run scoreboard players set {v.Holder} {init}");
         FinishWaits(load);
@@ -300,6 +308,12 @@ public sealed partial class Codegen
         if (f.IsReadOnly && f.Type is IArrayTypeSymbol) { DeclareArray(model, f, v); return; }
         var k = Kind(f.Type);
         if (mountedStatics.ContainsKey(f)) { if (v.Initializer != null) Error(v.Initializer, "A mounted field cannot have an initializer."); return; }
+        if (IsDialogType(f.Type))
+        {
+            if (v.Initializer == null) Error(v, $"{f.Name} needs a value: static Dialog {f.Name} = new Dialog(\"Title\")…;");
+            else dlgStatics[f] = new DlgVar(v.Initializer.Value);
+            return;
+        }
         if (k == VK.Gui) { DeclareGuiStatic(model, f, v); return; }
         if (k == VK.Item) { DeclareItemStatic(model, f, v); return; }
         if (k == VK.Array) { DeclareArrayField(model, f, v); return; }
@@ -371,8 +385,7 @@ public sealed partial class Codegen
             }
             if (d is ConstructorDeclarationSyntax cd)
             {
-                if (cd.Initializer != null) throw new UnsupportedException(cd.Initializer, "Constructor chaining (: this(...) / : base(...)) is not supported; call a method instead.");
-                InitObj(cur.ThisObj!);
+                EmitCtorStart(cd);
             }
             if (d.Body != null && ContainsWait(d.Body) && MayAbort(d.Body)) cur.WaitCtl = cur.UsesCtl = true;
             if (d.Body != null) EmitStatements(d.Body.Statements);
@@ -622,6 +635,16 @@ public sealed partial class Codegen
     void DeclareLocal(ILocalSymbol sym, ExpressionSyntax? init, SyntaxNode at)
     {
         var k = Kind(sym.Type);
+        if (IsRayType(sym.Type))
+        {
+            cur.Locals[sym] = RayOf(init ?? throw new UnsupportedException(at, $"{sym.Name} needs a value: Ray.Cast(player, 20)"));
+            return;
+        }
+        if (IsDialogType(sym.Type))
+        {
+            cur.Locals[sym] = new DlgVar(init ?? throw new UnsupportedException(at, $"{sym.Name} needs a value: new Dialog(\"Title\")…"));
+            return;
+        }
         switch (k)
         {
             case VK.Int or VK.Bool or VK.Fixed or VK.Double:
@@ -967,7 +990,7 @@ public sealed partial class Codegen
                 SetLocal(sym!, new PosVar(Snapshot(EvalPos(a.Right)))); return null;
             case ArrVar:
                 if (!a.IsKind(SyntaxKind.SimpleAssignmentExpression)) throw new UnsupportedException(a, "Only '=' works on array variables.");
-                if (sym is not ILocalSymbol) throw new UnsupportedException(a, "Static array fields cannot be reassigned (set their elements instead).");
+                if (sym is not ILocalSymbol) throw new UnsupportedException(a, $"{(sym is IParameterSymbol ? "Array parameters" : sym!.IsStatic ? "Static array fields" : "Array fields")} cannot be reassigned (set their elements instead).");
                 SetLocal(sym, ArrayValue(a.Right, sym.Name, ElemKind(((ILocalSymbol)sym).Type)));
                 return null;
             case BlockVar or RefVar or ButtonVar or TextVar or GuiVar or ItemVar:
@@ -1348,7 +1371,8 @@ public sealed partial class Codegen
                 if (and && rSetup.Count == 0) return r.Const switch { true => l, false => Cond.Of(false), _ => new(l.Parts.Concat(r.Parts).ToList(), null) };
                 // Short-circuit: evaluate the right side only when needed
                 string t = Materialize(l);
-                rSetup.Add(StoreCondCmd(t, r));
+                // (in an || the flag is already 0 here, so a compound right side only has to set it)
+                rSetup.AddRange(!and && Compound(r) ? new() { $"execute {string.Join(" ", r.Parts)} run scoreboard players set {t} 1" } : StoreCondCmds(t, r));
                 EmitGuarded($"if score {t} matches {(and ? 1 : 0)}", rSetup, and ? "and" : "or");
                 return Cond.Of($"if score {t} matches 1");
             }
@@ -1444,7 +1468,7 @@ public sealed partial class Codegen
     Cond Negate(Cond c)
     {
         if (c.Const is bool b) return Cond.Of(!b);
-        if (c.Parts.Count == 1)
+        if (!Compound(c))
         {
             var p = c.Parts[0];
             return Cond.Of(p.StartsWith("if ") ? "unless " + p[3..] : "if " + p[7..]);
@@ -1453,10 +1477,30 @@ public sealed partial class Codegen
     }
 
     string Materialize(Cond c) { var t = Temp(); StoreCond(t, c); return t; }
-    void StoreCond(string h, Cond c) => Emit(StoreCondCmd(h, c));
-    string StoreCondCmd(string h, Cond c) => c.Const is bool b
-        ? $"scoreboard players set {h} {(b ? 1 : 0)}"
-        : $"execute store success score {h} {string.Join(" ", c.Parts)}";
+    void StoreCond(string h, Cond c)
+    {
+        // the reset below must neither change what the condition reads nor be seen by others
+        if (Compound(c) && (volatileScores.Contains(h) || Reads(c, h))) SetHolder(h, new ScoreOp(Materialize(c)));
+        else cur.Sink.AddRange(StoreCondCmds(h, c));
+    }
+
+    /// 'execute store success … if A if B' stores nothing at all when A fails (only the last condition of a chain
+    /// reports its failure), so a condition of several parts resets the score first.
+    static List<string> StoreCondCmds(string h, Cond c) =>
+        c.Const is bool b ? new() { $"scoreboard players set {h} {(b ? 1 : 0)}" }
+        : Compound(c) ? new() { $"scoreboard players set {h} 0", $"execute {string.Join(" ", c.Parts)} run scoreboard players set {h} 1" }
+        : new() { $"execute store success score {h} {c.Parts[0]}" };
+
+    /// More than one execute subcommand (also a Check("…") string that contains several).
+    static bool Compound(Cond c) => c.Const == null && (c.Parts.Count != 1
+        || System.Text.RegularExpressions.Regex.IsMatch(c.Parts[0], @"^(?!if |unless )|\s(?:if|unless|as|at|positioned|rotated|facing|anchored|align|in|on)\s"));
+
+    static bool Reads(Cond c, string h)
+    {
+        int sp = h.IndexOf(' ');
+        string name = h[0] is '$' or '#' ? h[..sp] : h[(sp + 1)..];   // an entity's score: any use of the objective
+        return c.Parts.Any(p => p.Contains(name, StringComparison.Ordinal));
+    }
 
     // ================================================================ variables
     Var DeclaredVar(ExpressionSyntax e)
@@ -1496,6 +1540,8 @@ public sealed partial class Codegen
     EntVar GetEnt(ExpressionSyntax e)
     {
         if (IsCloneCall(e, out var src)) return CloneEntity(GetEnt(src), EntityTag("clone"));   // a temporary object
+        if (Intrinsic(cur.Model.GetSymbolInfo(e).Symbol) == "ray.entity")
+            return new EntVar(RayTag(RayOf(((MemberAccessExpressionSyntax)Unparen(e)).Expression).Id, "e")) { Spawned = true };
         var v = GetVar(e);
         // an [Entity] class derived from a display (class Inter : ItemDisplay) is a reference; the Entity members work on its selector
         if (v is RefVar rv && IsEntityType(cur.Model.GetTypeInfo(e).Type))
@@ -1542,12 +1588,13 @@ public sealed partial class Codegen
             if (inv.Expression is not MemberAccessExpressionSyntax { Expression: BaseExpressionSyntax }) sym = Devirtualize(sym, recvObj.Type);
             if (sym.IsAbstract) throw new UnsupportedException(inv, $"{recvObj.Type.Name} does not implement {sym.Name}.");
         }
-        var callee = recvObj != null ? GetMethodFor(sym, recvObj.Type, inv) : GetFn(sym, inv);
         var args = inv.ArgumentList.Arguments;
+        Dictionary<int, List<string>>? made = null;   // arrays created in the argument list
+        var callee = TakesArrays(sym) ? arrayCalls[inv] = ArrayFn(sym, recvObj?.Type, args, inv, recvObj, out made) : recvObj != null ? GetMethodFor(sym, recvObj.Type, inv) : GetFn(sym, inv);
         if (recvObj != null || callee.Params.Values.Any(p => p is ObjVar or NStrVar or NArrVar) || callee.RetVal != null)
         {
             if (IsRecursiveCall(callee.Sym)) throw new UnsupportedException(inv, "Recursive methods cannot take or return objects, NString or NArray yet.");
-            BindArgs(callee, sym, args, inv);
+            BindArgs(callee, sym, args, inv, made);
             if (recvObj != null) EmitObjCall(callee, sym, inv, recvObj);
             else { Emit($"function {callee.Path}"); CopyBackArgs(callee, sym, args); }
             if (!want || sym.ReturnsVoid || callee.RetVal != null) return null;
@@ -1565,7 +1612,8 @@ public sealed partial class Codegen
             // Arguments first (they may read the parameters this call overwrites), then save this frame
             var vals = new Operand?[args.Count];
             for (int i = 0; i < args.Count; i++)
-                if (callee.Params[ParamOf(sym, args, i).OriginalDefinition] is ScoreVar sv)
+                if (made != null && made.TryGetValue(i, out var fill)) cur.Sink.AddRange(fill);
+                else if (callee.Params[ParamOf(sym, args, i).OriginalDefinition] is ScoreVar sv)
                 {
                     if (sv.Kind == VK.Bool) { string t = Temp(); StoreCond(t, EvalCond(args[i].Expression)); vals[i] = new ScoreOp(t); }
                     else { var v = EvalNum(args[i].Expression, sv.Kind); vals[i] = v is ScoreOp so ? new ScoreOp(ToTemp(so)) : v; }
@@ -1579,6 +1627,7 @@ public sealed partial class Codegen
         for (int i = 0; i < args.Count; i++)
         {
             var p = ParamOf(sym, args, i);
+            if (!rec && !spill && made != null && made.TryGetValue(i, out var fill)) cur.Sink.AddRange(fill);
             switch (callee.Params[p.OriginalDefinition])
             {
                 case ScoreVar sv: if (!rec && !spill) AssignHolder(sv, args[i].Expression); break;
@@ -1687,6 +1736,7 @@ public sealed partial class Codegen
                 usesWorldSpawn = true;
                 return new Pos($"at @e[type=minecraft:marker,tag={WorldSpawnTag},limit=1]", "~", "~", "~");
             case "pos.here": return Pos.Here;
+            case "ray.pos" or "ray.blockpos" or "ray.front": return RayPos(Intrinsic(sym)!, ((MemberAccessExpressionSyntax)e).Expression);
             case "entity.pos": return new Pos($"at {Sel(GetEnt(((MemberAccessExpressionSyntax)e).Expression))}", "~", "~", "~");
             case "ent.pos": return new Pos($"at {(e is MemberAccessExpressionSyntax pm ? GetRef(pm.Expression) : ThisRef(e)).Selector}", "~", "~", "~");
             case "player.pos": return new Pos($"at {SelWith(GetRef(((MemberAccessExpressionSyntax)e).Expression).Selector, "limit=1")}", "~", "~", "~");

@@ -1,0 +1,32 @@
+use RayLib;
+use PlayerLib;
+static RayHit kept;
+[Tick] static void T() {
+    RayHit none;
+    RayHit far = Ray.Cast(Player.Self, 999);
+    Ray.Cast(Player.Self, 10);
+}
+static void Later() {
+    RayHit hit = Ray.Cast(Player.Self, 10);
+    Wait(5);
+    if (hit.Hit) m.Console.WriteLine("late");
+}
+static int depth = 0;
+static void Again() {
+    RayHit back = Ray.Cast(Player.Self, 10);
+    if (back.Hit && depth++ < 3) Again();
+    if (back.IsBlock) m.Console.WriteLine("replaced by now");
+}
+static void Timed() {
+    RayHit old = Ray.Cast(Player.Self, 10);
+    Player.All.Run(() => { if (old.Hit) m.Console.WriteLine("fine: runs at once"); });
+    TimeLib.Timer.After(3, () => { if (old.Hit) m.Console.WriteLine("late"); });
+}
+public static void Main() { Later(); Again(); Timed(); }
+// @error RayHit
+// @error none needs a value
+// @error The range must be 1 to 256 blocks
+// @error Keep the result of the cast
+// @error cannot be used after a Wait()
+// @error cannot be used after a recursive call
+// @error cannot be used in a lambda that runs later

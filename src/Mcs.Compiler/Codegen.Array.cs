@@ -43,10 +43,110 @@ public sealed partial class Codegen
         var sym = cur.Model.GetSymbolInfo(e).Symbol;
         if (sym == null) return null;
         if (cur.Locals.TryGetValue(sym, out var v)) return v as ArrVar;
+        if (sym is IFieldSymbol { IsStatic: false, Type: IArrayTypeSymbol } of && IsUserClass(of.ContainingType)) return ObjField(e, of) as ArrVar;
         return sym is IFieldSymbol f && arrFields.TryGetValue(f, out var a) ? a : null;
     }
 
-    ArrVar GetArr(ExpressionSyntax e) => ArrOf(e) ?? throw new UnsupportedException(e, "Expected an array variable.");
+    ArrVar GetArr(ExpressionSyntax e) => ArrOf(e) ?? throw new UnsupportedException(e, ArrayOf(Unparen(e)) is IFieldSymbol t
+        ? $"{t.Name} is a compile-time table (static readonly): it has no scores to pass on. Remove 'readonly' to use it as an array."
+        : "Expected an array variable.");
+
+    // ---------------------------------------------------------------- array parameters
+    // A method with array parameters is compiled once per combination of arrays it is called with: inside the copy the
+    // parameter simply is the caller's array. Nothing is copied, writes reach the caller (like in C#), and constant
+    // indexes and Length stay compile-time.
+    readonly Dictionary<IMethodSymbol, BaseMethodDeclarationSyntax> arrayFns = new(SymbolEqualityComparer.Default);
+    readonly Dictionary<IMethodSymbol, List<(INamedTypeSymbol? type, string arrays, FnInfo fn)>> arrayInstances = new(SymbolEqualityComparer.Default);
+    readonly Dictionary<InvocationExpressionSyntax, FnInfo> arrayCalls = new();   // the copy a call ran last (for its result)
+    const int MaxArrayInstances = 256;
+
+    static bool TakesArrays(IMethodSymbol m) => m.Parameters.Any(p => p.Type is IArrayTypeSymbol);
+
+    /// Methods with array parameters are not functions of their own: nothing but a call can run them.
+    void RegisterArrayFn(IMethodSymbol sym, MethodDeclarationSyntax md)
+    {
+        foreach (var p in sym.Parameters)
+            if (p.Type is IArrayTypeSymbol at && at.ElementType is not ITypeParameterSymbol && Kind(at) != VK.Array)
+                throw new UnsupportedException(md, $"Unsupported array type: {at} {p.Name}. Array parameters hold int, bool, Milli or Q16 (NArray<NString> for runtime strings).");
+        if (HasAttr(sym, "TickAttribute") || HasAttr(sym, "LoadAttribute") || IsEventMethod(sym))
+            throw new UnsupportedException(md, $"{sym.Name} is run by Minecraft, so it cannot take an array.");
+        arrayFns[sym] = md;
+    }
+
+    /// The fields that lead from an object to an array it holds (b, b.inner.xs → [inner, xs]), or null.
+    static List<string>? PathTo(ObjVar o, ArrVar a)
+    {
+        foreach (var (name, v) in o.Fields)
+        {
+            if (v is ArrVar x && x.Base == a.Base) return [name];
+            if (v is ObjVar inner && PathTo(inner, a) is { } rest) return [name, .. rest];
+        }
+        return null;
+    }
+
+    /// The copy of a method for the arrays in this call. made: the commands that fill arrays created in the argument list
+    /// (by argument), to be run when their turn comes.
+    FnInfo ArrayFn(IMethodSymbol m, INamedTypeSymbol? type, SeparatedSyntaxList<ArgumentSyntax> args, SyntaxNode at, ObjVar? recv, out Dictionary<int, List<string>> made)
+    {
+        made = new();
+        var c = ConcreteMethod(m);
+        if (c.OriginalDefinition.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() is not BaseMethodDeclarationSyntax decl)
+            throw new UnsupportedException(at, $"'{m.Name}' cannot be used in MC#.");
+        if (type != null && SymbolEqualityComparer.Default.Equals(c.ContainingType, type)) type = null;
+        var bound = new Dictionary<string, ArrVar>();
+        var inside = new Dictionary<string, (string owner, List<string> path)>();
+        foreach (var p in c.Parameters)
+        {
+            if (p.Type is not IArrayTypeSymbol pt) continue;
+            if (Kind(pt) != VK.Array) throw new UnsupportedException(at, $"Unsupported array type: {pt} {p.Name}. Array parameters hold int, bool, Milli or Q16.");
+            var given = Enumerable.Range(0, args.Count).Where(i => ParamOf(m, args, i).Name == p.Name).Select(i => args[i].Expression).ToList();
+            if (given.Count == 0 && !p.IsParams) throw new UnsupportedException(at, $"{m.Name}: the array {p.Name} needs a value.");
+            ArrVar a = null!;
+            var cmds = Capture(() => a = p.IsParams && !(given.Count == 1 && (cur.Model.GetTypeInfo(given[0]).Type is IArrayTypeSymbol || given[0] is CollectionExpressionSyntax))
+                ? NewArray(p.Name, given, ElemKind(pt), at)
+                : ArrayValue(Unparen(given[0]), p.Name, ElemKind(pt)));
+            if (cmds.Count > 0) made[Enumerable.Range(0, args.Count).First(i => ParamOf(m, args, i).Name == p.Name)] = cmds;
+            // the callee's copy works on this very array, but the calls in between would overwrite an array of this method
+            if (IsRecursiveCall(m.OriginalDefinition) && (a.Base.StartsWith($"${cur.Info.Prefix}.", StringComparison.Ordinal) || a.Base.StartsWith($"${cur.Info.Prefix}#", StringComparison.Ordinal)))
+                throw new UnsupportedException(at, "A recursive call can pass on a static array or an array parameter, but not an array created in this method (every level would need its own copy). Use a static array.");
+            // An array of an object that is passed too: the callee works on a copy of that object and writes it back, so
+            // the parameter has to be the array in the callee's copy.
+            if (recv != null && PathTo(recv, a) is { } rp) inside[p.Name] = ("this", rp);
+            else
+                for (int i = 0; i < args.Count && !inside.ContainsKey(p.Name); i++)
+                    if (Unparen(args[i].Expression) is IdentifierNameSyntax or MemberAccessExpressionSyntax or ThisExpressionSyntax
+                        && Kind(SubstType(ParamOf(m, args, i).Type)) == VK.Obj && PathTo(GetObj(args[i].Expression), a) is { } op)
+                        inside[p.Name] = (ParamOf(m, args, i).Name, op);
+            bound[p.Name] = inside.TryGetValue(p.Name, out var own) ? new ArrVar($"${own.owner}.{string.Join(".", own.path)}", a.Length, a.Elem) : a;
+        }
+        string key = string.Join("|", bound.Values.Select(a => a.Base));
+        if (!arrayInstances.TryGetValue(c, out var list)) arrayInstances[c] = list = new();
+        foreach (var x in list)
+            if (x.arrays == key && SymbolEqualityComparer.Default.Equals(x.type, type)) return x.fn;
+        if (IsTemplate(c.OriginalDefinition) && decl.DescendantNodes().OfType<InvocationExpressionSyntax>()
+                .Any(i => SymbolEqualityComparer.Default.Equals((comp.GetSemanticModel(decl.SyntaxTree).GetSymbolInfo(i).Symbol as IMethodSymbol)?.OriginalDefinition, c.OriginalDefinition)))
+            throw new UnsupportedException(decl, $"Recursive generic methods are not supported ({c.Name}).");
+        if (list.Count >= MaxArrayInstances) throw new UnsupportedException(at, $"{m.Name} is called with more than {MaxArrayInstances} different arrays; it is compiled once for each. Use an NArray<T> instead.");
+        var fn = MakeFn(c, decl, type, bound);
+        foreach (var (name, (owner, path)) in inside)
+        {
+            Var v = owner == "this" ? fn.ThisObj! : fn.Params.First(x => x.Key.Name == owner).Value;
+            foreach (var f in path) v = ((ObjVar)v).Fields[f];
+            fn.Params[fn.Params.Keys.First(x => x.Name == name)] = v;
+            if (owner == "this") mutatesThis[fn] = true;
+        }
+        list.Add((type, key, fn));
+        pendingFns.Enqueue(fn);
+        return fn;
+    }
+
+    /// $static.grid → grid, $main.a → main_a: the part of a function name that tells which array it works on.
+    static string ArrayKey(ArrVar a)
+    {
+        string s = a.Base.TrimStart('$');
+        if (s.StartsWith("static.", StringComparison.Ordinal)) s = s[7..];
+        return System.Text.RegularExpressions.Regex.Replace(s.ToLowerInvariant(), "[^a-z0-9]+", "_").Trim('_');
+    }
 
     // ---------------------------------------------------------------- creation
     /// Elements of an array initializer, or the size of `new T[n]`.
@@ -103,14 +203,16 @@ public sealed partial class Codegen
         int n = size != null
             ? CheckLength(EvalNum(size, VK.Int) is ConstOp c ? c.Value : throw new UnsupportedException(size, "The array length must be a compile-time constant."), size)
             : CheckLength(items!.Count, init);
-        string h = UniqueHolder(name);
-        var a = new ArrVar(h[..h.LastIndexOf(' ')], n, elem);
-        for (int i = 0; i < n; i++)
-        {
-            var ev = new ScoreVar(ElemHolder(a, i, init), elem);
-            if (items == null) Emit($"scoreboard players set {ev.Holder} 0");
-            else AssignHolder(ev, items[i]);
-        }
+        if (items != null) return NewArray(name, items, elem, init);
+        var a = new ArrVar(BaseOf(UniqueHolder(name)), n, elem);
+        for (int i = 0; i < n; i++) Emit($"scoreboard players set {ElemHolder(a, i, init)} 0");
+        return a;
+    }
+
+    ArrVar NewArray(string name, IReadOnlyList<ExpressionSyntax> items, VK elem, SyntaxNode at)
+    {
+        var a = new ArrVar(BaseOf(UniqueHolder(name)), CheckLength(items.Count, at), elem);
+        for (int i = 0; i < items.Count; i++) AssignHolder(new ScoreVar(ElemHolder(a, i, at), elem), items[i]);
         return a;
     }
 
