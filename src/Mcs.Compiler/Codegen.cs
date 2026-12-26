@@ -1938,6 +1938,9 @@ public sealed partial class Codegen
     EntVar Receiver(InvocationExpressionSyntax inv) =>
         inv.Expression is MemberAccessExpressionSyntax ma ? GetEnt(ma.Expression) : throw new UnsupportedException(inv, "No entity receiver.");
 
+    /// The position of a block: whole coordinates without a decimal point.
+    Pos EvalBlockPos(ExpressionSyntax e) => EvalPos(e).Block;
+
     /// Turns a Position expression into a compile-time position (execute context + coordinates).
     Pos EvalPos(ExpressionSyntax e)
     {
@@ -1961,10 +1964,15 @@ public sealed partial class Codegen
                 {
                     // beyond ±2147483 a coordinate does not fit in a Milli: constants are written as they are (to 1/1000), ints stay ints
                     if (cur.Model.GetConstantValue(args[i].Expression) is { HasValue: true, Value: double or float or int or long } cv
-                        && System.Convert.ToDouble(cv.Value) is var exact && Math.Abs(exact) < 1e12) { coords[i] = Fmt(Math.Round(exact, 3)); continue; }
+                        && System.Convert.ToDouble(cv.Value) is var exact && Math.Abs(exact) < 1e12)
+                    {
+                        exact = Math.Round(exact, 3);
+                        coords[i] = i != 1 && cv.Value is double or float ? Pos.Exact(exact) : Fmt(exact);
+                        continue;
+                    }
                     var k = Kind(cur.Model.GetTypeInfo(args[i].Expression).Type) == VK.Int ? VK.Int : VK.Fixed;
                     var op = EvalNum(args[i].Expression, k);
-                    if (op is ConstOp c) coords[i] = Fmt(c.Value / (double)ScaleOf(k));
+                    if (op is ConstOp c) coords[i] = i != 1 && k != VK.Int ? Pos.Exact(c.Value / (double)ScaleOf(k)) : Fmt(c.Value / (double)ScaleOf(k));
                     else { string n = $"p{refCounter++}"; margs.Add((n, op, k)); coords[i] = $"$({n})"; }
                 }
                 return new Pos("", coords[0], coords[1], coords[2]) { Args = margs.ToArray() };

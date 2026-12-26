@@ -30,7 +30,7 @@ const en = {
       ['compiling.md', 'optimization', 'Fewer commands for arithmetic', 'The compiler looks for the cheapest way to write int expressions: a * b + a * c takes 3 commands instead of 5.'],
       ['compiling.md', 'optimization', 'Fixed-point math computed once', 'The same Milli or Q16 product, quotient or sine is not computed again while its values stay the same.'],
       ['compiling.md', 'optimization', 'Unused variables cost nothing', 'Local variables that nothing reads are left out of the datapack. Build with -O0 to see them while debugging.'],
-      ['libraries.md', 'nbtlib', 'Since 3.6: storage paths made at run time', 'Storage.Set($"b.k{x}", 7) works (1.20.2+), and [Macro] methods take arguments from /function.'],
+      ['libraries.md', 'interaction', '3.7.1: clicks and exact coordinates', 'box.Clicker finds the player after box.Clicked(), and new Position(8.0, 64, 4.0) is exactly 8.0, not the middle of the block.'],
     ],
     readTitle: 'Read the docs',
     entries: [
@@ -71,7 +71,7 @@ const ko = {
       ['compiling.md', '최적화', '더 적은 명령으로 하는 계산', '컴파일러가 int 식을 가장 적은 명령으로 쓰는 방법을 찾습니다. a * b + a * c는 명령 5개가 아니라 3개입니다.'],
       ['compiling.md', '최적화', '고정소수점 계산은 한 번만', '값이 그대로면 같은 Milli, Q16 곱셈과 나눗셈, 사인을 다시 계산하지 않습니다.'],
       ['compiling.md', '최적화', '안 쓰는 변수는 비용이 없습니다', '아무도 읽지 않는 지역 변수는 데이터팩에 쓰지 않습니다. 디버깅할 때 값을 보려면 -O0으로 빌드하세요.'],
-      ['libraries.md', 'nbtlib', '3.6부터: 실행 중에 정해지는 저장소 경로', 'Storage.Set($"b.k{x}", 7)처럼 쓸 수 있고(1.20.2+), [Macro] 메서드는 /function에서 인자를 받습니다.'],
+      ['libraries.md', 'interaction', '3.7.1: 클릭과 정확한 좌표', 'box.Clicked() 뒤에도 box.Clicker가 플레이어를 찾고, new Position(8.0, 64, 4.0)은 블록 가운데가 아니라 정확히 8.0입니다.'],
     ],
     readTitle: '문서 읽기',
     entries: [

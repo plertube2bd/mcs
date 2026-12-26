@@ -1,0 +1,34 @@
+// Interaction.Clicked() / Attacked() and the player who did it. A click stays readable after Clicked() has seen it:
+// removing it from the entity would also remove the player that Clicker (execute on target) finds.
+// @mc 1.20.1-26.4.1
+// @do 0 join Steve
+// @do 0 join Alex
+// @do 2 interact Steve box
+// @do 4 attack Alex box
+// @do 6 interact Alex box
+// @do 8 interact Steve crate
+// @ticks 10
+use EntityLib;
+use PlayerLib;
+
+static Interaction box;
+m.MountEntity(box, "box");
+
+public static void Main() {
+    // asm: the @do actions need tags with fixed names from the start
+    asm summon minecraft:interaction 0 64 0 {Tags:["box"]}
+    asm summon minecraft:interaction 3 64 0 {Tags:["crate"]}
+}
+
+[Tick] static void Check() {
+    // each click counts once
+    if (box.Clicked()) box.Clicker.SendMessage("clicked");
+    if (box.Attacked()) box.Attacker.SendMessage("attacked");
+}
+
+[Load] static void Later() {
+    Wait(9);
+    // the last player, without a new click
+    box.Clicker.SendMessage("last click");
+    box.Attacker.SendMessage("last attack");
+}

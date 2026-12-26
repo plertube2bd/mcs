@@ -12,6 +12,7 @@ Players only exist when a script adds them. An action runs at the start of its t
   reload (runs #load again) · join NAME · leave NAME · die NAME · respawn NAME · kill NAME (NAME killed something)
   use NAME ITEM (used / right-clicked an item) · stat NAME CRITERION [N] · trigger NAME OBJECTIVE [set|add N]
   click NAME (right-click with the held item) · hold NAME SLOT (select an inventory slot) · offhand NAME SLOT (swap into the off hand)
+  interact NAME TAG / attack NAME TAG (right-click / hit the interaction entities with this tag)
   move NAME X Y Z (put the player there; feet position) · look NAME YAW PITCH (turn the player: yaw 0 = south, 90 = west; pitch -90 = up)
 Players have an inventory: /give fills it (NBT and item-component syntax), and `if items` / `nbt={SelectedItem:…}` read it.
 
@@ -1061,7 +1062,8 @@ class Sim:
         return tuple(v1[i] * fwd + v2[i] * up + v3[i] * left for i in range(3))
 
     def coords(self, toks, c, h):
-        """Three coordinates (absolute, ~relative or ^local) → an absolute (x, y, z)."""
+        """Three coordinates (absolute, ~relative or ^local) → an absolute (x, y, z). As in the game, an absolute x or z
+        without a decimal point is the middle of the block (8 → 8.5); block positions round down, so it does not matter there."""
         if toks[0].startswith('^') or toks[1].startswith('^') or toks[2].startswith('^'):
             if not all(k.startswith('^') for k in toks):
                 raise CommandError('cannot mix world and local coordinates')
@@ -1070,8 +1072,11 @@ class Sim:
             dx, dy, dz = self.local_offset(h, left, up, fwd, self.pack.format >= 129)
             return (h.x + dx, h.y + oy + dy, h.z + dz)
         out = []
-        for k, base in zip(toks, (h.x, h.y, h.z)):
-            out.append(base + (float(k[1:]) if len(k) > 1 else 0.0) if k.startswith('~') else float(k))
+        for i, (k, base) in enumerate(zip(toks, (h.x, h.y, h.z))):
+            if k.startswith('~'):
+                out.append(base + (float(k[1:]) if len(k) > 1 else 0.0))
+            else:
+                out.append(float(k) + (0.5 if i != 1 and re.fullmatch(r'-?\d+', k) else 0.0))
         return tuple(out)
 
     @staticmethod
@@ -1122,6 +1127,14 @@ class Sim:
                     test = lambda c, p, rl=t[i + 3], pa=t[i + 4]: (nbt_matches(Snbt.parse(pa), self.storage.get(rl, {})) if pa.startswith('{')
                                                                   else nbt_get(self.storage.get(rl, {}), pa) is not None)
                     i += 5
+                elif kind == 'data' and t[i + 2] == 'entity' and re.match(r'(interaction|attack)\b', t[selector_at(t, i + 3)[1]]):
+                    # the clicks an interaction entity remembers (other entity NBT is not simulated here)
+                    sel, j = selector_at(t, i + 3)
+                    key, brace, pattern = t[j].partition('{')
+                    def test(c, p, sel=sel, key=key, pattern=Snbt.parse(brace + pattern) if brace else None):
+                        found = [nbt_get(e.nbt(), key) for e in self.select_at(sel, c, p)]
+                        return any(v is not None and (pattern is None or nbt_matches(pattern, v)) for v in found)
+                    i = j + 1
                 elif kind == 'items' and t[i + 2] == 'entity':
                     sel, j = selector_at(t, i + 3)
                     slot, pred = t[j], t[j + 1]
@@ -1209,6 +1222,18 @@ class Sim:
                 def al(h, axes):
                     return h._replace(**{a: float(math.floor(getattr(h, a))) for a in axes})
                 ctxs = [(c, al(self.here_of(c, p), t[i + 1])) for c, p in ctxs]
+                i += 2
+            elif w == 'on' and t[i + 1] in ('target', 'attacker'):
+                # interaction entities: the player who clicked / hit it last; other entities have no targets here and stay
+                key = 'interaction' if t[i + 1] == 'target' else 'attack'
+                new = []
+                for c, p in ctxs:
+                    if c is None or c.type != 'minecraft:interaction':
+                        new.append((c, p))
+                        continue
+                    who = nbt_get(c.data, key + '.player')
+                    new.extend((e, self.here_of(c, p)) for e in self.entities if e.is_player and e.name == who)
+                ctxs = new
                 i += 2
             elif w in ('in', 'on'):
                 i += 2
@@ -1397,6 +1422,10 @@ class Sim:
                     for rw in hits:
                         self.run_function(rw, p)
                     break
+        elif verb in ('interact', 'attack'):  # the game stores the UUID of the player; here it is the name
+            for e in self.entities:
+                if e.type == 'minecraft:interaction' and w[2] in e.tags:
+                    e.data['interaction' if verb == 'interact' else 'attack'] = {'player': name, 'timestamp': self.tick + 1}
         elif verb == 'move':
             p.data['Pos'] = [float(w[2]), float(w[3]), float(w[4])]
         elif verb == 'look':

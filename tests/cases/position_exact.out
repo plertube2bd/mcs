@@ -1,0 +1,160 @@
+=== format 26 ===
+[t0] > kill @e[type=minecraft:marker,tag=mcs.position_exact.spawn]
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["mcs.position_exact.spawn"]}
+[t0] > summon minecraft:marker 8.0 -37.76 4.47 {Tags:["mcs.position_exact.r0","mcs.position_exact.owned"]}
+[t0] [Server] exact
+[t0] > tp @e[tag=mcs.position_exact.r0,limit=1] 8 64 -3
+[t0] [Server] middle
+[t0] > tp @e[tag=mcs.position_exact.r0,limit=1] -8.0 64 0.0
+[t0] [Server] negative
+[t0] > tp @s ~ ~ ~ ~ ~
+[t0] > summon minecraft:marker 5.0 1 0 {Tags:["mcs.position_exact.owned"]}
+[t0] > summon minecraft:marker 5.0 1 0 {Tags:["mcs.position_exact.owned"]}
+[t0] > summon minecraft:marker 2.0 64.5 3.0 {Tags:["mcs.position_exact.owned"]}
+[t0] > summon minecraft:marker 2 64 2 {Tags:["mcs.position_exact.owned"]}
+[t0] at
+[t0] chain
+[t0] > playsound minecraft:block.note_block.bit master @a 4.0 64 4.0 1 1
+[t0] > particle minecraft:flame 0.5 64 0.5 0 0 0 0 1
+[t0] > particle minecraft:flame 1.0 64 0.5 0 0 0 0 1
+[t0] > particle minecraft:flame 1.5 64 0.5 0 0 0 0 1
+[t0] > particle minecraft:flame 0.0 64 0.0 0 0 0 0 1
+[t0] > particle minecraft:flame 1.0 64 0.0 0 0 0 0 1
+[t0] > particle minecraft:flame 2.0 64 0.0 0 0 0 0 1
+[t0] > particle minecraft:flame 6.0 64 5.0 0 0 0 0 1
+[t0] > particle minecraft:flame 5.0 64 6.0 0 0 0 0 1
+[t0] > particle minecraft:flame 4.0 64 5.0 0 0 0 0 1
+[t0] > particle minecraft:flame 5.0 64 4.0 0 0 0 0 1
+[t0] > setblock 8 64 -4 minecraft:stone
+[t0] > setblock 9 64 -4 minecraft:stone
+[t0] > fill 8 64 -4 9 65 -3 minecraft:stone
+[t0] > execute store success score $main#t3 mcs.position_exact if block 8 64 -4 minecraft:stone
+[t0] > clone 8 64 -4 9 65 -3 20 64 0
+[t0] > data merge block 8 64 -4 {Lock:"key"}
+[t0] > spawnpoint @a 8 64 -4
+[t0] > setworldspawn 8 64 -4
+[t0] > forceload add 8 -4
+[t1] > kill @e[type=minecraft:marker,tag=mcs.position_exact.spawn]
+[t1] > summon minecraft:marker ~ ~ ~ {Tags:["mcs.position_exact.spawn"]}
+[t1] > forceload remove ~ ~
+=== format 48 ===
+[t0] > kill @e[type=minecraft:marker,tag=mcs.position_exact.spawn]
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["mcs.position_exact.spawn"]}
+[t0] > summon minecraft:marker 8.0 -37.76 4.47 {Tags:["mcs.position_exact.r0","mcs.position_exact.owned"]}
+[t0] [Server] exact
+[t0] > tp @e[tag=mcs.position_exact.r0,limit=1] 8 64 -3
+[t0] [Server] middle
+[t0] > tp @e[tag=mcs.position_exact.r0,limit=1] -8.0 64 0.0
+[t0] [Server] negative
+[t0] > tp @s ~ ~ ~ ~ ~
+[t0] > summon minecraft:marker 5.0 1 0 {Tags:["mcs.position_exact.owned"]}
+[t0] > summon minecraft:marker 5.0 1 0 {Tags:["mcs.position_exact.owned"]}
+[t0] > summon minecraft:marker 2.0 64.5 3.0 {Tags:["mcs.position_exact.owned"]}
+[t0] > summon minecraft:marker 2 64 2 {Tags:["mcs.position_exact.owned"]}
+[t0] at
+[t0] chain
+[t0] > playsound minecraft:block.note_block.bit master @a 4.0 64 4.0 1 1
+[t0] > particle minecraft:flame 0.5 64 0.5 0 0 0 0 1
+[t0] > particle minecraft:flame 1.0 64 0.5 0 0 0 0 1
+[t0] > particle minecraft:flame 1.5 64 0.5 0 0 0 0 1
+[t0] > particle minecraft:flame 0.0 64 0.0 0 0 0 0 1
+[t0] > particle minecraft:flame 1.0 64 0.0 0 0 0 0 1
+[t0] > particle minecraft:flame 2.0 64 0.0 0 0 0 0 1
+[t0] > particle minecraft:flame 6.0 64 5.0 0 0 0 0 1
+[t0] > particle minecraft:flame 5.0 64 6.0 0 0 0 0 1
+[t0] > particle minecraft:flame 4.0 64 5.0 0 0 0 0 1
+[t0] > particle minecraft:flame 5.0 64 4.0 0 0 0 0 1
+[t0] > setblock 8 64 -4 minecraft:stone
+[t0] > setblock 9 64 -4 minecraft:stone
+[t0] > fill 8 64 -4 9 65 -3 minecraft:stone
+[t0] > execute store success score $main#t3 mcs.position_exact if block 8 64 -4 minecraft:stone
+[t0] > clone 8 64 -4 9 65 -3 20 64 0
+[t0] > data merge block 8 64 -4 {Lock:"key"}
+[t0] > spawnpoint @a 8 64 -4
+[t0] > setworldspawn 8 64 -4
+[t0] > forceload add 8 -4
+[t1] > kill @e[type=minecraft:marker,tag=mcs.position_exact.spawn]
+[t1] > summon minecraft:marker ~ ~ ~ {Tags:["mcs.position_exact.spawn"]}
+[t1] > forceload remove ~ ~
+=== format 88 ===
+[t0] > forceload add ~ ~
+[t0] > kill @e[type=minecraft:marker,tag=mcs.position_exact.spawn]
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["mcs.position_exact.spawn"]}
+[t0] > summon minecraft:marker 8.0 -37.76 4.47 {Tags:["mcs.position_exact.r0","mcs.position_exact.owned"]}
+[t0] [Server] exact
+[t0] > tp @e[tag=mcs.position_exact.r0,limit=1] 8 64 -3
+[t0] [Server] middle
+[t0] > tp @e[tag=mcs.position_exact.r0,limit=1] -8.0 64 0.0
+[t0] [Server] negative
+[t0] > tp @s ~ ~ ~ ~ ~
+[t0] > summon minecraft:marker 5.0 1 0 {Tags:["mcs.position_exact.owned"]}
+[t0] > summon minecraft:marker 5.0 1 0 {Tags:["mcs.position_exact.owned"]}
+[t0] > summon minecraft:marker 2.0 64.5 3.0 {Tags:["mcs.position_exact.owned"]}
+[t0] > summon minecraft:marker 2 64 2 {Tags:["mcs.position_exact.owned"]}
+[t0] at
+[t0] chain
+[t0] > playsound minecraft:block.note_block.bit master @a 4.0 64 4.0 1 1
+[t0] > particle minecraft:flame 0.5 64 0.5 0 0 0 0 1
+[t0] > particle minecraft:flame 1.0 64 0.5 0 0 0 0 1
+[t0] > particle minecraft:flame 1.5 64 0.5 0 0 0 0 1
+[t0] > particle minecraft:flame 0.0 64 0.0 0 0 0 0 1
+[t0] > particle minecraft:flame 1.0 64 0.0 0 0 0 0 1
+[t0] > particle minecraft:flame 2.0 64 0.0 0 0 0 0 1
+[t0] > particle minecraft:flame 6.0 64 5.0 0 0 0 0 1
+[t0] > particle minecraft:flame 5.0 64 6.0 0 0 0 0 1
+[t0] > particle minecraft:flame 4.0 64 5.0 0 0 0 0 1
+[t0] > particle minecraft:flame 5.0 64 4.0 0 0 0 0 1
+[t0] > setblock 8 64 -4 minecraft:stone
+[t0] > setblock 9 64 -4 minecraft:stone
+[t0] > fill 8 64 -4 9 65 -3 minecraft:stone
+[t0] > execute store success score $main#t3 mcs.position_exact if block 8 64 -4 minecraft:stone
+[t0] > clone 8 64 -4 9 65 -3 20 64 0
+[t0] > data merge block 8 64 -4 {Lock:"key"}
+[t0] > spawnpoint @a 8 64 -4
+[t0] > setworldspawn 8 64 -4
+[t0] > forceload add 8 -4
+[t1] > forceload remove ~ ~
+[t1] > kill @e[type=minecraft:marker,tag=mcs.position_exact.spawn]
+[t1] > summon minecraft:marker ~ ~ ~ {Tags:["mcs.position_exact.spawn"]}
+[t1] > forceload add ~ ~
+=== format 101 ===
+[t0] > forceload add ~ ~
+[t0] > kill @e[type=minecraft:marker,tag=mcs.position_exact.spawn]
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["mcs.position_exact.spawn"]}
+[t0] > summon minecraft:marker 8.0 -37.76 4.47 {Tags:["mcs.position_exact.r0","mcs.position_exact.owned"]}
+[t0] [Server] exact
+[t0] > tp @e[tag=mcs.position_exact.r0,limit=1] 8 64 -3
+[t0] [Server] middle
+[t0] > tp @e[tag=mcs.position_exact.r0,limit=1] -8.0 64 0.0
+[t0] [Server] negative
+[t0] > tp @s ~ ~ ~ ~ ~
+[t0] > summon minecraft:marker 5.0 1 0 {Tags:["mcs.position_exact.owned"]}
+[t0] > summon minecraft:marker 5.0 1 0 {Tags:["mcs.position_exact.owned"]}
+[t0] > summon minecraft:marker 2.0 64.5 3.0 {Tags:["mcs.position_exact.owned"]}
+[t0] > summon minecraft:marker 2 64 2 {Tags:["mcs.position_exact.owned"]}
+[t0] at
+[t0] chain
+[t0] > playsound minecraft:block.note_block.bit master @a 4.0 64 4.0 1 1
+[t0] > particle minecraft:flame 0.5 64 0.5 0 0 0 0 1
+[t0] > particle minecraft:flame 1.0 64 0.5 0 0 0 0 1
+[t0] > particle minecraft:flame 1.5 64 0.5 0 0 0 0 1
+[t0] > particle minecraft:flame 0.0 64 0.0 0 0 0 0 1
+[t0] > particle minecraft:flame 1.0 64 0.0 0 0 0 0 1
+[t0] > particle minecraft:flame 2.0 64 0.0 0 0 0 0 1
+[t0] > particle minecraft:flame 6.0 64 5.0 0 0 0 0 1
+[t0] > particle minecraft:flame 5.0 64 6.0 0 0 0 0 1
+[t0] > particle minecraft:flame 4.0 64 5.0 0 0 0 0 1
+[t0] > particle minecraft:flame 5.0 64 4.0 0 0 0 0 1
+[t0] > setblock 8 64 -4 minecraft:stone
+[t0] > setblock 9 64 -4 minecraft:stone
+[t0] > fill 8 64 -4 9 65 -3 minecraft:stone
+[t0] > execute store success score $main#t3 mcs.position_exact if block 8 64 -4 minecraft:stone
+[t0] > clone 8 64 -4 9 65 -3 20 64 0
+[t0] > data merge block 8 64 -4 {Lock:"key"}
+[t0] > spawnpoint @a 8 64 -4
+[t0] > setworldspawn 8 64 -4
+[t0] > forceload add 8 -4
+[t1] > forceload remove ~ ~
+[t1] > kill @e[type=minecraft:marker,tag=mcs.position_exact.spawn]
+[t1] > summon minecraft:marker ~ ~ ~ {Tags:["mcs.position_exact.spawn"]}
+[t1] > forceload add ~ ~

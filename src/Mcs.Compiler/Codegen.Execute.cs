@@ -105,7 +105,7 @@ public sealed partial class Codegen
             {
                 string block = BlockArg(Arg(0), name.EndsWith("obj"));
                 string kw = name.StartsWith("xc.if") ? "if" : "unless";
-                var p = EvalPos(Arg(1));
+                var p = EvalBlockPos(Arg(1));
                 if (p.Prefix.Length == 0)
                 {
                     if (p.Args.Length > 0) pos = p;

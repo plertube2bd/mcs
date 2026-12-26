@@ -88,7 +88,7 @@ m.Console.WriteLine($"UUID: {string.Join("", x.uuid)}");
 | 표현식 | 의미 |
 |---|---|
 | `GetWorldSpawn()` | 월드 스폰 지점 |
-| `new Position(x, y, z)` | 절대 좌표 (상수) |
+| `new Position(x, y, z)` | 절대 좌표 (상수). 명령어와 같이 정수 `x`, `z`는 블록 가운데를 뜻합니다: `8`은 8.5, `8.0`은 정확히 8 |
 | `Position.Here` | 현재 실행 위치 |
 | `entity.Position`, `player.Position` | 해당 엔티티/플레이어의 위치 |
 | `pos.Offset(dx, dy, dz)` | `pos`에서 오프셋만큼 이동한 위치 (상수) |
@@ -270,7 +270,7 @@ if (box.Clicked()) box.Clicker.SendMessage("Hi!");    // 마지막 확인 이후
 if (box.Attacked()) box.Attacker.SendMessage("Ouch"); // 좌클릭
 ```
 
-`Clicker` / `Attacker`는 `Player` 참조입니다(`execute on target` / `on attacker`).
+`Clicker` / `Attacker`는 `Player` 참조입니다(`execute on target` / `on attacker`). 마지막으로 클릭한 플레이어이며, `Clicked()` / `Attacked()`가 클릭을 지운 뒤에도 읽을 수 있습니다. 지울 때는 클릭의 `timestamp`를 0으로 바꾸고, 엔티티의 `interaction` / `attack` 데이터는 남겨 둡니다.
 
 ---
 

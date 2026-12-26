@@ -266,7 +266,7 @@ public sealed partial class Codegen
         if (name == "clip.paste")
         {
             var clip = EvalCtObj(recvExpr) as ClipVar ?? throw new UnsupportedException(recvExpr, "Expected a Clipboard.");
-            return Clone(clip.Src, EvalPos(Arg(0)), Masked(1) ? " masked" : "", inv);
+            return Clone(clip.Src, EvalBlockPos(Arg(0)), Masked(1) ? " masked" : "", inv);
         }
         var r = GetRegion(recvExpr);
         string prefix = CommonPrefix(inv, r.From, r.To);
@@ -280,11 +280,11 @@ public sealed partial class Codegen
             }
             case "region.replace": return StoreT("success", $"{Pre(prefix)}run fill {box} {BlockArg(Arg(1), false)} replace {BlockArg(Arg(0), false)}");
             case "region.clear": return StoreT("success", $"{Pre(prefix)}run fill {box} minecraft:air");
-            case "region.clone": return Clone(r, EvalPos(Arg(0)), Masked(1) ? " masked" : "", inv);
-            case "region.move": return Clone(r, EvalPos(Arg(0)), " replace move", inv);
+            case "region.clone": return Clone(r, EvalBlockPos(Arg(0)), Masked(1) ? " masked" : "", inv);
+            case "region.move": return Clone(r, EvalBlockPos(Arg(0)), " replace move", inv);
             case "region.same":
             {
-                var other = EvalPos(Arg(0));
+                var other = EvalBlockPos(Arg(0));
                 return StoreT("success", $"{Pre(CommonPrefix(inv, r.From, r.To, other))}if blocks {box} {other.Coords} {(Masked(1) ? "masked" : "all")}");
             }
             case "region.stack":
@@ -334,14 +334,14 @@ public sealed partial class Codegen
             case "region.new":
             {
                 var args = ((BaseObjectCreationExpressionSyntax)e).ArgumentList!.Arguments;
-                return new RegionVar(EvalPos(args[0].Expression), EvalPos(args[1].Expression));
+                return new RegionVar(EvalBlockPos(args[0].Expression), EvalBlockPos(args[1].Expression));
             }
             case "region.copy" or "region.cut":
             {
                 var inv = (InvocationExpressionSyntax)e;
                 var r = GetRegion(((MemberAccessExpressionSyntax)inv.Expression).Expression);
                 if (inv.ArgumentList.Arguments.Count == 0) return new ClipVar(r);
-                var buf = EvalPos(inv.ArgumentList.Arguments[0].Expression);
+                var buf = EvalBlockPos(inv.ArgumentList.Arguments[0].Expression);
                 var bx = RegionBox(r) ?? throw new UnsupportedException(inv, "Copy/Cut with a buffer needs corners whose coordinates are both relative (~) or both absolute.");
                 Clone(r, buf, Intrinsic(sym) == "region.cut" ? " replace move" : "", inv);
                 return new ClipVar(new RegionVar(buf, buf.Offset(bx.size[0] - 1, bx.size[1] - 1, bx.size[2] - 1)));
@@ -625,7 +625,7 @@ public sealed partial class Codegen
             case "particle.line":
             {
                 var from = EvalPos(Arg(1)); var to = EvalPos(Arg(2));
-                var bx = RegionBoxD(from, to) ?? throw new UnsupportedException(inv, "Line needs both ends with the same kind of coordinates (both relative to the same position, or both absolute).");
+                var bx = RegionBoxD(from.Centered, to.Centered) ?? throw new UnsupportedException(inv, "Line needs both ends with the same kind of coordinates (both relative to the same position, or both absolute).");
                 double step = D(3, 0.25);
                 double len = Math.Sqrt(bx.d.Sum(x => x * x));
                 int n = Math.Max(1, (int)Math.Round(len / step));
@@ -640,7 +640,7 @@ public sealed partial class Codegen
             }
             case "particle.circle":
             {
-                var center = EvalPos(Arg(1));
+                var center = EvalPos(Arg(1)).Centered;
                 if (center.Args.Length > 0) throw new UnsupportedException(inv, "Circle needs a position with constant coordinates.");
                 double radius = ConstDouble(Arg(2), "The radius");
                 int n = I(3, 16);
@@ -783,8 +783,9 @@ public sealed partial class Codegen
             case "interaction.clicked" or "interaction.attacked":
             {
                 string key = name == "interaction.clicked" ? "interaction" : "attack";
-                var r = StoreT("success", $"if data entity {one} {key}");
-                Emit($"execute if score {((ScoreOp)r).Holder} matches 1 run data remove entity {one} {key}");
+                // The click is marked as seen (timestamp 0), not removed: Clicker / Attacker (execute on target / attacker) read the player from it.
+                var r = StoreT("success", $"if data entity {one} {key} unless data entity {one} {key}{{timestamp:0L}}");
+                Emit($"execute if score {((ScoreOp)r).Holder} matches 1 run data modify entity {one} {key}.timestamp set value 0L");
                 return r;
             }
         }
@@ -845,7 +846,7 @@ public sealed partial class Codegen
         if (sym is not ILocalSymbol local) throw new UnsupportedException(args[0], "Mount a local variable or a static field.");
         cur.Locals[local] = kind == "mount.entity"
             ? MountedEntity(local.Type, ConstStr(args[1].Expression), inv)
-            : MountedBlock(local.Type, EvalPos(args[1].Expression), inv);
+            : MountedBlock(local.Type, EvalBlockPos(args[1].Expression), inv);
     }
 
     /// Setting a state of a mounted block. 1.20.2+: the other states are read from the world first, so only

@@ -88,7 +88,7 @@ A compile-time value: an execution context plus coordinates.
 | Expression | Meaning |
 |---|---|
 | `GetWorldSpawn()` | World spawn point |
-| `new Position(x, y, z)` | Absolute coordinates (constants) |
+| `new Position(x, y, z)` | Absolute coordinates (constants). As in commands, whole `x` and `z` mean the middle of the block: `8` is 8.5, `8.0` is exactly 8 |
 | `Position.Here` | Current execution position |
 | `entity.Position`, `player.Position` | Position of that entity/player |
 | `pos.Offset(dx, dy, dz)` | `pos` moved by an offset (constants) |
@@ -270,7 +270,7 @@ if (box.Clicked()) box.Clicker.SendMessage("Hi!");    // right-click since the l
 if (box.Attacked()) box.Attacker.SendMessage("Ouch"); // left-click
 ```
 
-`Clicker` / `Attacker` are `Player` references (`execute on target` / `on attacker`).
+`Clicker` / `Attacker` are `Player` references (`execute on target` / `on attacker`): the last player who did it, also after `Clicked()` / `Attacked()` has cleared the click. Clearing sets the `timestamp` of the click to 0; the entity keeps its `interaction` / `attack` data.
 
 ---
 

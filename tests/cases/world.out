@@ -34,9 +34,9 @@
 [t0] > particle minecraft:happy_villager ~ ~ ~2 0 0 0 0 1
 [t0] > particle minecraft:happy_villager ~-2 ~ ~ 0 0 0 0 1
 [t0] > particle minecraft:happy_villager ~ ~ ~-2 0 0 0 0 1
-[t0] > particle minecraft:crit 0 64 0 0 0 0 0 1
-[t0] > particle minecraft:crit 0.5 64 0 0 0 0 0 1
-[t0] > particle minecraft:crit 1 64 0 0 0 0 0 1
+[t0] > particle minecraft:crit 0.5 64 0.5 0 0 0 0 1
+[t0] > particle minecraft:crit 1.0 64 0.5 0 0 0 0 1
+[t0] > particle minecraft:crit 1.5 64 0.5 0 0 0 0 1
 [t0] > playsound minecraft:entity.experience_orb.pickup master @a ~ ~ ~ 1 2
 [t0] > stopsound @a
 [t0] > team modify blue prefix {"text":"[B] "}
@@ -82,9 +82,9 @@
 [t0] > particle minecraft:happy_villager ~ ~ ~2 0 0 0 0 1
 [t0] > particle minecraft:happy_villager ~-2 ~ ~ 0 0 0 0 1
 [t0] > particle minecraft:happy_villager ~ ~ ~-2 0 0 0 0 1
-[t0] > particle minecraft:crit 0 64 0 0 0 0 0 1
-[t0] > particle minecraft:crit 0.5 64 0 0 0 0 0 1
-[t0] > particle minecraft:crit 1 64 0 0 0 0 0 1
+[t0] > particle minecraft:crit 0.5 64 0.5 0 0 0 0 1
+[t0] > particle minecraft:crit 1.0 64 0.5 0 0 0 0 1
+[t0] > particle minecraft:crit 1.5 64 0.5 0 0 0 0 1
 [t0] > playsound minecraft:entity.experience_orb.pickup master @a ~ ~ ~ 1 2
 [t0] > stopsound @a
 [t0] > team modify blue prefix {"text":"[B] "}
@@ -130,9 +130,9 @@
 [t0] > particle minecraft:happy_villager ~ ~ ~2 0 0 0 0 1
 [t0] > particle minecraft:happy_villager ~-2 ~ ~ 0 0 0 0 1
 [t0] > particle minecraft:happy_villager ~ ~ ~-2 0 0 0 0 1
-[t0] > particle minecraft:crit 0 64 0 0 0 0 0 1
-[t0] > particle minecraft:crit 0.5 64 0 0 0 0 0 1
-[t0] > particle minecraft:crit 1 64 0 0 0 0 0 1
+[t0] > particle minecraft:crit 0.5 64 0.5 0 0 0 0 1
+[t0] > particle minecraft:crit 1.0 64 0.5 0 0 0 0 1
+[t0] > particle minecraft:crit 1.5 64 0.5 0 0 0 0 1
 [t0] > playsound minecraft:entity.experience_orb.pickup master @a ~ ~ ~ 1 2
 [t0] > stopsound @a
 [t0] > team modify blue prefix {"text":"[B] "}
@@ -179,9 +179,9 @@
 [t0] > particle minecraft:happy_villager ~ ~ ~2 0 0 0 0 1
 [t0] > particle minecraft:happy_villager ~-2 ~ ~ 0 0 0 0 1
 [t0] > particle minecraft:happy_villager ~ ~ ~-2 0 0 0 0 1
-[t0] > particle minecraft:crit 0 64 0 0 0 0 0 1
-[t0] > particle minecraft:crit 0.5 64 0 0 0 0 0 1
-[t0] > particle minecraft:crit 1 64 0 0 0 0 0 1
+[t0] > particle minecraft:crit 0.5 64 0.5 0 0 0 0 1
+[t0] > particle minecraft:crit 1.0 64 0.5 0 0 0 0 1
+[t0] > particle minecraft:crit 1.5 64 0.5 0 0 0 0 1
 [t0] > playsound minecraft:entity.experience_orb.pickup master @a ~ ~ ~ 1 2
 [t0] > stopsound @a
 [t0] > team modify blue prefix {"text":"[B] "}
@@ -228,9 +228,9 @@
 [t0] > particle minecraft:happy_villager ~ ~ ~2 0 0 0 0 1
 [t0] > particle minecraft:happy_villager ~-2 ~ ~ 0 0 0 0 1
 [t0] > particle minecraft:happy_villager ~ ~ ~-2 0 0 0 0 1
-[t0] > particle minecraft:crit 0 64 0 0 0 0 0 1
-[t0] > particle minecraft:crit 0.5 64 0 0 0 0 0 1
-[t0] > particle minecraft:crit 1 64 0 0 0 0 0 1
+[t0] > particle minecraft:crit 0.5 64 0.5 0 0 0 0 1
+[t0] > particle minecraft:crit 1.0 64 0.5 0 0 0 0 1
+[t0] > particle minecraft:crit 1.5 64 0.5 0 0 0 0 1
 [t0] > playsound minecraft:entity.experience_orb.pickup master @a ~ ~ ~ 1 2
 [t0] > stopsound @a
 [t0] > team modify blue prefix {"text":"[B] "}
@@ -277,9 +277,9 @@
 [t0] > particle minecraft:happy_villager ~ ~ ~2 0 0 0 0 1
 [t0] > particle minecraft:happy_villager ~-2 ~ ~ 0 0 0 0 1
 [t0] > particle minecraft:happy_villager ~ ~ ~-2 0 0 0 0 1
-[t0] > particle minecraft:crit 0 64 0 0 0 0 0 1
-[t0] > particle minecraft:crit 0.5 64 0 0 0 0 0 1
-[t0] > particle minecraft:crit 1 64 0 0 0 0 0 1
+[t0] > particle minecraft:crit 0.5 64 0.5 0 0 0 0 1
+[t0] > particle minecraft:crit 1.0 64 0.5 0 0 0 0 1
+[t0] > particle minecraft:crit 1.5 64 0.5 0 0 0 0 1
 [t0] > playsound minecraft:entity.experience_orb.pickup master @a ~ ~ ~ 1 2
 [t0] > stopsound @a
 [t0] > team modify blue prefix {"text":"[B] "}

@@ -599,7 +599,7 @@ public sealed partial class Codegen
         var k = Kind(cur.Model.GetTypeInfo(e).Type);
         if (k == VK.Position)
         {
-            var p = EvalPos(e);
+            var p = EvalBlockPos(e);
             if (p.Args.Length > 0) throw new UnsupportedException(e, "Block NBT needs a position with constant coordinates.");
             return ($"block {p.Coords}", p.Prefix);
         }

@@ -13,7 +13,6 @@
 [t0] > data modify entity @e[tag=mcs.interact.main.box,limit=1] width set value 2f
 [t0] > data modify entity @e[tag=mcs.interact.main.box,limit=1] height set value 1f
 [t0] > data modify entity @e[tag=mcs.interact.main.box,limit=1] response set value 1b
-[t0] > execute store success score $main#t6 mcs.interact if data entity @e[tag=mcs.interact.main.box,limit=1] interaction
 [t0] > data modify entity @e[tag=boss,limit=1] DeathLootTable set value "minecraft:empty"
 [t0] > data modify entity @e[tag=mcs.interact.main.h,limit=1] Tame set value 1b
 [t0] ! Found no elements matching Air  ← data get entity @e[tag=boss,limit=1] Air 1
@@ -55,7 +54,6 @@
 [t0] > data modify entity @e[tag=mcs.interact.main.box,limit=1] width set value 2f
 [t0] > data modify entity @e[tag=mcs.interact.main.box,limit=1] height set value 1f
 [t0] > data modify entity @e[tag=mcs.interact.main.box,limit=1] response set value 1b
-[t0] > execute store success score $main#t6 mcs.interact if data entity @e[tag=mcs.interact.main.box,limit=1] interaction
 [t0] > data modify entity @e[tag=boss,limit=1] DeathLootTable set value "minecraft:empty"
 [t0] > data modify entity @e[tag=mcs.interact.main.h,limit=1] Tame set value 1b
 [t0] ! Found no elements matching Air  ← data get entity @e[tag=boss,limit=1] Air 1
@@ -98,7 +96,6 @@
 [t0] > data modify entity @e[tag=mcs.interact.main.box,limit=1] width set value 2f
 [t0] > data modify entity @e[tag=mcs.interact.main.box,limit=1] height set value 1f
 [t0] > data modify entity @e[tag=mcs.interact.main.box,limit=1] response set value 1b
-[t0] > execute store success score $main#t6 mcs.interact if data entity @e[tag=mcs.interact.main.box,limit=1] interaction
 [t0] > data modify entity @e[tag=boss,limit=1] DeathLootTable set value "minecraft:empty"
 [t0] > data modify entity @e[tag=mcs.interact.main.h,limit=1] Tame set value 1b
 [t0] ! Found no elements matching Air  ← data get entity @e[tag=boss,limit=1] Air 1
@@ -141,7 +138,6 @@
 [t0] > data modify entity @e[tag=mcs.interact.main.box,limit=1] width set value 2f
 [t0] > data modify entity @e[tag=mcs.interact.main.box,limit=1] height set value 1f
 [t0] > data modify entity @e[tag=mcs.interact.main.box,limit=1] response set value 1b
-[t0] > execute store success score $main#t6 mcs.interact if data entity @e[tag=mcs.interact.main.box,limit=1] interaction
 [t0] > data modify entity @e[tag=boss,limit=1] DeathLootTable set value "minecraft:empty"
 [t0] > data modify entity @e[tag=mcs.interact.main.h,limit=1] Tame set value 1b
 [t0] ! Found no elements matching Air  ← data get entity @e[tag=boss,limit=1] Air 1

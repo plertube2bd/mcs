@@ -16,6 +16,17 @@ sealed record Pos(string Prefix, string X, string Y, string Z)
     public string ExecPrefix => Prefix.Length > 0 ? Prefix + " " : "";
     public bool IsAbsolute => !X.StartsWith('~') && !Y.StartsWith('~') && !Z.StartsWith('~');
 
+    /// For commands that take block coordinates, which must be whole numbers: 8.0 → 8.
+    public Pos Block => this with { X = Whole(X), Y = Whole(Y), Z = Whole(Z) };
+    static string Whole(string c) => !c.StartsWith('~') && c.EndsWith(".0") ? c[..^2] : c;
+
+    /// Whole absolute x and z mean the middle of the block (8 → 8.5), as in the commands. For computing points from a position.
+    public Pos Centered => this with { X = Center(X), Z = Center(Z) };
+    static string Center(string c) => double.TryParse(c, NumberStyles.Float, CultureInfo.InvariantCulture, out double v) && !c.Contains('.') ? Exact(v + 0.5) : c;
+
+    /// A coordinate the game takes as it is: it moves an absolute x or z without a decimal point to the middle of the block.
+    public static string Exact(double d) { string s = F(d); return s.Contains('.') ? s : s + ".0"; }
+
     public Pos Offset(double dx, double dy, double dz) => Coords.Contains("$(")
         ? throw new InvalidOperationException("Offset() is not supported on positions with runtime coordinates.")
         : this with { X = Add(X, dx), Y = Add(Y, dy), Z = Add(Z, dz) };
@@ -28,7 +39,8 @@ sealed record Pos(string Prefix, string X, string Y, string Z)
             double v = (c.Length > 1 ? double.Parse(c[1..], CultureInfo.InvariantCulture) : 0) + d;
             return v == 0 ? "~" : "~" + F(v);
         }
-        return F(double.Parse(c, CultureInfo.InvariantCulture) + d);
+        double sum = double.Parse(c, CultureInfo.InvariantCulture) + d;
+        return c.Contains('.') ? Exact(sum) : F(sum);
     }
     static string F(double d) => d.ToString("0.######", CultureInfo.InvariantCulture);
 }
@@ -523,7 +535,7 @@ public sealed partial class Codegen
             case "block.set" or "block.setobj":
             {
                 string block = BlockArg(Arg(0), name == "block.setobj");
-                var pos = EvalPos(Arg(1));
+                var pos = EvalBlockPos(Arg(1));
                 if (name == "block.set") return Store("success", $"{pos.ExecPrefix}run setblock {pos.Coords} {block}", pos);
                 string t = Temp();
                 Emit($"scoreboard players set {t} 0");
@@ -533,7 +545,7 @@ public sealed partial class Codegen
             case "block.fill" or "block.fillobj":
             {
                 string block = BlockArg(Arg(0), name == "block.fillobj");
-                var from = EvalPos(Arg(1)); var to = EvalPos(Arg(2));
+                var from = EvalBlockPos(Arg(1)); var to = EvalBlockPos(Arg(2));
                 string prefix = from.Prefix.Length > 0 ? from.Prefix : to.Prefix;
                 if (from.Prefix.Length > 0 && to.Prefix.Length > 0 && from.Prefix != to.Prefix)
                     throw new UnsupportedException(inv, "FillBlock: both corners must be relative to the same position (e.g. p and p.Offset(...)) or absolute.");
@@ -547,7 +559,7 @@ public sealed partial class Codegen
             case "block.is" or "block.isobj":
             {
                 string block = BlockArg(Arg(0), name == "block.isobj");
-                var pos = EvalPos(Arg(1));
+                var pos = EvalBlockPos(Arg(1));
                 return Store("success", $"{pos.ExecPrefix}if block {pos.Coords} {block}", pos);
             }
 
@@ -565,7 +577,7 @@ public sealed partial class Codegen
                 return null;
             }
             case "player.kill": Emit($"kill {Recv().Selector}"); return null;
-            case "player.setspawn": { var pl = Recv(); var sp = EvalPos(Arg(0)); EmitCmd(At(sp, c => $"spawnpoint {pl.Selector} {c}"), inv, sp); return null; }
+            case "player.setspawn": { var pl = Recv(); var sp = EvalBlockPos(Arg(0)); EmitCmd(At(sp, c => $"spawnpoint {pl.Selector} {c}"), inv, sp); return null; }
             case "player.addtag": Emit($"tag {Recv().Selector} add {ConstStr(Arg(0))}"); return null;
             case "player.removetag": Emit($"tag {Recv().Selector} remove {ConstStr(Arg(0))}"); return null;
             case "player.hastag": return Store("success", $"if entity {SelWith(Recv().Selector, "tag=" + ConstStr(Arg(0)))}");

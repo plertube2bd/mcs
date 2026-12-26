@@ -1,0 +1,50 @@
+// Whole coordinates: new Position(8, …) is the middle of the block (8.5), as in the commands; new Position(8.0, …) is
+// exactly 8.0. Commands that take blocks get whole numbers in both cases.
+// @mc 1.20.3-26.4.1
+// The asm checks compare with coordinates that MC# did not write.
+// @real load               (blocks, particles and entity NBT)
+use EntityLib;
+use BlockLib;
+use NbtLib;
+use ParticleLib;
+use SoundLib;
+use PlayerLib;
+
+[Entity("minecraft:marker")] public partial class Mark : EntityObject { }
+
+[Inline] static void Put(Q16 x) { m.SpawnEntity("marker", new Position(x, 1, 0)); }
+
+public static void Main() {
+    var a = Entities.Spawn<Mark>(new Position(8.0, -37.76, 4.47));
+    asm execute positioned 8.0 -37.76 4.47 if entity @e[type=minecraft:marker,distance=..0.01] run say exact
+    a.Teleport(new Position(8, 64, -3));
+    asm execute positioned 8.5 64.0 -2.5 if entity @e[type=minecraft:marker,distance=..0.01] run say middle
+    a.Teleport(new Position(-8f, 64.0, 0.0));
+    asm execute positioned -8.0 64.0 0.0 if entity @e[type=minecraft:marker,distance=..0.01] run say negative
+    a.LookAt(new Position(2.0, 64, 3.0));
+    Put(5);
+    Put(5.0);
+
+    var p = new Position(1.0, 64.0, 2.5);
+    m.SpawnEntity("marker", p.Offset(1, 0.5, 0.5));
+    m.SpawnEntity("marker", new Position(1, 64, 2).Offset(1, 0, 0));
+    Exec.At(new Position(3.0, 64, 3.0), () => { m.Console.WriteLine("at"); });
+    Execute.Positioned(new Position(3.0, 64, 3.0)).Facing(new Position(4.0, 64, 4)).Run(() => { m.Console.WriteLine("chain"); });
+    Sound.Play("block.note_block.bit", new Position(4.0, 64, 4.0));
+
+    // points of a line and a circle: none of them jumps to the middle of a block
+    Particle.Line("flame", new Position(0, 64, 0), new Position(1, 64, 0), 0.5);
+    Particle.Line("flame", new Position(0.0, 64, 0.0), new Position(2.0, 64, 0.0), 1);
+    Particle.Circle("flame", new Position(5.0, 64, 5.0), 1, 4);
+
+    // blocks
+    var b = new Position(8.0, 64.0, -4.0);
+    m.SetBlock("stone", b);
+    m.SetBlock("stone", b.Offset(1, 0, 0));
+    m.FillBlock("stone", b, new Position(9.0, 65.0, -3.0));
+    if (m.IsBlock("stone", b)) m.Console.WriteLine("stone");
+    new Region(b, new Position(9.0, 65.0, -3.0)).Clone(new Position(20.0, 64.0, 0.0));
+    Nbt.Merge(b, "{Lock:\"key\"}");
+    Player.All.SetSpawn(b);
+    SetWorldSpawn(b);
+}
