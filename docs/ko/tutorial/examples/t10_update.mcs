@@ -1,7 +1,7 @@
 // 튜토리얼 10: 데이터 이전과 팩 제거
 // @mc 1.20.5-26.4.1
 // @ticks 5
-static int 코인 = 10;
+static int coins = 10;
 
 [Upgrade(2)] static void ToVersion2() { coins *= 100; }      // 이전 버전 월드에서만 한 번 실행
 [OnUninstall] static void Goodbye() { m.Console.WriteLine($"안녕, 남은 코인 {coins}"); }

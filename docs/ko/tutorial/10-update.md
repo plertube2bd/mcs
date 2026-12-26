@@ -8,7 +8,7 @@
 
 ```csharp
 // @ticks 5
-static int 코인 = 10;
+static int coins = 10;
 
 [Upgrade(2)] static void ToVersion2() { coins *= 100; }      // 이전 버전 월드에서만 한 번 실행
 [OnUninstall] static void Goodbye() { m.Console.WriteLine($"안녕, 남은 코인 {coins}"); }
@@ -24,11 +24,8 @@ public static void Main()
 결과 (새 월드):
 
 ```
-compile error:
-docs/ko/tutorial/examples/t10_update.mcs(6,41): error MCS: CS0103: The name 'coins' does not exist in the current context
-docs/ko/tutorial/examples/t10_update.mcs(7,72): error MCS: CS0103: The name 'coins' does not exist in the current context
-docs/ko/tutorial/examples/t10_update.mcs(11,33): error MCS: CS0103: The name 'coins' does not exist in the current context
-Build failed: 3 error(s)
+[t0] 코인 = 10
+[t2] 안녕, 남은 코인 10
 ```
 
 새 설치이므로 `[Upgrade(2)]`는 실행되지 않고 `coins`는 10입니다.

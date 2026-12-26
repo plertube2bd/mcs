@@ -6,6 +6,7 @@
 [t2] > execute unless data entity @s {SelectedItemSlot:0} run item replace entity @s container.0 from entity @s weapon.mainhand
 [t2] > execute unless data entity @s {SelectedItemSlot:0} run item replace entity @s weapon.mainhand with minecraft:air
 [t2] ! Found no elements matching SelectedItem.Count  ← data get entity @s SelectedItem.Count
+[t2] 0
 [t2] > item replace entity @s weapon.mainhand with minecraft:air
 [t2] > item replace entity @s weapon.mainhand from entity @s container.3
 [t2] > playsound minecraft:block.note_block.bell master @s ~ ~ ~ 1 1.26
@@ -17,6 +18,7 @@
 [t2] > execute unless data entity @s {SelectedItemSlot:0} run item replace entity @s container.0 from entity @s weapon.mainhand
 [t2] > execute unless data entity @s {SelectedItemSlot:0} run item replace entity @s weapon.mainhand with minecraft:air
 [t2] ! Found no elements matching SelectedItem.Count  ← data get entity @s SelectedItem.Count
+[t2] 0
 [t2] > item replace entity @s weapon.mainhand with minecraft:air
 [t2] > item replace entity @s weapon.mainhand from entity @s container.3
 [t2] > playsound minecraft:block.note_block.bell master @s ~ ~ ~ 1 1.26
@@ -31,6 +33,7 @@
 [t2] > item replace entity @s weapon.mainhand with minecraft:apple 2
 [t2] > execute unless data entity @s {SelectedItemSlot:0} run item replace entity @s container.0 from entity @s weapon.mainhand
 [t2] > execute unless data entity @s {SelectedItemSlot:0} run item replace entity @s weapon.mainhand with minecraft:air
+[t2] 0
 [t2] > item replace entity @s weapon.mainhand with minecraft:air
 [t2] > item replace entity @s weapon.mainhand from entity @s container.3
 [t2] > playsound minecraft:block.note_block.bell master @s ~ ~ ~ 1 1.26
@@ -45,6 +48,7 @@
 [t2] > item replace entity @s weapon.mainhand with minecraft:apple 2
 [t2] > execute unless data entity @s {SelectedItemSlot:0} run item replace entity @s container.0 from entity @s weapon.mainhand
 [t2] > execute unless data entity @s {SelectedItemSlot:0} run item replace entity @s weapon.mainhand with minecraft:air
+[t2] 0
 [t2] > item replace entity @s weapon.mainhand with minecraft:air
 [t2] > item replace entity @s weapon.mainhand from entity @s container.3
 [t2] > playsound minecraft:block.note_block.bell master @s ~ ~ ~ 1 1.26
@@ -60,6 +64,7 @@
 [t2] > item replace entity @s weapon.mainhand with minecraft:apple 2
 [t2] > execute unless data entity @s {SelectedItemSlot:0} run item replace entity @s container.0 from entity @s weapon.mainhand
 [t2] > execute unless data entity @s {SelectedItemSlot:0} run item replace entity @s weapon.mainhand with minecraft:air
+[t2] 0
 [t2] > item replace entity @s weapon.mainhand with minecraft:air
 [t2] > item replace entity @s weapon.mainhand from entity @s container.3
 [t2] > playsound minecraft:block.note_block.bell master @s ~ ~ ~ 1 1.26
@@ -76,6 +81,7 @@
 [t2] > item replace entity @s weapon.mainhand with minecraft:apple 2
 [t2] > execute unless data entity @s {SelectedItemSlot:0} run item replace entity @s container.0 from entity @s weapon.mainhand
 [t2] > execute unless data entity @s {SelectedItemSlot:0} run item replace entity @s weapon.mainhand with minecraft:air
+[t2] 0
 [t2] > item replace entity @s weapon.mainhand with minecraft:air
 [t2] > item replace entity @s weapon.mainhand from entity @s container.3
 [t2] > playsound minecraft:block.note_block.bell master @s ~ ~ ~ 1 1.26
@@ -92,6 +98,7 @@
 [t2] > item replace entity @s weapon.mainhand with minecraft:apple 2
 [t2] > execute unless data entity @s {SelectedItemSlot:0} run item replace entity @s container.0 from entity @s weapon.mainhand
 [t2] > execute unless data entity @s {SelectedItemSlot:0} run item replace entity @s weapon.mainhand with minecraft:air
+[t2] 0
 [t2] > item replace entity @s weapon.mainhand with minecraft:air
 [t2] > item replace entity @s weapon.mainhand from entity @s container.3
 [t2] > playsound minecraft:block.note_block.bell master @s ~ ~ ~ 1 1.26

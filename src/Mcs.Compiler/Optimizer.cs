@@ -8,7 +8,8 @@ namespace Mcs.Compiler;
 ///   1. compiler temporaries ($method#tN) that only one function uses are propagated, coalesced and removed,
 ///   2. the flag of an if/else is replaced by the condition itself,
 ///   3. calls of one-command functions are replaced by that command (loop heads: one call per iteration less),
-///   4. recursion frames only save the temporaries that are live across a call.
+///   4. recursion frames only save the temporaries that are live across a call,
+///   5. local variables that nothing reads are not written.
 /// Anything the pass does not understand is treated as reading and writing everything.
 /// </summary>
 sealed partial class Optimizer
@@ -31,8 +32,11 @@ sealed partial class Optimizer
     Dictionary<string, Effects> effects = new();
     Dictionary<string, string?> owner = new();   // temp → the only function that uses it (null: several)
 
-    public Optimizer(CompiledPack pack, string ns, string objective, IEnumerable<string> volatileScores)
+    readonly HashSet<string> locals;               // local variables without the "$" / "v.": "main.x"
+
+    public Optimizer(CompiledPack pack, string ns, string objective, IEnumerable<string> volatileScores, IEnumerable<string> localHolders)
     {
+        locals = localHolders.Select(s => s[1..s.LastIndexOf(' ')]).Where(s => PlainName.IsMatch(s)).ToHashSet();
         volatiles = volatileScores.Select(s => s[..s.IndexOf(' ')]).ToHashSet();
         this.pack = pack;
         this.ns = ns;
@@ -51,6 +55,7 @@ sealed partial class Optimizer
 
     public void Run()
     {
+        DropUnusedLocals();
         for (int round = 0; round < 8; round++)
         {
             Analyze();
@@ -74,9 +79,71 @@ sealed partial class Optimizer
             InlineSingleCommands();
             DropInlined();
         }
+        DropUnusedLocals();
         Analyze();
         TrimFrames();
         TightenFrames();
+    }
+
+    // ================================================================ unused local variables
+    static readonly Regex PlainName = new(@"^[\w.]+$", RegexOptions.Compiled);
+    /// "$main.x", "$main.arr[3]", "$main.box.W" or a storage path "v.main.text"
+    static readonly Regex VariableName = new(@"(?:\$|(?<![\w.$])v\.)([\w.]+)", RegexOptions.Compiled);
+    static readonly Regex Write = new(
+        @"^(?:execute (?:(?:if|unless) score \S+ \S+ (?:matches \S+|(?:<|<=|=|>=|>) \S+ \S+) )+run )?" +
+        @"(?:scoreboard players (?:set|add|remove) (\S+) \S+ -?\d+$|scoreboard players operation (\S+) \S+ (?!><)\S+ \S+ \S+$|data modify storage \S+ (v\.\S+) (?:set|append|prepend|insert -?\d+) (?:value|from) )",
+        RegexOptions.Compiled);
+
+    /// The local variable a name belongs to (an array element or a field to its array or object), or null.
+    string? LocalOf(string name)
+    {
+        name = name.TrimEnd('.');
+        while (!locals.Contains(name))
+        {
+            int dot = name.LastIndexOf('.');
+            if (dot < 0) return null;
+            name = name[..dot];
+        }
+        return name;
+    }
+
+    /// The local variable whose value is all that a line changes, or null.
+    string? OnlyWrites(string line)
+    {
+        string? target = null;
+        if (Write.Match(line) is { Success: true } w) target = w.Groups[1].Success ? w.Groups[1].Value : w.Groups[2].Success ? w.Groups[2].Value : w.Groups[3].Value;
+        else if (line.StartsWith("execute store ", StringComparison.Ordinal) && storeScore.Match(line) is { Success: true } s && FullStore(line)) target = s.Groups[1].Value;
+        return target != null && VariableName.Match(target) is { Success: true, Index: 0 } v ? LocalOf(v.Groups[1].Value) : null;
+    }
+
+    /// Removes the commands that write local variables (scores, texts, arrays, objects) which no command reads. A variable that
+    /// is only read to change itself (n++) or another unused one counts as unused too. Any other mention, asm included, is a read.
+    void DropUnusedLocals()
+    {
+        locals.ExceptWith(volatiles.Select(v => v[1..]));
+        while (locals.Count > 0)
+        {
+            var read = new HashSet<string>();
+            var written = new HashSet<string>();
+            void Mentions(string text, string? except)
+            {
+                foreach (Match m in VariableName.Matches(text))
+                    if (LocalOf(m.Groups[1].Value) is { } name && name != except) read.Add(name);
+            }
+            foreach (var line in pack.Functions.Values.SelectMany(l => l))
+            {
+                string? target = OnlyWrites(line);
+                if (target != null) written.Add(target);
+                Mentions(line, target);
+            }
+            foreach (var text in pack.Advancements.Values.Concat(pack.DataFiles.Values)) Mentions(text, null);
+            written.ExceptWith(read);
+            if (written.Count == 0) return;
+            foreach (var path in pack.Functions.Keys.ToList())
+                if (pack.Functions[path].Any(l => OnlyWrites(l) is { } t && written.Contains(t)))
+                    pack.Functions[path] = pack.Functions[path].Where(l => !(OnlyWrites(l) is { } t && written.Contains(t))).ToList();
+            locals.ExceptWith(written);
+        }
     }
 
     // ================================================================ analysis

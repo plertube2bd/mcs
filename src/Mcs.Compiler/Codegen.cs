@@ -290,7 +290,7 @@ public sealed partial class Codegen
         foreach (var f in fns.Values.Where(f => HasAttr(f.Sym, "TickAttribute"))) pack.TickTag.Add(f.Path);
         FinishRuntime(load);
         FinishPostEffects();
-        if (opts.Optimize) new Optimizer(pack, ns, Obj, volatileScores).Run();
+        if (opts.Optimize) new Optimizer(pack, ns, Obj, volatileScores, localHolders).Run();
         FinishUninstall(load);
         FinishSymbols();
         return pack;
@@ -754,8 +754,10 @@ public sealed partial class Codegen
     {
         string b = $"${cur.Info.Prefix}.{name}", h = b;
         for (int n = 2; !cur.UsedHolders.Add(H(h)); n++) h = $"{b}_{n}";
+        localHolders.Add(H(h));
         return H(h);
     }
+    readonly HashSet<string> localHolders = new();   // every local variable (the optimizer drops the ones nothing reads)
 
     string Temp() => H($"${cur.Info.Prefix}#t{cur.Temp++}");
     /// A score holder in this pack's objective: "name objective"

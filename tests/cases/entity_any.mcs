@@ -15,7 +15,7 @@ public static void Main() {
     Spot b = Entities.Spawn<Spot>(new Position(3, 0, 0), "Tags:[]");
     b.Id = 6;
     m.Console.WriteLine($"{Entities.Count<Spot>()} {a.Id} {b.Id} {a.HasTag("one")} {a.HasTag("two")} {a.HasTag("inner")} {b.HasTag("one")}");
-    m.Console.WriteLine($"{Entities.Count<Entity>("tag=spot")} {Entities.Any<Entity>("tag=one")} {Entities.Any<TextDisplay>()}");
+    m.Console.WriteLine($"{Entities.Count<Entity>("tag=spot")} {Entities.Any<Entity>("tag=one")} {Entities.Any<TextDisplay>("tag=spot")}");
     int seen = 0, ones = 0;
     foreach (var e in Entities.All<Entity>("tag=spot")) { seen++; ones += Named(e); e.AddTag("seen"); }
     foreach (var e in Entities.All<Entity>("tag=seen", at: true)) foreach (var s in Entities.All<Spot>("tag=two")) { if (e.HasTag("one")) ones += 10; }

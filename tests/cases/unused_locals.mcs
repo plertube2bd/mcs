@@ -1,0 +1,42 @@
+// @mc 1.20.2-26.4.1
+// @ticks 5
+// Local variables that nothing reads are not written; every way of reading one keeps it.
+use NbtLib;
+
+static int calls;
+static int kept;
+static int Next() { calls++; return calls; }
+class Box { public int W; public int H; public NString Name; public Box(int w) { W = w; H = Next(); Name = "box"; } }
+static int Fact(int n) { int keep = n; int waste = n * 3; if (n <= 1) return 1; int r = Fact(n - 1); return keep * r; }
+
+public static void Main() {
+    // gone, except for the calls
+    int a = 1; a += 2; a++;
+    int b = a * 2;                      // a is read by another unused variable only
+    int c = Next();
+    bool flag = calls > 0;
+    Milli half = 0.5f;
+    NString text = "hi"; text = text + "!";
+    int[] arr = new int[3]; arr[calls] = 4;
+    Box unusedBox = new Box(3);
+    int counter = 0;
+    for (int i = 0; i < 3; i++) counter += i;
+    m.Console.WriteLine($"{calls}");
+
+    // read in one way each
+    int cond = 3; if (cond > 2) m.Console.WriteLine("cond");
+    int 한글 = 4; m.Console.WriteLine($"{한글}");
+    int macro = 5; Storage.Set($"k{macro}", 1); m.Console.WriteLine($"{Storage.Get<int>("k5")}");
+    int[] table = new int[40]; int at = calls; table[at] = 6; m.Console.WriteLine($"{table[at]}");
+    NString name = "n"; NString copy = name; NString joined = $"{copy}-{macro}"; m.Console.WriteLine(joined);
+    NArray<int> list = new NArray<int>(); list.Add(7); foreach (int v in list) m.Console.WriteLine($"{v}");
+    Box box = new Box(8); m.Console.WriteLine($"{box.W} {box.Name}");
+    int raw = 9; asm execute if score $main.raw mcs.unused_locals matches 9 run say raw
+    int ab = 1, abc = 2; m.Console.WriteLine($"{abc}");      // $main.ab is not $main.abc
+    int x = 1, y = 2; int swap = x; x = y; y = swap; m.Console.WriteLine($"{x} {y}");
+    m.Console.WriteLine($"{Fact(5)}");
+    int later = 10; int never = 11;
+    Wait(2);
+    m.Console.WriteLine($"{later}");
+    kept = later;
+}

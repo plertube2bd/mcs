@@ -12,7 +12,8 @@ namespace Mcs.Compiler;
 /// Every post_effect JSON (generated or hand-written) is checked: targets, shader and texture files, uniform blocks
 /// and samplers against the GLSL, and each shader is compiled with glslangValidator when it is installed.
 /// Vanilla shaders (minecraft:post/blit, include files …) are read from an installed client jar (Prism Launcher,
-/// the official launcher, or MCS_CLIENT_JAR); without one, references to vanilla files are not checked.
+/// the official launcher, or MCS_CLIENT_JAR); without one, references to vanilla files are not checked,
+/// and a pass with one vanilla shader is checked against its other shader only.
 /// </summary>
 public static class ResourcePack
 {
@@ -216,14 +217,17 @@ public static class ResourcePack
             bool skip(string id, string ext) => checker.Unchecked.Contains(ShaderChecker.PathOf(id, ext)) || vanilla == null && id.StartsWith("minecraft:") || checker.External(id[..id.IndexOf(':')]);
             if (fs == null && !skip(Norm(frag), "fsh")) Err($"{where}: the fragment shader {Norm(frag)} does not exist ({ShaderChecker.PathOf(Norm(frag), "fsh")}).");
             if (vs == null && !skip(Norm(vert), "vsh")) Err($"{where}: the vertex shader {Norm(vert)} does not exist ({ShaderChecker.PathOf(Norm(vert), "vsh")}).");
-            if (fs == null || vs == null) continue;
+            // A shader that could not be read (a vanilla one without a client jar, for example) may declare anything: what the
+            // other one declares is still checked, but nothing is reported as undeclared.
+            var known = new[] { fs, vs }.OfType<Shader>().ToList();
+            bool all = known.Count == 2;
 
             // uniform blocks: each block the shaders declare (except the game's own) is filled by the JSON
-            var declared = fs.Blocks.Concat(vs.Blocks).GroupBy(b => b.Name).Select(g => g.First()).ToList();
+            var declared = known.SelectMany(s => s.Blocks).GroupBy(b => b.Name).Select(g => g.First()).ToList();
             foreach (var (bname, members) in blocks)
             {
                 var d = declared.FirstOrDefault(x => x.Name == bname);
-                if (d == null) { Err($"{where}: the shaders declare no uniform block '{bname}'."); continue; }
+                if (d == null) { if (all) Err($"{where}: the shaders declare no uniform block '{bname}'."); continue; }
                 var want = d.Members;
                 var got = members.Select(m => (m.name, GlslTypes.GetValueOrDefault(m.type, m.type))).ToList();
                 if (!want.SequenceEqual(got))
@@ -231,11 +235,12 @@ public static class ResourcePack
             }
             foreach (var d in declared.Where(d => !d.FromGame && blocks.All(b => b.name != d.Name)))
                 Err($"{where}: the shader's uniform block {d.Name} ({d.File}) gets no values: add Uniforms(\"{d.Name}\") with {string.Join(", ", d.Members.Select(m => m.name))}.");
-            var samplers = fs.Samplers.Concat(vs.Samplers).Distinct().ToList();
-            foreach (var s in inputs.Where(s => !samplers.Contains(s + "Sampler")))
-                Err($"{where}: the input '{s}' has no 'uniform sampler2D {s}Sampler;' in {fs.File}.");
-            foreach (var s in samplers.Where(s => !inputs.Contains(s.EndsWith("Sampler") ? s[..^7] : s)))
-                Err($"{where}: the shader samples {s} ({fs.File}), but the pass has no input '{(s.EndsWith("Sampler") ? s[..^7] : s)}'.");
+            var samplers = known.SelectMany(s => s.Samplers.Select(name => (name, file: s.File))).DistinctBy(s => s.name).ToList();
+            if (all)
+                foreach (var s in inputs.Where(s => samplers.All(x => x.name != s + "Sampler")))
+                    Err($"{where}: the input '{s}' has no 'uniform sampler2D {s}Sampler;' in {fs!.File}.");
+            foreach (var (s, file) in samplers.Where(s => !inputs.Contains(s.name.EndsWith("Sampler") ? s.name[..^7] : s.name)))
+                Err($"{where}: the shader samples {s} ({file}), but the pass has no input '{(s.EndsWith("Sampler") ? s[..^7] : s)}'.");
         }
     }
 

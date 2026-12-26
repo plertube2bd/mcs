@@ -271,7 +271,7 @@ Rules about observable behaviour are checked by tests. Which test checks which r
 
 9.2.3 A method can be called with `/function <ns>:<m>`; a class method is `<ns>:<class>/<m>`. If two methods' paths collide, the implementation appends `_` to tell them apart; which one gets it is unspecified.
 
-9.2.4 Names of local variables (`$<m>.<var>`), temporaries (`$<m>#t<n>`) and entity variable tags are **informative**. They help debugging but may change with the implementation; a temporary may not exist at all.
+9.2.4 Names of local variables (`$<m>.<var>`), temporaries (`$<m>#t<n>`) and entity variable tags are **informative**. They help debugging but may change with the implementation; a temporary may not exist at all. A local variable that nothing reads may not exist either, unless it is `volatile`.
 
 9.2.5 Identifiers beginning with `__`, function paths `<ns>:__*` and the tag prefix `mcs.<ns>.` are reserved (Annex A).
 

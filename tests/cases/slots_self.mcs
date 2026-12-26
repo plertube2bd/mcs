@@ -14,6 +14,7 @@ static Milli Moved() { at = 50; return 1; }
     Player.Self.MoveSlot(Slot.Mainhand, 0);
     if (Player.Self.IsSlot(Slot.Mainhand, "apple")) m.Console.WriteLine("apple");
     int n = Player.Self.GetSlotCount(Slot.Mainhand);
+    m.Console.WriteLine($"{n}");
     Player.Self.ClearSlot(Slot.Mainhand);
     Player.Self.CopySlot(3, Slot.Mainhand);
     Sound.PlayTo(p, "block.note_block.bell", 1, 1.26f);

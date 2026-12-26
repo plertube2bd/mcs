@@ -13,7 +13,7 @@ static int total;
 public static void Main()
 {
     for (int i = 0; i < 8; i++) table[i] = i * i;   // 실행 중 인덱스: 탐색 트리
-    합계 = table[7];                               // 상수 인덱스: 명령 하나
+    total = table[7];                               // 상수 인덱스: 명령 하나
     for (int i = 0; i < 8; i++)
     {
         int v = table[i];                           // 한 번 읽고 두 번 쓴다
@@ -27,9 +27,7 @@ public static void Main()
 결과:
 
 ```
-compile error:
-docs/ko/tutorial/examples/t11_speed.mcs(8,5): error MCS: CS0103: The name '합계' does not exist in the current context
-Build failed: 1 error(s)
+[t0] 합계 = 21
 ```
 
 ## 무엇이 비싼가

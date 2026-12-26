@@ -92,7 +92,7 @@ There are two ways to build. Both produce the same result. `run` instead of `bui
 | `--stdin <file>` | Reads the text of `<file>` from standard input instead of the disk (unsaved editor buffers) | — |
 | `--api-docs` | Prints the built-in API reference ([docs/api.md](api.md)) | — |
 
-Only for `mcs run`: `--ticks <n>` (ticks to simulate), `--do "<tick> <action>"` (scripted action, repeatable), `--format <n>` (pack format layer to run). `mcs run file.mcs` (single files, no `mcs.json`) builds for the newest release only unless you pass `--mc`, so runtime values (function macros) work without extra flags; `mcs build` and projects keep the default range 1.20.1 – 26.4.1.
+Only for `mcs run`: `--ticks <n>` (ticks to simulate), `--do "<tick> <action>"` (scripted action, repeatable), `--format <n>` (pack format layer to run). `// @do` and `// @ticks` comments in the sources do the same; `--do` and `--ticks` on the command line replace them. `mcs run file.mcs` (single files, no `mcs.json`) builds for the newest release only unless you pass `--mc`, so runtime values (function macros) work without extra flags; `mcs build` and projects keep the default range 1.20.1 – 26.4.1.
 
 ## Optimization
 
@@ -102,6 +102,7 @@ By default the compiler runs fewer commands (this matters on vanilla, without th
 - A call of a one-command function becomes that command (a loop does one function call less per iteration).
 - A recursive call saves only the temporaries still needed after it.
 - Array index lookup stops once it has found the element (1.20.3+).
+- Local variables that nothing reads (left over from debugging, say) are not written at all. Calls in their initial values still run, static fields are always kept, and a `volatile` variable is too.
 - Zero terms of 26.3+ `Q16` multiplication are left out.
 
 Results are the same. What differs is the number of commands (`maxCommandChainLength` is hit later) and the shape of unnamed temporary scores and function files; do not depend on temporaries or generated `_if` / `_loop` functions. `-O0` turns it off.

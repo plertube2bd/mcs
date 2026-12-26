@@ -50,6 +50,8 @@ public static class Program
           --do "<tick> <action>"   Scripted player action, repeatable: "0 join Steve", "5 die Steve",
                                    "3 trigger Steve menu set 2", "4 click Steve" (see docs/compiling.md)
           --format <n>             Pack format to simulate (default: the newest layer)
+          Comments "// @do <tick> <action>" and "// @ticks <n>" in the source do the same as --do and --ticks,
+          which replace them.
 
         mcs.json:
           { "namespace": "hello", "sources": ["src/*.mcs"], "output": "out/hello", "minecraft": "1.20.1-26.4.1", "resources": "res",
@@ -261,8 +263,22 @@ public static class Program
             Console.WriteLine($"  {(l == result.Layers[0] ? "base" : DatapackWriter.OverlayDir(l)),-14} {l.Name,-18} {l.Pack.Functions.Count} functions");
         if (rp.Written) Console.WriteLine($"Resource pack: {rpOut}{(rpZip ? $" (+ {rpOut.TrimEnd('/', '\\')}.zip)" : "")}, {rp.Effects} post effect(s)");
         if (deploy != null) Deployer.Deploy(deploy, world, ns, outDir, rp.Written ? rpOut : null);
+        if (simulate) AddScript(simArgs, files.Select(f => IsStdin(f) ? stdinText! : texts[f]));
         int exit = simulate ? Simulate(outDir, simArgs) : 0;
         return exit;
+    }
+
+    /// The script in the sources, "// @do 1 join Steve" and "// @ticks 8": used unless the command line has --do / --ticks.
+    static void AddScript(List<string> simArgs, IEnumerable<string> sources)
+    {
+        bool actions = !simArgs.Contains("--do"), ticks = !simArgs.Contains("--ticks");
+        foreach (Match m in sources.SelectMany(s => Regex.Matches(s, @"^[ \t]*//[ \t]*@(do|ticks)[ \t]+(.*?)[ \t\r]*$", RegexOptions.Multiline)))
+        {
+            string name = m.Groups[1].Value, value = m.Groups[2].Value;
+            if (name == "do" ? !Regex.IsMatch(value, @"^\d+\s+\S") : !int.TryParse(value, out _))
+                throw new CompileException($"// @{name} {value}: " + (name == "do" ? "write a tick and an action, e.g. // @do 0 join Steve." : "write a whole number of ticks."));
+            if (name == "do" ? actions : ticks) { simArgs.Add("--" + name); simArgs.Add(value); }
+        }
     }
 
     /// <summary>Runs the built pack in tools/mcsim.py (shipped next to the compiler).</summary>

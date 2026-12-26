@@ -29,8 +29,10 @@ Directives (comment lines anywhere in a case):
 """
 import concurrent.futures
 import difflib
+import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -165,7 +167,66 @@ def run_cli(tmp):
     r = subprocess.run(['dotnet', DLL, 'build', 'mcs.json', '--check'], env=ENV, capture_output=True, text=True, cwd=two)
     if r.returncode != 0:
         bad.append('two files with top-level asm at the same position:\n' + (r.stdout + r.stderr)[:600])
+    # unused local variables leave no command, unless with -O0
+    open(os.path.join(d, 'unused.mcs'), 'w', encoding='utf-8').write(
+        'public static void Main() { int a = 1; a += 2; int b = a; bool c = b > 1; NString s = "x"; int[] d = new int[2]; volatile int v = 5; m.Console.WriteLine("done"); }\n')
+    for args, want in (('', 2), ('-O0', 9)):
+        r = subprocess.run(['dotnet', DLL, 'unused.mcs', '-o', 'unused' + args, '--mc', '26.4.1'] + args.split(), env=ENV, capture_output=True, text=True, cwd=d)
+        path = os.path.join(d, 'unused' + args, 'data', 'unused', 'function', 'main.mcfunction')
+        text = open(path, encoding='utf-8').read() if os.path.exists(path) else r.stdout + r.stderr
+        if len(text.splitlines()) != want if not args else len(text.splitlines()) < want:
+            bad.append(f'unused local variables {args}: expected {want} commands\n{text}')
+    # mcs run reads the script in the source; options on the command line replace it
+    open(os.path.join(d, 'script.mcs'), 'w', encoding='utf-8').write(
+        '// @do 1 join Steve\n//@do 2 leave Steve\n// @ticks 3\n[Tick] static void T() { m.Console.WriteLine("tick"); }\n')
+    for args, want in (('', ['* join Steve', '* leave Steve', '[t3] tick']), ('--do "0 join Alex" --ticks 1', ['* join Alex', '[t1] tick'])):
+        r = subprocess.run(['dotnet', DLL, 'run', 'script.mcs'] + shlex.split(args), env=ENV, capture_output=True, text=True, encoding='utf-8', cwd=d)
+        last = want[-1][:4].replace(want[-1][2], str(int(want[-1][2]) + 1))
+        if r.returncode != 0 or any(w not in r.stdout for w in want) or last in r.stdout or args and 'Steve' in r.stdout:
+            bad.append(f'mcs run script.mcs {args}: the script of the source was not used as expected\n' + (r.stdout + r.stderr)[:600])
+    bad += no_client_jar(os.path.join(d, 'nojar'))
     return '\n'.join(bad) or None
+
+
+def no_client_jar(d):
+    """Post effects without a Minecraft client jar: vanilla shaders are unknown, the project's own are still checked."""
+    def pass_(vert, frag, inputs, uniforms=None):
+        return {'vertex_shader': vert, 'fragment_shader': frag, 'output': 'minecraft:main', 'uniforms': uniforms or {},
+                'inputs': [{'sampler_name': i, 'target': 'minecraft:main'} for i in inputs]}
+    quad, blit = 'minecraft:core/screenquad', 'minecraft:post/blit'
+    amount = {'Amount': [{'name': 'X', 'type': 'float', 'value': 1.0}]}
+    wrong = {'Amount': [{'name': 'Y', 'type': 'float', 'value': 1.0}]}
+    color = {'BlitConfig': [{'name': 'ColorModulate', 'type': 'vec4', 'value': [1, 1, 1, 1]}]}
+    effects = {
+        # nothing wrong, or not known: a block or an input may belong to the vanilla shader
+        'ok_vanilla': pass_(quad, blit, ['In'], color), 'ok_frag': pass_(quad, 't:own', ['In'], amount), 'ok_vert': pass_('t:own', blit, ['In'], {**amount, **color}),
+        # the project's own shader is the fragment or the vertex shader
+        'frag_values': pass_(quad, 't:own', ['In']), 'frag_members': pass_(quad, 't:own', ['In'], wrong), 'frag_input': pass_(quad, 't:own', [], amount),
+        'vert_values': pass_('t:own', blit, ['In']), 'vert_members': pass_('t:own', blit, ['In'], wrong),
+    }
+    head = '#version 330\nlayout(std140) uniform Amount { float X; };\n'
+    files = {f'post_effect/{k}.json': json.dumps({'passes': [v]}) for k, v in effects.items()}
+    files['shaders/own.fsh'] = head + 'uniform sampler2D InSampler;\nout vec4 c;\nvoid main() { c = texture(InSampler, vec2(X)); }\n'
+    files['shaders/own.vsh'] = head + 'void main() { gl_Position = vec4(X); }\n'
+    for name, text in files.items():
+        path = os.path.join(d, 'rp', 'assets', 't', name)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        open(path, 'w', encoding='utf-8').write(text)
+    open(os.path.join(d, 't.mcs'), 'w', encoding='utf-8').write('public static void Main() { }\n')
+    home = os.path.join(d, 'home')
+    os.makedirs(home)
+    env = {k: v for k, v in ENV.items() if k not in ('MCS_CLIENT_JAR', 'XDG_CONFIG_HOME')}
+    env.update(HOME=home, USERPROFILE=home, APPDATA=home)
+    r = subprocess.run(['dotnet', DLL, 't.mcs', '--mc', '26.3', '--resourcepack', 'rp', '--runtime', 'off', '--check'], env=env, capture_output=True, text=True, cwd=d)
+    log = r.stdout + r.stderr
+    want = {'frag_values': 'gets no values', 'vert_values': 'gets no values', 'frag_members': 'does not match the shader', 'vert_members': 'does not match the shader',
+            'frag_input': "has no input 'In'"}
+    errors = dict(re.findall(r'error MCS: post effect t:(\w+): (.*)', log))
+    bad = [f'without a client jar, post effect {k}: expected "{v}"' for k, v in want.items() if v not in errors.get(k, '')]
+    bad += [f'without a client jar, post effect {k}: {v}' for k, v in errors.items() if k not in want]
+    if 'No Minecraft 26.3 client jar was found' not in log:
+        bad.append('without a client jar: no warning about it')
+    return [bad[0] + '\n' + '\n'.join(bad[1:]) + '\n' + log[:1500]] if bad else []
 
 
 def fake_player(holder):
@@ -311,7 +372,9 @@ def main():
             rel = os.path.relpath(path, ROOT)
             result = fut.result()
             problem = None
-            if kind == 'case':
+            if kind == 'case' and result.startswith('compile error:'):
+                problem = result                     # never an expected output, not with -u either
+            elif kind == 'case':
                 exp_path = path[:-4] + '.out'
                 expected = open(exp_path, encoding='utf-8').read() if os.path.exists(exp_path) else None
                 if update and result != expected:

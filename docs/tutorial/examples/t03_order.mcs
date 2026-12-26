@@ -1,6 +1,7 @@
 // Tutorial 3: checking execution order
 // @do 1 join Steve
-// @do 3 stat Steve minecraft.custom:minecraft.sprint_one_cm 250
+// @do 2 stat Steve minecraft.custom:minecraft.sprint_one_cm 150
+// @do 4 stat Steve minecraft.custom:minecraft.sprint_one_cm 80
 // @do 6 stat Steve minecraft.custom:minecraft.sprint_one_cm 40
 // @ticks 8
 use PlayerLib;
@@ -12,8 +13,11 @@ static Objective sprint = new Objective("tut.sprint", "minecraft.custom:minecraf
 {
     foreach (var p in Entities.All<Player>())
     {
-        int cm = sprint[Player.Self];
-        if (cm >= 200) Player.Self.SendMessage($"Sprint: {cm}cm");
-        sprint[Player.Self] = 0;   // reset to 0 after the check
+        int cm = sprint[p];
+        if (cm >= 200)
+        {
+            p.SendMessage($"Sprint: {cm}cm");
+            sprint[p] = 0;   // after the check, and only when it was true
+        }
     }
 }

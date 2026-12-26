@@ -12,13 +12,14 @@ With several files, "source order" follows file order (name order within folders
 
 ## Example: check first, then reset
 
-Every tick, look at how far a player sprinted; if 2 m or more, send a message; then reset the distance. The point: **the check must come before the reset**.
+Every tick, look at how far a player sprinted; once it has added up to 2 m, send a message and reset the distance. The point: **the check must come before the reset**, and the reset must happen **only when the check was true**.
 
 [`examples/t03_order.mcs`](examples/t03_order.mcs):
 
 ```csharp
 // @do 1 join Steve
-// @do 3 stat Steve minecraft.custom:minecraft.sprint_one_cm 250
+// @do 2 stat Steve minecraft.custom:minecraft.sprint_one_cm 150
+// @do 4 stat Steve minecraft.custom:minecraft.sprint_one_cm 80
 // @do 6 stat Steve minecraft.custom:minecraft.sprint_one_cm 40
 // @ticks 8
 use PlayerLib;
@@ -30,19 +31,24 @@ static Objective sprint = new Objective("tut.sprint", "minecraft.custom:minecraf
 {
     foreach (var p in Entities.All<Player>())
     {
-        int cm = sprint[Player.Self];
-        if (cm >= 200) Player.Self.SendMessage($"Sprint: {cm}cm");
-        sprint[Player.Self] = 0;   // reset to 0 after the check
+        int cm = sprint[p];
+        if (cm >= 200)
+        {
+            p.SendMessage($"Sprint: {cm}cm");
+            sprint[p] = 0;   // after the check, and only when it was true
+        }
     }
 }
 ```
+
+`foreach` runs its body once for each player, **as that player**: inside it, `p` and `Player.Self` are the same player. A `[Tick]` method is run by the server, not by a player, so `Player.Self` without the `foreach` would stand for nobody ([chapter 6](06-context.md)).
 
 The `// @...` lines are the simulator's script.
 
 | Line | Meaning |
 |---|---|
 | `// @do 1 join Steve` | Steve joins on tick 1 |
-| `// @do 3 stat Steve <stat> 250` | Steve's sprint statistic grows by 250 cm on tick 3 |
+| `// @do 2 stat Steve <stat> 150` | Steve's sprint statistic grows by 150 cm on tick 2 |
 | `// @ticks 8` | run 8 ticks |
 
 Output:
@@ -50,28 +56,34 @@ Output:
 ```
 [t1] * join Steve
 [t1] ! No score for @s in tut.sprint  ← scoreboard players get @s tut.sprint
-[t3] * stat Steve minecraft.custom:minecraft.sprint_one_cm 250
-[t3] to Steve: Sprint: 250cm
+[t2] * stat Steve minecraft.custom:minecraft.sprint_one_cm 150
+[t4] * stat Steve minecraft.custom:minecraft.sprint_one_cm 80
+[t4] to Steve: Sprint: 230cm
 [t6] * stat Steve minecraft.custom:minecraft.sprint_one_cm 40
 ```
 
 What it shows:
 
-- Tick 3: 250 cm was checked and the message sent. Had the reset come first, it would have read 0 cm.
-- Tick 6: only 40 cm had built up, so no message. Had the 250 cm remained, the check would have seen 290. The reset works.
+- Tick 2: only 150 cm, so no message. There is no reset either, so the distance stays.
+- Tick 4: 80 cm more make 230 cm. It was checked and the message sent.
+- Tick 6: only 40 cm had built up, so no message. Had the 230 cm remained, the check would have seen 270. The reset works.
 - The `!` line on tick 1: Steve has just joined and has no `tut.sprint` score yet. MC# **reads it as 0**, so the check is false. The line only shows Minecraft's "no score" answer.
 
 > **Unset score rule:** a score an entity or player does not have yet is always 0 when read, compared or computed with. `e.Hp == 0` is true and `e.Hp != 0` false. ([Specification 7.4](../spec.md#74-unset-scores))
 
 ## Try another order
 
-Move `sprint[Player.Self] = 0;` above the `if` and run again:
+Move `sprint[p] = 0;` out of the `if` block, to the end of the `foreach` body, and run again:
 
 ```sh
 mcs run docs/tutorial/examples/t03_order.mcs
 ```
 
-The message of tick 3 disappears. **Changing the order and comparing results** is the surest way to check it.
+The message of tick 4 disappears: with a reset every tick the distance never adds up, and tick 4 sees only 80 cm.
+
+> **This matters in the real game.** A sprinting player adds about 28 cm per tick to this statistic, so with a reset every tick it never reaches 200. A script with one large value such as `250` would look fine in the simulator: write what really happens in the game.
+
+**Changing the order and comparing results** is the surest way to check it.
 
 ## Several `[Tick]` methods
 
