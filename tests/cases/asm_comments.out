@@ -1,0 +1,15 @@
+[t0] [Server] one
+[t0] [Server] https://example.com/a//b
+[t0] a // b
+[t0] [Server] don't
+[t0] [Server] don't
+[t0] [Server] slash
+[t0] [Server] same line
+[t0] [Server] two
+[t0] [Server] three
+[t0] [Server] https://example.com
+[t0] c // d; e
+[t0] [Server] n=1
+[t0] [Server] https://example.com/1
+[t0] [Server] it's
+[t0] end

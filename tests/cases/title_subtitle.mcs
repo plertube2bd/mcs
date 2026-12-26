@@ -1,0 +1,11 @@
+// A title without a subtitle takes away the subtitle of the title before it.
+// @do 0 join Steve
+use PlayerLib;
+use TuiLib;
+
+public static void Main() {
+    Player.All.Title("Round 1", "Fight!");
+    Player.All.Title("Round 2");
+    Tui.Title(Player.All, "Round 3", null);
+    Tui.Title(Player.All, "Round 4", "Go!");
+}

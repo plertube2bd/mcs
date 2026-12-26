@@ -1,0 +1,20 @@
+// Named arguments of library methods may skip parameters and come in any order.
+// @real load               (blocks)
+use PlayerLib;
+use EntityLib;
+use SoundLib;
+use ParticleLib;
+
+[Entity("minecraft:zombie")] public partial class Guard : EntityObject { }
+
+public static void Main() {
+    Entities.Spawn<Guard>(nbt: "NoAI:1b", pos: new Position(1.0, 64, 1.0));
+    foreach (var g in Entities.All<Guard>(at: true)) { m.SetBlock("stone", Position.Here); }
+    var near = Entities.Nearest<Guard>(new Position(0, 64, 0), filter: "tag=!x");
+    near.Kill();
+    Player.All.Effect("speed", 10, hideParticles: true);
+    Player.All.Effect(amplifier: 2, seconds: 10, effect: "speed");
+    Sound.Play("block.note_block.bit", new Position(1, 2, 3), pitch: 2);
+    Sound.Play("block.note_block.bit", new Position(1, 2, 3), source: SoundSource.Music);
+    Particle.Spawn("flame", new Position(1, 2, 3), force: true);
+}

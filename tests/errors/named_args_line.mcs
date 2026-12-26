@@ -1,0 +1,12 @@
+// Line numbers after named arguments that were put in order stay right.
+// @error named_args_line.mcs(11,28): error MCS: CS0103
+use TimeLib;
+
+public static void Main() {
+    Timer.After(
+        action: () => { },
+        ticks: 5
+    );
+    int y = 1;
+    m.Console.WriteLine($"{undefinedVar}");
+}

@@ -1,0 +1,88 @@
+=== format 18 ===
+[t0] > forceload add -16 -16 15 15
+[t0] > summon minecraft:marker 1.0 64 -2.0 {Tags:["mcs.position_runtime.r3","mcs.position_runtime.owned"]}
+[t0] > data get entity @e[tag=mcs.position_runtime.r3,limit=1] Pos[0] 1000
+[t0] > data get entity @e[tag=mcs.position_runtime.r3,limit=1] Pos[2] 1000
+[t0] > tp @e[tag=mcs.position_runtime.r3,limit=1] 1.5 70 0.0
+[t0] > data get entity @e[tag=mcs.position_runtime.r3,limit=1] Pos[0] 1000
+[t0] > data get entity @e[tag=mcs.position_runtime.r3,limit=1] Pos[2] 1000
+[t0] > tp @e[tag=mcs.position_runtime.r3,limit=1] 2.0 64 3.0
+[t0] > data get entity @e[tag=mcs.position_runtime.r3,limit=1] Pos[0] 1000
+[t0] > data get entity @e[tag=mcs.position_runtime.r3,limit=1] Pos[2] 1000
+[t0] > tp @e[tag=mcs.position_runtime.r3,limit=1] 4 64 -5
+[t0] > data get entity @e[tag=mcs.position_runtime.r3,limit=1] Pos[0] 1000
+[t0] > data get entity @e[tag=mcs.position_runtime.r3,limit=1] Pos[2] 1000
+[t0] 1.000 -2.000 | 1.500 0.000 | 2.000 3.000 | 4.500 -4.500
+[t0] > setblock 2 64 0 minecraft:stone
+[t0] [Server] 2
+=== format 48 ===
+[t0] > forceload add -16 -16 15 15
+[t0] > summon minecraft:marker 1.0 64 -2.0 {Tags:["mcs.position_runtime.r3","mcs.position_runtime.owned"]}
+[t0] > data get entity @e[tag=mcs.position_runtime.r3,limit=1] Pos[0] 1000
+[t0] > data get entity @e[tag=mcs.position_runtime.r3,limit=1] Pos[2] 1000
+[t0] > tp @e[tag=mcs.position_runtime.r3,limit=1] 1.5 70 0.0
+[t0] > data get entity @e[tag=mcs.position_runtime.r3,limit=1] Pos[0] 1000
+[t0] > data get entity @e[tag=mcs.position_runtime.r3,limit=1] Pos[2] 1000
+[t0] > tp @e[tag=mcs.position_runtime.r3,limit=1] 2.0 64 3.0
+[t0] > data get entity @e[tag=mcs.position_runtime.r3,limit=1] Pos[0] 1000
+[t0] > data get entity @e[tag=mcs.position_runtime.r3,limit=1] Pos[2] 1000
+[t0] > tp @e[tag=mcs.position_runtime.r3,limit=1] 4 64 -5
+[t0] > data get entity @e[tag=mcs.position_runtime.r3,limit=1] Pos[0] 1000
+[t0] > data get entity @e[tag=mcs.position_runtime.r3,limit=1] Pos[2] 1000
+[t0] 1.000 -2.000 | 1.500 0.000 | 2.000 3.000 | 4.500 -4.500
+[t0] > setblock 2 64 0 minecraft:stone
+[t0] [Server] 2
+=== format 88 ===
+[t0] > forceload add ~ ~
+[t0] > forceload add -16 -16 15 15
+[t0] > summon minecraft:marker 1.0 64 -2.0 {Tags:["mcs.position_runtime.r3","mcs.position_runtime.owned"]}
+[t0] > data get entity @e[tag=mcs.position_runtime.r3,limit=1] Pos[0] 1000
+[t0] > data get entity @e[tag=mcs.position_runtime.r3,limit=1] Pos[2] 1000
+[t0] > tp @e[tag=mcs.position_runtime.r3,limit=1] 1.5 70 0.0
+[t0] > data get entity @e[tag=mcs.position_runtime.r3,limit=1] Pos[0] 1000
+[t0] > data get entity @e[tag=mcs.position_runtime.r3,limit=1] Pos[2] 1000
+[t0] > tp @e[tag=mcs.position_runtime.r3,limit=1] 2.0 64 3.0
+[t0] > data get entity @e[tag=mcs.position_runtime.r3,limit=1] Pos[0] 1000
+[t0] > data get entity @e[tag=mcs.position_runtime.r3,limit=1] Pos[2] 1000
+[t0] > tp @e[tag=mcs.position_runtime.r3,limit=1] 4 64 -5
+[t0] > data get entity @e[tag=mcs.position_runtime.r3,limit=1] Pos[0] 1000
+[t0] > data get entity @e[tag=mcs.position_runtime.r3,limit=1] Pos[2] 1000
+[t0] 1.000 -2.000 | 1.500 0.000 | 2.000 3.000 | 4.500 -4.500
+[t0] > setblock 2 64 0 minecraft:stone
+[t0] [Server] 2
+=== format 101 ===
+[t0] > forceload add ~ ~
+[t0] > forceload add -16 -16 15 15
+[t0] > summon minecraft:marker 1.0 64 -2.0 {Tags:["mcs.position_runtime.r3","mcs.position_runtime.owned"]}
+[t0] > data get entity @e[tag=mcs.position_runtime.r3,limit=1] Pos[0] 1000
+[t0] > data get entity @e[tag=mcs.position_runtime.r3,limit=1] Pos[2] 1000
+[t0] > tp @e[tag=mcs.position_runtime.r3,limit=1] 1.5 70 0.0
+[t0] > data get entity @e[tag=mcs.position_runtime.r3,limit=1] Pos[0] 1000
+[t0] > data get entity @e[tag=mcs.position_runtime.r3,limit=1] Pos[2] 1000
+[t0] > tp @e[tag=mcs.position_runtime.r3,limit=1] 2.0 64 3.0
+[t0] > data get entity @e[tag=mcs.position_runtime.r3,limit=1] Pos[0] 1000
+[t0] > data get entity @e[tag=mcs.position_runtime.r3,limit=1] Pos[2] 1000
+[t0] > tp @e[tag=mcs.position_runtime.r3,limit=1] 4 64 -5
+[t0] > data get entity @e[tag=mcs.position_runtime.r3,limit=1] Pos[0] 1000
+[t0] > data get entity @e[tag=mcs.position_runtime.r3,limit=1] Pos[2] 1000
+[t0] 1.000 -2.000 | 1.500 0.000 | 2.000 3.000 | 4.500 -4.500
+[t0] > setblock 2 64 0 minecraft:stone
+[t0] [Server] 2
+=== format 121 ===
+[t0] > forceload add ~ ~
+[t0] > forceload add -16 -16 15 15
+[t0] > summon minecraft:marker 1.0 64 -2.0 {Tags:["mcs.position_runtime.r3","mcs.position_runtime.owned"]}
+[t0] > data get entity @e[tag=mcs.position_runtime.r3,limit=1] Pos[0] 1000
+[t0] > data get entity @e[tag=mcs.position_runtime.r3,limit=1] Pos[2] 1000
+[t0] > tp @e[tag=mcs.position_runtime.r3,limit=1] 1.5 70 0.0
+[t0] > data get entity @e[tag=mcs.position_runtime.r3,limit=1] Pos[0] 1000
+[t0] > data get entity @e[tag=mcs.position_runtime.r3,limit=1] Pos[2] 1000
+[t0] > tp @e[tag=mcs.position_runtime.r3,limit=1] 2.0 64 3.0
+[t0] > data get entity @e[tag=mcs.position_runtime.r3,limit=1] Pos[0] 1000
+[t0] > data get entity @e[tag=mcs.position_runtime.r3,limit=1] Pos[2] 1000
+[t0] > tp @e[tag=mcs.position_runtime.r3,limit=1] 4 64 -5
+[t0] > data get entity @e[tag=mcs.position_runtime.r3,limit=1] Pos[0] 1000
+[t0] > data get entity @e[tag=mcs.position_runtime.r3,limit=1] Pos[2] 1000
+[t0] 1.000 -2.000 | 1.500 0.000 | 2.000 3.000 | 4.500 -4.500
+[t0] > setblock 2 64 0 minecraft:stone
+[t0] [Server] 2

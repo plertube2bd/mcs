@@ -1,0 +1,15 @@
+#define EXTRA   // a symbol of the file itself, before the first declaration
+#if EXTRA
+#define MORE
+#endif
+#undef EXTRA
+static int n = 1;
+
+public static void Main() {
+#if MORE
+    m.Console.WriteLine($"more {n}");
+#endif
+#if EXTRA
+    m.Console.WriteLine("extra");
+#endif
+}

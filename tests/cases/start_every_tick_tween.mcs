@@ -1,0 +1,26 @@
+// A tween that is started again every tick (by a timer) does not hold up another one, and each tween moves once per tick.
+// @ticks 30
+use TimeLib;
+use EntityLib;
+
+[Entity("minecraft:marker", "t.st")] public partial class St : EntityObject { }
+
+static int steps;
+static int restarts;
+static int doneAt;
+static int now;
+
+public static void Main() {
+    St a = Entities.Spawn<St>(Position.Here);
+    St b = Entities.Spawn<St>(Position.Here);
+    Timer.Every(1, () => {
+        now++;
+        if (now <= 20) {
+            restarts++;
+            Tween.Start(b, 0, 10, 5, Ease.Linear, () => { });
+            Tween.Start(b, 0, 10, 5, Ease.Linear, () => { });
+        }
+    }, name: "spam");
+    Tween.Start(a, 0, 100, 8, Ease.Linear, () => { steps++; }, () => { doneAt = now; m.Console.WriteLine($"done at {now} after {steps} steps"); });
+    Timer.After(28, () => { Timer.Cancel("spam"); m.Console.WriteLine($"steps={steps} restarts={restarts} doneAt={doneAt}"); });
+}

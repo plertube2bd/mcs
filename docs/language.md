@@ -111,6 +111,8 @@ How it compiles:
 - **Fields are scores.** An object's fields are flattened into scores (`$main.a.X`), so reading or writing a field is one scoreboard command — no NBT, no macros, every version. NString / NArray fields of plain classes live in storage. Fields of an **entity class** (`[Entity]`) are scoreboard scores of that entity, so they can only be `int`, `bool`, `Milli`, `Q16` or `double`; an `NString` field there is a compile error.
 - **Methods are functions** with a `this` frame: calling `a.Add(o)` copies `a` into the frame, runs `<ns>:vec/add`, and copies it back (only if the method can change the object). Each constructor is a function too.
 - **References are fixed at compile time.** `Vec b = a;` makes `b` the same object, and passing an object to a method lets the method change it. A variable cannot point at a different object depending on a condition (`if (c) b = other;` is an error — assign the fields instead). There is no `null`.
+- **Structs are values**, as in C#: `Pt r = q;` and passing `q` to a method copy it.
+- **Returned objects:** a method whose `return`s all give the same static object, `this`, parameter or object in one of these (and nothing assigns another object to it) returns that object itself, so `v.Add(1).Add(2)` changes `v`. Otherwise (a new object, or a choice made at run time) the caller gets a copy. A returned `NArray` is always a copy.
 - **Objects in fields are embedded.** `class Rect { public Vec Min; }` stores the `Vec`'s fields inside the `Rect`; assigning `r.Min = v` copies `v`'s fields. A class therefore cannot contain its own type (no linked lists).
 - **Virtual calls are resolved at compile time** from the object's actual class. A method inherited from a base class gets one copy per class, so its calls reach that class's overrides.
 - `ToString()` must be a single expression (`=> $"…"`); it is evaluated where the object is printed. Without it, objects print as `Vec(X: 3, Y: 4)`.
@@ -169,7 +171,7 @@ m.Console.WriteLine($"{scores} best={best} n={scores.Length}");   // [5, 9, 17] 
 ① needs function macros (1.20.2+). ② needs 1.20.2+ only when the index is a runtime value (constant indexes work everywhere).
 
 - `NString` is a value: assigning copies the text. `NArray` is a reference like objects (`b = a` is the same array; passing it to a method lets the method change it).
-- Joining strings goes through a macro, so a string that contains `"` or `\` cannot be joined.
+- Joining strings goes through a macro, so an `NString` whose value contains `"` or `\` cannot be joined: the game refuses the command without a message, and the variable keeps its old value (from 1.21.5, `\` followed by a letter such as `n` can also turn into another character). Constant parts may contain both.
 - Out-of-range reads give 0 / leave the result unchanged; Minecraft cannot throw.
 - `NArray<Milli>` stores the raw ×1000 integers (exact), so printing an `NArray<Milli>` shows those integers.
 
@@ -236,7 +238,8 @@ switch (bld)
 }
 ```
 
-- **Integers and enums:** `switch` works on these, with one `execute if score ... matches` per case.
+- **Integers and enums:** `switch` works on these, with one `execute if score ... matches` per case. An enum is a number in the game, so `$"{mode}"` prints the number, not the name.
+- **Formats** such as `$"{n:D3}"` or `$"{n,5}"` are a compile error.
 - **Constant values:** a `switch` on a constant (e.g. in an `[Inline]` method) keeps only the matching case.
 - **`break`:** allowed only as the last statement of a section.
 
@@ -487,7 +490,8 @@ use PlayerLib;
 
 | Feature | Description |
 |---|---|
-| `asm $"tp @s {x} 100 {z}"` | Interpolated command. Constants are substituted; runtime values go through a macro (1.20.2+) |
+| `asm $"tp @s {x} 100 {z}"` | Interpolated command. Constants are substituted; runtime values go through a macro (1.20.2+). A whole number is written without a decimal point, also from a `Milli`: as an `x` or `z` the game moves it to the middle of the block (`Teleport(new Position(x, 100, z))` does not) |
+| `asm { … }  // comment` | Several commands, one per line. `//` at the start of a line or after a space begins a comment, except inside quotes |
 | `m.Check("block ~ ~ ~ minecraft:stone")` | Raw `execute if` condition, usable in `if`, `&&`, `!` |
 | `int n = m.Result("data get entity @s Pos[0]")` | Command result (`execute store result`); interpolation allowed |
 | `bool ok = m.Success("...")` | Command success |

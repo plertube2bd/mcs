@@ -1,0 +1,10 @@
+// @error formats.mcs(7,30): error MCS: Formats and widths in {…} are not supported: ':D3'
+// @error formats.mcs(8,30): error MCS: Formats and widths in {…} are not supported: ',5'
+static int n = 7;
+static NString s;
+
+public static void Main() {
+    m.Console.WriteLine($"[{n:D3}]");
+    m.Console.WriteLine($"[{n,5}]");
+    s = $"{(n > 3 ? 1 : 2)}";      // fine
+}

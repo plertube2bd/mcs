@@ -16,9 +16,13 @@ sealed record Pos(string Prefix, string X, string Y, string Z)
     public string ExecPrefix => Prefix.Length > 0 ? Prefix + " " : "";
     public bool IsAbsolute => !X.StartsWith('~') && !Y.StartsWith('~') && !Z.StartsWith('~');
 
+    /// A macro argument with this name keeps the decimal point of a whole number (8.0): a macro writes the number 8.0 as 8,
+    /// which the game would move to the middle of the block.
+    public const string ExactArg = "pos";
+
     /// For commands that take block coordinates, which must be whole numbers: 8.0 → 8.
-    public Pos Block => this with { X = Whole(X), Y = Whole(Y), Z = Whole(Z) };
-    static string Whole(string c) => !c.StartsWith('~') && c.EndsWith(".0") ? c[..^2] : c;
+    public Pos Block => this with { X = Whole(X), Y = Whole(Y), Z = Whole(Z), Args = Args.Select(a => (Whole(a.name), a.op, a.kind)).ToArray() };
+    static string Whole(string c) => c.StartsWith(ExactArg) ? "p" + c[ExactArg.Length..] : c.StartsWith("$(" + ExactArg) ? "$(" + Whole(c[2..]) : !c.StartsWith('~') && c.EndsWith(".0") ? c[..^2] : c;
 
     /// Whole absolute x and z mean the middle of the block (8 → 8.5), as in the commands. For computing points from a position.
     public Pos Centered => this with { X = Center(X), Z = Center(Z) };
@@ -108,6 +112,9 @@ public sealed partial class Codegen
         throw new UnsupportedException(at, $"Unknown {what} ID '{raw}'.");
     }
 
+    /// A double in storage becomes text for a macro: 8.0d → "8.0". As a number, the macro would write 8, the middle of the block.
+    string ExactText(string path) => $"data modify storage {Storage} {path} set string storage {Storage} {path} 0 -1";
+
     // ================================================================ macros (1.20.2+)
     /// Builds a command whose $(name) placeholders are filled with numbers. Constants are substituted directly;
     /// runtime values go through a function macro, which needs 1.20.2+.
@@ -132,6 +139,7 @@ public sealed partial class Codegen
         {
             if (op is ConstOp c) cmds.Add($"data modify storage {Storage} arg.{name} set value {(IsFrac(kind) ? FmtScaled(c.Value, kind) + "d" : c.Value)}");
             else cmds.Add($"execute store result storage {Storage} arg.{name} {(IsFrac(kind) ? "double " + InvScale(kind) : "int 1")} run scoreboard players get {Holder(op)}");
+            if (name.StartsWith(Pos.ExactArg)) cmds.Add(ExactText($"arg.{name}"));
         }
         if (!macroFns.TryGetValue(template, out var fn))
         {
@@ -714,8 +722,9 @@ public sealed partial class Codegen
 
     void EmitTitle(RefVar pl, ExpressionSyntax title, ExpressionSyntax? subtitle)
     {
-        if (subtitle != null && !(cur.Model.GetConstantValue(subtitle) is { HasValue: true, Value: null }))
-            Emit($"title {pl.Selector} subtitle {TextArray(new[] { subtitle })}");
+        // without a subtitle: an empty one, or the subtitle of a title that is still on the screen would stay under the new one
+        bool none = subtitle == null || cur.Model.GetConstantValue(subtitle) is { HasValue: true, Value: null };
+        Emit($"title {pl.Selector} subtitle {(none ? Text("") : TextArray(new[] { subtitle! }))}");
         Emit($"title {pl.Selector} title {TextArray(new[] { title })}");
     }
 

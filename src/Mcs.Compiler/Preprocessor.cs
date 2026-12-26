@@ -61,7 +61,7 @@ public static class Preprocessor
                 {
                     int end = MatchAsmBrace(s, j);
                     string body = s.Substring(j + 1, end - j - 1);
-                    var cmds = body.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
+                    var cmds = body.Split('\n').Select(l => WithoutComment(l).Trim()).Where(l => l.Length > 0).ToList();
                     string consumed = s.Substring(i, end + 1 - i);
                     sb.Append("__asm(").Append(Quote(string.Join("\n", cmds))).Append(");");
                     sb.Append('\n', consumed.Count(ch => ch == '\n'));
@@ -75,19 +75,19 @@ public static class Preprocessor
                     sb.Append("__asmf(").Append(s, j, e - j).Append(')');
                     int k2 = e;
                     while (k2 < s.Length && (s[k2] == ' ' || s[k2] == '\t')) k2++;
-                    if (k2 >= s.Length || s[k2] is '\n' or '}') sb.Append(';');   // allow omitting ';' at the end of the line
+                    if (k2 >= s.Length || s[k2] is '\n' or '}' || CommentAt(s, k2, e)) sb.Append(';');   // allow omitting ';' at the end of the line
                     i = e;
                     continue;
                 }
                 else if (j < s.Length && s[j] != '(' && s[j] != '=' && s[j] != ';' && s[j] != '.')
                 {
-                    // One command: ends at ';' or an unmatched ')' outside quotes/brackets, or at the end of the line
-                    int e = j, depth = 0; char quote = '\0';
+                    // One command: ends at ';' or an unmatched ')' outside quotes/brackets, at a // comment or at the end of the line
+                    int e = j, depth = 0;
                     for (; e < s.Length && s[e] != '\n'; e++)
                     {
                         char ch = s[e];
-                        if (quote != '\0') { if (ch == '\\') e++; else if (ch == quote) quote = '\0'; continue; }
-                        if (ch is '"' or '\'') quote = ch;
+                        if (ch is '"' or '\'') e = StringEnd(s, e);
+                        else if (CommentAt(s, e, j)) break;
                         else if (ch is '{' or '[' or '(') depth++;
                         else if (ch is '}' or ']') depth--;
                         else if (ch == ')') { if (depth == 0) break; depth--; }
@@ -95,7 +95,7 @@ public static class Preprocessor
                     }
                     string cmd = s.Substring(j, e - j).TrimEnd();
                     sb.Append("__asm(").Append(Quote(cmd)).Append(')');
-                    if (e >= s.Length || s[e] == '\n') sb.Append(';');
+                    if (e >= s.Length || s[e] is '\n' or '/') sb.Append(';');
                     i = e;
                     continue;
                 }
@@ -108,15 +108,42 @@ public static class Preprocessor
 
     static string Quote(string raw) => "\"" + raw.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\n", "\\n") + "\"";
 
-    /// Finds the closing brace of an asm block. Braces inside command JSON/NBT strings are ignored.
+    /// Does a // comment start here? Only at the start of the code or after a space: the // of a URL is part of the command.
+    static bool CommentAt(string s, int i, int start) =>
+        s[i] == '/' && i + 1 < s.Length && s[i + 1] == '/' && (i == start || char.IsWhiteSpace(s[i - 1]));
+
+    /// The closing quote of a string in a command. A quote inside a word, or not closed on its line, is an apostrophe (say don't).
+    static int StringEnd(string s, int open)
+    {
+        if (s[open] == '\'' && open > 0 && char.IsLetterOrDigit(s[open - 1])) return open;
+        for (int k = open + 1; k < s.Length && s[k] != '\n'; k++)
+        {
+            if (s[k] == '\\') k++;
+            else if (s[k] == s[open]) return k;
+        }
+        return open;
+    }
+
+    /// A line of an asm block without its // comment.
+    static string WithoutComment(string line)
+    {
+        for (int k = 0; k < line.Length; k++)
+        {
+            if (line[k] is '"' or '\'') k = StringEnd(line, k);
+            else if (CommentAt(line, k, 0)) return line[..k];
+        }
+        return line;
+    }
+
+    /// Finds the closing brace of an asm block. Braces inside comments and command JSON/NBT strings are ignored.
     static int MatchAsmBrace(string s, int open)
     {
-        int depth = 0; char quote = '\0';
+        int depth = 0;
         for (int k = open; k < s.Length; k++)
         {
             char c = s[k];
-            if (quote != '\0') { if (c == '\\') k++; else if (c == quote) quote = '\0'; continue; }
-            if (c == '"' || c == '\'') { quote = c; continue; }
+            if (c == '"' || c == '\'') { k = StringEnd(s, k); continue; }
+            if (CommentAt(s, k, open + 1)) { while (k + 1 < s.Length && s[k + 1] != '\n') k++; continue; }
             if (c == '{') depth++;
             else if (c == '}' && --depth == 0) return k;
         }
@@ -302,6 +329,22 @@ public static class Preprocessor
     }
 
     // ---------------------------------------------------------------- top-level wrapping
+    /// The end of the #define / #undef lines at the start of the file (and of the #if they stand in), 0 without any.
+    static int AfterDefines(List<SyntaxToken> toks)
+    {
+        int end = 0, depth = 0;
+        bool found = false;
+        if (toks.Count == 0) return 0;
+        foreach (var t in toks[0].LeadingTrivia)
+        {
+            if (t.IsKind(SyntaxKind.IfDirectiveTrivia)) depth++;
+            else if (t.IsKind(SyntaxKind.EndIfDirectiveTrivia)) depth--;
+            else if (t.Kind() is SyntaxKind.DefineDirectiveTrivia or SyntaxKind.UndefDirectiveTrivia) found = true;
+            if (found && depth == 0 && t.IsDirective) { end = t.FullSpan.End; found = false; }
+        }
+        return end;
+    }
+
     static string WrapTopLevel(string s)
     {
         var toks = SyntaxFactory.ParseTokens(s).Where(t => !t.IsKind(SyntaxKind.EndOfFileToken)).ToList();
@@ -322,6 +365,8 @@ public static class Preprocessor
             }
             else break;
         }
+        if (insertAt == 0 && AfterDefines(toks) is var p and > 0)   // #define must stay before the first token
+            return s[..p] + $"public static partial class {GlobalClass} {{\n#line {s[..p].Count(c => c == '\n') + 1}\n" + s[p..] + "\n}\n";
         if (insertAt == 0)   // no usings: the header gets its own line, and #line keeps user line/column numbers exact
             return $"public static partial class {GlobalClass} {{\n#line 1\n" + s + "\n}\n";
         return s[..insertAt] + $" public static partial class {GlobalClass} {{" + s[insertAt..] + "\n}\n";

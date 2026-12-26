@@ -1,0 +1,62 @@
+// 12.1: a struct is a value: assigning it and passing it to a method copies it. A class variable refers to its object.
+struct Pt {
+    public int X, Y;
+    public NString Name;
+    public Pt(int x, int y) { X = x; Y = y; Name = "p"; }
+    public void Move(int d) { X += d; }
+    public Pt Moved(int d) { Pt r = this; r.X += d; return r; }
+    public override string ToString() => $"({X}, {Y}, {Name})";
+}
+struct Two { public int A, B; }
+struct Line { public Pt From, To; }
+class Box { public int V; public Pt At; public Box(int v) { V = v; At = new Pt(v, v); } }
+struct Holder { public int N; public Box In; public int[] Cells = new int[2]; public Holder(int n) { N = n; In = new Box(n); } }
+
+static Pt origin = new Pt(1, 2);
+
+static void Shift(Pt p) { p.X += 1000; p.Name = "shifted"; m.Console.WriteLine($"in Shift {p}"); }
+static void ShiftBox(Box b) { b.V += 1000; b.At.X += 1000; }
+static void Change(Holder h) { h.N = 100; h.In.V = 100; h.Cells[1] = 100; }
+static Pt Same(Pt p) { p.Y++; return p; }
+static T Copy<T>(T v) { T w = v; return w; }
+
+public static void Main() {
+    Pt q = new Pt(5, 6);
+    Pt r = q;
+    r.X = 100; r.Name = "r";
+    m.Console.WriteLine($"{q} {r}");
+    Shift(q);
+    q.Move(1);                          // methods work on the variable itself
+    m.Console.WriteLine($"{q} {q.Moved(10)} {Same(q)} {Copy(q)} {q}");
+
+    r = q;                              // assignment to an existing variable, also in an if
+    r.Y = 7;
+    if (r.Y == 7) r = origin;
+    r.X++;
+    for (int i = 0; i < 3; i++) { r = Same(r); }
+    m.Console.WriteLine($"{q} {r} {origin}");
+    origin = q; origin.X = 50;
+    m.Console.WriteLine($"{q} {origin}");
+
+    Pt late;
+    late.X = 3; late.Y = 4; late.Name = "late";
+    m.Console.WriteLine($"{late}");
+
+    Two t = new Two { A = 1, B = 2 };
+    t = new Two { A = t.B, B = t.A };
+    m.Console.WriteLine($"{t.A} {t.B}");
+
+    Line l = new Line { From = q, To = r };
+    Line k = l;
+    k.From.X = -1; l.To.Y = -2;
+    m.Console.WriteLine($"{l.From} {l.To} {k.From} {k.To}");
+
+    Box a = new Box(1), b = a;          // a class: the same object
+    b.V = 2;
+    ShiftBox(a);
+    m.Console.WriteLine($"{a.V} {b.V} {b.At}");
+
+    Holder h = new Holder(1);           // what a struct refers to is not copied for a method
+    Change(h);
+    m.Console.WriteLine($"{h.N} {h.In.V} {h.Cells[1]}");
+}

@@ -1,0 +1,33 @@
+// Starting a cooldown, a tween or a zone every tick does not hold up the ones that are already running.
+// @do 0 join Steve
+// @do 0 join Alex
+// @do 0 move Steve 50 64 50
+// @do 6 move Steve 5 64 5
+// @ticks 35
+use TimeLib;
+use PlayerLib;
+use ZoneLib;
+
+static int ticks;
+
+static void Show() {
+    m.Console.WriteLine($"t{ticks} skill={Cooldown.Left(Player.Named("Steve"), "skill")} other={Cooldown.Left(Player.Named("Alex"), "other")}");
+}
+
+public static void Main() {
+    Timer.Every(1, () => {
+        Zone.Box("vault", new Position(0, 60, 0), new Position(10, 70, 10), onEnter: (Player p) => p.SendMessage("entered"));
+    });
+    Cooldown.Start(Player.Named("Steve"), "skill", 10);
+}
+
+[Tick]
+static void Spam() {
+    ticks++;
+    Cooldown.Start(Player.Named("Alex"), "other", 5);
+    if (ticks == 5) Show();
+    if (ticks == 20) Show();
+    if (ticks == 21) Cooldown.Start(Player.Named("Steve"), "skill", 10);
+    if (ticks == 26) Show();
+    if (ticks == 34) Show();
+}

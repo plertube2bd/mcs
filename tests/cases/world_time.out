@@ -1,0 +1,44 @@
+=== format 18 ===
+[t0] > gamerule doDaylightCycle true
+[t0] > time set 12000
+[t0] > time add 13000
+[t0] T 12000 D 0, T 1000 D 1
+[t0] > time set 50000
+[t0] T 2000 D 2
+[t5] > gamerule doDaylightCycle false
+[t5] > time set 100
+[t9] > gamerule doDaylightCycle true
+[t9] passed 4, stopped at 100
+=== format 48 ===
+[t0] > gamerule doDaylightCycle true
+[t0] > time set 12000
+[t0] > time add 13000
+[t0] T 12000 D 0, T 1000 D 1
+[t0] > time set 50000
+[t0] T 2000 D 2
+[t5] > gamerule doDaylightCycle false
+[t5] > time set 100
+[t9] > gamerule doDaylightCycle true
+[t9] passed 4, stopped at 100
+=== format 94 ===
+[t0] > gamerule advance_time true
+[t0] > time set 12000
+[t0] > time add 13000
+[t0] T 12000 D 0, T 1000 D 1
+[t0] > time set 50000
+[t0] T 2000 D 2
+[t5] > gamerule advance_time false
+[t5] > time set 100
+[t9] > gamerule advance_time true
+[t9] passed 4, stopped at 100
+=== format 101 ===
+[t0] > gamerule advance_time true
+[t0] > time set 12000
+[t0] > time add 13000
+[t0] T 12000 D 0, T 1000 D 1
+[t0] > time set 50000
+[t0] T 2000 D 2
+[t5] > gamerule advance_time false
+[t5] > time set 100
+[t9] > gamerule advance_time true
+[t9] passed 5, stopped at 100

@@ -406,6 +406,11 @@ public sealed partial class Codegen
         throw new UnsupportedException(inv, $"Cannot use '{name}' here.");
     }
 
+    /// Starts a tick function that schedules itself. Without "append", a start in the tick it is due would replace that run
+    /// with one in the next tick: with a start every tick it would never run. Minecraft keeps one run per function and tick,
+    /// and the function's own "schedule function" (replace) leaves one.
+    static string StartTick(string function) => $"schedule function {function} 1t append";
+
     // ---------------------------------------------------------------- Cooldown
     readonly HashSet<string> cooldowns = new();
     string CdObj(string n) => $"{ns}.cd.{n}";
@@ -434,7 +439,7 @@ public sealed partial class Codegen
                 var t = EvalNum(args[2].Expression, VK.Int);
                 if (t is ConstOp c) Emit($"scoreboard players set {sel} {obj} {c.Value}");
                 else Emit($"scoreboard players operation {sel} {obj} = {Holder(t)}");
-                Emit($"schedule function {CdTick} 1t");
+                Emit(StartTick(CdTick));
                 return null;
             }
             case "cooldown.ready": return StoreT("success", $"unless score {one} {obj} matches 1..");
@@ -496,7 +501,7 @@ public sealed partial class Codegen
         Set("from", a["from"]);
         Set("to", a["to"]);
         Emit($"scoreboard players set {sel} {TwObj(site.Index, "t")} 0");
-        Emit($"schedule function {TwTick} 1t");
+        Emit(StartTick(TwTick));
         return null;
     }
 

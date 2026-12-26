@@ -1,0 +1,24 @@
+// Text that the game cannot read in a macro line: ToInt() is 0, a joined string is not assigned. The scores are compared with real servers.
+// @mc 1.20.2-26.4.1
+static int[] n = new int[10];
+static int quote, slash, plain;
+
+static int Read(NString s) => s.ToInt();
+
+public static void Main() {
+    n[0] = Read("12abc"); n[1] = Read(""); n[2] = Read(" 7"); n[3] = Read("+5"); n[4] = Read("1_000");
+    n[5] = Read("99999999999"); n[6] = Read("-2147483648"); n[7] = Read("007"); n[8] = Read("3.5"); n[9] = Read("42");
+    m.Console.WriteLine($"{n[0]} {n[1]} {n[2]} {n[3]} {n[4]} {n[5]} {n[6]} {n[7]} {n[8]} {n[9]}");
+    NString r = "before";
+    NString a = "ab\"c";
+    r = a + "x";
+    quote = r.Length;
+    r = "before";
+    NString b = "a\\qb";
+    r = b + "x";
+    slash = r.Length;
+    NString c = "ab";
+    r = c + "\"\\";          // constants may contain them
+    plain = r.Length;
+    m.Console.WriteLine($"{quote} {slash} {plain}");
+}

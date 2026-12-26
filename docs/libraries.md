@@ -88,7 +88,7 @@ A compile-time value: an execution context plus coordinates.
 | Expression | Meaning |
 |---|---|
 | `GetWorldSpawn()` | World spawn point |
-| `new Position(x, y, z)` | Absolute coordinates (constants). As in commands, whole `x` and `z` mean the middle of the block: `8` is 8.5, `8.0` is exactly 8 |
+| `new Position(x, y, z)` | Absolute coordinates (constants). As in commands, whole `x` and `z` mean the middle of the block: `8` is 8.5, `8.0` is exactly 8. Run-time values follow their type: an `int` is the middle of the block, a `Milli` or `Q16` is exact |
 | `Position.Here` | Current execution position |
 | `entity.Position`, `player.Position` | Position of that entity/player |
 | `pos.Offset(dx, dy, dz)` | `pos` moved by an offset (constants) |
@@ -434,7 +434,7 @@ Properties that read a value use the first matching player.
 
 | Method | Description |
 |---|---|
-| `SendMessage(text)`, `ActionBar(text)`, `Title(title, subtitle?)` | Messages (interpolation, `Button`, `Text` allowed) |
+| `SendMessage(text)`, `ActionBar(text)`, `Title(title, subtitle?)` | Messages (interpolation, `Button`, `Text` allowed). A title without a subtitle also clears a subtitle set before |
 | `PlaySound(id, volume, pitch)` | Plays a sound at the player |
 | `Teleport(pos)`, `Kill()`, `SetSpawn(pos)` | |
 | `AddTag(tag)`, `RemoveTag(tag)`, `HasTag(tag)` | |
@@ -503,7 +503,7 @@ public static void OnNo() {
 | `.Color`, `.Bold`, `.Italic`, `.Underlined`, `.Hover` | Style (object initializer or assignment) |
 | `Tui.Print(parts...)` / `Tui.PrintTo(player, parts...)` | One chat line made of strings, values, buttons, text |
 | `Tui.Menu(player, title, buttons...)` | Title line + a row of buttons |
-| `Tui.Title(player, title, subtitle?)`, `Tui.ActionBar(player, text)` | Title / action bar |
+| `Tui.Title(player, title, subtitle?)`, `Tui.ActionBar(player, text)` | Title / action bar. A title without a subtitle also clears a subtitle set before |
 | `Tui.Clear(player)` | Clears the chat |
 
 How it works:

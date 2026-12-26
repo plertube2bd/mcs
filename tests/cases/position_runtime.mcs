@@ -1,0 +1,39 @@
+// Run-time coordinates: a Milli that happens to be a whole number stays exact (8.0), and does not jump to the middle of the block.
+// The scores are compared with real servers.
+// @mc 1.20.2-26.4.1
+use NbtLib;
+use EntityLib;
+
+[Entity("minecraft:marker")] public partial class Mark : EntityObject { }
+
+static Milli x, y, z;
+static Milli[] seen = new Milli[8];
+static Milli whole;
+
+public static void Main() {
+    x = 1; y = 64; z = -2;
+    asm forceload add -16 -16 15 15
+    var a = Entities.Spawn<Mark>(new Position(x, y, z));
+    seen[0] = Nbt.Get<Milli>(a, "Pos[0]");
+    seen[1] = Nbt.Get<Milli>(a, "Pos[2]");
+    x += 0.5f; z = 0;
+    a.Teleport(new Position(x, 70, z));
+    seen[2] = Nbt.Get<Milli>(a, "Pos[0]");
+    seen[3] = Nbt.Get<Milli>(a, "Pos[2]");
+    x += 0.5f;
+    var p = new Position(x, y, 3.0);
+    x = 100;
+    a.Teleport(p);
+    seen[4] = Nbt.Get<Milli>(a, "Pos[0]");
+    seen[5] = Nbt.Get<Milli>(a, "Pos[2]");
+    // an int is the middle of the block, like a constant one
+    int i = 4; i += (int)y - 64;
+    a.Teleport(new Position(i, 64, -5));
+    seen[6] = Nbt.Get<Milli>(a, "Pos[0]");
+    seen[7] = Nbt.Get<Milli>(a, "Pos[2]");
+    m.Console.WriteLine($"{seen[0]} {seen[1]} | {seen[2]} {seen[3]} | {seen[4]} {seen[5]} | {seen[6]} {seen[7]}");
+    // blocks need whole numbers without a decimal point
+    x = 2;
+    m.SetBlock("stone", new Position(x, 64, z));
+    asm $"say {x}"
+}

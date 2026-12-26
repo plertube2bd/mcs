@@ -26,6 +26,7 @@ output is a readable trace of what the datapack would do. Errors Minecraft would
 """
 import argparse
 import collections
+import decimal
 import itertools
 import json
 import os
@@ -163,7 +164,7 @@ class Snbt:
             if self.s[self.i] == '\\':
                 self.i += 1
                 esc = self.s[self.i]
-                out.append({'n': '\n', 't': '\t'}.get(esc, esc))
+                out.append({'n': '\n', 't': '\t', 'b': '\b', 'f': '\f', 'r': '\r', 's': ' '}.get(esc, esc))
             else:
                 out.append(self.s[self.i])
             self.i += 1
@@ -192,8 +193,9 @@ def java_double(v):
 
 
 def macro_value(v):
-    if isinstance(v, float):
-        return java_double(v)
+    if isinstance(v, float):                    # DecimalFormat("#") with up to 15 decimals: 8.0 → 8
+        s = f'{decimal.Decimal(repr(v)):.15f}'.rstrip('0').rstrip('.')
+        return '0' if s == '-0' else s
     if isinstance(v, (dict, list)):
         return nbt_text(v)
     return str(v)
@@ -402,6 +404,9 @@ class Sim:
         self.offline = {}              # name → player entity that left
         self.seq = 0
         self.tick = 0
+        self.clock = (0, 0)            # time of day: its value, and the tick it had that value
+        self.daylight = True           # the game rule doDaylightCycle / advance_time
+        self.in_schedule = False       # running the scheduled functions of a tick
         self.chain = 0
 
     # ---- output
@@ -431,7 +436,21 @@ class Sim:
             # its /mcs command does not parse, so the call fails (silently, as for #load / #tick sources)
             if not self.runtime and any(re.match(r'(.*\brun )?mcs ', line) for line in lines):
                 return 0
+            if any(source.startswith('$') and not self.parses(line) for source, line in zip(self.pack.function(rl), lines)):
+                return 0
         return self.run_lines(lines, ctx)
+
+    def parses(self, line):
+        """Would the game accept this macro line? Checked for the values MC# puts into macros as text: numbers and strings."""
+        m = re.match(r'(?:.*\brun )?scoreboard players (set|add|remove) \S+ \S+ (.*)$', line)
+        if m:
+            low = -2147483648 if m.group(1) == 'set' else 0
+            return re.fullmatch(r'-?[0-9]+', m.group(2)) is not None and low <= int(m.group(2)) <= 2147483647
+        m = re.match(r'data modify storage \S+ \S+ set value (".*)$', line, re.S)
+        if m:
+            escapes = r'["\'\\bsnrtf]|x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}' if self.pack.format >= 71 else r'["\'\\]'
+            return re.fullmatch(r'"(?:[^"\\]|\\(?:' + escapes + r'))*"', m.group(1), re.S) is not None
+        return True
 
     def run_lines(self, lines, ctx):
         result = 0
@@ -559,6 +578,18 @@ class Sim:
             return self.compute(cmd, ctx)
         if head == 'time' and t[1:3] == ['query', 'gametime']:
             return self.tick
+        if head == 'time' and t[1] == 'query' and t[2] in ('daytime', 'day', 'time'):
+            clock = self.day_clock()
+            if t[2] == 'daytime' or t[2] == 'day' and self.pack.format >= 101:      # 26.1+: the position in the day timeline
+                return clock % 24000
+            return clock // 24000 if t[2] == 'day' else clock
+        if head == 'time' and t[1] in ('set', 'add') and re.fullmatch(r'-?\d+', t[2]):
+            self.clock = (int(t[2]) + (self.day_clock() if t[1] == 'add' else 0), self.day_tick())
+            self.log(cmd)
+            return self.clock[0] % 24000
+        if head == 'gamerule' and len(t) > 2 and t[1].split(':')[-1] in ('doDaylightCycle', 'advance_time'):
+            self.clock = (self.day_clock(), self.day_tick())
+            self.daylight = t[2] == 'true'
         if head == 'advancement':                   # rewards are triggered by actions; granting/revoking is a no-op
             return 1
         if head == 'give':
@@ -768,6 +799,15 @@ class Sim:
         self.log(cmd)
         return 1
 
+    def day_clock(self):
+        """The time of day, counted from the first day: moves with the ticks unless the game rule stops it."""
+        value, since = self.clock
+        return value + (self.day_tick() - since if self.daylight else 0)
+
+    def day_tick(self):
+        """Before 26.1 the time of day moves on after the scheduled functions of the tick, the game time before them."""
+        return self.tick - (1 if self.in_schedule and self.pack.format < 101 else 0)
+
     # ---- schedule
     def schedule_cmd(self, t):
         if t[1] == 'clear':
@@ -780,6 +820,8 @@ class Sim:
         n *= {'t': 1, 's': 20, 'd': 24000}.get(time[-1], 1)
         if mode == 'replace':
             self.schedule = [s for s in self.schedule if s[2] != rl]
+        elif any(s[0] == self.tick + n and s[2] == rl for s in self.schedule):
+            return 1                             # append: the game keeps one run per function and tick
         self.seq += 1
         self.schedule.append((self.tick + n, self.seq, rl))
         return 1
@@ -1458,15 +1500,18 @@ class Sim:
         """One game tick: scripted actions, #tick functions, then scheduled functions that are due."""
         self.tick += 1
         self.chain = 0
+        self.in_schedule = False
         self.run_actions()
         try:
             for f in self.pack.tag('minecraft:tick'):
                 self.run_function(f, None)
-            due = sorted(s for s in self.schedule if s[0] <= self.tick)
-            self.schedule = [s for s in self.schedule if s[0] > self.tick]
-            for _, _, f in due:
+            # one at a time: a function may replace or clear another one that is due in the same tick
+            while self.schedule and min(self.schedule)[0] <= self.tick:
+                due = min(self.schedule)
+                self.schedule.remove(due)
                 self.chain = 0
-                self.run_function(f, None)
+                self.in_schedule = True
+                self.run_function(due[2], None)
         except ChainLimit:
             self.error('maxCommandChainLength exceeded (infinite loop?)')
 

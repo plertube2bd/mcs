@@ -124,7 +124,7 @@ Rules about observable behaviour are checked by tests. Which test checks which r
 |---|---|
 | `use X;` | `using X;` |
 | `new T : K x;` | `T x = new T(TType.K);` |
-| `asm command;` / `asm { … }` | one command line / several |
+| `asm command;` / `asm { … }` | one command line / several; `//` at the start or after white space, outside quotes, begins a comment |
 | top-level methods and fields | static members of the class `__Global` |
 
 6.2.2 Top-level members of all files go into the **same** `__Global` class. Two files with a top-level field of the same name are therefore a C# error (CS0102). Names are never merged silently.
@@ -239,6 +239,8 @@ Rules about observable behaviour are checked by tests. Which test checks which r
 8.5.1 Comparisons compare mathematical values. 7.4 applies to external scores.
 
 8.5.2 `&&`, `||` and `?:` short-circuit. Commands (including side effects) of the side not evaluated do not run.
+
+8.5.3 A compound assignment (`x += e`) uses the value of `x` from before `e` is evaluated.
 
 ---
 
@@ -433,9 +435,9 @@ A method becomes one function; parameters and the return value are passed in fix
 
 ## 12 Classes and objects
 
-12.1 Fields of ordinary classes and structs are flattened into scores. `NString` and `NArray` fields are in storage.
+12.1 Fields of ordinary classes and structs are flattened into scores. `NString` and `NArray` fields are in storage. A struct is a value: assigning it or passing it to a method copies it.
 
-12.2 Object references are **fixed at compile time**. `Vec b = a;` makes `b` the same object as `a`. An assignment that would make a reference point to different objects depending on a run-time condition is an error. There is no `null`.
+12.2 Object references are **fixed at compile time**. `Vec b = a;` makes `b` the same object as `a`. A call gives the object itself if every `return` of the method gives the same static object, `this`, parameter or object in one of these and no assignment gives that field another object, and a copy otherwise. An assignment that would make a reference point to different objects depending on a run-time condition is an error. There is no `null`.
 
 12.3 Object fields are embedded. A class cannot have a field of its own type.
 
@@ -655,6 +657,8 @@ Each is checked by `tests/cases/regressions.mcs` (D.9 by `and_store.mcs`, D.10 a
 | 10.5 Wait | `wait.mcs`, `wait_entity.mcs`, `wait_event.mcs`, `wait_cooldown.mcs` |
 | 10.8 upgrading and removing | `lifecycle.mcs`, `runtime/test/rtremove.mcs` |
 | 10.7 recursion | `recursion.mcs`, `recursion_frames.mcs`, `recursion_frames_o0.mcs` |
+| 8.5.3 compound assignment | `compound_order.mcs` |
+| 12.1 structs, 12.2 returned objects | `structs.mcs`, `object_returns.mcs` |
 | 12 classes | `classes.mcs`, `generics.mcs`, `regressions.mcs`, `tutorial/examples/t05_classes.mcs` |
 | 12.8 single-use objects | `objects.mcs` |
 | 13.2–13.4 compile time | `tables.mcs`, `regressions.mcs`, `tutorial/examples/t07_inline.mcs` |

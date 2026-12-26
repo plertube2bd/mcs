@@ -1,0 +1,24 @@
+// Comments in asm are not commands. The // of a URL or inside a string stays.
+// @mc 1.20.2-26.4.1
+static int n = 1;
+
+public static void Main() {
+    asm {  // asm: a reason on the first line {
+        say one   // after a command, isn't one }
+        // a line of its own: don't
+        say https://example.com/a//b
+        tellraw @a {"text":"a // b"}   // "
+        say don't
+        say don't   // it's a comment
+        /say slash
+    }
+    asm { say same line }   // after the block
+    asm say two   // no semicolon; still a comment
+    asm say three; // with a semicolon
+    asm say https://example.com
+    asm tellraw @a {"text":"c // d; e"}
+    asm $"say n={n}"   // no semicolon
+    asm $"say https://example.com/{n}";
+    asm say it's;
+    m.Console.WriteLine("end");
+}

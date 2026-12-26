@@ -1,0 +1,6 @@
+// @error string_return.mcs(3,24): error MCS: Unsupported return type: string
+// @error string_return.mcs(4,26): error MCS: Unsupported return type: string
+static string G(int a) => "v";
+static string H(int a) { return "v"; }
+
+public static void Main() { m.Console.WriteLine($"{G(5)} {H(5)}"); }

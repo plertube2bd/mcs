@@ -159,8 +159,14 @@ def end_of(s, i, block):
                 i += 1
             elif c == quote:
                 quote = ''
-        elif c in '"\'':
+        elif c in '"\'' and c in s[i + 1:].split('\n', 1)[0] and not (c == "'" and s[i - 1:i].isalnum()):     # else an apostrophe (say don't)
             quote = c
+        elif s.startswith('//', i) and (s[i - 1].isspace() or s[i - 1] == '{'):      # a comment
+            if not block:
+                return i
+            i = s.find('\n', i)
+            if i < 0:
+                return len(s)
         elif c in ('{' if block else '{[('):
             depth += 1
         elif block and c == '}':
@@ -211,7 +217,7 @@ def asms(s):
             if s[j:j + 1] == '{':
                 i = end_of(s, j, True)
                 for k, text in enumerate(s[j + 1:i].split('\n')):
-                    if text.strip() and not text.strip().startswith('#'):
+                    if text.strip() and not text.strip().startswith(('#', '//')):
                         found.append((line + k, text.strip(), 'macro' if '$(' in text else ''))
                 end = line_of(i)
                 i += 1

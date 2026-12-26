@@ -1,0 +1,29 @@
+// World.Time is the time of the day, World.Day the number of days; AddTime moves both on.
+// @mc 1.20.2-26.4.1
+use WorldLib;
+use TimeLib;
+
+static int t0, d0, t1, d1, t2, d2, passed, stopped;
+
+public static void Main() {
+    World.GameRule("doDaylightCycle", true);     // another pack may have stopped the time
+    World.SetTime(12000);
+    t0 = World.Time(); d0 = World.Day();
+    World.AddTime(13000);
+    t1 = World.Time(); d1 = World.Day();
+    m.Console.WriteLine($"T {t0} D {d0}, T {t1} D {d1}");
+    int n = 50000;
+    World.SetTime(n);
+    t2 = World.Time(); d2 = World.Day();
+    m.Console.WriteLine($"T {t2} D {d2}");
+    Timer.After(5, () => {
+        passed = World.Time() - t2;
+        World.GameRule("doDaylightCycle", false);
+        World.SetTime(100);
+    });
+    Timer.After(9, () => {
+        stopped = World.Time();
+        World.GameRule("doDaylightCycle", true);
+        m.Console.WriteLine($"passed {passed}, stopped at {stopped}");
+    });
+}

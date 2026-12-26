@@ -1,0 +1,49 @@
+// 12.2: a method that returns a static object, 'this', a parameter or an object in one of these returns that object, not a copy.
+class P {
+    public int V;
+    public P Add(int n) { V += n; return this; }
+    public virtual P Pick(P other) { return other; }
+    public override string ToString() => $"P{V}";
+}
+class Q : P { public override P Pick(P other) { return this; } }
+class Box { public P In = new P(); public P Get() => In; public P Same() { P r = Get(); return r; } }
+
+static P obj = new P();
+static Box box = new Box();
+static P GetP() { return obj; }
+static P Through() => GetP().Add(1);
+static P First(P a, P b) { a.V++; return a; }
+static P Fresh() { P p = new P(); p.V = 5; return p; }
+static P Either(bool c) { if (c) return obj; return box.In; }
+static T Id<T>(T v) => v;
+static void Set(P p, int v) { p.V = v; }
+
+static P last = new P();
+static P Make(int v) { last = new P(); last.V = v; return last; }
+static int Touch(P p) { obj.V += 5; return p.V; }
+
+public static void Main() {
+    P q = GetP(); q.V = 7;
+    m.Console.WriteLine($"{obj}");                       // P7
+    GetP().V = 8;
+    m.Console.WriteLine($"{obj}");                       // P8
+    m.Console.WriteLine($"{Through()} {obj}");            // P9 P9
+    Set(GetP(), 20);
+    q.Add(1).Add(2);
+    m.Console.WriteLine($"{obj} {q}");                   // P23 P23
+    box.Get().V = 3; box.Same().Add(1);
+    m.Console.WriteLine($"{box.In}");                    // P4
+    P a = new P(), b = new P();
+    First(b, a).V += 10; Id(a).V = 2;
+    m.Console.WriteLine($"{a} {b}");                     // P2 P11
+    Q k = new Q();
+    k.Pick(a).V = 60; a.Pick(b).V = 70;
+    m.Console.WriteLine($"{k} {a} {b}");                 // P60 P2 P70
+    P f = Fresh(), g = Fresh(); f.V = 1;
+    m.Console.WriteLine($"{f} {g}");                     // P1 P5
+    P e = Either(true); e.V = 99;                        // depends on a value: a copy
+    m.Console.WriteLine($"{e} {obj} {box.In}");          // P99 P23 P4
+    P m1 = Make(1), m2 = Make(2);                        // 'last' gets new objects: copies
+    Touch(GetP());                                       // only reads p: nothing is written back
+    m.Console.WriteLine($"{m1} {m2} {obj}");             // P1 P2 P28
+}

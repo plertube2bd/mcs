@@ -1,0 +1,22 @@
+=== format 15 ===
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.st","mcs.start_every_tick_tween.r0","mcs.start_every_tick_tween.owned"]}
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.st","mcs.start_every_tick_tween.r1","mcs.start_every_tick_tween.owned"]}
+[t8] done at 8 after 8 steps
+[t28] steps=8 restarts=20 doneAt=8
+=== format 48 ===
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.st","mcs.start_every_tick_tween.r0","mcs.start_every_tick_tween.owned"]}
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.st","mcs.start_every_tick_tween.r1","mcs.start_every_tick_tween.owned"]}
+[t8] done at 8 after 8 steps
+[t28] steps=8 restarts=20 doneAt=8
+=== format 88 ===
+[t0] > forceload add ~ ~
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.st","mcs.start_every_tick_tween.r0","mcs.start_every_tick_tween.owned"]}
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.st","mcs.start_every_tick_tween.r1","mcs.start_every_tick_tween.owned"]}
+[t8] done at 8 after 8 steps
+[t28] steps=8 restarts=20 doneAt=8
+=== format 101 ===
+[t0] > forceload add ~ ~
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.st","mcs.start_every_tick_tween.r0","mcs.start_every_tick_tween.owned"]}
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["t.st","mcs.start_every_tick_tween.r1","mcs.start_every_tick_tween.owned"]}
+[t8] done at 8 after 8 steps
+[t28] steps=8 restarts=20 doneAt=8

@@ -447,6 +447,8 @@ public static class Compiler
 
             (comp, userTrees) = ConstDivision.Apply(comp, userTrees, opts ?? new CompileOptions());
 
+            (comp, userTrees) = NamedArguments.Apply(comp, userTrees);
+
             // C# itself cannot survive extreme nesting (a stack overflow ends the process)
             if (g == groups[0] && userTrees.Select(TooDeep).FirstOrDefault(d => d != null) is { } deep) return new(pre, [deep], null);
 
@@ -456,6 +458,7 @@ public static class Compiler
                 var span = d.Location.GetMappedLineSpan();
                 return new Diag(span.Path, span.StartLinePosition.Line + 1, span.StartLinePosition.Character + 1, $"{d.Id}: {Explain(d, comp)}");
             }).ToList();
+            if (errs.Count == 0) errs = Formats(userTrees);
             if (errs.Count == 0)
             {
                 var gen = new Codegen(comp, userTrees, ns, g, opts);
@@ -481,6 +484,15 @@ public static class Compiler
         }
         return new(pre, warnings, DatapackWriter.Merge(built));
     }
+
+    /// $"{n:D3}" and $"{n,5}": the game has no such formatting, and without an error the value would be printed as it is.
+    static List<Diag> Formats(List<SyntaxTree> trees) => trees.SelectMany(t => t.GetRoot().DescendantNodes().OfType<Microsoft.CodeAnalysis.CSharp.Syntax.InterpolationSyntax>())
+        .Select(i => (SyntaxNode?)i.FormatClause ?? i.AlignmentClause).OfType<SyntaxNode>().Select(c =>
+        {
+            var span = c.GetLocation().GetMappedLineSpan();
+            return new Diag(span.Path, span.StartLinePosition.Line + 1, span.StartLinePosition.Character + 1,
+                $"Formats and widths in {{…}} are not supported: '{c}'. A value is always printed in its own format.");
+        }).ToList();
 
     static Diag? TooDeep(SyntaxTree tree)
     {

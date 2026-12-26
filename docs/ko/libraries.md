@@ -88,7 +88,7 @@ m.Console.WriteLine($"UUID: {string.Join("", x.uuid)}");
 | 표현식 | 의미 |
 |---|---|
 | `GetWorldSpawn()` | 월드 스폰 지점 |
-| `new Position(x, y, z)` | 절대 좌표 (상수). 명령어와 같이 정수 `x`, `z`는 블록 가운데를 뜻합니다: `8`은 8.5, `8.0`은 정확히 8 |
+| `new Position(x, y, z)` | 절대 좌표 (상수). 명령어와 같이 정수 `x`, `z`는 블록 가운데를 뜻합니다: `8`은 8.5, `8.0`은 정확히 8. 실행 중 값은 타입을 따릅니다: `int`는 블록 가운데, `Milli`와 `Q16`은 정확한 값 |
 | `Position.Here` | 현재 실행 위치 |
 | `entity.Position`, `player.Position` | 해당 엔티티/플레이어의 위치 |
 | `pos.Offset(dx, dy, dz)` | `pos`에서 오프셋만큼 이동한 위치 (상수) |
@@ -434,7 +434,7 @@ use PlayerLib;
 
 | 메서드 | 설명 |
 |---|---|
-| `SendMessage(text)`, `ActionBar(text)`, `Title(title, subtitle?)` | 메시지 (보간 문자열, `Button`, `Text` 사용 가능) |
+| `SendMessage(text)`, `ActionBar(text)`, `Title(title, subtitle?)` | 메시지 (보간 문자열, `Button`, `Text` 사용 가능). 자막 없이 부르면 앞서 설정된 자막도 지웁니다 |
 | `PlaySound(id, volume, pitch)` | 플레이어 위치에서 소리 재생 |
 | `Teleport(pos)`, `Kill()`, `SetSpawn(pos)` | |
 | `AddTag(tag)`, `RemoveTag(tag)`, `HasTag(tag)` | |
@@ -503,7 +503,7 @@ public static void OnNo() {
 | `.Color`, `.Bold`, `.Italic`, `.Underlined`, `.Hover` | 스타일 (객체 이니셜라이저 또는 대입) |
 | `Tui.Print(parts...)` / `Tui.PrintTo(player, parts...)` | 문자열·값·버튼·텍스트로 이루어진 채팅 한 줄 |
 | `Tui.Menu(player, title, buttons...)` | 제목 줄 + 버튼 한 줄 |
-| `Tui.Title(player, title, subtitle?)`, `Tui.ActionBar(player, text)` | 타이틀 / 액션바 |
+| `Tui.Title(player, title, subtitle?)`, `Tui.ActionBar(player, text)` | 타이틀 / 액션바. 자막 없이 부르면 앞서 설정된 자막도 지웁니다 |
 | `Tui.Clear(player)` | 채팅 지우기 |
 
 동작 방식:

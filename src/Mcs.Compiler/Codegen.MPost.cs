@@ -128,7 +128,7 @@ public sealed partial class Codegen
             s.Add($"scoreboard players set {MpH("fx")} {k}");
             foreach (int l in mpostLanes) s.Add($"scoreboard players set {MpH(l + ".seq")} 0");
             s.Add($"function {MpFn("refresh")}");
-            s.Add($"schedule function {MpFn("tick")} 1t");
+            s.Add(StartTick(MpFn("tick")));
         }
         var restart = Fn("restart");
         for (int k = 0; k < mpostEffects.Count; k++) restart.Add($"execute if score {MpH("fx")} matches {k} run return run function {MpFn("start_" + k)}");

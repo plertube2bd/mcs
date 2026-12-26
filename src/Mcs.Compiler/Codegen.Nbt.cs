@@ -562,6 +562,7 @@ public sealed partial class Codegen
             throw new UnsupportedException(asg, "Use a[i] = a[i] + value for NArray<NString>.");
         }
         string t = ((ScoreOp)NArrGet(a, idx, asg)).Holder;
+        if (!IsPure(asg.Right)) t = ToTemp(new ScoreOp(t));
         ApplyOp(t, op.Value, EvalNum(asg.Right, a.Elem), a.Elem, HintFor(asg, asg.OperatorToken, op.Value, a.Elem, null, null));
         NArrSetNum(a, idx, new ScoreOp(t), asg);
         return true;
@@ -629,6 +630,9 @@ public sealed partial class Codegen
 
     static string NumLiteral(int v, VK k) => k == VK.Bool ? v + "b" : IsFrac(k) ? FmtScaled(v, k) + "d" : v.ToString(CultureInfo.InvariantCulture);
 
+    /// SNBT for a command. Constant text is checked; with run-time values in it, only the game can tell.
+    string SnbtText(ExpressionSyntax e, MacroTpl t) => TryConstString(e) is string s ? CheckSnbt(s, e) : TemplateText(e, t);
+
     /// Paths (and SNBT) may have run-time values in them, $"b.k{x}": such a command goes through a function macro.
     Operand? EmitStorage(string name, InvocationExpressionSyntax inv)
     {
@@ -668,7 +672,7 @@ public sealed partial class Codegen
             case "storage.setnbt" or "storage.appendnbt" or "storage.prependnbt":
             {
                 string path = TemplateText(Arg(0), t, Arg(1));
-                Out("", $"data modify storage {StorageId(inv)} {path} {name[8..^3]} value {TemplateText(Arg(1), t)}");
+                Out("", $"data modify storage {StorageId(inv)} {path} {name[8..^3]} value {SnbtText(Arg(1), t)}");
                 return null;
             }
             case "storage.append" or "storage.prepend":
@@ -708,8 +712,8 @@ public sealed partial class Codegen
                 Out("", $"execute store result score {h} run data get storage {StorageId(inv)} {path}");
                 return new ScoreOp(h);
             }
-            case "storage.merge": Out("", $"data merge storage {StorageId(inv)} {TemplateText(Arg(0), t)}"); return null;
-            case "nbt.merge": { var (tg, pf) = NbtTarget(Arg(0)); Out(pf, $"data merge {tg} {TemplateText(Arg(1), t)}"); return null; }
+            case "storage.merge": Out("", $"data merge storage {StorageId(inv)} {SnbtText(Arg(0), t)}"); return null;
+            case "nbt.merge": { var (tg, pf) = NbtTarget(Arg(0)); Out(pf, $"data merge {tg} {SnbtText(Arg(1), t)}"); return null; }
             case "nbt.save" or "nbt.load":
             {
                 var (tg, pf) = NbtTarget(Arg(0));

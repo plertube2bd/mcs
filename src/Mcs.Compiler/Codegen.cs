@@ -111,6 +111,30 @@ public sealed partial class Codegen
     static ConstVar ConstOf(object? v, VK k) => new(ScaleConst(v, k), k,
         IsFrac(k) && v is float or double ? ((IFormattable)v).ToString(null, CultureInfo.InvariantCulture) : null);
 
+    /// The same for an expression. Only a literal (or a constant declared as one) keeps its text: 1f / 3f is the Milli 0.333, as on variables.
+    ConstVar ConstOf(ExpressionSyntax e, object? v, VK k)
+    {
+        if (!IsFrac(k) || v is not (float or double) || !IsComputed(cur.Model, e)) return ConstOf(v, k);
+        return new(ScaleConstExpr(cur.Model, e, v, k), k);
+    }
+
+    bool IsComputed(SemanticModel model, ExpressionSyntax e)
+    {
+        switch (e)
+        {
+            case ParenthesizedExpressionSyntax p: return IsComputed(model, p.Expression);
+            case PrefixUnaryExpressionSyntax u: return IsComputed(model, u.Operand);
+            case LiteralExpressionSyntax: return false;
+            case IdentifierNameSyntax or MemberAccessExpressionSyntax:
+                return model.GetSymbolInfo(e).Symbol?.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() is VariableDeclaratorSyntax { Initializer.Value: var init }
+                    && IsComputed(comp.GetSemanticModel(init.SyntaxTree), init);
+            default: return true;
+        }
+    }
+
+    /// The text of a constant number in a string; null: not a Milli or Q16.
+    string? FracText(ExpressionSyntax e, object? v) => v is float or double && Kind(cur.Model.GetTypeInfo(e).Type) is var k && IsFrac(k) ? ConstOf(e, v, k).Text : null;
+
     /// How a compile-time number is written into a command: integers as is, Milli / Q16 as decimals.
     internal static string FormatConst(int v, VK k) => k switch
     {
@@ -410,6 +434,7 @@ public sealed partial class Codegen
                 var rk = Kind(info.Sym.ReturnType);
                 if (rk == VK.Void || d is ConstructorDeclarationSyntax) EmitExprStatement(d.ExpressionBody.Expression);
                 else if (info.RetVal != null) EmitRefReturn(d.ExpressionBody.Expression);
+                else if (rk == VK.String) throw new UnsupportedException(d.ExpressionBody, "Unsupported return type: string");
                 else AssignHolder(new ScoreVar(info.Ret, rk), d.ExpressionBody.Expression);
             }
         }
@@ -984,6 +1009,31 @@ public sealed partial class Codegen
         return v;
     }
 
+    /// Can evaluating e change the variable (or the field of some object)?
+    bool MayChange(ExpressionSyntax e, ISymbol? variable)
+    {
+        if (IsPure(e)) return false;
+        if (variable == null) return true;
+        var seen = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
+        bool Body(IMethodSymbol m) => seen.Add(m.OriginalDefinition)
+            && (m.IsVirtual || m.IsAbstract || m.IsOverride || m.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() is not MethodDeclarationSyntax d
+                || In(d, comp.GetSemanticModel(d.SyntaxTree)));
+        bool Target(ExpressionSyntax t, SemanticModel model) => Kind(model.GetTypeInfo(t).Type) == VK.Obj
+            || SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(t).Symbol?.OriginalDefinition, variable.OriginalDefinition);
+        bool In(SyntaxNode node, SemanticModel model) => node.DescendantNodesAndSelf().Any(n => n switch
+        {
+            AssignmentExpressionSyntax a => Target(a.Left, model),
+            PostfixUnaryExpressionSyntax u => Target(u.Operand, model),
+            PrefixUnaryExpressionSyntax u when u.Kind() is SyntaxKind.PreIncrementExpression or SyntaxKind.PreDecrementExpression => Target(u.Operand, model),
+            // a method cannot reach the local variables of its caller
+            InvocationExpressionSyntax i => variable is not (ILocalSymbol or IParameterSymbol)
+                && (model.GetSymbolInfo(i).Symbol is not IMethodSymbol m || Intrinsic(m) == null && Body(m)),
+            BaseObjectCreationExpressionSyntax o => variable is not (ILocalSymbol or IParameterSymbol) && IsUserClass(model.GetTypeInfo(o).Type),
+            _ => false,
+        });
+        return In(e, cur.Model);
+    }
+
     Var? EmitAssignment(AssignmentExpressionSyntax a)
     {
         if (ElemTarget(a.Left) is var (la, li)) return EmitElemAssign(a, la, li);
@@ -1015,7 +1065,8 @@ public sealed partial class Codegen
                         SyntaxKind.ModuloAssignmentExpression => '%',
                         _ => throw new UnsupportedException(a, $"Unsupported assignment operator: {a.OperatorToken.Text}"),
                     };
-                    string target = volatileScores.Contains(sv.Holder) ? ReadVolatile(sv.Holder) : sv.Holder;
+                    // x += x++: the old value of x counts, so it is read before the right side
+                    string target = volatileScores.Contains(sv.Holder) ? ReadVolatile(sv.Holder) : MayChange(a.Right, sym) ? ToTemp(new ScoreOp(sv.Holder)) : sv.Holder;
                     ApplyOp(target, op, EvalNum(a.Right, sv.Kind), sv.Kind, HintFor(a, a.OperatorToken, op, sv.Kind, null, null));
                     if (target != sv.Holder) SetHolder(sv.Holder, new ScoreOp(target));
                 }
@@ -1023,7 +1074,9 @@ public sealed partial class Codegen
             case NStrVar nsv:
                 if (a.IsKind(SyntaxKind.AddAssignmentExpression))
                 {
-                    var parts = new List<SPart> { new SPath(nsv.Path) };
+                    string old = nsv.Path;
+                    if (MayChange(a.Right, sym)) Emit($"data modify storage {Storage} {old = TempPath()} set from storage {Storage} {nsv.Path}");
+                    var parts = new List<SPart> { new SPath(old) };
                     StrParts(a.Right, parts);
                     StrFromParts(parts, nsv.Path, a);
                 }
@@ -1776,7 +1829,7 @@ public sealed partial class Codegen
     }
 
     // ================================================================ calls
-    static string? Intrinsic(ISymbol? s) => s?.GetAttributes().FirstOrDefault(a => a.AttributeClass?.Name == "IntrinsicAttribute")?.ConstructorArguments[0].Value as string;
+    internal static string? Intrinsic(ISymbol? s) => s?.GetAttributes().FirstOrDefault(a => a.AttributeClass?.Name == "IntrinsicAttribute")?.ConstructorArguments[0].Value as string;
     static bool HasAttr(ISymbol s, string name) => s.GetAttributes().Any(a => a.AttributeClass?.Name == name);
 
     Operand? EmitInvocation(InvocationExpressionSyntax inv, bool want)
@@ -1973,7 +2026,7 @@ public sealed partial class Codegen
                     var k = Kind(cur.Model.GetTypeInfo(args[i].Expression).Type) == VK.Int ? VK.Int : VK.Fixed;
                     var op = EvalNum(args[i].Expression, k);
                     if (op is ConstOp c) coords[i] = i != 1 && k != VK.Int ? Pos.Exact(c.Value / (double)ScaleOf(k)) : Fmt(c.Value / (double)ScaleOf(k));
-                    else { string n = $"p{refCounter++}"; margs.Add((n, op, k)); coords[i] = $"$({n})"; }
+                    else { string n = $"{(i != 1 && k != VK.Int ? Pos.ExactArg : "p")}{refCounter++}"; margs.Add((n, op, k)); coords[i] = $"$({n})"; }
                 }
                 return new Pos("", coords[0], coords[1], coords[2]) { Args = margs.ToArray() };
             }
@@ -2121,7 +2174,7 @@ public sealed partial class Codegen
     List<string> Components(ExpressionSyntax e)
     {
         var cv = cur.Model.GetConstantValue(e);
-        if (cv.HasValue) return new() { Text(cv.Value switch { null => "", bool b => b ? "True" : "False", IFormattable f => f.ToString(null, CultureInfo.InvariantCulture), var o => o.ToString()! }) };
+        if (cv.HasValue) return new() { Text(FracText(e, cv.Value) ?? cv.Value switch { null => "", bool b => b ? "True" : "False", IFormattable f => f.ToString(null, CultureInfo.InvariantCulture), var o => o.ToString()! }) };
 
         switch (e)
         {

@@ -149,7 +149,7 @@ public sealed partial class Codegen
             else Emit($"scoreboard players operation {sel} {IaObj("data")} = {Holder(dv)}");
         }
         else Emit($"scoreboard players set {sel} {IaObj("data")} 0");
-        Emit($"schedule function {IaFn("tick")} 1t");
+        Emit(StartTick(IaFn("tick")));
         return new RefVar(sel) { Tag = c, Type = t };
     }
 

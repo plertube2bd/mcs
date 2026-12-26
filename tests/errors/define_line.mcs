@@ -1,0 +1,6 @@
+#define DEBUG
+// The line and column of an error stay those of the file.
+// @error define_line.mcs(5,41): error MCS: CS0103
+#if DEBUG
+public static void Main() { int a = 1 + nope; }
+#endif

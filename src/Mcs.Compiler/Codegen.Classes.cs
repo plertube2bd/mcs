@@ -6,7 +6,7 @@ namespace Mcs.Compiler;
 
 /// An object of a plain class: its fields are flattened into scores (and storage paths for NString / NArray),
 /// so field access is a plain scoreboard operation. Base = holder prefix ("$main.v"); fields are "$main.v.x".
-/// Object variables are references fixed at compile time (`b = a` makes b the same object); objects stored in
+/// Object variables are references fixed at compile time (`b = a` makes b the same object; a struct is copied instead); objects stored in
 /// fields of other objects are embedded (assigning one copies its fields).
 sealed class ObjVar(INamedTypeSymbol type, string @base) : Var
 {
@@ -435,8 +435,9 @@ public sealed partial class Codegen
             }
             case InvocationExpressionSyntax inv:
             {
-                // the next call of the same method would overwrite its result: keep a copy
                 var res = CallObj(inv);
+                if (res != CallResult(inv)) return res;   // the object itself
+                // the next call of the same method would overwrite its result: keep a copy
                 var copy = AllocObj(res.Type, $"${cur.Info.Prefix}#o{objTemp++}", inv);
                 CopyObj(res, copy);
                 return copy;
@@ -449,11 +450,67 @@ public sealed partial class Codegen
         return GetVar(e) as ObjVar ?? throw new UnsupportedException(e, "Expected an object.");
     }
 
-    /// Calls a method that returns an object; the result is valid until the method is called again (see GetObj).
+    /// Calls a method that returns an object: the object itself if the method always returns the same one (Refers), else
+    /// a copy that is valid until the method is called again (see GetObj).
     ObjVar CallObj(InvocationExpressionSyntax inv)
     {
         EmitInvocation(inv, false);
-        return CallResult(inv) as ObjVar ?? throw new UnsupportedException(inv, "This call does not return an object.");
+        return ReferredObj(inv) ?? CallResult(inv) as ObjVar ?? throw new UnsupportedException(inv, "This call does not return an object.");
+    }
+
+    ObjVar? ReferredObj(ExpressionSyntax e) => Refers(e, cur.Model, cur.ThisObj,
+        s => (cur.Locals.GetValueOrDefault(s) ?? (s is IParameterSymbol p ? cur.Info.Params.GetValueOrDefault(p.OriginalDefinition) : null)) as ObjVar, 0);
+
+    /// The object of a class an expression refers to, without emitting anything. Through a call: when every return of the
+    /// method gives the same static object, `this`, argument, or object in one of these. null: a new object, a struct or not known.
+    ObjVar? Refers(ExpressionSyntax e, SemanticModel model, ObjVar? self, Func<ISymbol, ObjVar?> variable, int depth)
+    {
+        e = Unparen(e);
+        if (depth > 16) return null;
+        if (e is ThisExpressionSyntax or BaseExpressionSyntax) return self;
+        var sym = model.GetSymbolInfo(e).Symbol;
+        ObjVar? Receiver(ExpressionSyntax x) => x is MemberAccessExpressionSyntax ma ? Refers(ma.Expression, model, self, variable, depth) : self;
+        ObjVar? found = null;
+        if (e is IdentifierNameSyntax or MemberAccessExpressionSyntax)
+            found = sym switch
+            {
+                IFieldSymbol or IPropertySymbol when depth > 0 && IsReplaced(sym) => null,
+                IFieldSymbol { IsStatic: true } f => objStatics.GetValueOrDefault(f),
+                IFieldSymbol or IPropertySymbol { IsStatic: false } => Receiver(e)?.Fields.GetValueOrDefault(sym.Name) as ObjVar,
+                ILocalSymbol or IParameterSymbol => variable(sym),
+                _ => null,
+            };
+        else if (e is InvocationExpressionSyntax inv && sym is IMethodSymbol m && Intrinsic(m) == null && !HasAttr(m, "InlineAttribute"))
+        {
+            var recv = m.IsStatic ? null : Receiver(inv.Expression);
+            if (m.IsVirtual || m.IsAbstract || m.IsOverride)
+            {
+                if (recv == null) return null;
+                if (inv.Expression is not MemberAccessExpressionSyntax { Expression: BaseExpressionSyntax }) m = Devirtualize(m, recv.Type);
+            }
+            if (m.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() is not MethodDeclarationSyntax decl) return null;
+            var body = comp.GetSemanticModel(decl.SyntaxTree);
+            var inside = decl.DescendantNodes(n => n is not (LambdaExpressionSyntax or LocalFunctionStatementSyntax)).ToList();
+            bool Assigned(ISymbol v) => inside.OfType<AssignmentExpressionSyntax>().Any(a => SymbolEqualityComparer.Default.Equals(body.GetSymbolInfo(a.Left).Symbol, v));
+            var args = inv.ArgumentList.Arguments;
+            ObjVar? Variable(ISymbol v)
+            {
+                if (Assigned(v)) return null;
+                if (v is ILocalSymbol)
+                    return v.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() is VariableDeclaratorSyntax { Initializer.Value: var init } ? Refers(init, body, recv, Variable, depth + 1) : null;
+                for (int i = 0; i < args.Count; i++)
+                    if (SymbolEqualityComparer.Default.Equals(ParamOf(m, args, i).OriginalDefinition, v.OriginalDefinition)) return Refers(args[i].Expression, model, self, variable, depth + 1);
+                return null;
+            }
+            var results = decl.ExpressionBody != null ? [decl.ExpressionBody.Expression] : inside.OfType<ReturnStatementSyntax>().Where(r => r.Expression != null).Select(r => r.Expression!).ToList();
+            foreach (var r in results)
+            {
+                var o = Refers(r, body, recv, Variable, depth + 1);
+                if (o == null || found != null && !ReferenceEquals(o, found)) return null;
+                found = o;
+            }
+        }
+        return IsStruct(found) ? null : found;
     }
 
     /// Where a call left its object / NString / NArray result.
@@ -476,11 +533,14 @@ public sealed partial class Codegen
     // ================================================================ objects: declarations and assignment
     void DeclareObjLocal(ILocalSymbol sym, ExpressionSyntax? init, SyntaxNode at)
     {
-        if (init == null) return;   // allocated at the first assignment
-        cur.Locals[sym] = NewObjValue(sym, init);
+        if (init != null) cur.Locals[sym] = NewObjValue(sym, init);
+        // without a value a class variable is allocated at the first assignment; a struct is there already (Pt p; p.X = 1;)
+        else if (SubstType(sym.Type) is INamedTypeSymbol { TypeKind: TypeKind.Struct } t) cur.Locals[sym] = AllocObj(t, BaseOf(UniqueHolder(sym.Name)), at);
     }
 
-    /// For `T x = init` / `x = init`: a new object for `new …` and call results, the same object otherwise.
+    static bool IsStruct(Var? v) => v is ObjVar { Type.TypeKind: TypeKind.Struct };
+
+    /// For `T x = init` / `x = init`: a new object for `new …`, call results and structs, the same object otherwise.
     ObjVar NewObjValue(ISymbol sym, ExpressionSyntax init)
     {
         var e = Unparen(init);
@@ -493,29 +553,36 @@ public sealed partial class Codegen
         if (e is InvocationExpressionSyntax call)
         {
             var src = CallObj(call);
+            if (src != CallResult(call)) return src;   // the object itself
             var o = AllocObj(src.Type, BaseOf(UniqueHolder(sym.Name)), e);
             CopyObj(src, o);
             return o;
         }
-        return GetObj(e);
+        var same = GetObj(e);
+        if (!IsStruct(same)) return same;
+        var value = AllocObj(same.Type, BaseOf(UniqueHolder(sym.Name)), e);
+        CopyObj(same, value);
+        return value;
     }
 
     static string BaseOf(string holder) => holder[..holder.LastIndexOf(' ')];
 
-    /// x = value for object / NArray variables. Locals are rebound (references); fields and parameters are copied into.
+    /// x = value for object / NArray variables. Locals are rebound (references); structs, fields and parameters are copied into.
     bool EmitRefAssign(AssignmentExpressionSyntax a, ISymbol? sym)
     {
         var k = Kind(cur.Model.GetTypeInfo(a.Left).Type);
         if (k is not (VK.Obj or VK.NArr)) return false;
         if (!a.IsKind(SyntaxKind.SimpleAssignmentExpression)) throw new UnsupportedException(a, "Only '=' works on objects.");
-        if (sym is ILocalSymbol local)
+        if (sym is ILocalSymbol local && !(cur.Locals.TryGetValue(local, out var now) && IsStruct(now)))
         {
             CheckRebind(local, a);
             cur.Locals[local] = k == VK.Obj ? NewObjValue(local, a.Right) : NewArrValue(local, a.Right);
             return true;
         }
         var dst = GetVar(a.Left);
-        AssignVar(dst, a.Right);
+        // p = new Pt { X = p.Y, Y = p.X }: built on its own first, the values may come from p
+        if (IsStruct(dst) && Unparen(a.Right) is BaseObjectCreationExpressionSyntax) CopyVar(GetObj(a.Right), dst!);
+        else AssignVar(dst, a.Right);
         return true;
     }
 
@@ -613,6 +680,60 @@ public sealed partial class Codegen
         n is InvocationExpressionSyntax i && cur.Model.GetSymbolInfo(i).Symbol is IMethodSymbol m && Intrinsic(m) is null or "coord.of"
         || n is BaseObjectCreationExpressionSyntax o && IsUserClass(cur.Model.GetTypeInfo(o).Type));
 
+    /// Can the method change the object it gets for p? Only reading its fields cannot.
+    bool MayWrite(IMethodSymbol m, IParameterSymbol p)
+    {
+        if (m.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() is not { } decl) return true;
+        var model = comp.GetSemanticModel(decl.SyntaxTree);
+        return decl.DescendantNodes().OfType<IdentifierNameSyntax>().Any(id =>
+        {
+            if (!SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(id).Symbol?.OriginalDefinition, p.OriginalDefinition)) return false;
+            ExpressionSyntax x = id;
+            while (x.Parent is ParenthesizedExpressionSyntax || x.Parent is MemberAccessExpressionSyntax ma && ma.Expression == x) x = (ExpressionSyntax)x.Parent;
+            return Kind(model.GetTypeInfo(x).Type) is not (VK.Int or VK.Bool or VK.Fixed or VK.Double or VK.NStr)
+                || x.Parent is InvocationExpressionSyntax inv && inv.Expression == x
+                || x.Parent is AssignmentExpressionSyntax a && a.Left == x || x.Parent is PostfixUnaryExpressionSyntax
+                || x.Parent is PrefixUnaryExpressionSyntax u && u.Kind() is SyntaxKind.PreIncrementExpression or SyntaxKind.PreDecrementExpression;
+        });
+    }
+
+    /// Object fields that are given another object after their object is built. The new one overwrites the old one in place,
+    /// so a method that returns such a field gives a copy: C a = Make(1), b = Make(2); with last = new C() in Make.
+    HashSet<ISymbol>? replacedFields;
+    bool IsReplaced(ISymbol field)
+    {
+        if (replacedFields == null)
+        {
+            replacedFields = new(SymbolEqualityComparer.Default);
+            foreach (var tree in comp.SyntaxTrees.Where(t => !t.FilePath.StartsWith('<')))
+            {
+                SemanticModel? model = null;
+                foreach (var a in tree.GetRoot().DescendantNodes().OfType<AssignmentExpressionSyntax>())
+                {
+                    if (!a.IsKind(SyntaxKind.SimpleAssignmentExpression) || a.Parent is InitializerExpressionSyntax) continue;
+                    if (a.Left is IdentifierNameSyntax or MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax }
+                        && a.Ancestors().OfType<ConstructorDeclarationSyntax>().Any()
+                        && (model ??= comp.GetSemanticModel(tree)).GetSymbolInfo(a.Left).Symbol is { IsStatic: false }) continue;
+                    model ??= comp.GetSemanticModel(tree);
+                    if (model.GetSymbolInfo(a.Left).Symbol is { } s and (IFieldSymbol or IPropertySymbol) && Kind(model.GetTypeInfo(a.Left).Type) is VK.Obj)
+                        replacedFields.Add(s.OriginalDefinition);
+                }
+            }
+        }
+        return replacedFields.Contains(field.OriginalDefinition);
+    }
+
+    /// A struct is passed by value: only what its reference fields (classes, arrays) refer to is changed for the caller.
+    void CopyBackRefs(ObjVar from, ObjVar to)
+    {
+        foreach (var (name, f) in from.Fields)
+        {
+            if (!to.Fields.TryGetValue(name, out var t)) continue;
+            if (IsStruct(f)) CopyBackRefs((ObjVar)f, (ObjVar)t);
+            else if (f is ObjVar or ArrVar or NArrVar) CopyVar(f, t);
+        }
+    }
+
     /// Objects and NArrays passed as arguments are references: copy the callee's changes back.
     void CopyBackArgs(FnInfo callee, IMethodSymbol sym, SeparatedSyntaxList<ArgumentSyntax> args)
     {
@@ -621,8 +742,14 @@ public sealed partial class Codegen
             var pv = callee.Params[ParamOf(sym, args, i).OriginalDefinition];
             if (pv is not (ObjVar or NArrVar)) continue;
             var e = Unparen(args[i].Expression);
-            if (e is BaseObjectCreationExpressionSyntax or InvocationExpressionSyntax) continue;   // a temporary
-            CopyVar(pv, pv is ObjVar ? GetObj(e) : GetNArr(e));
+            if (e is BaseObjectCreationExpressionSyntax) continue;   // a temporary
+            if (e is InvocationExpressionSyntax)
+            {
+                if (pv is ObjVar && !IsStruct(pv) && MayWrite(sym, ParamOf(sym, args, i)) && ReferredObj(e) is { } o) CopyVar(pv, o);
+                continue;
+            }
+            if (IsStruct(pv)) CopyBackRefs((ObjVar)pv, GetObj(e));
+            else CopyVar(pv, pv is ObjVar ? GetObj(e) : GetNArr(e));
         }
     }
 

@@ -62,7 +62,7 @@ public sealed partial class Codegen
                 string act = ZoneAct(zn);
                 Emit($"execute unless score {act} matches 1 run scoreboard players add {ZoneCount} 1");
                 Emit($"scoreboard players set {act} 1");
-                Emit($"schedule function {ZoneFn("tick")} 1t");
+                Emit(StartTick(ZoneFn("tick")));
                 return null;
             }
             case "zone.remove":

@@ -321,7 +321,10 @@ public sealed partial class Codegen
         if (idx is ConstOp c)
         {
             var sv = new ScoreVar(ElemHolder(a, c.Value, asg), a.Elem);
-            if (op == null) AssignHolder(sv, asg.Right); else ApplyOp(sv.Holder, op.Value, EvalNum(asg.Right, a.Elem), a.Elem, HintFor(asg, asg.OperatorToken, op.Value, a.Elem, null, null));
+            if (op == null) { AssignHolder(sv, asg.Right); return sv; }
+            string target = IsPure(asg.Right) ? sv.Holder : ToTemp(new ScoreOp(sv.Holder));   // a[0] += a[0]++: the old value counts
+            ApplyOp(target, op.Value, EvalNum(asg.Right, a.Elem), a.Elem, HintFor(asg, asg.OperatorToken, op.Value, a.Elem, null, null));
+            if (target != sv.Holder) SetHolder(sv.Holder, new ScoreOp(target));
             return sv;
         }
         ScoreVar t;
@@ -329,6 +332,7 @@ public sealed partial class Codegen
         else
         {
             t = new ScoreVar(((ScoreOp)ArrGet(a, idx, asg)).Holder, a.Elem);
+            if (!IsPure(asg.Right)) t = new ScoreVar(ToTemp(new ScoreOp(t.Holder)), a.Elem);
             ApplyOp(t.Holder, op.Value, EvalNum(asg.Right, a.Elem), a.Elem, HintFor(asg, asg.OperatorToken, op.Value, a.Elem, null, null));
         }
         ArrSet(a, idx, new ScoreOp(t.Holder), asg);

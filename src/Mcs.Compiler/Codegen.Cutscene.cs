@@ -152,7 +152,7 @@ public sealed partial class Codegen
                 var goal = Arg(0);
                 if (Kind(cur.Model.GetTypeInfo(goal).Type) == VK.Position)
                 {
-                    var p = EvalPos(goal);
+                    var p = EvalPos(goal).Centered;
                     if (p.Args.Length == 0 && p.Prefix.Length == 0 && p.IsAbsolute)
                     {
                         var xyz = new[] { p.X, p.Y, p.Z };
@@ -567,6 +567,7 @@ public sealed partial class Codegen
             reset.Add($"execute store result storage {S} cam.{h} {(h is "r" or "p" ? "float" : "double")} 0.001 run scoreboard players get @s {CamObj(h)}");
         string[] dims = ["minecraft:overworld", "minecraft:the_nether", "minecraft:the_end"];
         for (int i = 0; i < 3; i++) reset.Add($"execute if score @s {d} matches {i} run data modify storage {S} cam.d set value \"{dims[i]}\"");
+        foreach (var h in "xz") reset.Add(ExactText("cam." + h));
         reset.Add($"execute if score @s {d} matches 0.. run function {CamFn("home")} with storage {S} cam");
         reset.Add($"execute unless score @s {d} matches 0.. run function {CamFn("home_here")} with storage {S} cam");
         F[CamFn("reset")] = reset;
@@ -607,7 +608,7 @@ public sealed partial class Codegen
             walk.Add($"tag @s add {WalkingTag}");
             // without the mod: straight toward the goal, one step per tick
             F[ActFn("tick")] = new() { $"execute as @e[tag={ActWalkTag}] at @s run function {ActFn("step")}" };
-            F[ActFn("step")] = toStorage.Append($"function {ActFn("move")} with storage {S} actor").ToList();
+            F[ActFn("step")] = toStorage.Append(ExactText("actor.x")).Append(ExactText("actor.z")).Append($"function {ActFn("move")} with storage {S} actor").ToList();
             F[ActFn("move")] = new()
             {
                 $"$execute positioned $(x) $(y) $(z) if entity @s[distance=..$(s)] run return run function {ActFn("arrive")}",

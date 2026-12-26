@@ -37,6 +37,32 @@ public sealed partial class Codegen
         return s.Trim();
     }
 
+    /// NBT written as a constant: a missing bracket or quote is found here, not when the game refuses the function.
+    static string CheckSnbt(string snbt, SyntaxNode at)
+    {
+        var open = new Stack<int>();
+        string Near(int i) => $"'{snbt[i]}' at character {i + 1} ({snbt.Substring(i, Math.Min(20, snbt.Length - i))}{(snbt.Length - i > 20 ? "…" : "")})";
+        for (int i = 0; i < snbt.Length; i++)
+        {
+            char c = snbt[i];
+            if (c is '"' or '\'')
+            {
+                int start = i;
+                for (i++; i < snbt.Length && snbt[i] != c; i++) if (snbt[i] == '\\') i++;
+                if (i >= snbt.Length) throw new UnsupportedException(at, $"This NBT has a string that is not closed: {Near(start)}.");
+            }
+            else if (c is '{' or '[') open.Push(i);
+            else if (c is '}' or ']')
+            {
+                if (open.Count == 0) throw new UnsupportedException(at, $"This NBT has a bracket that closes nothing: {Near(i)}.");
+                int o = open.Pop();
+                if (snbt[o] != (c == '}' ? '{' : '[')) throw new UnsupportedException(at, $"This NBT has a bracket that is not closed: {Near(o)}.");
+            }
+        }
+        if (open.Count > 0) throw new UnsupportedException(at, $"This NBT has a bracket that is not closed: {Near(open.Peek())}.");
+        return snbt;
+    }
+
     /// Takes the Tags out of an SNBT compound. A compound with the key twice keeps only one of the two lists, and
     /// without the compiler's own tags the new entity could not be found again.
     static (List<string> tags, string rest) TakeTags(string snbt)
@@ -158,7 +184,7 @@ public sealed partial class Codegen
                 if (cls.Type.Length == 0) throw new UnsupportedException(e, "Entities.Spawn needs to know what to summon: use an [Entity(\"minecraft:zombie\")] class (or new Entity : Zombie z; with m.SpawnEntityObject).");
                 var pos = EvalPos(args[0].Expression);
                 string nbt = Filter(1), c = NewRefTag();
-                var (own, rest) = TakeTags(nbt);
+                var (own, rest) = TakeTags(CheckSnbt(nbt, args.Count > 1 ? args[1].Expression : inv));
                 string tags = string.Join(",", SpawnTags(t).Append(c).Append(OwnedTag).Select(x => $"\"{x}\"").Concat(own).Distinct());
                 Emit($"tag @e[tag={c}] remove {c}");
                 EmitCmd(At(pos, co => $"summon {cls.Type} {co} {{Tags:[{tags}]{(rest.Length > 0 ? "," + rest : "")}}}"), inv, pos);
@@ -217,7 +243,7 @@ public sealed partial class Codegen
             case "ent.removetag": Emit($"tag {Recv().Selector} remove {ConstStr(args[0].Expression)}"); return null;
             case "ent.hastag": return Store("success", $"if entity {SelWith(Recv().Selector, "tag=" + ConstStr(args[0].Expression))}");
             case "ent.kill": Emit($"kill {Recv().Selector}"); return null;
-            case "ent.merge": Emit($"data merge entity {Recv().Selector} {{{SnbtBody(ConstStr(args[0].Expression))}}}"); return null;
+            case "ent.merge": Emit($"data merge entity {Recv().Selector} {{{SnbtBody(CheckSnbt(ConstStr(args[0].Expression), args[0].Expression))}}}"); return null;
             case "ent.tp": { var r = Recv(); var pos = EvalPos(args[0].Expression); EmitCmd(At(pos, c => $"tp {r.Selector} {c}"), inv, pos); return null; }
             case "ent.run" or "player.run": { var r = Recv(); Emit($"execute as {r.Selector} at @s run {ActionCommand(args[0].Expression, true)}"); return null; }
             case "ents.count": return Store("result", $"if entity {SelWith(Sel0(), Filter(0))}".Replace("[]", ""));
@@ -425,7 +451,7 @@ public sealed partial class Codegen
     string? TryConstString(ExpressionSyntax e)
     {
         var cv = cur.Model.GetConstantValue(e);
-        if (cv.HasValue) return cv.Value switch { null => null, bool b => b ? "true" : "false", IFormattable f => f.ToString(null, CultureInfo.InvariantCulture), var o => o.ToString() };
+        if (cv.HasValue) return FracText(e, cv.Value) ?? cv.Value switch { null => null, bool b => b ? "true" : "false", IFormattable f => f.ToString(null, CultureInfo.InvariantCulture), var o => o.ToString() };
         switch (e)
         {
             case ParenthesizedExpressionSyntax p: return TryConstString(p.Expression);
@@ -686,7 +712,7 @@ public sealed partial class Codegen
                 val = k switch
                 {
                     VK.String => new StrVar(ConstString(x)),
-                    VK.Int or VK.Bool or VK.Fixed or VK.Double => cur.Model.GetConstantValue(x) is { HasValue: true } xc ? ConstOf(xc.Value, k)
+                    VK.Int or VK.Bool or VK.Fixed or VK.Double => cur.Model.GetConstantValue(x) is { HasValue: true } xc ? ConstOf(x, xc.Value, k)
                         : EvalNum(x, k) is var ev && ev is ConstOp c ? new ConstVar(c.Value, k) : new ScoreVar(ToTemp(ev), k),
                     VK.Position => new PosVar(EvalPos(x)),
                     VK.Ref => Resolve(GetRef(x)),

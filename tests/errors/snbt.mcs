@@ -1,0 +1,16 @@
+// @error This NBT has a bracket that is not closed: '{' at character 1
+// @error This NBT has a bracket that is not closed: '[' at character 7
+// @error This NBT has a bracket that closes nothing: '}' at character 8
+// @error This NBT has a string that is not closed: '"' at character 13
+use NbtLib;
+use EntityLib;
+
+[Entity("minecraft:zombie")] public partial class Guard : EntityObject { }
+
+public static void Main() {
+    Entities.Spawn<Guard>(Position.Here, "{NoAI:1b");
+    Nbt.Merge(Position.Here, "{Tags:[\"a\"}");
+    Storage.SetNbt("a", "{a:'}'}");          // fine: a bracket in a string
+    Entities.Spawn<Guard>(Position.Here, "NoAI:1b}");
+    Storage.SetNbt("b", "{CustomName:\"x}");
+}
