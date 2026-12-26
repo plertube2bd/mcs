@@ -1,0 +1,16 @@
+// @mc 1.20.2-26.4.1
+// @do 0 join Steve
+// @ticks 3
+// [Macro] with a Player parameter (the one who runs the command), and in a class.
+use PlayerLib;
+
+[Macro] static void Pay(Player p, int amount) { p.SendMessage($"{p} paid {amount}"); }
+
+class Shop { [Macro] public static void Open(int id) { m.Console.WriteLine($"shop {id}"); } }
+
+// asm: the same
+[OnJoin] static void Join(Player p) {
+    asm function macro_player:pay {amount:20}
+    asm function macro_player:shop/open {id:4}
+    Pay(p, 1);
+}

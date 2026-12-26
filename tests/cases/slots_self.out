@@ -1,0 +1,101 @@
+=== format 15 ===
+[t0] * join Steve
+[t2] * trigger Steve look
+[t2] True True True
+[t2] > item replace entity @s weapon.mainhand with minecraft:apple 2
+[t2] > execute unless data entity @s {SelectedItemSlot:0} run item replace entity @s container.0 from entity @s weapon.mainhand
+[t2] > execute unless data entity @s {SelectedItemSlot:0} run item replace entity @s weapon.mainhand with minecraft:air
+[t2] ! Found no elements matching SelectedItem.Count  ← data get entity @s SelectedItem.Count
+[t2] > item replace entity @s weapon.mainhand with minecraft:air
+[t2] > item replace entity @s weapon.mainhand from entity @s container.3
+[t2] > playsound minecraft:block.note_block.bell master @s ~ ~ ~ 1 1.26
+=== format 18 ===
+[t0] * join Steve
+[t2] * trigger Steve look
+[t2] True True True
+[t2] > item replace entity @s weapon.mainhand with minecraft:apple 2
+[t2] > execute unless data entity @s {SelectedItemSlot:0} run item replace entity @s container.0 from entity @s weapon.mainhand
+[t2] > execute unless data entity @s {SelectedItemSlot:0} run item replace entity @s weapon.mainhand with minecraft:air
+[t2] ! Found no elements matching SelectedItem.Count  ← data get entity @s SelectedItem.Count
+[t2] > item replace entity @s weapon.mainhand with minecraft:air
+[t2] > item replace entity @s weapon.mainhand from entity @s container.3
+[t2] > playsound minecraft:block.note_block.bell master @s ~ ~ ~ 1 1.26
+[t2] > playsound minecraft:block.note_block.bit master @s ~ ~ ~ 1 0.5
+[t2] > playsound minecraft:block.note_block.bit record @s ~ ~ ~ 0.25 0.5
+[t2] > playsound minecraft:block.note_block.bit master @a 0 64 0 1 0.5
+[t2] > playsound minecraft:block.note_block.bit master @a 1 64 0 1.0 0.5
+=== format 41 ===
+[t0] * join Steve
+[t2] * trigger Steve look
+[t2] True True True
+[t2] > item replace entity @s weapon.mainhand with minecraft:apple 2
+[t2] > execute unless data entity @s {SelectedItemSlot:0} run item replace entity @s container.0 from entity @s weapon.mainhand
+[t2] > execute unless data entity @s {SelectedItemSlot:0} run item replace entity @s weapon.mainhand with minecraft:air
+[t2] > item replace entity @s weapon.mainhand with minecraft:air
+[t2] > item replace entity @s weapon.mainhand from entity @s container.3
+[t2] > playsound minecraft:block.note_block.bell master @s ~ ~ ~ 1 1.26
+[t2] > playsound minecraft:block.note_block.bit master @s ~ ~ ~ 1 0.5
+[t2] > playsound minecraft:block.note_block.bit record @s ~ ~ ~ 0.25 0.5
+[t2] > playsound minecraft:block.note_block.bit master @a 0 64 0 1 0.5
+[t2] > playsound minecraft:block.note_block.bit master @a 1 64 0 1.0 0.5
+=== format 48 ===
+[t0] * join Steve
+[t2] * trigger Steve look
+[t2] True True True
+[t2] > item replace entity @s weapon.mainhand with minecraft:apple 2
+[t2] > execute unless data entity @s {SelectedItemSlot:0} run item replace entity @s container.0 from entity @s weapon.mainhand
+[t2] > execute unless data entity @s {SelectedItemSlot:0} run item replace entity @s weapon.mainhand with minecraft:air
+[t2] > item replace entity @s weapon.mainhand with minecraft:air
+[t2] > item replace entity @s weapon.mainhand from entity @s container.3
+[t2] > playsound minecraft:block.note_block.bell master @s ~ ~ ~ 1 1.26
+[t2] > playsound minecraft:block.note_block.bit master @s ~ ~ ~ 1 0.5
+[t2] > playsound minecraft:block.note_block.bit record @s ~ ~ ~ 0.25 0.5
+[t2] > playsound minecraft:block.note_block.bit master @a 0 64 0 1 0.5
+[t2] > playsound minecraft:block.note_block.bit master @a 1 64 0 1.0 0.5
+=== format 88 ===
+[t0] * join Steve
+[t0] > forceload add ~ ~
+[t2] * trigger Steve look
+[t2] True True True
+[t2] > item replace entity @s weapon.mainhand with minecraft:apple 2
+[t2] > execute unless data entity @s {SelectedItemSlot:0} run item replace entity @s container.0 from entity @s weapon.mainhand
+[t2] > execute unless data entity @s {SelectedItemSlot:0} run item replace entity @s weapon.mainhand with minecraft:air
+[t2] > item replace entity @s weapon.mainhand with minecraft:air
+[t2] > item replace entity @s weapon.mainhand from entity @s container.3
+[t2] > playsound minecraft:block.note_block.bell master @s ~ ~ ~ 1 1.26
+[t2] > playsound minecraft:block.note_block.bit master @s ~ ~ ~ 1 0.5
+[t2] > playsound minecraft:block.note_block.bit record @s ~ ~ ~ 0.25 0.5
+[t2] > playsound minecraft:block.note_block.bit master @a 0 64 0 1 0.5
+[t2] > playsound minecraft:block.note_block.bit master @a 1 64 0 1.0 0.5
+=== format 101 ===
+[t0] * join Steve
+[t0] [mcsRuntimeServices] Warn: There is not MC# Runtime Server Mod. Performance may be reduced, but there are no issues with the datapack.
+[t0] > forceload add ~ ~
+[t2] * trigger Steve look
+[t2] True True True
+[t2] > item replace entity @s weapon.mainhand with minecraft:apple 2
+[t2] > execute unless data entity @s {SelectedItemSlot:0} run item replace entity @s container.0 from entity @s weapon.mainhand
+[t2] > execute unless data entity @s {SelectedItemSlot:0} run item replace entity @s weapon.mainhand with minecraft:air
+[t2] > item replace entity @s weapon.mainhand with minecraft:air
+[t2] > item replace entity @s weapon.mainhand from entity @s container.3
+[t2] > playsound minecraft:block.note_block.bell master @s ~ ~ ~ 1 1.26
+[t2] > playsound minecraft:block.note_block.bit master @s ~ ~ ~ 1 0.5
+[t2] > playsound minecraft:block.note_block.bit record @s ~ ~ ~ 0.25 0.5
+[t2] > playsound minecraft:block.note_block.bit master @a 0 64 0 1 0.5
+[t2] > playsound minecraft:block.note_block.bit master @a 1 64 0 1.0 0.5
+=== format 121 ===
+[t0] * join Steve
+[t0] [mcsRuntimeServices] Warn: There is not MC# Runtime Server Mod. Performance may be reduced, but there are no issues with the datapack.
+[t0] > forceload add ~ ~
+[t2] * trigger Steve look
+[t2] True True True
+[t2] > item replace entity @s weapon.mainhand with minecraft:apple 2
+[t2] > execute unless data entity @s {SelectedItemSlot:0} run item replace entity @s container.0 from entity @s weapon.mainhand
+[t2] > execute unless data entity @s {SelectedItemSlot:0} run item replace entity @s weapon.mainhand with minecraft:air
+[t2] > item replace entity @s weapon.mainhand with minecraft:air
+[t2] > item replace entity @s weapon.mainhand from entity @s container.3
+[t2] > playsound minecraft:block.note_block.bell master @s ~ ~ ~ 1 1.26
+[t2] > playsound minecraft:block.note_block.bit master @s ~ ~ ~ 1 0.5
+[t2] > playsound minecraft:block.note_block.bit record @s ~ ~ ~ 0.25 0.5
+[t2] > playsound minecraft:block.note_block.bit master @a 0 64 0 1 0.5
+[t2] > playsound minecraft:block.note_block.bit master @a 1 64 0 1.0 0.5

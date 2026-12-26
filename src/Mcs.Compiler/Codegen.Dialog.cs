@@ -33,7 +33,7 @@ public sealed partial class Codegen
         public List<ExpressionSyntax> Options = new();
     }
 
-    sealed class DlgButton { public required Dictionary<string, ExpressionSyntax> Args; public string? Run; public int Number; }
+    sealed class DlgButton { public required Dictionary<string, ExpressionSyntax> Args; public string? Run; public int Number; public bool Stays; }
 
     sealed class DlgDef
     {
@@ -44,7 +44,8 @@ public sealed partial class Codegen
         public List<DlgInput> Inputs = new();
         public List<DlgButton> Buttons = new();
         public int Columns = 2;
-        public bool Calls => Buttons.Any(b => b.Args.ContainsKey("onClick"));
+        public bool Stays => Buttons.Any(b => b.Stays);       // the game closes a dialog after every button or after none: here the pack closes it
+        public bool Calls => Buttons.Any(b => b.Number > 0);
     }
 
     readonly Dictionary<IFieldSymbol, DlgVar> dlgStatics = new(SymbolEqualityComparer.Default);
@@ -122,7 +123,13 @@ public sealed partial class Codegen
                 case "dlg.new": d.Title = a; break;
                 case "dlg.text": d.Body.Add(a); break;
                 case "dlg.columns": d.Columns = Const("n", 2); if (d.Columns < 1) throw new UnsupportedException(node, "Columns must be 1 or more."); break;
-                case "dlg.button": d.Buttons.Add(new DlgButton { Args = a }); break;
+                case "dlg.button":
+                {
+                    bool stays = a.TryGetValue("close", out var cl) && InModel(cl, () => EvalCond(cl).Const ?? throw new UnsupportedException(cl, "close must be a constant (true or false).")) == false;
+                    if (stays && !a.ContainsKey("onClick")) throw new UnsupportedException(node, "A button with close: false and no onClick would do nothing.");
+                    d.Buttons.Add(new DlgButton { Args = a, Stays = stays });
+                    break;
+                }
                 default:
                 {
                     string k = InModel(a["key"], () => ConstStr(a["key"]));
@@ -149,7 +156,7 @@ public sealed partial class Codegen
             }
         }
         int n = 0;
-        foreach (var b in d.Buttons) if (b.Args.ContainsKey("onClick")) b.Number = ++n;
+        foreach (var b in d.Buttons) if (d.Stays || b.Args.ContainsKey("onClick")) b.Number = ++n;
         d.ButtonDigits = DigitsOf(n);
         if (n > 0 && !d.Text) CheckDialogSize(d, chain[^1].node);
         if (d.Text && !dlgWarned)
@@ -162,7 +169,11 @@ public sealed partial class Codegen
         dlgDefs.Add(d);
         if (shared != null) dlgShared[shared] = d;   // before the handlers: one of them may show this dialog again
         foreach (var b in d.Buttons)
-            if (b.Number > 0) b.Run = DlgHandler(d, b.Args["onClick"]);
+            if (b.Number > 0)
+            {
+                b.Run = b.Args.TryGetValue("onClick", out var click) ? DlgHandler(d, click) : null;
+                if (d.Stays && !b.Stays) b.Run = b.Run == null ? "dialog clear @s" : $"function {NewSub("dlg", new List<string> { "dialog clear @s", b.Run })}";
+            }
         return d;
     }
 
@@ -345,7 +356,7 @@ public sealed partial class Codegen
         }
 
         var json = new StringBuilder($"{{\"type\":\"minecraft:{(d.Buttons.Count == 0 ? "notice" : "multi_action")}\",\"title\":{Label(d.Title["title"])}");
-        json.Append(",\"pause\":false,\"after_action\":\"close\"");
+        json.Append($",\"pause\":false,\"after_action\":\"{(d.Stays ? "none" : "close")}\"");
         if (d.Body.Count > 0)
             json.Append($",\"body\":[{string.Join(",", d.Body.Select(b => $"{{\"type\":\"minecraft:plain_message\",\"contents\":{Label(b["text"])},\"width\":{Width(b, 200)}}}"))}]");
         if (d.Inputs.Count > 0) json.Append($",\"inputs\":[{string.Join(",", d.Inputs.Select(InputJson))}]");
@@ -410,6 +421,7 @@ public sealed partial class Codegen
             load.Add($"scoreboard objectives add {DlgObj(d)} trigger");
             var free = d.Inputs.FirstOrDefault(i => i.Digits == 0);
             var f = new List<string> { $"scoreboard players operation {v} = @s {DlgObj(d)}", $"scoreboard players set @s {DlgObj(d)} 0" };
+            if (d.Stays) f.Add($"scoreboard players enable @s {DlgObj(d)}");   // still open: the next press needs /trigger again
             if (free is { Min: < 0 })
             {
                 f.Add($"execute store success score {neg} if score {v} matches ..-1");

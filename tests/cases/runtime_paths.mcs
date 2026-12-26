@@ -1,0 +1,77 @@
+// @mc 1.20.2-26.4.1
+// Paths, SNBT and objective names that are put together at run time.
+use NbtLib;
+use TeamLib;
+use PlayerLib;
+
+static int calls;
+static int Next() { calls++; return calls; }
+static NString who;
+static NString Renamed() { who = "b"; NString s = "x"; return s; }
+static NString Name(int n) { NString s = $"n{n}"; return s; }
+
+public static void Main() {
+    int x = 2;
+    Storage.Set($"b.k{x}", 7);
+    Storage.Set("b.k" + (x + 1), 1.5f);
+    NString key = "dir";
+    Storage.Set($"b.{key}", "text");
+    Storage.Set($"b.{key}{x}", true);
+    m.Console.WriteLine($"{Storage.Get<int>("b.k2")} {Storage.Get<Milli>($"b.k{x + 1}")} {Storage.Get<NString>($"b.{key}")} {Storage.Get<bool>("b.dir2")}");
+    m.Console.WriteLine($"{Storage.Has($"b.k{x}")} {Storage.Has($"b.k{x + 7}")} {Storage.Get<int>($"b.k{x + 7}")}");
+
+    // the path is read before the value, also when the value changes what it is made from or uses macros itself
+    calls = 4;
+    Storage.Set($"c.v{calls}", Next());
+    who = "a";
+    Storage.Set($"c.{who}", Name(9));
+    m.Console.WriteLine($"{Storage.Get<int>("c.v4")} {Storage.Get<NString>("c.a")}");
+
+    // so are the parts before a call in the same text
+    calls = 1;
+    Storage.Set($"o.k{calls}_{Next()}", 6);
+    who = "a";
+    Storage.Set($"o.{who}{Renamed()}", 8);
+    int q = 5;
+    Storage.Set("o.z" + q + "_" + (q++) + $"_{q}", 9);
+    Storage.SetNbt("sn", $"{{a:{calls},b:{Next()}}}");
+    Scores.Create("order");
+    Scores.Set("order", $"#p{calls}{Next()}", 3);
+    m.Console.WriteLine($"{Storage.Get<int>("o.k1_2")} {Storage.Get<int>("o.ax")} {Storage.Get<int>("o.z5_5_6")} {Storage.Get<int>("sn.a")} {Storage.Get<int>("sn.b")} {Scores.Get("order", "#p34")}");
+
+    // a bool is written the same way whether or not it is constant
+    const bool yes = true;
+    bool on = x == 2, off = x == 3;
+    Storage.Set($"flag.{on}", 1);
+    Storage.Set($"flag.{off}", 2);
+    m.Console.WriteLine($"{Storage.Get<int>($"flag.{yes}")} {Storage.Get<int>("flag.false")}");
+
+    // lists: a missing one is created
+    Storage.Append("log", 2);
+    Storage.Append("log", x + 1);
+    Storage.Prepend("log", 1);
+    Storage.Prepend($"log", x - 2);
+    m.Console.WriteLine($"{Storage.Count("log")}: {Storage.Get<int>("log[0]")} {Storage.Get<int>("log[1]")} {Storage.Get<int>("log[2]")} {Storage.Get<int>("log[-1]")}");
+    Storage.Append($"names{x}", key);
+    Storage.Append($"names{x}", "const");
+    Storage.AppendNbt("rows", $"{{id:{x},name:\"{key}\"}}");
+    Storage.PrependNbt("rows", "{id:0}");
+    int row = 1;
+    m.Console.WriteLine($"{Storage.Get<NString>("names2[1]")} {Storage.Get<int>($"rows[{row}].id")} {Storage.Get<NString>($"rows[{row}].name")} {Storage.Get<int>("rows[0].id")}");
+
+    // to another storage and back
+    Storage.Copy($"rows[{row}]", $"got.r{x}", toStorage: "other:data");
+    Storage.Copy("got", "back", storage: "other:data", toStorage: "runtime_paths:data");
+    m.Console.WriteLine($"{Storage.Get<int>("got.r2.id", "other:data")} {Storage.Get<int>("back.r2.id")}");
+    Storage.Remove($"b.k{x}");
+    m.Console.WriteLine($"{Storage.Has("b.k2")}");
+
+    // objectives
+    int map = 3;
+    Scores.Create($"kills_{map}");
+    Scores.Set($"kills_{map}", "#total", 5);
+    Scores.Add($"kills_{map}", $"#total", x);
+    Scores.Add("kills_3", "#total", -1);
+    Scores.Set($"kills_{map}", $"#p{x}", x * 10);
+    m.Console.WriteLine($"{Scores.Get("kills_3", "#total")} {Scores.Get($"kills_{map}", $"#p{x}")} {Scores.Has($"kills_{map}", "#nobody")} {Scores.Get($"kills_{map}", "#nobody")}");
+}

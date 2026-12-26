@@ -444,7 +444,7 @@ use PlayerLib;
 
 ### 인벤토리
 
-칸 번호: **0–8 핫바, 9–35 주 인벤토리**, 그리고 `Slot.Head`, `Slot.Chest`, `Slot.Legs`, `Slot.Feet`, `Slot.Offhand`.
+칸 번호: **0–8 핫바, 9–35 주 인벤토리**, 그리고 `Slot.Head`, `Slot.Chest`, `Slot.Legs`, `Slot.Feet`, `Slot.Offhand`, `Slot.Mainhand`(플레이어가 지금 고른 핫바 칸).
 
 | 메서드 | 설명 |
 |---|---|
@@ -745,6 +745,7 @@ use SoundLib;
 
 Sound.Play("entity.experience_orb.pickup", pos, 1, 2);          // volume, pitch, source = Master
 Sound.PlayTo(Player.All, "block.note_block.bell", 0.5f, 1, SoundSource.Record);
+Sound.PlayTo(p, "block.note_block.bit", 1, pitch);               // 실행 중 값인 음량과 음높이: 1.20.2+
 Sound.Stop(Player.All);                                          // 또는 Stop(players, "sound.id")
 ```
 
@@ -770,6 +771,9 @@ int lv = Storage.Get<int>("cfg.level");
 NString n = Storage.Get<NString>("cfg.name");
 bool has = Storage.Has("cfg.level");
 int len = Storage.Count("cfg.list");          // 리스트 크기 / 문자열 길이
+Storage.Append("log", 5); Storage.Prepend("log", 1);        // 리스트. 없으면 만듭니다. SNBT는 AppendNbt, PrependNbt
+Storage.Set($"b.k{x}", 7);                    // 경로와 SNBT에 실행 중 값을 넣을 수 있습니다 (1.20.2+)
+Storage.Copy("cfg", "cfg", toStorage: "other:data");  // 다른 storage로
 Storage.Copy("cfg", "backup"); Storage.Remove("cfg.level"); Storage.Merge("{a:1}");
 Storage.Get<int>("score", storage: "other:data");    // 아무 storage id
 
@@ -777,9 +781,11 @@ Nbt.Set(e, "CustomName", "Boss");             // 엔티티: Entity 또는 엔티
 int air = Nbt.Get<int>(e, "Air");
 Nbt.Merge(new Position(1, 64, 2), "{Lock:\"key\"}");  // 블록 엔티티: Position
 Nbt.Save(e, "Inventory", "saved.inv");        // NBT를 storage로 복사
+Nbt.Load(e, "data.saved", "saved.inv");       // storage에서 엔티티나 블록 엔티티로 복사
+Nbt.Copy(a, "data.x", b, "data.y");           // 엔티티나 블록 a에서 b로 복사
 ```
 
-`T`는 `int`, `bool`, `Milli`, `Q16`, `NString`입니다. 숫자는 `data get … <배율>`로 읽으므로 그 타입의 정밀도에서 내림됩니다. 플레이어의 NBT는 읽을 수만 있습니다(마인크래프트 제한).
+`T`는 `int`, `bool`, `Milli`, `Q16`, `NString`입니다. 숫자는 `data get … <배율>`로 읽으므로 그 타입의 정밀도에서 내림됩니다. 플레이어의 NBT는 읽을 수만 있습니다(마인크래프트 제한). storage id는 항상 상수여야 합니다.
 
 ---
 
@@ -800,6 +806,7 @@ kills.Show();                  // 사이드바
 ```
 
 - 팀과 objective는 주어진 이름 그대로 load 때 만들어집니다. `Team` 속성: `Color`(TuiLib `Color`), `FriendlyFire`, `SeeFriendlyInvisibles`, `Prefix`, `Suffix`, `DisplayName`, `NameTags`, `DeathMessages`(`Visibility`), `Collision`.
+- **실행 중에 정해지는 이름**(1.20.2+): `Scores.Create($"kills_{map}")`로 만들고 `Scores.Get` / `Set` / `Add` / `Has($"kills_{map}", 대상)`으로 씁니다. 이렇게 만든 objective는 팩을 제거해도 지워지지 않습니다.
 - `kills[…]`를 읽을 때는 대상이 하나여야 합니다. `Player.All` 같은 선택자로 쓰면 해당하는 점수가 모두 바뀝니다.
 
 ---
@@ -1070,12 +1077,12 @@ static void OnSave(Player p, int volume, Mode mode, bool music) {
 | `.Slider(key, label, min, max, step, initial, width)` | `int` |
 | `.Choice(key, label, options, initial, width)` | `int`(0 = 첫 번째) 또는 열거형 |
 | `.Input(key, label, initial, maxLength, lines, width)` | `NString`(**관리자 전용**, 아래 참고) |
-| `.Button(label, onClick, hover, width)` | `onClick`: 정적 메서드나 람다 |
+| `.Button(label, onClick, hover, width, close: true)` | `onClick`: 정적 메서드나 람다 |
 | `.Columns(n)` | 한 줄의 버튼 수(2) |
 | `.Show(player)`, `Dialog.Close(player)` | |
 
 - **매개변수는 이름으로 연결됩니다.** `int volume`은 키가 `"volume"`인 입력칸의 값을 받습니다. 필요한 것만, 원하는 순서로 받으면 됩니다. `Player` 매개변수는 버튼을 누른 플레이어이고, 핸들러는 그 플레이어로서 실행됩니다.
-- 모든 버튼은 창을 닫습니다. `onClick`이 없는 버튼은 닫기만 합니다. 계속 열어 두려면 핸들러에서 `Show`를 다시 부르세요.
+- **버튼은 창을 닫습니다.** `onClick`이 없는 버튼은 닫기만 합니다. `close: false`를 주면 창이 열린 채로 남고 버튼을 다시 누를 수 있습니다(`.Button("시험", OnTry, close: false)`). 그런 창의 나머지 버튼은 누른 직후 팩이 창을 닫습니다.
 - **글**은 상수, 숫자가 든 `$"…"` 문자열(`$"{price}원에 살까요?"`), 실행 중 값이 없는 `TuiLib.Text`입니다. 글과 `initial`은 창을 띄울 때마다 읽습니다. 상수가 아닌 `initial`은 슬라이더 범위 안으로 제한됩니다.
 - **담을 수 있는 양:** 권한이 없는 플레이어가 데이터팩에 보낼 수 있는 것은 숫자 하나(`/trigger`)뿐입니다. 그래서 버튼은 모든 값을 32비트 숫자 하나의 자릿수에 나누어 담습니다. 약 9자리입니다(`Toggle` 1자리, 선택지 10개까지의 `Choice` 1자리, 100까지의 `Slider` 2~3자리). 자릿수가 변하는 `Slider`(0~100)는 창마다 하나만 됩니다. 나머지는 자릿수가 일정해야 합니다(10~99). 넘치면 컴파일 오류입니다.
 - **`Input`(글 입력)**은 숫자에 담을 수 없습니다. 이 입력칸이 있는 창은 **관리자(op)에게만** 동작하고, 게임이 명령 실행을 확인받습니다. 컴파일러가 경고로 알려 줍니다.

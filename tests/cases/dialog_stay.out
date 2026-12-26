@@ -1,0 +1,25 @@
+=== format 80 ===
+[t0] * join Steve
+[t1] > dialog show @a[tag=mcs.dialog_stay.join.p] {"type":"minecraft:multi_action","title":"Volume","pause":false,"after_action":"none","inputs":[{"key":"v","label":"Volume","type":"minecraft:number_range","start":1,"end":9,"step":1,"initial":1,"width":200}],"columns":2,"actions":[{"label":"Try","width":150,"action":{"type":"minecraft:dynamic/run_command","template":"trigger dialog_stay.dlg0 set $(v)1"}},{"label":"Save","width":150,"action":{"type":"minecraft:dynamic/run_command","template":"trigger dialog_stay.dlg0 set $(v)2"}},{"label":"Close","width":150,"action":{"type":"minecraft:dynamic/run_command","template":"trigger dialog_stay.dlg0 set $(v)3"}}]}
+[t2] * trigger Steve dialog_stay.dlg0 set 71
+[t2] try 7
+[t3] * trigger Steve dialog_stay.dlg0 set 81
+[t3] try 8
+[t4] * trigger Steve dialog_stay.dlg0 set 92
+[t4] > dialog clear @s
+[t4] player saved 9
+[t5] * trigger Steve dialog_stay.dlg0 set 93
+[t5] > dialog clear @s
+=== format 101 ===
+[t0] * join Steve
+[t0] [mcsRuntimeServices] Warn: There is not MC# Runtime Server Mod. Performance may be reduced, but there are no issues with the datapack.
+[t1] > dialog show @a[tag=mcs.dialog_stay.join.p] {"type":"minecraft:multi_action","title":"Volume","pause":false,"after_action":"none","inputs":[{"key":"v","label":"Volume","type":"minecraft:number_range","start":1,"end":9,"step":1,"initial":1,"width":200}],"columns":2,"actions":[{"label":"Try","width":150,"action":{"type":"minecraft:dynamic/run_command","template":"trigger dialog_stay.dlg0 set $(v)1"}},{"label":"Save","width":150,"action":{"type":"minecraft:dynamic/run_command","template":"trigger dialog_stay.dlg0 set $(v)2"}},{"label":"Close","width":150,"action":{"type":"minecraft:dynamic/run_command","template":"trigger dialog_stay.dlg0 set $(v)3"}}]}
+[t2] * trigger Steve dialog_stay.dlg0 set 71
+[t2] try 7
+[t3] * trigger Steve dialog_stay.dlg0 set 81
+[t3] try 8
+[t4] * trigger Steve dialog_stay.dlg0 set 92
+[t4] > dialog clear @s
+[t4] player saved 9
+[t5] * trigger Steve dialog_stay.dlg0 set 93
+[t5] > dialog clear @s

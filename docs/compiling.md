@@ -338,4 +338,4 @@ python3 editors/vscode/install.py              # packages a .vsix and installs i
 /plugin install mcs --marketplace plertube2bd/mcs
 ```
 
-The plugin teaches Claude MC#, so that it uses the libraries instead of writing `asm` for everything. `/mcs <task>` writes code, `/mcs check` lists the `asm` in a project that has an MC# API, and after each edit Claude is told which `asm` lines it just wrote have one. Needs `mcs` on PATH and Python 3. See [editors/claude-code](../editors/claude-code/README.md).
+The plugin teaches Claude MC#, so that it uses the libraries instead of writing `asm` for everything. `/mcs <task>` writes code, `/mcs check` lists the `asm` in a project that has an MC# API, and after each edit Claude is told which `asm` lines it just wrote have one. `// asm: <reason>` on the line, or above the lines or the method, keeps `asm` that is needed out of the check. Needs `mcs` on PATH and Python 3. See [editors/claude-code](../editors/claude-code/README.md).

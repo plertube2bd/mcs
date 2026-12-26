@@ -1,0 +1,24 @@
+// @mc 1.20.2
+use NbtLib;
+use EntityLib;
+use DialogLib;
+use PlayerLib;
+class Beast : Entity { public Beast() : base(EntityType.Zombie) { } }
+[Macro] static void Nothing(Player p) { }
+[Macro] static void List(NArray<int> l) { }
+[Macro, Inline] static void In(int n) { }
+public static void Main() {
+    int x = 1;
+    Storage.Set("a", 1, $"my:s{x}");
+    Entities.Spawn<Entity>(Position.Here);
+    foreach (var b in Entities.All<Beast>()) b.Kill();
+    Position p = Position.Here;
+    Storage.Set($"a{p}", 1);
+}
+// @error [Macro] is for methods with arguments
+// @error A [Macro] method cannot take 'l'
+// @error [Macro] needs a method that becomes a function
+// @error Strings must be compile-time constants
+// @error Entities.Spawn needs to know what to summon
+// @error Beast does not say which entities it stands for
+// @error This value cannot be used in a command

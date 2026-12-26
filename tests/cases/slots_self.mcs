@@ -1,0 +1,28 @@
+// @do 0 join Steve
+// @do 2 trigger Steve look
+// @ticks 4
+// Slot tests on the player who runs the code (@s takes no limit=1), the main hand, sounds with run-time numbers.
+use PlayerLib;
+use SoundLib;
+
+static int at;
+static Milli Moved() { at = 50; return 1; }
+
+[OnTrigger("look")] static void Look(Player p) {
+    m.Console.WriteLine($"{p.IsSlotEmpty(0)} {Player.Self.IsSlotEmpty(5)} {p.IsSlotEmpty(Slot.Mainhand)}");
+    Player.Self.SetSlot(Slot.Mainhand, "apple", 2);
+    Player.Self.MoveSlot(Slot.Mainhand, 0);
+    if (Player.Self.IsSlot(Slot.Mainhand, "apple")) m.Console.WriteLine("apple");
+    int n = Player.Self.GetSlotCount(Slot.Mainhand);
+    Player.Self.ClearSlot(Slot.Mainhand);
+    Player.Self.CopySlot(3, Slot.Mainhand);
+    Sound.PlayTo(p, "block.note_block.bell", 1, 1.26f);
+#if MC_1_20_2_OR_GREATER
+    Milli pitch = 0.5f + n;
+    Sound.PlayTo(p, "block.note_block.bit", 1, pitch);
+    Sound.PlayTo(Player.All, "block.note_block.bit", pitch / 2, pitch, SoundSource.Record);
+    Sound.Play("block.note_block.bit", new Position(n, 64, 0), 1, pitch);
+    at = 1;
+    Sound.Play("block.note_block.bit", new Position(at, 64, 0), Moved(), pitch);     // at 1 64 0
+#endif
+}

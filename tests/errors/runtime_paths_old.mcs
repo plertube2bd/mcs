@@ -1,0 +1,6 @@
+// @mc 1.20.1
+use NbtLib;
+[Macro] static void F(int n) { }
+public static void Main() { int x = 1; Storage.Set($"a{x}", 1); }
+// @error [Macro] needs function macros (1.20.2+)
+// @error Runtime values here need function macros (1.20.2+)

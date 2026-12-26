@@ -15,7 +15,9 @@ From a checkout: `/plugin marketplace add ./` in the repository, then `/plugin i
 | After each edit of a `.mcs` file | Tells Claude which `asm` lines **it just wrote** have an MC# API. Older lines are left alone; nothing is blocked |
 | At the start of a session | Tells Claude that the project is MC# |
 
-`asm` that is needed stays: a comment `// asm: <reason>` on its line (or on the line above) keeps it out of the check.
+`asm` that is needed stays: a comment `// asm: <reason>` on its line keeps it out of the check. It may also stand above it, above several `asm` lines in a row, or above the method around them.
+
+Commands with run-time values in them (`{x}`, `$(x)`) are listed and counted separately, because not every argument of the API takes those.
 
 The check also works without Claude: `python3 skills/mcs/scripts/asm_check.py src/`. It only looks at commands, not at what the program means, so read its output as hints.
 

@@ -337,4 +337,4 @@ python3 editors/vscode/install.py              # .vsix를 만들고 `code`로 �
 /plugin install mcs --marketplace plertube2bd/mcs
 ```
 
-Claude에게 MC#을 가르쳐, 모든 것을 `asm`으로 쓰지 않고 라이브러리를 쓰게 하는 플러그인입니다. `/mcs <할 일>`은 코드를 작성하고, `/mcs check`는 프로젝트의 `asm` 중 MC# API가 있는 것을 보여 줍니다. Claude가 파일을 고칠 때마다 방금 쓴 `asm` 중 API가 있는 줄을 알려 줍니다. PATH에 있는 `mcs`와 Python 3이 필요합니다. [editors/claude-code](../../editors/claude-code/README.md) 참고.
+Claude에게 MC#을 가르쳐, 모든 것을 `asm`으로 쓰지 않고 라이브러리를 쓰게 하는 플러그인입니다. `/mcs <할 일>`은 코드를 작성하고, `/mcs check`는 프로젝트의 `asm` 중 MC# API가 있는 것을 보여 줍니다. Claude가 파일을 고칠 때마다 방금 쓴 `asm` 중 API가 있는 줄을 알려 줍니다. 꼭 필요한 `asm`은 그 줄이나 그 위, 또는 메서드 위에 `// asm: <이유>`를 달면 검사에서 빠집니다. PATH에 있는 `mcs`와 Python 3이 필요합니다. [editors/claude-code](../../editors/claude-code/README.md) 참고.

@@ -131,6 +131,16 @@ public sealed partial class Codegen
         return cmds;
     }
 
+    /// A decimal number in a command: a constant as it is written, a run-time value as the macro argument `name`.
+    string NumText(ExpressionSyntax e, string name, List<(string, Operand, VK)> args)
+    {
+        if (cur.Model.GetConstantValue(e) is { HasValue: true } cv) return Fmt(System.Convert.ToDouble(cv.Value, CultureInfo.InvariantCulture));
+        var op = EvalNum(e, VK.Fixed);
+        if (op is ConstOp c) return Fmt(c.Value / (double)Scale);
+        args.Add((name, new ScoreOp(ToTemp(op)), VK.Fixed));
+        return $"$({name})";
+    }
+
     // ================================================================ library objects (Block / Player / Button / Text)
     Var EvalLibObject(ExpressionSyntax e, VK kind, ISymbol? declared = null)
     {
@@ -212,7 +222,43 @@ public sealed partial class Codegen
 
     string ConstStr(ExpressionSyntax e) => ConstString(e) ?? throw new UnsupportedException(e, "A string constant is required.");
 
-    static string SelWith(string sel, string extra) => extra.Length == 0 ? sel : sel.EndsWith(']') ? sel[..^1] + "," + extra + "]" : sel + "[" + extra + "]";
+    /// Adds selector arguments. The game refuses limit / sort on @s (and on names and UUIDs), and a second limit: the whole
+    /// function would fail to load. They are left out there, since those stand for one entity already.
+    static string SelWith(string sel, string extra)
+    {
+        if (!extra.Contains("limit=") && !extra.Contains("sort=")) return SelAppend(sel, extra);
+        bool one = sel.StartsWith("@s") || !sel.StartsWith('@');
+        var has = one || sel.IndexOf('[') is not (>= 0 and var br) ? new List<string>() : SplitTop(sel[(br + 1)..^1]);
+        var parts = SplitTop(extra);
+        foreach (string key in new[] { "limit=", "sort=" })
+        {
+            int last = one || has.Any(p => p.StartsWith(key)) ? -1 : parts.FindLastIndex(p => p.StartsWith(key));   // of two in a filter, the one the call adds
+            parts = parts.Where((p, i) => !p.StartsWith(key) || i == last).ToList();
+        }
+        return SelAppend(sel, string.Join(",", parts));
+    }
+
+    /// The parts of a selector's arguments or of an SNBT compound / list: split at the commas outside of quotes and brackets.
+    static List<string> SplitTop(string s)
+    {
+        var parts = new List<string>();
+        int depth = 0, start = 0;
+        char quote = '\0';
+        for (int i = 0; i < s.Length; i++)
+        {
+            char c = s[i];
+            if (quote != '\0') { if (c == '\\') i++; else if (c == quote) quote = '\0'; }
+            else if (c is '"' or '\'') quote = c;
+            else if (c is '{' or '[' or '(') depth++;
+            else if (c is '}' or ']' or ')') depth--;
+            else if (c == ',' && depth == 0) { parts.Add(s[start..i].Trim()); start = i + 1; }
+        }
+        parts.Add(s[start..].Trim());
+        parts.RemoveAll(p => p.Length == 0);
+        return parts;
+    }
+
+    static string SelAppend(string sel, string extra) => extra.Length == 0 ? sel : sel.EndsWith(']') ? sel[..^1] + "," + extra + "]" : sel + "[" + extra + "]";
 
     BlockVar ParseBlockString(string s, SyntaxNode at)
     {
@@ -513,8 +559,9 @@ public sealed partial class Codegen
             {
                 string sound = ConstStr(Arg(0));
                 if (!sound.Contains(':')) sound = "minecraft:" + sound;
-                string vol = Fmt(args.Count > 1 ? ConstDouble(Arg(1), "Volume") : 1), pitch = Fmt(args.Count > 2 ? ConstDouble(Arg(2), "Pitch") : 1);
-                Emit($"execute as {Recv().Selector} at @s run playsound {sound} master @s ~ ~ ~ {vol} {pitch}");
+                var nums = new List<(string, Operand, VK)>();
+                string vol = args.Count > 1 ? NumText(Arg(1), "vol", nums) : "1", pitch = args.Count > 2 ? NumText(Arg(2), "pitch", nums) : "1";
+                cur.Sink.AddRange(MacroCmd($"execute as {Recv().Selector} at @s run playsound {sound} master @s ~ ~ ~ {vol} {pitch}", inv, nums.ToArray()));
                 return null;
             }
             case "player.kill": Emit($"kill {Recv().Selector}"); return null;
@@ -583,7 +630,7 @@ public sealed partial class Codegen
                 var pl = Recv(); int s = ConstSlot(Arg(0));
                 return prof.ItemPredicates
                     ? Store("result", $"if items entity {SelWith(pl.Selector, "limit=1")} {SlotName(s, Arg(0))} *")
-                    : Store("result", $"run data get entity {SelWith(pl.Selector, "limit=1")} Inventory[{{Slot:{s}b}}].Count");
+                    : Store("result", $"run data get entity {SelWith(pl.Selector, "limit=1")} {(s == MainhandSlot ? "SelectedItem" : $"Inventory[{{Slot:{s}b}}]")}.Count");
             }
             case "player.slotis":
             {
@@ -591,14 +638,14 @@ public sealed partial class Codegen
                 string item = ResolveId("items", ConstStr(Arg(1)), Arg(1));
                 return prof.ItemPredicates
                     ? Store("success", $"if items entity {SelWith(pl.Selector, "limit=1")} {SlotName(s, Arg(0))} {item}")
-                    : Store("success", $"if entity {SelWith(pl.Selector, $"limit=1,nbt={{Inventory:[{{Slot:{s}b,id:\"{item}\"}}]}}")}");
+                    : Store("success", $"if entity {SelWith(pl.Selector, $"limit=1,nbt={(s == MainhandSlot ? $"{{SelectedItem:{{id:\"{item}\"}}}}" : $"{{Inventory:[{{Slot:{s}b,id:\"{item}\"}}]}}")}")}");
             }
             case "player.slotempty":
             {
                 var pl = Recv(); int s = ConstSlot(Arg(0));
                 return prof.ItemPredicates
                     ? Store("success", $"unless items entity {SelWith(pl.Selector, "limit=1")} {SlotName(s, Arg(0))} *")
-                    : Store("success", $"unless entity {SelWith(pl.Selector, $"limit=1,nbt={{Inventory:[{{Slot:{s}b}}]}}")}");
+                    : Store("success", $"unless entity {SelWith(pl.Selector, $"limit=1,nbt={(s == MainhandSlot ? "{SelectedItem:{}}" : $"{{Inventory:[{{Slot:{s}b}}]}}")}")}");
             }
             case "player.copyslot" or "player.moveslot":
             {
@@ -607,6 +654,9 @@ public sealed partial class Codegen
                 if (from == to) return null;
                 var cmds = new List<string> { $"item replace entity @s {to} from entity @s {from}" };
                 if (name == "player.moveslot") cmds.Add($"item replace entity @s {from} with minecraft:air");
+                // the main hand is one of the hotbar slots: moving an item onto itself must not delete it
+                int hot = ConstSlot(Arg(0)) == MainhandSlot ? ConstSlot(Arg(1)) : ConstSlot(Arg(1)) == MainhandSlot ? ConstSlot(Arg(0)) : -1;
+                if (name == "player.moveslot" && hot is >= 0 and <= 8) cmds = cmds.Select(c => $"execute unless data entity @s {{SelectedItemSlot:{hot}}} run {c}").ToList();
                 EmitAsPlayers(pl, cmds, "slot");
                 return null;
             }
@@ -676,12 +726,15 @@ public sealed partial class Codegen
         throw new UnsupportedException(e, "A compile-time constant is required here.");
     }
 
+    const int MainhandSlot = -107;   // Slot.Mainhand: no slot number of the game (it is the selected hotbar slot)
+
     static string SlotName(int s, SyntaxNode at) => s switch
     {
         >= 0 and <= 35 => $"container.{s}",
         100 => "armor.feet", 101 => "armor.legs", 102 => "armor.chest", 103 => "armor.head",
         -106 => "weapon.offhand",
-        _ => throw new UnsupportedException(at, $"Invalid slot {s}. Use 0–35, Slot.Head/Chest/Legs/Feet or Slot.Offhand."),
+        MainhandSlot => "weapon.mainhand",
+        _ => throw new UnsupportedException(at, $"Invalid slot {s}. Use 0–35, Slot.Head/Chest/Legs/Feet, Slot.Mainhand or Slot.Offhand."),
     };
 
     // ================================================================ load/tick additions

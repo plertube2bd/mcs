@@ -45,6 +45,14 @@ static void BuyApple(Player p) {
     p.Give("apple");
 }
 
+static int note;
+[OnTrigger("tune")] static void Tune(Player p) {                     // volume and pitch may be run-time values (1.20.2+)
+    note = (note + 1) % 5;
+    Milli pitch = 1 + note * 0.2f;
+    Sound.PlayTo(p, "block.note_block.bell", 1, pitch);
+    if (p.IsSlotEmpty(Slot.Mainhand)) p.SetSlot(Slot.Mainhand, "bell");
+}
+
 [OnDeath] static void Died(Player p) { Sound.Play("entity.wither.spawn", Position.Here, 1, 0.5f, SoundSource.Hostile); }
 
 [Tick] static void Regen() {

@@ -25,12 +25,13 @@ public static class Preprocessor
     public const string MountFieldPrefix = "__mount_";
     public const string TopAsmPrefix = "__topasm_";
 
-    public static string Process(string src)
+    /// file: the number of the file in the compilation. All files share one global class, so the names of top-level asm and mounts need it.
+    public static string Process(string src, int file = 0)
     {
         src = src.Replace("\r\n", "\n");
         src = RewriteAsm(src);
         src = RewriteDivisionOps(src);
-        src = RewriteTokens(src);
+        src = RewriteTokens(src, file);
         src = WrapTopLevel(src);
         return src;
     }
@@ -235,8 +236,9 @@ public static class Preprocessor
     }
 
     // ---------------------------------------------------------------- token rewrites
-    static string RewriteTokens(string s)
+    static string RewriteTokens(string s, int file)
     {
+        int topLevel = 0;
         var toks = SyntaxFactory.ParseTokens(s).Where(t => !t.IsKind(SyntaxKind.EndOfFileToken)).ToList();
         var edits = new List<(int start, int len, string text)>();
         int depth = 0;
@@ -261,7 +263,7 @@ public static class Preprocessor
                 && toks[k + 1].IsKind(SyntaxKind.OpenParenToken)
                 && (k == 0 || toks[k - 1].Kind() is SyntaxKind.SemicolonToken or SyntaxKind.CloseBraceToken or SyntaxKind.CloseBracketToken))
             {
-                edits.Add((t.SpanStart, 0, $"static void {TopAsmPrefix}{t.SpanStart}() => "));
+                edits.Add((t.SpanStart, 0, $"static void {TopAsmPrefix}{file}_{topLevel++}() => "));
                 continue;
             }
 
@@ -270,7 +272,7 @@ public static class Preprocessor
                 && toks[k + 1].IsKind(SyntaxKind.DotToken) && toks[k + 2].ValueText is "Mount" or "MountEntity" or "MountBlock" && toks[k + 3].IsKind(SyntaxKind.OpenParenToken)
                 && (k == 0 || toks[k - 1].Kind() is SyntaxKind.SemicolonToken or SyntaxKind.CloseBraceToken or SyntaxKind.CloseBracketToken))
             {
-                edits.Add((t.SpanStart, 0, $"static readonly bool {MountFieldPrefix}{t.SpanStart} = "));
+                edits.Add((t.SpanStart, 0, $"static readonly bool {MountFieldPrefix}{file}_{topLevel++} = "));
                 continue;
             }
 

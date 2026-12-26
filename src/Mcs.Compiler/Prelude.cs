@@ -51,6 +51,14 @@ public static class Prelude
             [System.AttributeUsage(System.AttributeTargets.All)]
             public sealed class SinceAttribute : System.Attribute { public SinceAttribute(int format, string version) { } }
 
+            /// The argument must be a compile-time constant (the API reference shows it as `const`).
+            [System.AttributeUsage(System.AttributeTargets.Parameter)]
+            public sealed class ConstAttribute : System.Attribute { }
+
+            /// A text that may have run-time values in it, $"b.k{x}" (the API reference shows it as `runtime`; other strings are constants).
+            [System.AttributeUsage(System.AttributeTargets.Parameter)]
+            public sealed class RuntimeAttribute : System.Attribute { }
+
             /// Per-entity scoreboard field. Default objective: <namespace>.<field_name>
             [System.AttributeUsage(System.AttributeTargets.Field)]
             public sealed class ScoreAttribute : System.Attribute
@@ -64,6 +72,12 @@ public static class Prelude
             /// The method body is inlined at each call site; constant arguments stay compile-time constants.
             [System.AttributeUsage(System.AttributeTargets.Method)]
             public sealed class InlineAttribute : System.Attribute { }
+
+            /// The method can be called with arguments from outside: /function <ns>:line {text:"dir",n:3} (1.20.2+). The parameter names are
+            /// the argument names, and all of them must be given. int, bool, Milli, Q16, enum and NString parameters; a Player or
+            /// entity parameter is the one that runs the command. MC# code calls the method as usual.
+            [System.AttributeUsage(System.AttributeTargets.Method)]
+            public sealed class MacroAttribute : System.Attribute { }
 
             /// Runs every time the datapack loads (#minecraft:load).
             [System.AttributeUsage(System.AttributeTargets.Method)]
@@ -203,7 +217,7 @@ public static class Prelude
             {
                 [Intrinsic("pos.new")] public Position(double x, double y, double z) { }
                 [Intrinsic("pos.here")] public static Position Here => default;
-                [Intrinsic("pos.offset")] public Position Offset(double dx, double dy, double dz) => default;
+                [Intrinsic("pos.offset")] public Position Offset([Const] double dx, [Const] double dy, [Const] double dz) => default;
                 /// The point `radius` blocks away in the direction yaw / pitch (degrees, as in /tp: yaw 0 = south, 90 = west; pitch -90 = up).
                 /// Constants work on every version, run-time values need 1.20.2+. Code that runs there faces away from this position.
                 [Intrinsic("pos.spherical")] public Position OffsetSpherical(float radius, double yaw, double pitch) => default;
@@ -235,16 +249,16 @@ public static class Prelude
                 [Intrinsic("ex.lookat")] public void LookAt(object target) { }
                 [Intrinsic("ex.motion")] public void SetMotion(double x, double y, double z) { }
                 /// Whether `other` is within `distance` blocks.
-                [Intrinsic("ex.near")] public bool IsNear(object other, double distance) => false;
+                [Intrinsic("ex.near")] public bool IsNear(object other, [Const] double distance) => false;
                 [Intrinsic("ex.isin")] public bool IsIn(WorldLib.Dimension dimension) => false;
             }
 
             /// Entity queries. Selector filters use selector syntax, e.g. "tag=a,scores={x=1..}".
             public static class Entities
             {
-                [Intrinsic("ents.all")] public static System.Collections.Generic.IEnumerable<T> All<T>(string filter = "", bool at = false) where T : EntityObject => null;
+                [Intrinsic("ents.all")] public static System.Collections.Generic.IEnumerable<T> All<T>(string filter = "", [Const] bool at = false) where T : EntityObject => null;
                 [Intrinsic("ents.spawn")] public static T Spawn<T>(Position pos, string nbt = "") where T : EntityObject => null;
-                [Intrinsic("ents.nearest")] public static T Nearest<T>(Position pos, double maxDistance = -1, string filter = "") where T : EntityObject => null;
+                [Intrinsic("ents.nearest")] public static T Nearest<T>(Position pos, [Const] double maxDistance = -1, string filter = "") where T : EntityObject => null;
                 [Intrinsic("ents.random")] public static T Random<T>(string filter = "") where T : EntityObject => null;
                 [Intrinsic("ents.first")] public static T First<T>(string filter = "") where T : EntityObject => null;
                 [Intrinsic("ents.count")] public static int Count<T>(string filter = "") where T : EntityObject => 0;
@@ -256,13 +270,13 @@ public static class Prelude
             /// Compile-time loops: foreach (int i in Unroll.Range(0, 3)) is expanded at compile time.
             public static class Unroll
             {
-                [Intrinsic("unroll.range")] public static int[] Range(int from, int toExclusive) => null;
+                [Intrinsic("unroll.range")] public static int[] Range([Const] int from, [Const] int toExclusive) => null;
             }
 
             /// Execute contexts.
             public static class Exec
             {
-                [Intrinsic("exec.run")] public static void Run(string subcommands, System.Action action) { }
+                [Intrinsic("exec.run")] public static void Run([Runtime] string subcommands, System.Action action) { }
                 [Intrinsic("exec.at")] public static void At(Position pos, System.Action action) { }
             }
 
@@ -293,7 +307,7 @@ public static class Prelude
                 [Intrinsic("xc.in")] public static ExecuteChain In(WorldLib.Dimension dimension) => default;
                 [Intrinsic("xc.facing")] public static ExecuteChain Facing(Position pos) => default;
                 [Intrinsic("xc.facingent")] public static ExecuteChain Facing(object target) => default;
-                [Intrinsic("xc.rotated")] public static ExecuteChain Rotated(float yaw, float pitch) => default;
+                [Intrinsic("xc.rotated")] public static ExecuteChain Rotated([Const] float yaw, [Const] float pitch) => default;
                 [Intrinsic("xc.rotatedas")] public static ExecuteChain RotatedAs(object target) => default;
                 [Intrinsic("xc.eyes")] public static ExecuteChain AnchoredEyes() => default;
                 /// align <axes> ("xyz", "xz", ...).
@@ -323,7 +337,7 @@ public static class Prelude
                 [Intrinsic("xc.in")] public ExecuteChain In(WorldLib.Dimension dimension) => default;
                 [Intrinsic("xc.facing")] public ExecuteChain Facing(Position pos) => default;
                 [Intrinsic("xc.facingent")] public ExecuteChain Facing(object target) => default;
-                [Intrinsic("xc.rotated")] public ExecuteChain Rotated(float yaw, float pitch) => default;
+                [Intrinsic("xc.rotated")] public ExecuteChain Rotated([Const] float yaw, [Const] float pitch) => default;
                 [Intrinsic("xc.rotatedas")] public ExecuteChain RotatedAs(object target) => default;
                 [Intrinsic("xc.eyes")] public ExecuteChain AnchoredEyes() => default;
                 [Intrinsic("xc.align")] public ExecuteChain Align(string axes) => default;
@@ -350,7 +364,7 @@ public static class Prelude
                 [Intrinsic("spawn.id")] public static void SpawnEntity(string id, Position pos, int count = 1) { }
                 /// Pauses this method for one tick (or `ticks`): the rest of the method runs later via /schedule.
                 /// The caller does not wait — it continues right away.
-                [Intrinsic("wait")] public static void Wait(int ticks = 1) { }
+                [Intrinsic("wait")] public static void Wait([Const] int ticks = 1) { }
             }
         }
 
@@ -392,7 +406,7 @@ public static class Prelude
                 [MCS.Intrinsic("ex.hastag")] public bool HasTag(string tag) => false;
                 /// Deals damage (/damage). attacker: an Entity or entity reference (e.g. Player.Self).
                 [MCS.Intrinsic("ex.damage")] public void Damage(float amount, string type = "generic", object attacker = null) { }
-                [MCS.Intrinsic("ex.effect")] public void Effect(string effect, int seconds, int amplifier = 0, bool hideParticles = false) { }
+                [MCS.Intrinsic("ex.effect")] public void Effect(string effect, int seconds, int amplifier = 0, [MCS.Const] bool hideParticles = false) { }
                 [MCS.Intrinsic("ex.cleareffects")] public void ClearEffects() { }
                 /// Rides the vehicle (an Entity or entity reference).
                 [MCS.Intrinsic("ex.ride")] public void Ride(object vehicle) { }
@@ -401,7 +415,7 @@ public static class Prelude
                 [MCS.Intrinsic("ex.lookat")] public void LookAt(MCS.Position pos) { }
                 [MCS.Intrinsic("ex.lookat")] public void LookAt(object target) { }
                 [MCS.Intrinsic("ex.motion")] public void SetMotion(double x, double y, double z) { }
-                [MCS.Intrinsic("ex.near")] public bool IsNear(object other, double distance) => false;
+                [MCS.Intrinsic("ex.near")] public bool IsNear(object other, [MCS.Const] double distance) => false;
                 [MCS.Intrinsic("ex.isin")] public bool IsIn(WorldLib.Dimension dimension) => false;
                 [MCS.Intrinsic("ex.exists")] public bool Exists => false;
             }
@@ -462,15 +476,15 @@ public static class Prelude
             public static class Particle
             {
                 /// particle <id> <pos> 0 0 0 <speed> <count>
-                [MCS.Intrinsic("particle.spawn")] public static void Spawn(string particle, MCS.Position pos, int count = 1, double speed = 0, bool force = false) { }
+                [MCS.Intrinsic("particle.spawn")] public static void Spawn(string particle, MCS.Position pos, [MCS.Const] int count = 1, [MCS.Const] double speed = 0, [MCS.Const] bool force = false) { }
                 /// Spread over a box of dx × dy × dz around pos.
-                [MCS.Intrinsic("particle.spawnd")] public static void Spawn(string particle, MCS.Position pos, double dx, double dy, double dz, int count = 1, double speed = 0, bool force = false) { }
+                [MCS.Intrinsic("particle.spawnd")] public static void Spawn(string particle, MCS.Position pos, [MCS.Const] double dx, [MCS.Const] double dy, [MCS.Const] double dz, [MCS.Const] int count = 1, [MCS.Const] double speed = 0, [MCS.Const] bool force = false) { }
                 /// Colored dust (rgb: 0xRRGGBB).
-                [MCS.Intrinsic("particle.dust")] public static void Dust(int rgb, MCS.Position pos, float size = 1, int count = 1) { }
+                [MCS.Intrinsic("particle.dust")] public static void Dust([MCS.Const] int rgb, MCS.Position pos, [MCS.Const] float size = 1, [MCS.Const] int count = 1) { }
                 /// Particles along a line (both ends relative to the same position or absolute; computed at compile time).
-                [MCS.Intrinsic("particle.line")] public static void Line(string particle, MCS.Position from, MCS.Position to, double step = 0.25) { }
+                [MCS.Intrinsic("particle.line")] public static void Line(string particle, MCS.Position from, MCS.Position to, [MCS.Const] double step = 0.25) { }
                 /// A horizontal circle of `points` particles (computed at compile time).
-                [MCS.Intrinsic("particle.circle")] public static void Circle(string particle, MCS.Position center, double radius, int points = 16) { }
+                [MCS.Intrinsic("particle.circle")] public static void Circle(string particle, MCS.Position center, [MCS.Const] double radius, [MCS.Const] int points = 16) { }
             }
         }
 
@@ -494,37 +508,54 @@ public static class Prelude
         namespace NbtLib
         {
             /// NBT data storage. path: an NBT path ("a.b[0]"). storage: a storage id (default "<namespace>:data").
+            /// Paths and snbt may have run-time values in them: Storage.Set($"b.k{x}", v) (1.20.2+). storage is a constant.
             /// T: int, bool, Milli, Q16, NString (and string constants for Set).
             public static class Storage
             {
-                [MCS.Intrinsic("storage.get")] public static T Get<T>(string path, string storage = null) => default;
-                [MCS.Intrinsic("storage.set")] public static void Set<T>(string path, T value, string storage = null) { }
+                [MCS.Intrinsic("storage.get")] public static T Get<T>([MCS.Runtime] string path, string storage = null) => default;
+                [MCS.Intrinsic("storage.set")] public static void Set<T>([MCS.Runtime] string path, T value, string storage = null) { }
                 /// Sets an SNBT value: Storage.SetNbt("cfg", "{a:1,b:[2,3]}")
-                [MCS.Intrinsic("storage.setnbt")] public static void SetNbt(string path, string snbt, string storage = null) { }
-                [MCS.Intrinsic("storage.has")] public static bool Has(string path, string storage = null) => false;
-                [MCS.Intrinsic("storage.remove")] public static void Remove(string path, string storage = null) { }
-                [MCS.Intrinsic("storage.copy")] public static void Copy(string from, string to, string storage = null) { }
+                [MCS.Intrinsic("storage.setnbt")] public static void SetNbt([MCS.Runtime] string path, [MCS.Runtime] string snbt, string storage = null) { }
+                /// Adds a value to the end / the start of a list. A list that does not exist is created.
+                [MCS.Intrinsic("storage.append")] public static void Append<T>([MCS.Runtime] string path, T value, string storage = null) { }
+                [MCS.Intrinsic("storage.prepend")] public static void Prepend<T>([MCS.Runtime] string path, T value, string storage = null) { }
+                /// The same with an SNBT value: Storage.AppendNbt("log", $"{{who:1,score:{x}}}")
+                [MCS.Intrinsic("storage.appendnbt")] public static void AppendNbt([MCS.Runtime] string path, [MCS.Runtime] string snbt, string storage = null) { }
+                [MCS.Intrinsic("storage.prependnbt")] public static void PrependNbt([MCS.Runtime] string path, [MCS.Runtime] string snbt, string storage = null) { }
+                [MCS.Intrinsic("storage.has")] public static bool Has([MCS.Runtime] string path, string storage = null) => false;
+                [MCS.Intrinsic("storage.remove")] public static void Remove([MCS.Runtime] string path, string storage = null) { }
+                /// storage: where `from` is; toStorage: where `to` is (default: the same storage). Entities and blocks: Nbt.Save / Nbt.Load.
+                [MCS.Intrinsic("storage.copy")] public static void Copy([MCS.Runtime] string from, [MCS.Runtime] string to, string storage = null, string toStorage = null) { }
                 /// List size / string length / compound size (data get).
-                [MCS.Intrinsic("storage.count")] public static int Count(string path, string storage = null) => 0;
-                [MCS.Intrinsic("storage.merge")] public static void Merge(string snbt, string storage = null) { }
+                [MCS.Intrinsic("storage.count")] public static int Count([MCS.Runtime] string path, string storage = null) => 0;
+                [MCS.Intrinsic("storage.merge")] public static void Merge([MCS.Runtime] string snbt, string storage = null) { }
             }
 
-            /// NBT of entities (an Entity or entity reference) and block entities (a Position).
+            /// NBT of entities (an Entity or entity reference) and block entities (a Position). The game cannot change the NBT of players.
+            /// Paths and snbt may have run-time values in them, like those of Storage (1.20.2+).
             public static class Nbt
             {
-                [MCS.Intrinsic("nbt.get")] public static T Get<T>(object entity, string path) => default;
-                [MCS.Intrinsic("nbt.get")] public static T Get<T>(MCS.Position block, string path) => default;
-                [MCS.Intrinsic("nbt.set")] public static void Set<T>(object entity, string path, T value) { }
-                [MCS.Intrinsic("nbt.set")] public static void Set<T>(MCS.Position block, string path, T value) { }
-                [MCS.Intrinsic("nbt.has")] public static bool Has(object entity, string path) => false;
-                [MCS.Intrinsic("nbt.has")] public static bool Has(MCS.Position block, string path) => false;
-                [MCS.Intrinsic("nbt.remove")] public static void Remove(object entity, string path) { }
-                [MCS.Intrinsic("nbt.remove")] public static void Remove(MCS.Position block, string path) { }
-                [MCS.Intrinsic("nbt.merge")] public static void Merge(object entity, string snbt) { }
-                [MCS.Intrinsic("nbt.merge")] public static void Merge(MCS.Position block, string snbt) { }
+                [MCS.Intrinsic("nbt.get")] public static T Get<T>(object entity, [MCS.Runtime] string path) => default;
+                [MCS.Intrinsic("nbt.get")] public static T Get<T>(MCS.Position block, [MCS.Runtime] string path) => default;
+                [MCS.Intrinsic("nbt.set")] public static void Set<T>(object entity, [MCS.Runtime] string path, T value) { }
+                [MCS.Intrinsic("nbt.set")] public static void Set<T>(MCS.Position block, [MCS.Runtime] string path, T value) { }
+                [MCS.Intrinsic("nbt.has")] public static bool Has(object entity, [MCS.Runtime] string path) => false;
+                [MCS.Intrinsic("nbt.has")] public static bool Has(MCS.Position block, [MCS.Runtime] string path) => false;
+                [MCS.Intrinsic("nbt.remove")] public static void Remove(object entity, [MCS.Runtime] string path) { }
+                [MCS.Intrinsic("nbt.remove")] public static void Remove(MCS.Position block, [MCS.Runtime] string path) { }
+                [MCS.Intrinsic("nbt.merge")] public static void Merge(object entity, [MCS.Runtime] string snbt) { }
+                [MCS.Intrinsic("nbt.merge")] public static void Merge(MCS.Position block, [MCS.Runtime] string snbt) { }
                 /// Copies NBT into data storage: Nbt.Save(e, "Inventory", "inv") → <namespace>:data inv
-                [MCS.Intrinsic("nbt.save")] public static void Save(object entity, string path, string storagePath, string storage = null) { }
-                [MCS.Intrinsic("nbt.save")] public static void Save(MCS.Position block, string path, string storagePath, string storage = null) { }
+                [MCS.Intrinsic("nbt.save")] public static void Save(object entity, [MCS.Runtime] string path, [MCS.Runtime] string storagePath, string storage = null) { }
+                [MCS.Intrinsic("nbt.save")] public static void Save(MCS.Position block, [MCS.Runtime] string path, [MCS.Runtime] string storagePath, string storage = null) { }
+                /// Copies data storage into NBT: Nbt.Load(chest, "Items", "saved")
+                [MCS.Intrinsic("nbt.load")] public static void Load(object entity, [MCS.Runtime] string path, [MCS.Runtime] string storagePath, string storage = null) { }
+                [MCS.Intrinsic("nbt.load")] public static void Load(MCS.Position block, [MCS.Runtime] string path, [MCS.Runtime] string storagePath, string storage = null) { }
+                /// Copies NBT from one entity or block to another.
+                [MCS.Intrinsic("nbt.copy")] public static void Copy(object from, [MCS.Runtime] string path, object to, [MCS.Runtime] string toPath) { }
+                [MCS.Intrinsic("nbt.copy")] public static void Copy(object from, [MCS.Runtime] string path, MCS.Position to, [MCS.Runtime] string toPath) { }
+                [MCS.Intrinsic("nbt.copy")] public static void Copy(MCS.Position from, [MCS.Runtime] string path, object to, [MCS.Runtime] string toPath) { }
+                [MCS.Intrinsic("nbt.copy")] public static void Copy(MCS.Position from, [MCS.Runtime] string path, MCS.Position to, [MCS.Runtime] string toPath) { }
             }
         }
 
@@ -556,6 +587,23 @@ public static class Prelude
                 [MCS.Intrinsic("team.players")] public PlayerLib.Player Players => null;
                 [MCS.Intrinsic("team.empty")] public void Empty() { }
                 [MCS.Intrinsic("team.remove")] public void Remove() { }
+            }
+
+            /// Scores whose objective or holder name is put together at run time: Scores.Set($"kills_{map}", p, 0) (1.20.2+).
+            /// With a constant name, use Objective. Create does what /scoreboard objectives add does; the pack does not remove such an
+            /// objective when it is uninstalled.
+            public static class Scores
+            {
+                [MCS.Intrinsic("scores.create")] public static void Create([MCS.Runtime] string objective, string criteria = "dummy") { }
+                /// 0 without a score.
+                [MCS.Intrinsic("scores.get")] public static int Get([MCS.Runtime] string objective, object who) => 0;
+                [MCS.Intrinsic("scores.get")] public static int Get([MCS.Runtime] string objective, [MCS.Runtime] string holder) => 0;
+                [MCS.Intrinsic("scores.has")] public static bool Has([MCS.Runtime] string objective, object who) => false;
+                [MCS.Intrinsic("scores.has")] public static bool Has([MCS.Runtime] string objective, [MCS.Runtime] string holder) => false;
+                [MCS.Intrinsic("scores.set")] public static void Set([MCS.Runtime] string objective, object who, int value) { }
+                [MCS.Intrinsic("scores.set")] public static void Set([MCS.Runtime] string objective, [MCS.Runtime] string holder, int value) { }
+                [MCS.Intrinsic("scores.add")] public static void Add([MCS.Runtime] string objective, object who, int amount) { }
+                [MCS.Intrinsic("scores.add")] public static void Add([MCS.Runtime] string objective, [MCS.Runtime] string holder, int amount) { }
             }
 
             /// A scoreboard objective (created on load) with the exact name given.
@@ -683,13 +731,13 @@ public static class Prelude
                 /// Fills the region with air.
                 [MCS.Intrinsic("region.clear")] public bool Clear() => false;
                 /// Copies the blocks to dest (the new lowest corner). masked: skip air.
-                [MCS.Intrinsic("region.clone")] public bool Clone(MCS.Position dest, bool masked = false) => false;
+                [MCS.Intrinsic("region.clone")] public bool Clone(MCS.Position dest, [MCS.Const] bool masked = false) => false;
                 /// Moves the blocks to dest; the region becomes air.
                 [MCS.Intrinsic("region.move")] public bool Move(MCS.Position dest) => false;
                 /// Copies the region `count` times next to itself in a direction.
-                [MCS.Intrinsic("region.stack")] public bool Stack(Direction direction, int count = 1) => false;
+                [MCS.Intrinsic("region.stack")] public bool Stack([MCS.Const] Direction direction, [MCS.Const] int count = 1) => false;
                 /// Copies the region `count` times, each one (dx, dy, dz) further.
-                [MCS.Intrinsic("region.stack")] public bool Stack(int dx, int dy, int dz, int count = 1) => false;
+                [MCS.Intrinsic("region.stack")] public bool Stack([MCS.Const] int dx, [MCS.Const] int dy, [MCS.Const] int dz, [MCS.Const] int count = 1) => false;
                 /// A clipboard that pastes the region as it is when pasted.
                 [MCS.Intrinsic("region.copy")] public Clipboard Copy() => null;
                 /// A clipboard holding the blocks as they are now (saved into the buffer area, which must be free).
@@ -697,7 +745,7 @@ public static class Prelude
                 /// Moves the blocks into the buffer area and returns it as a clipboard (the region becomes air).
                 [MCS.Intrinsic("region.cut")] public Clipboard Cut(MCS.Position buffer) => null;
                 /// Whether the blocks at `other` are the same as in this region (execute if blocks).
-                [MCS.Intrinsic("region.same")] public bool Matches(MCS.Position other, bool masked = false) => false;
+                [MCS.Intrinsic("region.same")] public bool Matches(MCS.Position other, [MCS.Const] bool masked = false) => false;
             }
 
             public sealed class Clipboard
@@ -715,6 +763,8 @@ public static class Prelude
             public static class Slot
             {
                 public const int Feet = 100, Legs = 101, Chest = 102, Head = 103, Offhand = -106;
+                /// The slot in the main hand (the selected hotbar slot).
+                public const int Mainhand = -107;
             }
 
             /// A set of players (a selector). Player.All, Player.Self, Player.Named("Steve") ...
@@ -743,7 +793,7 @@ public static class Prelude
                 [MCS.Intrinsic("player.setspawn")] public void SetSpawn(MCS.Position pos) { }
                 [MCS.Intrinsic("player.addlevels")] public void AddLevels(int levels) { }
                 [MCS.Intrinsic("player.addxp")] public void AddXp(int points) { }
-                [MCS.Intrinsic("player.effect")] public void Effect(string effect, int seconds, int amplifier = 0, bool hideParticles = false) { }
+                [MCS.Intrinsic("player.effect")] public void Effect(string effect, int seconds, int amplifier = 0, [MCS.Const] bool hideParticles = false) { }
                 [MCS.Intrinsic("player.cleareffect")] public void ClearEffect(string effect) { }
                 [MCS.Intrinsic("player.cleareffects")] public void ClearEffects() { }
                 [MCS.Intrinsic("player.run")] public void Run(System.Action<Player> action) { }
@@ -760,12 +810,12 @@ public static class Prelude
                 [MCS.Intrinsic("player.hasitem")] public bool HasItem(string item) => false;
                 [MCS.Intrinsic("player.setslot")] public void SetSlot(int slot, string item, int count = 1) { }
                 [MCS.Intrinsic("player.clearslot")] public void ClearSlot(int slot) { }
-                [MCS.Intrinsic("player.slotcount")] public int GetSlotCount(int slot) => 0;
-                [MCS.Intrinsic("player.slotis")] public bool IsSlot(int slot, string item) => false;
-                [MCS.Intrinsic("player.slotempty")] public bool IsSlotEmpty(int slot) => false;
-                [MCS.Intrinsic("player.copyslot")] public void CopySlot(int from, int to) { }
-                [MCS.Intrinsic("player.moveslot")] public void MoveSlot(int from, int to) { }
-                [MCS.Intrinsic("player.swapslots")] public void SwapSlots(int a, int b) { }
+                [MCS.Intrinsic("player.slotcount")] public int GetSlotCount([MCS.Const] int slot) => 0;
+                [MCS.Intrinsic("player.slotis")] public bool IsSlot([MCS.Const] int slot, string item) => false;
+                [MCS.Intrinsic("player.slotempty")] public bool IsSlotEmpty([MCS.Const] int slot) => false;
+                [MCS.Intrinsic("player.copyslot")] public void CopySlot([MCS.Const] int from, [MCS.Const] int to) { }
+                [MCS.Intrinsic("player.moveslot")] public void MoveSlot([MCS.Const] int from, [MCS.Const] int to) { }
+                [MCS.Intrinsic("player.swapslots")] public void SwapSlots([MCS.Const] int a, [MCS.Const] int b) { }
             }
         }
 
@@ -799,9 +849,9 @@ public static class Prelude
                 /// The first block or entity within range blocks (a constant, 1 - 256). from: an Entity or an entity reference; it does not hit itself
                 /// or its vehicle. filter: a selector filter for the entities ("type=zombie"). through: one more block or
                 /// "#block_tag" the ray goes through; it always goes through air, water, lava, plants and other blocks without collision.
-                [MCS.Intrinsic("ray.cast")] public static RayHit Cast(object from, int range, string filter = "", string through = "") => default;
+                [MCS.Intrinsic("ray.cast")] public static RayHit Cast(object from, [MCS.Const] int range, string filter = "", string through = "") => default;
                 /// The first block; entities are ignored.
-                [MCS.Intrinsic("ray.block")] public static RayHit Block(object from, int range, string through = "") => default;
+                [MCS.Intrinsic("ray.block")] public static RayHit Block(object from, [MCS.Const] int range, string through = "") => default;
             }
 
             /// The result of a cast. Keep it in a local variable; it is valid until the end of the tick. After a miss the positions and entities
@@ -837,7 +887,7 @@ public static class Prelude
                 /// Runs action once after `ticks` ticks. Several pending calls are allowed. name: lets Cancel stop them (one name per call site).
                 [MCS.Intrinsic("timer.after")] public static void After(int ticks, System.Action action, string name = null) { }
                 /// Runs action every `ticks` ticks (the first time after `ticks`). Calling Every again restarts it. ticks must be a constant.
-                [MCS.Intrinsic("timer.every")] public static void Every(int ticks, System.Action action, string name = null) { }
+                [MCS.Intrinsic("timer.every")] public static void Every([MCS.Const] int ticks, System.Action action, string name = null) { }
                 /// Stops the pending runs of a named After / Every.
                 [MCS.Intrinsic("timer.cancel")] public static void Cancel(string name) { }
             }
@@ -859,7 +909,7 @@ public static class Prelude
             public static class Tween
             {
                 /// target: an entity, an entity reference or a player.
-                [MCS.Intrinsic("tween.start")] public static void Start(object target, int from, int to, int ticks, Ease ease,
+                [MCS.Intrinsic("tween.start")] public static void Start(object target, int from, int to, [MCS.Const] int ticks, [MCS.Const] Ease ease,
                     System.Action onUpdate, System.Action onDone = null) { }
                 /// The current value (inside onUpdate / onDone). The difference between from and to may be up to ±2,000,000.
                 [MCS.Intrinsic("tween.value")] public static int Value => 0;
@@ -889,11 +939,11 @@ public static class Prelude
             {
                 /// Spawns an invisible marker at pos. reach: how far players can look (blocks); radius: how close the line of sight
                 /// must pass to the center; data: a number the handlers can read with Data (e.g. a kind).
-                [MCS.Intrinsic("ia.spawn")] public static Interactable Spawn(MCS.Position pos, double reach = 4, double radius = 0.6, int data = 0,
+                [MCS.Intrinsic("ia.spawn")] public static Interactable Spawn(MCS.Position pos, [MCS.Const] double reach = 4, [MCS.Const] double radius = 0.6, int data = 0,
                     System.Action onHover = null, System.Action onUnhover = null, System.Action<PlayerLib.Player> onPress = null,
                     InteractInput input = InteractInput.Stick) => null;
                 /// Makes an existing entity (a display, an entity class object …) interactable.
-                [MCS.Intrinsic("ia.attach")] public static Interactable Attach(object entity, double reach = 4, double radius = 0.6, int data = 0,
+                [MCS.Intrinsic("ia.attach")] public static Interactable Attach(object entity, [MCS.Const] double reach = 4, [MCS.Const] double radius = 0.6, int data = 0,
                     System.Action onHover = null, System.Action onUnhover = null, System.Action<PlayerLib.Player> onPress = null,
                     InteractInput input = InteractInput.Stick) => null;
                 /// Inside onPress: the interactable that was pressed (the handler itself runs as the player).
@@ -968,20 +1018,21 @@ public static class Prelude
             {
                 [MCS.Intrinsic("dlg.new")] public Dialog(object title) { }
                 /// A paragraph.
-                [MCS.Intrinsic("dlg.text")] public Dialog Text(object text, int width = 200) => this;
+                [MCS.Intrinsic("dlg.text")] public Dialog Text(object text, [MCS.Const] int width = 200) => this;
                 /// A check box. Handler parameter: bool <key>.
                 [MCS.Intrinsic("dlg.toggle")] public Dialog Toggle(string key, object label, bool initial = false) => this;
                 /// A whole number from min to max. Handler parameter: int <key>. min, max and step are constants; without initial it starts at min.
-                [MCS.Intrinsic("dlg.slider")] public Dialog Slider(string key, object label, int min, int max, int step = 1, int initial = 0, int width = 200) => this;
+                [MCS.Intrinsic("dlg.slider")] public Dialog Slider(string key, object label, [MCS.Const] int min, [MCS.Const] int max, [MCS.Const] int step = 1, int initial = 0, [MCS.Const] int width = 200) => this;
                 /// A button that goes through the options. Handler parameter: int <key> (0 = the first option), or an enum.
-                [MCS.Intrinsic("dlg.choice")] public Dialog Choice(string key, object label, string[] options, int initial = 0, int width = 200) => this;
+                [MCS.Intrinsic("dlg.choice")] public Dialog Choice(string key, object label, string[] options, int initial = 0, [MCS.Const] int width = 200) => this;
                 /// A text field. Handler parameter: NString <key>. For operators only: other players cannot send text to a datapack.
-                [MCS.Intrinsic("dlg.input")] public Dialog Input(string key, object label, string initial = "", int maxLength = 32, int lines = 1, int width = 200) => this;
+                [MCS.Intrinsic("dlg.input")] public Dialog Input(string key, object label, [MCS.Runtime] string initial = "", [MCS.Const] int maxLength = 32, [MCS.Const] int lines = 1, [MCS.Const] int width = 200) => this;
                 /// A button. onClick (a static method or a lambda) runs as the player who pressed it; its parameters are a Player and the
-                /// inputs it wants, by name. Every button closes the dialog; one without onClick does nothing else.
-                [MCS.Intrinsic("dlg.button")] public Dialog Button(object label, System.Delegate onClick = null, object hover = null, int width = 150) => this;
+                /// inputs it wants, by name. A button closes the dialog; one without onClick does nothing else. close: false keeps the
+                /// dialog open (its texts stay as they were: Show it again in the handler to update them).
+                [MCS.Intrinsic("dlg.button")] public Dialog Button(object label, System.Delegate onClick = null, object hover = null, [MCS.Const] int width = 150, [MCS.Const] bool close = true) => this;
                 /// Buttons per row (2 by default).
-                [MCS.Intrinsic("dlg.columns")] public Dialog Columns(int n) => this;
+                [MCS.Intrinsic("dlg.columns")] public Dialog Columns([MCS.Const] int n) => this;
                 [MCS.Since(80, "1.21.6"), MCS.Intrinsic("dlg.show")] public void Show(PlayerLib.Player to) { }
                 /// Closes the dialog the players have open (any dialog).
                 [MCS.Since(80, "1.21.6"), MCS.Intrinsic("dlg.close")] public static void Close(PlayerLib.Player players) { }
@@ -1072,7 +1123,7 @@ public static class Prelude
                 [MCS.Intrinsic("actor.spawn")] public static T Spawn<T>(MCS.Position pos, string skin = null, string name = null) where T : Actor => null;
 
                 /// Changes the skin (see Spawn). slim: the slim (Alex) arm model.
-                [MCS.Intrinsic("actor.skin")] public void SetSkin(string skin, bool slim = false) { }
+                [MCS.Intrinsic("actor.skin")] public void SetSkin(string skin, [MCS.Const] bool slim = false) { }
                 /// The name above the head (null hides it). Constant text.
                 [MCS.Intrinsic("actor.name")] public void SetName(string name) { }
                 [MCS.Intrinsic("actor.pose")] public ActorPose Pose { set { } }
@@ -1091,7 +1142,7 @@ public static class Prelude
                 [MCS.Intrinsic("actor.face")] public void Face(MCS.Position pos) { }
                 [MCS.Intrinsic("actor.face")] public void Face(object target) { }
                 /// Swings an arm. Needs mcs.jar (does nothing without it).
-                [MCS.Intrinsic("actor.swing")] public void Swing(bool offHand = false) { }
+                [MCS.Intrinsic("actor.swing")] public void Swing([MCS.Const] bool offHand = false) { }
             }
 
             /// Cutscene cameras: the players' view is put into a camera (or another entity's eyes) with
@@ -1113,7 +1164,7 @@ public static class Prelude
                 /// and `origin` is where the file's (0,0,0) is in the world. The camera moves every `step` ticks
                 /// (smoothed by the client) and stays on the last frame until Reset. `camera` names the object when
                 /// the file has several cameras. Roll and field of view are not played.
-                [MCS.Intrinsic("cam.play")] public static void Play(PlayerLib.Player players, string file, MCS.Position origin, int step = 2, string camera = null) { }
+                [MCS.Intrinsic("cam.play")] public static void Play(PlayerLib.Player players, string file, MCS.Position origin, [MCS.Const] int step = 2, string camera = null) { }
                 /// How long Play of this file takes, in ticks (its 2-tick start included): Wait(Camera.Duration("intro.glb")).
                 [MCS.Intrinsic("cam.duration")] public static int Duration(string file, string camera = null) => 0;
                 /// Back to the players' own view: game mode, position and rotation from before the camera.
@@ -1134,11 +1185,11 @@ public static class Prelude
             {
                 /// A new model at pos. scale multiplies the file's units (a constant). Moves with Teleport()
                 /// (the bones ride on the root).
-                [MCS.Intrinsic("model.spawn")] public static Model Spawn(string file, MCS.Position pos, float scale = 1f) => null;
+                [MCS.Intrinsic("model.spawn")] public static Model Spawn(string file, MCS.Position pos, [MCS.Const] float scale = 1f) => null;
                 /// Plays the animation (a name from the file; without one, the first). loop repeats it. The bones are
                 /// updated every step ticks (1–59) and the client smooths the rest. The animation must exist in the
                 /// model this instance was spawned from.
-                [MCS.Intrinsic("model.play")] public void Play(string animation = "", bool loop = false, int step = 2) { }
+                [MCS.Intrinsic("model.play")] public void Play(string animation = "", [MCS.Const] bool loop = false, [MCS.Const] int step = 2) { }
                 /// Stops where it is.
                 [MCS.Intrinsic("model.stop")] public void Stop() { }
                 /// Is an animation playing?
@@ -1146,7 +1197,7 @@ public static class Prelude
                 /// Removes the model and all its bones.
                 [MCS.Intrinsic("model.kill")] public new void Kill() { }
                 /// Ticks until one play of this animation has finished (a compile-time constant, its 2-tick start included): Wait(Model.Duration("fox.glb", "Run")).
-                [MCS.Intrinsic("model.duration")] public static int Duration(string file, string animation = "", int step = 2) => 0;
+                [MCS.Intrinsic("model.duration")] public static int Duration(string file, string animation = "", [MCS.Const] int step = 2) => 0;
             }
         }
 
@@ -1293,12 +1344,12 @@ public static class Prelude
             /// A raw execute condition, e.g. m.Check("block ~ ~ ~ minecraft:stone") → execute if block ...
             [MCS.Intrinsic("check")] public static bool Check(string condition) => default;
             /// Runs a command and returns its result value (execute store result). Interpolated values become macro arguments.
-            [MCS.Intrinsic("result")] public static int Result(string command) => default;
+            [MCS.Intrinsic("result")] public static int Result([MCS.Runtime] string command) => default;
             /// Runs a command and returns whether it succeeded.
-            [MCS.Intrinsic("success")] public static bool Success(string command) => default;
+            [MCS.Intrinsic("success")] public static bool Success([MCS.Runtime] string command) => default;
             /// Random integer in [min, max] (inclusive).
             [MCS.Intrinsic("random")] public static int Random(int min, int max) => default;
-            [MCS.Intrinsic("schedule")] public static void Schedule(System.Action function, int ticks) { }
+            [MCS.Intrinsic("schedule")] public static void Schedule(System.Action function, [MCS.Const] int ticks) { }
             [MCS.Intrinsic("schedule.clear")] public static void ClearSchedule(System.Action function) { }
         }
         """;

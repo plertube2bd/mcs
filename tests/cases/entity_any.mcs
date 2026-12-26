@@ -1,0 +1,29 @@
+// @ticks 5
+// Queries for any entity, the caller's own Tags in Spawn, and selectors on @s.
+use EntityLib;
+use DisplayLib;
+use PlayerLib;
+use SoundLib;
+
+[Entity("minecraft:marker", "spot")] class Spot : EntityObject { [Score] public int Id; }
+
+static int Named(Entity e) { return e.HasTag("one") ? 1 : 0; }
+
+public static void Main() {
+    Spot a = Entities.Spawn<Spot>(new Position(0, 0, 0), "{Tags:[\"one\",two,'mcs, x'],data:{Tags:[\"inner\"],n:1}}");
+    a.Id = 5;
+    Spot b = Entities.Spawn<Spot>(new Position(3, 0, 0), "Tags:[]");
+    b.Id = 6;
+    m.Console.WriteLine($"{Entities.Count<Spot>()} {a.Id} {b.Id} {a.HasTag("one")} {a.HasTag("two")} {a.HasTag("inner")} {b.HasTag("one")}");
+    m.Console.WriteLine($"{Entities.Count<Entity>("tag=spot")} {Entities.Any<Entity>("tag=one")} {Entities.Any<TextDisplay>()}");
+    int seen = 0, ones = 0;
+    foreach (var e in Entities.All<Entity>("tag=spot")) { seen++; ones += Named(e); e.AddTag("seen"); }
+    foreach (var e in Entities.All<Entity>("tag=seen", at: true)) foreach (var s in Entities.All<Spot>("tag=two")) { if (e.HasTag("one")) ones += 10; }
+    m.Console.WriteLine($"{seen} {ones} {Entities.Count<Spot>("tag=seen")}");
+    Entity first = Entities.First<Entity>("tag=one");
+    first.AddTag("picked");
+    Entity near = Entities.Nearest<Entity>(new Position(3, 0, 0), 1, "tag=spot");
+    near.AddTag("near");
+    m.Console.WriteLine($"{Entities.First<Spot>("sort=nearest,limit=1").HasTag("one")} {Entities.Random<Spot>("tag=two,sort=nearest,limit=3").HasTag("one")}");
+    m.Console.WriteLine($"{a.HasTag("picked")} {b.HasTag("near")} {a.HasTag("near")}");
+}

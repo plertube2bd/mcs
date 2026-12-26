@@ -23,7 +23,9 @@ Before each `asm`:
    mcs --api-docs | grep -n -i -A3 "cooldown"          # by word
    mcs --api-docs | sed -n '/^## RayLib/,/^## /p'      # one library
    ```
-3. Only if there is no API, write asm and say what is missing: `asm title @s times 0 40 10;  // asm: no API for title times` (for a block: on the `asm {` line or the line above).
+   The table is for MC# 3.6. If `mcs --version` is older, `[Macro]`, `Scores`, `Storage.Append`, run-time paths, `Slot.Mainhand` and `close: false` do not exist there: say that an update would replace that asm.
+   Parameters marked `const` there, and strings not marked `runtime`, take only compile-time constants.
+3. Only if there is no API, write asm and say what is missing: `asm title @s times 0 40 10;  // asm: no API for title times`. The comment may also stand above a run of asm lines, or above the method when it holds for all asm in it.
 
 Existing asm in a file is not a style to copy. Do not rewrite it unasked either.
 
@@ -36,9 +38,9 @@ Existing asm in a file is not a style to copy. Do not rewrite it unasked either.
 | `tellraw @a`, `say` | `m.Console.WriteLine($"Score: {score}")` | |
 | `tellraw`, `title`, `title … actionbar` | `p.SendMessage(new Text("Hi") { Color = Color.Red, Bold = true }, x)`, `p.Title(title, subtitle)`, `p.ActionBar(…)`; fonts and other fields: `Text.Raw("{…}")` | PlayerLib, TuiLib |
 | `click_event` | `new Button("[OK]", Method) { Hover = "…" }`, `Tui.Menu(p, title, buttons)` | TuiLib |
-| `dialog` | `new Dialog("Shop").Slider(…).Button("Buy", OnBuy)`, `d.Show(p)` (1.21.6+) | DialogLib |
+| `dialog` | `new Dialog("Shop").Slider(…).Button("Buy", OnBuy)`, `d.Show(p)` (1.21.6+); a button that keeps it open: `close: false` | DialogLib |
 | `scoreboard players` | variables: `static int`, `Milli`, `bool`, arrays; per entity or player: a `[Score]` field of an `[Entity]` class | |
-| scores with a fixed name or criteria | `new Objective("kills", "playerKillCount")`, `kills[p] += 1`; existing ones: `m.Mount` | TeamLib |
+| scores with a fixed name or criteria | `new Objective("kills", "playerKillCount")`, `kills[p] += 1`; existing ones: `m.Mount`; names made at run time: `Scores.Create($"kills_{x}")`, `Get`, `Set`, `Add`, `Has` | TeamLib |
 | a `trigger` objective | `[OnTrigger("shop")] static void Shop(Player p, int value)` | PlayerLib |
 | statistics, death, join, right-click | `[OnStat("…")]`, `[OnDeath]`, `[OnRespawn]`, `[OnKill]`, `[OnJoin]`, `[OnFirstJoin]`, `[OnRightClick]` | PlayerLib |
 | `setdisplay`, `bossbar` | `new Board("id", "Title")`, `new BossBar("id", "Title")` | GuiLib |
@@ -51,15 +53,15 @@ Existing asm in a file is not a style to copy. Do not rewrite it unasked either.
 | "is a player in this area" | `Zone.Box("vault", a, b, onEnter: …, onLeave: …)` | ZoneLib |
 | `schedule`, tick counters | `Wait(20)`, `Timer.After` / `Every` / `Cancel`, `Cooldown.Ready` / `Start`, `Tween.Start` | TimeLib |
 | `function`, `function … with storage` | a method call with parameters; other packs: `[External("ns:f")]`, `m.Call("ns:f")` | |
-| `$(macro)` lines | run-time values work in most APIs, `new Position(x, y, z)` and `asm $"… {x} …"` | |
-| `data … storage` | `NString`, `NArray<T>`, else `Storage.Get<int>("path")`, `Set`, `SetNbt`, `Copy` (own pack: `<ns>:data`; others: `storage: "ns:id"`) | NbtLib |
-| `data … entity`, `data … block` | properties (`e.NoAI = true`, `p.Health`), else `Nbt.Get<T>(e, "path")`, `Set`, `Merge`, `Has` | NbtLib |
+| `$(macro)` lines | `/function ns:line {text:"a",n:1}` from outside: `[Macro] static void Line(NString text, int n)`; inside, run-time values work in most APIs, `new Position(x, y, z)` and `asm $"… {x} …"` | |
+| `data … storage` | `NString`, `NArray<T>`, else `Storage.Get<int>("path")`, `Set`, `SetNbt`, `Append`, `Prepend`, `Copy` (own pack: `<ns>:data`; others: `storage: "ns:id"`, `Copy(…, toStorage:)`); run-time paths: `$"b.k{x}"` | NbtLib |
+| `data … entity`, `data … block` | properties (`e.NoAI = true`, `p.Health`), else `Nbt.Get<T>(e, "path")`, `Set`, `Merge`, `Has`, `Save` / `Load` (to / from storage), `Copy` (between entities and blocks) | NbtLib |
 | `summon` | `SpawnEntity(id, pos, n)`; `new Entity : Zombie z; m.SpawnEntityObject(z, pos)`; `Entities.Spawn<T>(pos, nbt)` | EntityLib |
 | display entities | `new TextDisplay("…") { Billboard = … }`, `ItemDisplay`, `BlockDisplay`, `.Animate(ticks)` | DisplayLib |
 | `tag`, `kill`, `tp`, `damage`, `ride`, `rotate … facing` | `e.AddTag` / `RemoveTag` / `HasTag`, `Kill`, `Teleport(pos)` / `TeleportTo(target)`, `Damage(n, type, by)`, `Ride`, `LookAt` | |
 | `attribute` | `e.maxHealth`, `MovementSpeed`, `AttackDamage`, `Armor` of an `Entity`; others and players: asm | EntityLib |
 | `effect`, `xp`, `gamemode`, `spawnpoint` | `p.Effect(id, seconds, amplifier, hide)`, `ClearEffect`, `AddXp`, `AddLevels`, `GameMode = …`, `SetSpawn` | PlayerLib |
-| `give`, `clear`, `item replace` | `p.Give`, `ClearItem`, `HasItem`, `CountItem`, `SetSlot(slot, "id[components]")`, `SwapSlots`, `IsSlot`; named or clickable items: `new Item(…)`, `m.GiveObject`, `[OnRightClickObject]` | PlayerLib, ItemLib |
+| `give`, `clear`, `item replace` | `p.Give`, `ClearItem`, `HasItem`, `CountItem`, `SetSlot(slot, "id[components]")` (`Slot.Mainhand` too), `SwapSlots`, `IsSlot`; named or clickable items: `new Item(…)`, `m.GiveObject`, `[OnRightClickObject]` | PlayerLib, ItemLib |
 | `setblock`, `fill` | `m.SetBlock("oak_stairs[facing=east]", pos)`, `m.FillBlock(id, a, b)` | |
 | `fill … replace`, `clone` | `new Region(a, b).Replace(old, new)`, `Clone`, `Move`, `Stack`, `Copy().Paste` | BlockLib |
 | `playsound`, `stopsound` | `Sound.PlayTo(p, id, volume, pitch, SoundSource.X)` (at each player), `Sound.Play(id, pos, …)`, `Sound.Stop(p, id)` | SoundLib |

@@ -1,0 +1,12 @@
+[t0] 7 1.500 text True
+[t0] ! Found no elements matching b.k9  ← data get storage runtime_paths:data b.k9 1
+[t0] True False 0
+[t0] 5 n9
+[t0] 6 8 9 2 3 3
+[t0] 1 2
+[t0] 4: 0 1 2 3
+[t0] const 2 dir 0
+[t0] 2 2
+[t0] False
+[t0] ! No score for #nobody in kills_3  ← scoreboard players get #nobody kills_3
+[t0] 6 20 False 0

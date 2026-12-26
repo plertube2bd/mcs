@@ -1,0 +1,18 @@
+// @mc 1.21.6-26.4.1
+// @do 0 join Steve
+// @do 2 trigger Steve dialog_stay.dlg0 set 71
+// @do 3 trigger Steve dialog_stay.dlg0 set 81
+// @do 4 trigger Steve dialog_stay.dlg0 set 92
+// @do 5 trigger Steve dialog_stay.dlg0 set 93
+// @ticks 7
+// close: false: the dialog stays open, the button can be pressed again, and the other buttons still close it.
+use DialogLib;
+use PlayerLib;
+
+[OnJoin] static void Join(Player p) {
+    new Dialog("Volume").Slider("v", "Volume", 1, 9)
+        .Button("Try", (int v) => { m.Console.WriteLine($"try {v}"); }, close: false)
+        .Button("Save", (Player q, int v) => { m.Console.WriteLine($"{q} saved {v}"); })
+        .Button("Close")
+        .Show(p);
+}

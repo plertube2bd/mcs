@@ -26,11 +26,11 @@ const en = {
     installTitle: 'Install and run', installNote: 'The installer builds MC# from source and sets up the .NET 8 SDK if it is missing. Python 3 is only needed for mcs run.',
     install: [['Linux', 'git clone https://github.com/plertube2bd/mcs && cd mcs && ./install.sh'], ['macOS', 'git clone https://github.com/plertube2bd/mcs && cd mcs && ./install.zsh'], ['Windows', 'git clone https://github.com/plertube2bd/mcs && cd mcs && install.cmd']],
     firstRun: 'echo \'public static void Main() { m.Console.WriteLine("hi"); }\' > hello.mcs && mcs run hello.mcs',
-    newsTitle: 'New in MC# 3.5', news: [
-      ['libraries.md', 'dialoglib', 'Dialog windows', 'DialogLib: buttons, check boxes, sliders and choices. The values arrive as parameters of your method (1.21.6+).'],
-      ['libraries.md', 'raylib', 'What is the player looking at?', 'RayLib finds the first block or entity on a line of sight, for guns, spells and building tools.'],
-      ['language.md', 'arrays', 'Arrays as parameters', 'Any method can take an array and change it. Constructors can call this(…) and base(…), as in C#.'],
-      ['mpost.md', '', 'Numbers in post effects', 'MPostLib sends health, timers and other scores to a shader, together with the separate pack M-POST (26.3).'],
+    newsTitle: 'New in MC# 3.6', news: [
+      ['libraries.md', 'nbtlib', 'Storage paths made at run time', 'Storage.Set($"b.k{x}", 7) works now (1.20.2+). Append and Prepend add to lists, and Copy reaches other storages.'],
+      ['language.md', 'calling-mc-methods-from-commands-and-other-datapacks', 'Methods with macro arguments', 'Mark a method with [Macro] and call it with /function game:line {text:"dir",n:3} (1.20.2+).'],
+      ['libraries.md', 'dialoglib', 'Buttons that keep the dialog open', 'close: false leaves the window open, so a button can be pressed again (1.21.6+).'],
+      ['libraries.md', 'soundlib', 'Pitch and volume from variables', 'Sound.Play and Sound.PlayTo take run-time numbers, for melodies and rising tones (1.20.2+).'],
     ],
     readTitle: 'Read the docs',
     entries: [
@@ -67,11 +67,11 @@ const ko = {
     installTitle: '설치하고 실행하기', installNote: '설치 스크립트가 소스에서 MC#을 빌드하고, .NET 8 SDK가 없으면 함께 설치합니다. Python 3은 mcs run에만 필요합니다.',
     install: [['Linux', 'git clone https://github.com/plertube2bd/mcs && cd mcs && ./install.sh'], ['macOS', 'git clone https://github.com/plertube2bd/mcs && cd mcs && ./install.zsh'], ['Windows', 'git clone https://github.com/plertube2bd/mcs && cd mcs && install.cmd']],
     firstRun: 'echo \'public static void Main() { m.Console.WriteLine("hi"); }\' > hello.mcs && mcs run hello.mcs',
-    newsTitle: 'MC# 3.5의 새 기능', news: [
-      ['libraries.md', 'dialoglib', '다이얼로그 창', 'DialogLib: 버튼, 체크 상자, 슬라이더, 선택지. 입력한 값은 메서드의 매개변수로 들어옵니다 (1.21.6+).'],
-      ['libraries.md', 'raylib', '플레이어가 무엇을 보고 있을까?', 'RayLib가 시선에 처음 닿는 블록이나 엔티티를 찾습니다. 총, 마법, 건축 도구에 쓸 수 있습니다.'],
-      ['language.md', '배열', '배열 매개변수', '어떤 메서드든 배열을 받아 바꿀 수 있습니다. 생성자에서 C#처럼 this(…)와 base(…)도 부를 수 있습니다.'],
-      ['mpost.md', '', '후처리 효과에 숫자 보내기', 'MPostLib로 체력이나 타이머 같은 점수를 셰이더에 보냅니다. 별도 리소스팩 M-POST와 함께 씁니다 (26.3).'],
+    newsTitle: 'MC# 3.6의 새 기능', news: [
+      ['libraries.md', 'nbtlib', '실행 중에 정해지는 저장소 경로', '이제 Storage.Set($"b.k{x}", 7)처럼 쓸 수 있습니다 (1.20.2+). Append와 Prepend로 리스트에 추가하고, Copy로 다른 저장소에 복사합니다.'],
+      ['language.md', '명령어다른-데이터팩에서-mc-메서드-부르기', '매크로 인자를 받는 메서드', '메서드에 [Macro]를 붙이면 /function game:line {text:"dir",n:3}으로 부를 수 있습니다 (1.20.2+).'],
+      ['libraries.md', 'dialoglib', '창을 닫지 않는 버튼', 'close: false를 주면 창이 열린 채로 남아 버튼을 다시 누를 수 있습니다 (1.21.6+).'],
+      ['libraries.md', 'soundlib', '변수로 정하는 음높이와 음량', 'Sound.Play와 Sound.PlayTo에 실행 중 값을 넣어 멜로디나 점점 높아지는 소리를 만들 수 있습니다 (1.20.2+).'],
     ],
     readTitle: '문서 읽기',
     entries: [

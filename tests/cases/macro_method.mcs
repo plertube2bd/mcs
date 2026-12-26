@@ -1,0 +1,20 @@
+// @mc 1.20.2-26.4.1
+// [Macro]: /function calls the method with arguments.
+enum Mode { Off, On }
+
+static int sum;
+
+[Macro] static void Line(NString text, int n, Milli size, bool on, Mode mode) {
+    sum += text.Length * 1000 + n * 100 + (int)(size * 10) + (on ? 1 : 0) + (int)mode;
+    m.Console.WriteLine($"{text} {n} {size} {on} {(int)mode}");
+    if (n > 0) Again(text, n);
+}
+
+static void Again(NString text, int n) { m.Console.WriteLine($"{text} again {n}"); }
+
+// asm: calls from outside the pack are what this test is about
+public static void Main() {
+    asm function macro_method:line {text:"a dir",n:3,size:1.5,on:true,mode:1}
+    asm function macro_method:line {text:"x",n:0,size:2,on:0b,mode:0}
+    m.Console.WriteLine($"{sum}");
+}

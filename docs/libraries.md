@@ -444,7 +444,7 @@ Properties that read a value use the first matching player.
 
 ### Inventory
 
-Slot numbers: **0–8 hotbar, 9–35 main inventory**, `Slot.Head`, `Slot.Chest`, `Slot.Legs`, `Slot.Feet`, `Slot.Offhand`.
+Slot numbers: **0–8 hotbar, 9–35 main inventory**, `Slot.Head`, `Slot.Chest`, `Slot.Legs`, `Slot.Feet`, `Slot.Offhand`, and `Slot.Mainhand` (the hotbar slot the player has selected).
 
 | Method | Description |
 |---|---|
@@ -745,6 +745,7 @@ use SoundLib;
 
 Sound.Play("entity.experience_orb.pickup", pos, 1, 2);          // volume, pitch, source = Master
 Sound.PlayTo(Player.All, "block.note_block.bell", 0.5f, 1, SoundSource.Record);
+Sound.PlayTo(p, "block.note_block.bit", 1, pitch);               // run-time volume and pitch: 1.20.2+
 Sound.Stop(Player.All);                                          // or Stop(players, "sound.id")
 ```
 
@@ -770,6 +771,9 @@ int lv = Storage.Get<int>("cfg.level");
 NString n = Storage.Get<NString>("cfg.name");
 bool has = Storage.Has("cfg.level");
 int len = Storage.Count("cfg.list");          // list size / string length
+Storage.Append("log", 5); Storage.Prepend("log", 1);        // lists; a missing one is created. SNBT: AppendNbt, PrependNbt
+Storage.Set($"b.k{x}", 7);                    // paths and SNBT may have run-time values in them (1.20.2+)
+Storage.Copy("cfg", "cfg", toStorage: "other:data");  // to another storage
 Storage.Copy("cfg", "backup"); Storage.Remove("cfg.level"); Storage.Merge("{a:1}");
 Storage.Get<int>("score", storage: "other:data");    // any storage id
 
@@ -777,9 +781,11 @@ Nbt.Set(e, "CustomName", "Boss");             // entities: an Entity or entity r
 int air = Nbt.Get<int>(e, "Air");
 Nbt.Merge(new Position(1, 64, 2), "{Lock:\"key\"}");  // block entities: a Position
 Nbt.Save(e, "Inventory", "saved.inv");        // copy NBT into storage
+Nbt.Load(e, "data.saved", "saved.inv");       // copy from storage into an entity or block entity
+Nbt.Copy(a, "data.x", b, "data.y");           // from entity or block a to b
 ```
 
-`T` is `int`, `bool`, `Milli`, `Q16` or `NString`. Numbers are read with `data get … <scale>`, which rounds down at the type's precision. Players' NBT can be read but not changed (Minecraft).
+`T` is `int`, `bool`, `Milli`, `Q16` or `NString`. Numbers are read with `data get … <scale>`, which rounds down at the type's precision. Players' NBT can be read but not changed (Minecraft). Storage ids are always constants.
 
 ---
 
@@ -800,6 +806,7 @@ kills.Show();                  // sidebar
 ```
 
 - Teams and objectives are created on load with the exact names given. `Team` properties: `Color` (TuiLib `Color`), `FriendlyFire`, `SeeFriendlyInvisibles`, `Prefix`, `Suffix`, `DisplayName`, `NameTags`, `DeathMessages` (`Visibility`), `Collision`.
+- **Names made at run time** (1.20.2+): `Scores.Create($"kills_{map}")`, then `Scores.Get` / `Set` / `Add` / `Has($"kills_{map}", holder)`. Uninstalling the pack does not remove objectives created this way.
 - Reading `kills[…]` needs a single target; writing with a selector such as `Player.All` changes every matching score.
 
 ---
@@ -1070,12 +1077,12 @@ static void OnSave(Player p, int volume, Mode mode, bool music) {
 | `.Slider(key, label, min, max, step, initial, width)` | `int` |
 | `.Choice(key, label, options, initial, width)` | `int` (0 = the first option) or an enum |
 | `.Input(key, label, initial, maxLength, lines, width)` | `NString` (**operators only**, see below) |
-| `.Button(label, onClick, hover, width)` | `onClick`: a static method or a lambda |
+| `.Button(label, onClick, hover, width, close: true)` | `onClick`: a static method or a lambda |
 | `.Columns(n)` | buttons per row (2) |
 | `.Show(player)`, `Dialog.Close(player)` | |
 
 - **Parameters are matched by name:** `int volume` receives the input with the key `"volume"`. Take only the ones you need, in any order. A `Player` parameter is the player who pressed the button; the handler runs as that player.
-- Every button closes the dialog, and one without `onClick` does nothing else. To keep it open, call `Show` again in the handler.
+- **A button closes the dialog**, and one without `onClick` does nothing else. With `close: false` the dialog stays open and the button can be pressed again (`.Button("Try", OnTry, close: false)`). In such a dialog the other buttons are closed by the pack, a moment after the click.
 - **Texts** are constants, `$"…"` strings with numbers in them (`$"Buy for {price}?"`), or a `TuiLib.Text` without run-time values. Texts and `initial` values are read each time the dialog is shown. An `initial` that is not a constant is limited to the slider's range.
 - **How much fits:** a player without permissions can send a datapack one number (`/trigger`), so a button packs all values into the digits of one 32-bit number: about 9 digits (1 per `Toggle`, 1 per `Choice` of up to 10 options, 2 or 3 for a `Slider` to 100). Only one `Slider` in a dialog can have a varying number of digits (0 to 100); others need a fixed number (10 to 99). Too much is a compile error.
 - **`Input` (text)** does not fit into a number. A dialog with one works for **operators only**, and the game asks them to confirm the command. The compiler warns about it.

@@ -63,7 +63,7 @@ class Skill(unittest.TestCase):
 
 class Check(unittest.TestCase):
     def found(self, source, written=None):
-        return [(n, c) for n, c, _ in asm_check.findings(source, written)]
+        return [(f.line, f.command) for f in asm_check.findings(source, written)]
 
     def test_forms_of_asm(self):
         source = '''// asm say comment
@@ -88,6 +88,28 @@ void F() {
         self.assertEqual([], self.found('// asm: because\nasm {\n  say a\n  say b\n}\n'))
         self.assertEqual([(2, 'say b')], self.found('// asm:\nasm say b;\n'))          # no reason given
 
+    def test_reason_above(self):
+        for source in ['// asm: because\nasm say a;\nasm say b\nasm {\n  say c\n}\nasm say d;\n',        # one comment for a run of asm
+                       '// asm: because\n// (more)\n[Tick] static void F() {\n    int x = 1;\n    if (x > 0) { asm say a; }\n}\n',
+                       '[Tick]\n// asm: because\nstatic void F() {\n    asm say a;\n}\n', 'static void F() {  // asm: because\n    asm say a;\n}\n',
+                       '// asm: because\nstatic void F() => asm say a;\n', 'void F() {\n    // asm: because\n    if (x) asm $"say {x}";\n}\n',
+                       '// ASM：이유\nasm say a;\n', '/* asm: because */\nasm say a;\n', 'asm {\n  say a\n}  // asm: because\n']:
+            self.assertEqual([], self.found(source), source)
+        self.assertEqual([(5, 'say b')], self.found('// asm: because\nvoid F() { asm say a; }\nvoid G() {\n    // asm\n    asm say b;\n}\n'))
+        self.assertEqual([(4, 'say b')], self.found('// asm: because\nasm say a;\n\nasm say b;\n'))
+        self.assertEqual([(1, 'say b')], self.found('void F() { asm say b;\n    asm say a;  // asm: because\n}\n'))
+        self.assertEqual([(2, 'say b')], self.found('asm say a;  // asm: because\nasm say b;\n'))      # a comment on a line counts for that line
+
+    def test_run_time_values_are_listed_apart(self):
+        source = 'asm $"data modify storage a:b c.k{x} set value 1";\nasm $data remove storage a:b c.$(x)\nasm $"data modify storage a:b c set value {{k:1}}";\n'
+        self.assertEqual(['hole', 'macro', ''], [f.kind for f in asm_check.findings(source)])
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, 'a.mcs')
+            with open(path, 'w', encoding='utf-8') as f:
+                f.write(source)
+            out = subprocess.run([sys.executable, CHECK, path], capture_output=True, text=True, encoding='utf-8', check=True).stdout
+        self.assertIn('1 of 3 asm commands may have an MC# API; 2 more have run-time values', out)
+
     def test_commands_without_an_api(self):
         for command in ['title @s times 0 40 10', 'rotate @s ~5 ~', 'spreadplayers 0 0 1 9 false @a', 'forceload add 0 0', 'loot give @s loot a:b',
                         'fill ~ ~ ~ ~1 ~1 ~1 air replace #minecraft:leaves', 'setblock ~ ~ ~ air destroy', 'attribute @s minecraft:jump_strength base set 0',
@@ -96,7 +118,7 @@ void F() {
 
     def test_advice(self):
         for command, word in [('execute as @a at @s run playsound a:b master @s', 'Sound.PlayTo'), ('scoreboard players add @s mana 1', '[Score]'),
-                              ('execute as @p at @s anchored eyes positioned ^ ^ ^5 run tag @s add x', 'Ray.Cast'), ('/give @p apple', 'p.Give'),
+                              ('execute as @p at @s anchored eyes positioned ^ ^ ^5 run tag @s add x', 'Ray.Cast'), ('/give @p apple', 'p.Give'), ('item replace entity @s weapon.mainhand with apple', 'SetSlot'), ('data modify storage a:b l append value 1', 'Append'),
                               ('execute if score a b matches 1 run say hi', 'a plain if'), ('execute store result score a b run data get entity @s Pos[0]', 'm.Result'),
                               ('scoreboard objectives add shop trigger', '[OnTrigger'), ('tellraw @a {text:"a",click_event:{}}', 'new Button')]:
             self.assertIn(word, asm_check.advice(command), command)

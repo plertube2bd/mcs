@@ -957,6 +957,9 @@ class Sim:
         if not m:
             return [e for e in self.entities if e.is_player and e.name == sel]   # a player name
         kind, args = m.group(1), m.group(2) or ''
+        names = [a.partition('=')[0] for a in split_args(args)]
+        if kind == 's' and ('limit' in names or 'sort' in names) or names.count('limit') > 1 or names.count('sort') > 1:
+            raise CommandError(f"Option 'limit' / 'sort' isn't applicable here: {sel} (the game would not load this function)")
         if kind == 's':
             pool = [ctx] if ctx is not None else []
         elif kind in 'en':

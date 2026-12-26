@@ -31,6 +31,9 @@ public static class ApiDocs
         sb.AppendLine("are in the [specification](ko/spec.md).");
         sb.AppendLine();
         sb.AppendLine("- `Milli` is shown for `float` and `Q16` for `double` (they are the same types).");
+        sb.AppendLine("- **`const`** parameters must be compile-time constants (also an `[Inline]` parameter or an `Unroll` variable with a constant value).");
+        sb.AppendLine("  Numbers without it may be run-time values, which need 1.20.2+ in many commands (the compiler says so).");
+        sb.AppendLine("- **`string`** parameters are constants too. Only those shown as **`runtime`** `string` may have run-time values in them: `$\"b.k{x}\"` (1.20.2+).");
         sb.AppendLine("- `object` parameters take an entity object or an entity reference unless the comment says otherwise.");
         sb.AppendLine("- `// since X` marks members that need Minecraft X or later; using them on older targets is a compile error.");
         sb.AppendLine("- Block classes (`Stone`, `OakStairs`, …) and `EntityType` are generated per version from game data and are not listed.");
@@ -80,7 +83,7 @@ public static class ApiDocs
         return sb.ToString().TrimEnd() + "\n";
     }
 
-    static readonly HashSet<string> Internal = ["IntrinsicAttribute", "NbtAttribute", "McAttributeAttribute", "McIdAttribute", "StateAttribute", "SinceAttribute"];
+    static readonly HashSet<string> Internal = ["IntrinsicAttribute", "NbtAttribute", "McAttributeAttribute", "McIdAttribute", "StateAttribute", "SinceAttribute", "ConstAttribute", "RuntimeAttribute"];
 
     static string Title(string ns) => Libraries.TryGetValue(ns, out var t) ? t : ns;
     static string Anchor(string title) => Regex.Replace(title.ToLowerInvariant().Replace(' ', '-'), "[^a-z0-9_-]", "");
@@ -117,6 +120,8 @@ public static class ApiDocs
         s = Regex.Replace(s, @"\bSystem\.Collections\.Generic\.", "");
         s = Regex.Replace(s, @"\bSystem\.(Action|Func)\b", "$1");
         s = Regex.Replace(s, @"\bMCS\.", "");
+        s = Regex.Replace(s, @"\[Const\] ?", "const ");
+        s = Regex.Replace(s, @"\[Runtime\] ?", "runtime ");
         return s.Trim();
     }
 

@@ -155,6 +155,16 @@ def run_cli(tmp):
         log = r.stdout + r.stderr
         if r.returncode != 1 or want not in log or re.search(r'Unhandled|Traceback|^\s+at ', log, re.M):
             bad.append(f'mcs {args}: exit {r.returncode}, expected 1 and "{want}"\n' + log[:600])
+    # several files: their top-level asm and mounts may stand at the same place in each
+    two = os.path.join(d, 'two')
+    os.makedirs(two)
+    for name in 'ab':
+        open(os.path.join(two, name + '.mcs'), 'w', encoding='utf-8').write(
+            f'asm scoreboard objectives add {name} dummy;\nasm say {name};\nstatic int {name}v;\nm.Mount({name}v, "{name}.x");\n')
+    open(os.path.join(two, 'mcs.json'), 'w', encoding='utf-8').write('{ "namespace": "two", "sources": ["a.mcs", "b.mcs"] }')
+    r = subprocess.run(['dotnet', DLL, 'build', 'mcs.json', '--check'], env=ENV, capture_output=True, text=True, cwd=two)
+    if r.returncode != 0:
+        bad.append('two files with top-level asm at the same position:\n' + (r.stdout + r.stderr)[:600])
     return '\n'.join(bad) or None
 
 

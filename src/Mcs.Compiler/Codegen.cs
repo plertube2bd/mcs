@@ -185,6 +185,8 @@ public sealed partial class Codegen
             foreach (var md in root.DescendantNodes().OfType<MethodDeclarationSyntax>())
             {
                 var sym = model.GetDeclaredSymbol(md)!;
+                bool macro = HasAttr(sym, "MacroAttribute");
+                if (macro && (MacroProblem(sym) ?? (TakesArrays(sym) ? "a method without array parameters" : null)) is { } needs) { Error(md.Identifier, $"[Macro] needs {needs}."); continue; }
                 if (HasAttr(sym, "InlineAttribute")) continue;   // expanded at each call site
                 if (IsPostEffectMethod(sym)) { postFxMethods[sym] = md; continue; }   // run at compile time (resource pack)
                 if (sym.IsExtern || HasAttr(sym, "ExternalAttribute")) { RegisterExtern(sym, md); continue; }
@@ -199,7 +201,7 @@ public sealed partial class Codegen
                 if (sym is { Name: "ToString", IsOverride: true }) continue;   // evaluated where an object is printed
                 if (!sym.IsStatic && sym.ContainingType.IsAbstract) continue;  // compiled for each class that inherits it
                 if (!sym.IsStatic && !IsEntityClass(sym.ContainingType) && !IsUserClass(sym.ContainingType)) { Error(md.Identifier, "Instance methods are only supported in classes and entity classes ([Entity])."); continue; }
-                try { fns[sym] = MakeFn(sym, md); }
+                try { fns[sym] = MakeFn(sym, md); if (macro) RegisterMacroMethod(fns[sym]); }
                 catch (UnsupportedException e) { Error(e.Node, e.Message); }
             }
         }
@@ -217,6 +219,7 @@ public sealed partial class Codegen
             GenFunction(info, model);
         }
         GenerateInstances();
+        FinishMacroMethods();
 
         // 3. Load function and tags
         var load = new List<string> { $"scoreboard objectives add {Obj} dummy" };
@@ -1747,7 +1750,7 @@ public sealed partial class Codegen
         if (IsCloneCall(e, out var src)) return CloneEntity(GetEnt(src), EntityTag("clone"));   // a temporary object
         if (Intrinsic(cur.Model.GetSymbolInfo(e).Symbol) == "ray.entity")
             return new EntVar(RayTag(RayOf(((MemberAccessExpressionSyntax)Unparen(e)).Expression).Id, "e")) { Spawned = true };
-        var v = GetVar(e);
+        var v = Unparen(e) is InvocationExpressionSyntax && EvalRefExpr(Unparen(e)) is { } found ? found : GetVar(e);   // Entities.First<Entity>(…)
         // an [Entity] class derived from a display (class Inter : ItemDisplay) is a reference; the Entity members work on its selector
         if (v is RefVar rv && IsEntityType(cur.Model.GetTypeInfo(e).Type))
             return new EntVar(rv.Tag ?? "ref") { Selector = SingleSelOf(Resolve(rv).Selector), Spawned = true };

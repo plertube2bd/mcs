@@ -185,17 +185,20 @@ public sealed partial class Codegen
             case "storage.get":
             {
                 var inv = (InvocationExpressionSyntax)e;
-                var (id, path) = StorageArgs(inv, 0, 1);
+                var mt = new MacroTpl { Words = true };
+                string path = TemplateText(inv.ArgumentList.Arguments[0].Expression, mt);
                 Emit($"data modify storage {Storage} {t} set value \"\"");
-                Emit($"data modify storage {Storage} {t} set from storage {id} {path}");
+                EmitT(mt, $"data modify storage {Storage} {t} set from storage {StorageId(inv)} {path}", inv);
                 return t;
             }
             case "nbt.get":
             {
                 var inv = (InvocationExpressionSyntax)e;
                 var (target, prefix) = NbtTarget(inv.ArgumentList.Arguments[0].Expression);
+                var mt = new MacroTpl { Words = true };
+                string path = TemplateText(inv.ArgumentList.Arguments[1].Expression, mt);
                 Emit($"data modify storage {Storage} {t} set value \"\"");
-                EmitPrefixed(prefix, $"data modify storage {Storage} {t} set from {target} {ConstStr(inv.ArgumentList.Arguments[1].Expression)}");
+                EmitT(mt, $"{(prefix.Length > 0 ? $"execute {prefix} run " : "")}data modify storage {Storage} {t} set from {target} {path}", inv);
                 return t;
             }
             case "narr.index":
@@ -577,17 +580,15 @@ public sealed partial class Codegen
     }
 
     // ================================================================ Storage (NbtLib)
-    /// Storage id (optional argument, default <ns>:data) and the path argument.
-    (string id, string path) StorageArgs(InvocationExpressionSyntax inv, int pathArg, int idArg)
+    /// Storage id: an optional, constant argument (default <ns>:data).
+    string StorageId(InvocationExpressionSyntax inv, string param = "storage", string? dflt = null)
     {
-        var op = (Microsoft.CodeAnalysis.Operations.IInvocationOperation)cur.Model.GetOperation(inv)!;
         string? id = null;
-        foreach (var a in op.Arguments)
-            if (a.Parameter!.Name == "storage" && a.ArgumentKind != Microsoft.CodeAnalysis.Operations.ArgumentKind.DefaultValue)
+        foreach (var a in ((Microsoft.CodeAnalysis.Operations.IInvocationOperation)cur.Model.GetOperation(inv)!).Arguments)
+            if (a.Parameter!.Name == param && a.ArgumentKind != Microsoft.CodeAnalysis.Operations.ArgumentKind.DefaultValue)
                 id = ConstString((ExpressionSyntax)a.Value.Syntax);
-        id ??= DataStorage;
-        if (!id.Contains(':')) id = "minecraft:" + id;
-        return (id, ConstStr(inv.ArgumentList.Arguments[pathArg].Expression));
+        id ??= dflt ?? DataStorage;
+        return id.Contains(':') ? id : "minecraft:" + id;
     }
 
     ITypeSymbol TypeArg(InvocationExpressionSyntax inv) => SubstType(((IMethodSymbol)cur.Model.GetSymbolInfo(inv).Symbol!).TypeArguments[0]);
@@ -605,99 +606,129 @@ public sealed partial class Codegen
         return ($"entity {SingleSel(e)}", "");
     }
 
-    void EmitPrefixed(string prefix, string cmd) => Emit(prefix.Length > 0 ? $"execute {prefix} run {cmd}" : cmd);
+    /// A value for data modify: "value 5", or "from storage …" (a run-time number goes through a temporary path, so a
+    /// failed command cannot leave a half-written list behind).
+    string NbtSource(ExpressionSyntax value, VK k, SyntaxNode at)
+    {
+        if (k is VK.String or VK.NStr) return TryConstString(Unparen(value)) is string lit ? $"value {Json.Str(lit)}" : $"from storage {Storage} {StrPath(value)}";
+        if (k == VK.NArr) return $"from storage {Storage} {GetNArr(value).Path}";
+        var op = NbtNumber(value, k, at);
+        if (op is ConstOp c) return $"value {NumLiteral(c.Value, k)}";
+        string t = TempPath();
+        Emit(StoreNumCmd(Storage, t, op, k));
+        return $"from storage {Storage} {t}";
+    }
 
+    Operand NbtNumber(ExpressionSyntax value, VK k, SyntaxNode at)
+    {
+        if (k is not (VK.Int or VK.Bool or VK.Fixed or VK.Double)) throw new UnsupportedException(at, $"A value of the type {cur.Model.GetTypeInfo(value).Type} cannot be stored (int, bool, Milli, Q16, NString, NArray or a constant string).");
+        if (k != VK.Bool) return EvalNum(value, k);
+        var c = EvalCond(value);
+        return c.Const is bool b ? new ConstOp(b ? 1 : 0) : new ScoreOp(Materialize(c));
+    }
+
+    static string NumLiteral(int v, VK k) => k == VK.Bool ? v + "b" : IsFrac(k) ? FmtScaled(v, k) + "d" : v.ToString(CultureInfo.InvariantCulture);
+
+    /// Paths (and SNBT) may have run-time values in them, $"b.k{x}": such a command goes through a function macro.
     Operand? EmitStorage(string name, InvocationExpressionSyntax inv)
     {
         var args = inv.ArgumentList.Arguments;
+        ExpressionSyntax Arg(int i) => args[i].Expression;
+        var t = new MacroTpl { Words = true };
+        void Out(string prefix, string cmd) => EmitT(t, prefix.Length > 0 ? $"execute {prefix} run {cmd}" : cmd, inv);
         switch (name)
         {
             case "storage.get" or "nbt.get":
             {
-                var t = TypeArg(inv);
-                var k = Kind(t);
+                var type = TypeArg(inv);
+                var k = Kind(type);
                 if (k == VK.NStr) { StrPath(inv); return null; }
-                if (k is not (VK.Int or VK.Bool or VK.Fixed or VK.Double)) throw new UnsupportedException(inv, $"Get<{t}> is not supported (int, bool, Milli, Q16, NString).");
+                if (k is not (VK.Int or VK.Bool or VK.Fixed or VK.Double)) throw new UnsupportedException(inv, $"Get<{type}> is not supported (int, bool, Milli, Q16, NString).");
                 string src, prefix = "";
-                if (name == "storage.get") { var (id, path) = StorageArgs(inv, 0, 1); src = $"storage {id} {path}"; }
-                else { var (tg, pf) = NbtTarget(args[0].Expression); src = $"{tg} {ConstStr(args[1].Expression)}"; prefix = pf; }
+                if (name == "storage.get") src = $"storage {StorageId(inv)} {TemplateText(Arg(0), t)}";
+                else { var (tg, pf) = NbtTarget(Arg(0)); src = $"{tg} {TemplateText(Arg(1), t)}"; prefix = pf; }
                 string h = Temp();
                 Emit($"scoreboard players set {h} 0");
-                EmitPrefixed(prefix, $"execute store result score {h} run data get {src} {ScaleOf(k)}");
+                Out(prefix, $"execute store result score {h} run data get {src} {ScaleOf(k)}");
                 return new ScoreOp(h);
             }
             case "storage.set" or "nbt.set":
             {
-                string dstTarget, path, prefix = "";
+                string dst, prefix = "";
                 ExpressionSyntax value;
-                if (name == "storage.set") { var (id, p) = StorageArgs(inv, 0, 2); dstTarget = $"storage {id}"; path = p; value = args[1].Expression; }
-                else { var (tg, pf) = NbtTarget(args[0].Expression); dstTarget = tg; prefix = pf; path = ConstStr(args[1].Expression); value = args[2].Expression; }
-                var t = TypeArg(inv);
-                var k = Kind(t);
-                if (k is VK.String or VK.NStr)
-                {
-                    if (TryConstString(Unparen(value)) is string lit) EmitPrefixed(prefix, $"data modify {dstTarget} {path} set value {Json.Str(lit)}");
-                    else EmitPrefixed(prefix, $"data modify {dstTarget} {path} set from storage {Storage} {StrPath(value)}");
-                    return null;
-                }
-                if (k == VK.NArr) { EmitPrefixed(prefix, $"data modify {dstTarget} {path} set from storage {Storage} {GetNArr(value).Path}"); return null; }
-                if (k is not (VK.Int or VK.Bool or VK.Fixed or VK.Double)) throw new UnsupportedException(inv, $"Set<{t}> is not supported.");
-                var op = k == VK.Bool ? (EvalCond(value) is { Const: bool b } ? new ConstOp(b ? 1 : 0) : new ScoreOp(Materialize(EvalCond(value)))) : EvalNum(value, k);
-                string typ = k == VK.Bool ? "byte" : IsFrac(k) ? "double" : "int";
-                if (op is ConstOp c)
-                    EmitPrefixed(prefix, $"data modify {dstTarget} {path} set value {(k == VK.Bool ? c.Value + "b" : IsFrac(k) ? FmtScaled(c.Value, k) + "d" : c.Value.ToString(CultureInfo.InvariantCulture))}");
-                else Emit($"execute {(prefix.Length > 0 ? prefix + " " : "")}store result {dstTarget} {path} {typ} {InvScale(k)} run scoreboard players get {Holder(op)}");
+                if (name == "storage.set") { value = Arg(1); dst = $"storage {StorageId(inv)} {TemplateText(Arg(0), t, value)}"; }
+                else { value = Arg(2); var (tg, pf) = NbtTarget(Arg(0)); dst = $"{tg} {TemplateText(Arg(1), t, value)}"; prefix = pf; }
+                var k = Kind(TypeArg(inv));
+                if (k is VK.String or VK.NStr or VK.NArr) { string from = NbtSource(value, k, inv); Out(prefix, $"data modify {dst} set {from}"); return null; }
+                var op = NbtNumber(value, k, inv);
+                if (op is ConstOp c) Out(prefix, $"data modify {dst} set value {NumLiteral(c.Value, k)}");
+                else Out("", $"execute {(prefix.Length > 0 ? prefix + " " : "")}store result {dst} {(k == VK.Bool ? "byte" : IsFrac(k) ? "double" : "int")} {InvScale(k)} run scoreboard players get {Holder(op)}");
                 return null;
             }
-            case "storage.setnbt":
+            case "storage.setnbt" or "storage.appendnbt" or "storage.prependnbt":
             {
-                var (id, path) = StorageArgs(inv, 0, 2);
-                Emit($"data modify storage {id} {path} set value {ConstStr(args[1].Expression)}");
+                string path = TemplateText(Arg(0), t, Arg(1));
+                Out("", $"data modify storage {StorageId(inv)} {path} {name[8..^3]} value {TemplateText(Arg(1), t)}");
+                return null;
+            }
+            case "storage.append" or "storage.prepend":
+            {
+                string path = TemplateText(Arg(0), t, Arg(1));
+                string from = NbtSource(Arg(1), Kind(TypeArg(inv)), inv);
+                Out("", $"data modify storage {StorageId(inv)} {path} {name[8..]} {from}");
                 return null;
             }
             case "storage.has":
             {
-                var (id, path) = StorageArgs(inv, 0, 1);
-                string t = Temp();
-                Emit($"execute store success score {t} if data storage {id} {path}");
-                return new ScoreOp(t);
+                string path = TemplateText(Arg(0), t), h = Temp();
+                if (t.Force || t.Args.Count > 0) Emit($"scoreboard players set {h} 0");   // stays 0 if the text makes no valid path
+                Out("", $"execute store success score {h} if data storage {StorageId(inv)} {path}");
+                return new ScoreOp(h);
             }
             case "nbt.has":
             {
-                var (tg, pf) = NbtTarget(args[0].Expression);
-                string t = Temp();
-                if (pf.Length > 0) Emit($"scoreboard players set {t} 0");   // stays 0 without the entity (execute doesn't run)
-                Emit($"execute store success score {t} {(pf.Length > 0 ? pf + " " : "")}if data {tg} {ConstStr(args[1].Expression)}");
-                return new ScoreOp(t);
+                var (tg, pf) = NbtTarget(Arg(0));
+                string path = TemplateText(Arg(1), t), h = Temp();
+                if (pf.Length > 0 || t.Force || t.Args.Count > 0) Emit($"scoreboard players set {h} 0");   // stays 0 without the entity (execute doesn't run)
+                Out("", $"execute store success score {h} {(pf.Length > 0 ? pf + " " : "")}if data {tg} {path}");
+                return new ScoreOp(h);
             }
-            case "storage.remove": { var (id, path) = StorageArgs(inv, 0, 1); Emit($"data remove storage {id} {path}"); return null; }
-            case "nbt.remove": { var (tg, pf) = NbtTarget(args[0].Expression); EmitPrefixed(pf, $"data remove {tg} {ConstStr(args[1].Expression)}"); return null; }
+            case "storage.remove": Out("", $"data remove storage {StorageId(inv)} {TemplateText(Arg(0), t)}"); return null;
+            case "nbt.remove": { var (tg, pf) = NbtTarget(Arg(0)); Out(pf, $"data remove {tg} {TemplateText(Arg(1), t)}"); return null; }
             case "storage.copy":
             {
-                var (id, from) = StorageArgs(inv, 0, 2);
-                Emit($"data modify storage {id} {ConstStr(args[1].Expression)} set from storage {id} {from}");
+                string id = StorageId(inv), from = TemplateText(Arg(0), t, Arg(1)), to = TemplateText(Arg(1), t);
+                Out("", $"data modify storage {StorageId(inv, "toStorage", id)} {to} set from storage {id} {from}");
                 return null;
             }
             case "storage.count":
             {
-                var (id, path) = StorageArgs(inv, 0, 1);
-                string t = Temp();
-                Emit($"scoreboard players set {t} 0");
-                Emit($"execute store result score {t} run data get storage {id} {path}");
-                return new ScoreOp(t);
+                string path = TemplateText(Arg(0), t), h = Temp();
+                Emit($"scoreboard players set {h} 0");
+                Out("", $"execute store result score {h} run data get storage {StorageId(inv)} {path}");
+                return new ScoreOp(h);
             }
-            case "storage.merge":
+            case "storage.merge": Out("", $"data merge storage {StorageId(inv)} {TemplateText(Arg(0), t)}"); return null;
+            case "nbt.merge": { var (tg, pf) = NbtTarget(Arg(0)); Out(pf, $"data merge {tg} {TemplateText(Arg(1), t)}"); return null; }
+            case "nbt.save" or "nbt.load":
             {
-                var (id, _) = StorageArgs(inv, 0, 1);
-                Emit($"data merge storage {id} {ConstStr(args[0].Expression)}");
+                var (tg, pf) = NbtTarget(Arg(0));
+                string path = $"{tg} {TemplateText(Arg(1), t, Arg(2))}", stored = $"storage {StorageId(inv)} {TemplateText(Arg(2), t)}";
+                Out(pf, name == "nbt.save" ? $"data modify {stored} set from {path}" : $"data modify {path} set from {stored}");
                 return null;
             }
-            case "nbt.merge": { var (tg, pf) = NbtTarget(args[0].Expression); EmitPrefixed(pf, $"data merge {tg} {ConstStr(args[1].Expression)}"); return null; }
-            case "nbt.save":
+            case "nbt.copy":
             {
-                var (tg, pf) = NbtTarget(args[0].Expression);
-                var (id, spath) = StorageArgs(inv, 2, 3);
-                EmitPrefixed(pf, $"data modify storage {id} {spath} set from {tg} {ConstStr(args[1].Expression)}");
+                var (from, pf) = NbtTarget(Arg(0));
+                from += " " + TemplateText(Arg(1), t, Arg(2), Arg(3));
+                var (to, pt) = NbtTarget(Arg(2));
+                to += " " + TemplateText(Arg(3), t);
+                if (pf == pt) { Out(pf, $"data modify {to} set from {from}"); return null; }
+                // two places to run at: through storage (emptied first, so that a missing source copies nothing)
+                string tmp = $"storage {Storage} {TempPath()}";
+                Emit($"data remove {tmp}");
+                Out(pf, $"data modify {tmp} set from {from}");
+                Out(pt, $"data modify {to} set from {tmp}");
                 return null;
             }
         }

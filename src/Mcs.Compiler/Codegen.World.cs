@@ -97,6 +97,7 @@ public sealed partial class Codegen
             case "tween": result = EmitTween(name, inv); return true;
             case "nstr": result = EmitNStr(name, inv); return true;
             case "narr": result = EmitNArr(name, inv); return true;
+            case "scores": result = EmitNamedScore(name, inv); return true;
             case "storage" or "nbt": result = EmitStorage(name, inv); return true;
             case "mount" when name is "mount.entity" or "mount.block": EmitMountLocal(name, inv); result = new ConstOp(1); return true;
             case "call":
@@ -466,6 +467,45 @@ public sealed partial class Codegen
         return AnySel(e);
     }
 
+    /// Scores.*: objective and holder are texts that may be put together at run time.
+    Operand? EmitNamedScore(string name, InvocationExpressionSyntax inv)
+    {
+        var args = inv.ArgumentList.Arguments;
+        var t = new MacroTpl { Words = true };
+        ExpressionSyntax[] after = args.Skip(1).Select(a => a.Expression).ToArray();
+        string objective = TemplateText(args[0].Expression, t, after);
+        if (name == "scores.create")
+        {
+            EmitT(t, $"scoreboard objectives add {objective} {(args.Count > 1 ? ConstStr(args[1].Expression) : "dummy")}", inv);
+            return null;
+        }
+        var who = args[1].Expression;
+        bool text = Kind(cur.Model.GetTypeInfo(who).Type) == VK.String;
+        string holder = text ? TryConstString(who) != null ? HolderOf(who) : TemplateText(who, t, after.Skip(1).ToArray())
+            : name is "scores.get" or "scores.has" ? SingleSel(who) : AnySel(who);
+        switch (name)
+        {
+            case "scores.get" or "scores.has":
+            {
+                string r = Temp();
+                Emit($"scoreboard players set {r} 0");
+                EmitT(t, name == "scores.get" ? $"execute store result score {r} run scoreboard players get {holder} {objective}"
+                    : $"execute store success score {r} if score {holder} {objective} matches -2147483648..", inv);
+                return new ScoreOp(r);
+            }
+            case "scores.set" or "scores.add":
+            {
+                bool add = name == "scores.add";
+                var v = EvalNum(args[2].Expression, VK.Int);
+                EmitT(t, v is ConstOp { Value: > int.MinValue } c
+                    ? $"scoreboard players {(!add ? "set" : c.Value < 0 ? "remove" : "add")} {holder} {objective} {(add ? Math.Abs(c.Value) : c.Value)}"
+                    : $"scoreboard players operation {holder} {objective} {(add ? "+=" : "=")} {Holder(v)}", inv);
+                return null;
+            }
+        }
+        throw new UnsupportedException(inv, $"Cannot use '{name}' here.");
+    }
+
     Operand? EmitScore(string name, InvocationExpressionSyntax inv)
     {
         var t = (TeamVar)EvalCtObj(((MemberAccessExpressionSyntax)inv.Expression).Expression);
@@ -639,19 +679,25 @@ public sealed partial class Codegen
     {
         var args = inv.ArgumentList.Arguments;
         ExpressionSyntax Arg(int i) => args[i].Expression;
-        double D(int i, double def) => args.Count > i ? ConstDouble(Arg(i), "Volume and pitch") : def;
+        var nums = new List<(string, Operand, VK)>();
+        string Num(int i, string name) => args.Count > i ? NumText(Arg(i), name, nums) : "1";
         string Source(int i) => args.Count > i ? Snake(EnumMember(Arg(i), ((IMethodSymbol)cur.Model.GetSymbolInfo(inv).Symbol!).Parameters[i].Type)) : "master";
         switch (name)
         {
             case "sound.play":
             {
                 var pos = EvalPos(Arg(1));
-                EmitCmd(At(pos, c => $"playsound {Rl(ConstStr(Arg(0)))} {Source(4)} @a {c} {Fmt(D(2, 1))} {Fmt(D(3, 1))}"), inv, pos);
+                if (args.Skip(2).Any(a => !IsPure(a.Expression))) pos = Snapshot(pos);
+                string vol = Num(2, "vol"), pitch = Num(3, "pitch");
+                cur.Sink.AddRange(MacroCmd(At(pos, c => $"playsound {Rl(ConstStr(Arg(0)))} {Source(4)} @a {c} {vol} {pitch}"), inv, pos.Args.Concat(nums).ToArray()));
                 return;
             }
             case "sound.playto":
-                Emit($"execute as {AnySel(Arg(0))} at @s run playsound {Rl(ConstStr(Arg(1)))} {Source(4)} @s ~ ~ ~ {Fmt(D(2, 1))} {Fmt(D(3, 1))}");
+            {
+                string vol = Num(2, "vol"), pitch = Num(3, "pitch");
+                cur.Sink.AddRange(MacroCmd($"execute as {AnySel(Arg(0))} at @s run playsound {Rl(ConstStr(Arg(1)))} {Source(4)} @s ~ ~ ~ {vol} {pitch}", inv, nums.ToArray()));
                 return;
+            }
             case "sound.stop":
             {
                 string? s = args.Count > 1 ? ConstString(Arg(1)) : null;

@@ -57,6 +57,7 @@ var me = Entities.Self<Nation>();                                    // @s
 
 - **Loop body:** a `foreach` over entities runs the body once as each entity. `continue` and `return` work there; `break` does not.
 - **Nesting:** loop variables, `this` and parameters stay valid in nested loops and lambdas. The compiler tags the entity when it needs to.
+- **Any entity:** `Entity` as the type stands for all of them: `foreach (var e in Entities.All<Entity>("tag=x"))`. `Spawn` needs an `[Entity]` class.
 - **Query results:** `Nearest`, `Random`, `First` and `Spawn` capture their result with a tag, so it stays valid after the context changes.
 
 ## Number types: Milli and Q16
@@ -560,6 +561,17 @@ scoreboard players get $geo.add_two#ret mcs.game      # the result: 42
 - The function is `<ns>:<class>/<method>` (snake_case), parameters are `$<prefix>.<name>`, the result is `$<prefix>#ret`.
 - `bool` is 0/1, `Milli` ×1000, `Q16` ×65536.
 - Read the result from `$<prefix>#ret`, not from `/return`.
+
+**`[Macro]`** makes a method that takes its arguments from the command itself (1.20.2+):
+
+```csharp
+[Macro] static void Line(NString text, int n) { m.Console.WriteLine($"{text} {n}"); }
+// /function game:line {text:"dir",n:3}
+```
+
+- For static methods with `int`, `bool`, enum, `Milli`, `Q16` and `NString` parameters. A `Player` or entity parameter is not an argument: it is the one who runs the command (`@s`).
+- Every argument must be given (Minecraft refuses the call otherwise), and an `NString` argument cannot contain `"` or `\`.
+- MC# code calls the method as usual.
 
 ## Resources
 

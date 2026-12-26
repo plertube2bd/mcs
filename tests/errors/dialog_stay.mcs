@@ -1,0 +1,10 @@
+// @mc 26.2
+use DialogLib;
+use PlayerLib;
+public static void Main() {
+    bool b = m.Random(0, 1) == 1;
+    new Dialog("a").Button("x", close: false).Show(Player.All);
+    new Dialog("b").Button("x", () => { }, close: b).Show(Player.All);
+}
+// @error A button with close: false and no onClick would do nothing
+// @error close must be a constant

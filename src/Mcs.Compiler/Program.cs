@@ -400,7 +400,7 @@ public static class Compiler
     public static CompileResult Compile(List<(string path, string source)> sources, string ns, McVersion min, McVersion max, CompileOptions? opts = null)
     {
         var warnings = new List<Diag>();
-        var pre = sources.Select(s => (s.path, Preprocessor.Process(s.source))).ToList();
+        var pre = sources.Select((s, file) => (s.path, Preprocessor.Process(s.source, file))).ToList();
         var refs = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
             .Where(p => Path.GetFileName(p) is "System.Runtime.dll" or "System.Private.CoreLib.dll" or "netstandard.dll" or "System.Collections.dll" or "System.Linq.dll")
             .Select(p => (MetadataReference)MetadataReference.CreateFromFile(p)).ToList();

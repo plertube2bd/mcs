@@ -21,7 +21,7 @@ public sealed partial class Codegen
     sealed record EntityClass(string Type, string? Tag)
     {
         public bool IsPlayer => Type == "minecraft:player";
-        public string BaseSelector => IsPlayer ? (Tag == null ? "@a" : $"@a[tag={Tag}]") : (Tag == null ? $"@e[type={Type}]" : $"@e[type={Type},tag={Tag}]");
+        public string BaseSelector => Type.Length == 0 ? "@e" : IsPlayer ? (Tag == null ? "@a" : $"@a[tag={Tag}]") : (Tag == null ? $"@e[type={Type}]" : $"@e[type={Type},tag={Tag}]");
     }
 
     readonly Dictionary<string, (string criteria, string? display, string? color)> objectives = new();
@@ -35,6 +35,24 @@ public sealed partial class Codegen
         string s = snbt.Trim();
         if (s.StartsWith('{') && s.EndsWith('}')) s = s[1..^1];
         return s.Trim();
+    }
+
+    /// Takes the Tags out of an SNBT compound. A compound with the key twice keeps only one of the two lists, and
+    /// without the compiler's own tags the new entity could not be found again.
+    static (List<string> tags, string rest) TakeTags(string snbt)
+    {
+        var tags = new List<string>();
+        var rest = new List<string>();
+        bool found = false;
+        foreach (var entry in SplitTop(SnbtBody(snbt)))
+        {
+            int colon = entry.IndexOf(':');
+            string value = entry[(colon + 1)..].Trim();
+            if (colon < 0 || entry[..colon].Trim().Trim('"', '\'') != "Tags" || !value.StartsWith('[') || !value.EndsWith(']')) { rest.Add(entry); continue; }
+            found = true;
+            tags.AddRange(SplitTop(value[1..^1]).Select(x => x[0] is '"' or '\'' ? x : $"\"{x}\""));
+        }
+        return (tags, found ? string.Join(",", rest) : SnbtBody(snbt));
     }
 
     // ================================================================ entity classes
@@ -59,6 +77,21 @@ public sealed partial class Codegen
             return ec;
         }
         return null;
+    }
+
+    /// What a query (Entities.All<T> …) looks through: an [Entity] class, a display class, or all entities (Entity).
+    EntityClass QueryClass(ITypeSymbol t, SyntaxNode at)
+    {
+        t = SubstType(t);
+        if (ClassOf(t) is { } c) return c;
+        if (IsEntityType(t) && t.ContainingNamespace?.Name is "DisplayLib" or "EntityLib")
+        {
+            if (DisplayTypeId(t) is { } id) return new EntityClass(id, null);
+            if (t.Name == "Interaction") return new EntityClass("minecraft:interaction", null);
+            if (t.Name == "Entity") return new EntityClass("", null);
+        }
+        if (t is { Name: "EntityObject", ContainingNamespace.Name: "MCS" }) return new EntityClass("", null);
+        throw new UnsupportedException(at, $"{t.Name} does not say which entities it stands for: put [Entity(\"minecraft:zombie\")] on the class, or use Entity for any entity.");
     }
 
     static bool IsEntityClass(ITypeSymbol? t) => ClassOf(t) != null;
@@ -101,7 +134,6 @@ public sealed partial class Codegen
         var args = inv.ArgumentList.Arguments;
         string Filter(int i) => args.Count > i ? ConstStr(args[i].Expression) : "";
         var t = m.TypeArguments.FirstOrDefault() ?? m.ReturnType;
-        var cls = ClassOf(t);
         switch (Intrinsic(m))
         {
             case "ents.self": return new RefVar("@s") { Depth = cur.Depth, Type = t };
@@ -110,23 +142,26 @@ public sealed partial class Codegen
             case "ia.spawn" or "ia.attach" or "ia.byid": return IaRef(Intrinsic(m)!, inv, t);
             case "zone.players": return new RefVar($"@a[tag={ZoneTag(ZoneName(args[0].Expression))}]") { Type = t };
             case "ents.uuid": return new RefVar(ConstStr(args[0].Expression)) { Type = t };
-            case "ents.first": return CaptureRef(t, "", SelWith(cls!.BaseSelector, Join(Filter(0), "limit=1")));
-            case "ents.random": return CaptureRef(t, "", SelWith(cls!.BaseSelector, Join(Filter(0), "sort=random,limit=1")));
+            case "ents.first": return CaptureRef(t, "", SelWith(QueryClass(t, e).BaseSelector, Join(Filter(0), "limit=1")));
+            case "ents.random": return CaptureRef(t, "", SelWith(QueryClass(t, e).BaseSelector, Join(Filter(0), "sort=random,limit=1")));
             case "ents.nearest":
             {
                 var pos = EvalPos(args[0].Expression);
                 double d = args.Count > 1 ? ConstDouble(args[1].Expression, "maxDistance") : -1;
                 string f = Join(d >= 0 ? $"distance=..{Fmt(d)}" : "", Join(Filter(2), "sort=nearest,limit=1"));
-                return CaptureRef(t, PosContext(pos), SelWith(cls!.BaseSelector, f), pos);
+                return CaptureRef(t, PosContext(pos), SelWith(QueryClass(t, e).BaseSelector, f), pos);
             }
             case "ents.spawn":
             {
-                if (cls!.IsPlayer) throw new UnsupportedException(e, "Players cannot be spawned.");
+                var cls = QueryClass(t, e);
+                if (cls.IsPlayer) throw new UnsupportedException(e, "Players cannot be spawned.");
+                if (cls.Type.Length == 0) throw new UnsupportedException(e, "Entities.Spawn needs to know what to summon: use an [Entity(\"minecraft:zombie\")] class (or new Entity : Zombie z; with m.SpawnEntityObject).");
                 var pos = EvalPos(args[0].Expression);
                 string nbt = Filter(1), c = NewRefTag();
-                string tags = string.Join(",", SpawnTags(t).Append(c).Append(OwnedTag).Select(x => $"\"{x}\""));
+                var (own, rest) = TakeTags(nbt);
+                string tags = string.Join(",", SpawnTags(t).Append(c).Append(OwnedTag).Select(x => $"\"{x}\"").Concat(own).Distinct());
                 Emit($"tag @e[tag={c}] remove {c}");
-                EmitCmd(At(pos, co => $"summon {cls.Type} {co} {{Tags:[{tags}]{(nbt.Length > 0 ? "," + SnbtBody(nbt) : "")}}}"), inv, pos);
+                EmitCmd(At(pos, co => $"summon {cls.Type} {co} {{Tags:[{tags}]{(rest.Length > 0 ? "," + rest : "")}}}"), inv, pos);
                 return new RefVar($"@e[tag={c},limit=1]") { Tag = c, Type = t };
             }
         }
@@ -174,7 +209,7 @@ public sealed partial class Codegen
         RefVar Recv() => inv.Expression is MemberAccessExpressionSyntax ma ? GetRef(ma.Expression) : ThisRef(inv);
         Operand Store(string mode, string tail) { var t = Temp(); Emit($"scoreboard players set {t} 0"); Emit($"execute store {mode} score {t} {tail}"); return new ScoreOp(t); }
         var m = (IMethodSymbol)cur.Model.GetSymbolInfo(inv).Symbol!;
-        string Sel0() => ClassOf(m.TypeArguments[0])!.BaseSelector;
+        string Sel0() => QueryClass(m.TypeArguments[0], inv).BaseSelector;
         string Filter(int i) => args.Count > i ? ConstStr(args[i].Expression) : "";
         switch (name)
         {
@@ -284,48 +319,105 @@ public sealed partial class Codegen
         return new ScoreOp(t);
     }
 
+    /// The run-time parts of a command: macro arguments, and the commands that put texts into them (run right before the call).
+    sealed class MacroTpl
+    {
+        public readonly List<(string, Operand, VK)> Args = new();
+        public readonly List<string> Prep = new();
+        public bool Force;
+        public bool Words;              // a run-time bool becomes true / false, as a constant one does (asm and Exec write 1 / 0)
+        public int Strings;
+    }
+
+    /// Emits a command written with TemplateText: as it is, or through a function macro.
+    void EmitT(MacroTpl t, string cmd, SyntaxNode at)
+    {
+        if (t.Args.Count == 0 && !t.Force) { Emit(cmd); return; }
+        cur.Sink.AddRange(t.Prep);
+        cur.Sink.AddRange(MacroCmd(cmd, at, t.Args.ToArray(), t.Force));
+    }
+
     /// Command text from a constant or interpolated string; runtime holes become macro arguments.
     (string cmd, (string, Operand, VK)[] args, bool force) BuildTemplate(ExpressionSyntax e)
     {
-        if (TryConstString(e) is string s) return (s.TrimStart('/'), [], false);
-        if (e is not InterpolatedStringExpressionSyntax istr) throw new UnsupportedException(e, "A command string is required.");
+        var t = new MacroTpl();
+        if (TryConstString(e) == null && Unparen(e) is not (InterpolatedStringExpressionSyntax or BinaryExpressionSyntax)) throw new UnsupportedException(e, "A command string is required.");
+        string cmd = TemplateText(e, t).TrimStart('/');
+        cur.Sink.AddRange(t.Prep);
+        return (cmd, t.Args.ToArray(), t.Force);
+    }
+
+    /// The text of a string with run-time values in it: "$(a0)" for a number, "$(s0)" for a text.
+    /// after: what is evaluated between here and the command; if it can change a variable, the values are copied now.
+    string TemplateText(ExpressionSyntax e, MacroTpl t, params ExpressionSyntax[] after)
+    {
         var sb = new System.Text.StringBuilder();
-        var args = new List<(string, Operand, VK)>();
-        bool force = false;
-        int strArgs = 0;
-        foreach (var c in istr.Contents)
+        bool Changes(ExpressionSyntax x) => !IsPure(x) && TryConstString(x) == null;
+        void Text(string path, bool copy)
         {
-            if (c is InterpolatedStringTextSyntax t) { sb.Append(Unbrace(t.TextToken.ValueText)); continue; }
-            var x = ((InterpolationSyntax)c).Expression;
-            if (TryConstString(x) is string cs) { sb.Append(cs); continue; }
-            var k = Kind(cur.Model.GetTypeInfo(x).Type);
-            if (k == VK.Ref) { sb.Append(GetRef(x).Selector); continue; }
-            if (k == VK.Entity) { sb.Append(Sel(GetEnt(x))); continue; }
-            if (k == VK.NStr)
-            {
-                string name = $"s{strArgs++}";
-                Emit($"data modify storage {Storage} arg.{name} set from storage {Storage} {StrPath(x)}");
-                sb.Append($"$({name})"); force = true;
-                continue;
-            }
-            if (k == VK.String && x is ElementAccessExpressionSyntax ea && ArrayOf(ea.Expression) is IFieldSymbol af)
-            {
-                string name = $"s{strArgs++}";
-                CopyElement(af, EvalNum(ea.ArgumentList.Arguments[0].Expression, VK.Int), $"arg.{name}", ea);
-                sb.Append($"$({name})"); force = true;
-                continue;
-            }
-            if (k is VK.Int or VK.Fixed or VK.Double or VK.Bool)
-            {
-                var op = EvalNum(x, k);
-                if (op is ConstOp co && !IsFrac(k)) { sb.Append(co.Value); continue; }
-                string name = $"a{args.Count}";
-                args.Add((name, op, k)); sb.Append($"$({name})");
-                continue;
-            }
-            throw new UnsupportedException(x, "This value cannot be used in asm.");
+            if (copy) { string now = TempPath(); Emit($"data modify storage {Storage} {now} set from storage {Storage} {path}"); path = now; }
+            string name = $"s{t.Strings++}";
+            t.Prep.Add($"data modify storage {Storage} arg.{name} set from storage {Storage} {path}");
+            sb.Append($"$({name})");
+            t.Force = true;
         }
-        return (sb.ToString().TrimStart('/'), args.ToArray(), force);
+        // copy: something evaluated after this part, also in the same string, can change its value
+        void Add(ExpressionSyntax x, bool copy)
+        {
+            x = Unparen(x);
+            if (TryConstString(x) is string s) { sb.Append(s); return; }
+            var k = Kind(cur.Model.GetTypeInfo(x).Type);
+            switch (x)
+            {
+                case InterpolatedStringExpressionSyntax istr:
+                {
+                    int last = -1;                  // the last hole that can change something
+                    for (int i = istr.Contents.Count - 1; i > 0 && last < 0; i--)
+                        if (istr.Contents[i] is InterpolationSyntax h && Changes(h.Expression)) last = i;
+                    for (int i = 0; i < istr.Contents.Count; i++)
+                        if (istr.Contents[i] is InterpolatedStringTextSyntax part) sb.Append(Unbrace(part.TextToken.ValueText));
+                        else Add(((InterpolationSyntax)istr.Contents[i]).Expression, copy || i < last);
+                    return;
+                }
+                case BinaryExpressionSyntax b when b.IsKind(SyntaxKind.AddExpression) && k == VK.String:
+                    Add(b.Left, copy || Changes(b.Right)); Add(b.Right, copy);
+                    return;
+                case ElementAccessExpressionSyntax ea when k == VK.String && ArrayOf(ea.Expression) is IFieldSymbol af:
+                {
+                    string at = TempPath();
+                    CopyElement(af, EvalNum(ea.ArgumentList.Arguments[0].Expression, VK.Int), at, ea);
+                    Text(at, copy);
+                    return;
+                }
+            }
+            switch (k)
+            {
+                case VK.Ref: sb.Append(GetRef(x).Selector); return;
+                case VK.Entity: sb.Append(Sel(GetEnt(x))); return;
+                case VK.NStr: Text(StrPath(x), copy); return;
+                case VK.Int or VK.Fixed or VK.Double or VK.Bool:
+                {
+                    var op = EvalNum(x, k);
+                    if (k == VK.Bool && t.Words)
+                    {
+                        if (op is ConstOp cb) { sb.Append(cb.Value != 0 ? "true" : "false"); return; }
+                        string word = TempPath();
+                        Emit($"data modify storage {Storage} {word} set value \"false\"");
+                        Emit($"execute if score {Holder(op)} matches 1 run data modify storage {Storage} {word} set value \"true\"");
+                        Text(word, false);
+                        return;
+                    }
+                    if (op is ConstOp co && !IsFrac(k)) { sb.Append(co.Value); return; }
+                    string name = $"a{t.Args.Count}";
+                    t.Args.Add((name, copy ? new ScoreOp(ToTemp(op)) : op, k));
+                    sb.Append($"$({name})");
+                    return;
+                }
+            }
+            throw new UnsupportedException(x, "This value cannot be used in a command.");
+        }
+        Add(e, after.Any(x => !IsPure(x)));
+        return sb.ToString();
     }
 
     // ================================================================ constants, arrays, unrolling
@@ -478,7 +570,8 @@ public sealed partial class Codegen
             throw new UnsupportedException(fe.Expression, "foreach works over Entities.All<T>(...), Unroll.Range(...), an array, an NArray or a static readonly array.");
         var args = src.ArgumentList.Arguments;
         var t = m.TypeArguments[0];
-        string sel = ClassOf(t)!.BaseSelector;
+        var cls = QueryClass(t, src);
+        string sel = cls.BaseSelector;
         if (args.Count > 0 && ConstStr(args[0].Expression) is { Length: > 0 } filter) sel = SelWith(sel, filter);
         bool at = args.Count > 1 && cur.Model.GetConstantValue(args[1].Expression).Value is true;
         bool needTag = NestsContext(fe.Statement);
@@ -505,7 +598,7 @@ public sealed partial class Codegen
         {
             body = Capture(() =>
             {
-                if (needTag && recursive.Contains(cur.Info.Sym)) Emit(ClearTag(tag, ClassOf(t)!.IsPlayer));   // the entity of the outer call
+                if (needTag && recursive.Contains(cur.Info.Sym)) Emit(ClearTag(tag, cls.IsPlayer));   // the entity of the outer call
                 if (needTag) Emit($"tag @s add {tag}");
                 if (frame != null) EmitStatements(Stmts(fe.Statement));
                 else EmitStmt(fe.Statement);

@@ -57,6 +57,7 @@ var me = Entities.Self<Nation>();                                    // @s
 
 - **반복 본문:** 엔티티 `foreach`는 각 엔티티로서 본문을 한 번씩 실행합니다. `continue`와 `return`은 쓸 수 있고, `break`는 쓸 수 없습니다.
 - **중첩:** 반복 변수, `this`, 매개변수는 중첩된 반복이나 람다 안에서도 그대로 유효합니다. 필요할 때 컴파일러가 엔티티에 태그를 붙입니다.
+- **모든 엔티티:** 타입 자리에 `Entity`를 쓰면 종류를 가리지 않습니다: `foreach (var e in Entities.All<Entity>("tag=x"))`. `Spawn`에는 `[Entity]` 클래스가 필요합니다.
 - **조회 결과:** `Nearest`, `Random`, `First`, `Spawn`의 결과는 태그로 붙잡아 두므로, 실행 위치나 대상이 바뀌어도 계속 유효합니다.
 
 ## 숫자 타입: Milli와 Q16
@@ -560,6 +561,17 @@ scoreboard players get $geo.add_two#ret mcs.game      # 반환 값 42
 - 함수 경로는 `<ns>:<클래스>/<메서드>`(snake_case), 매개변수는 `$<접두사>.<이름>`, 반환 값은 `$<접두사>#ret`입니다.
 - `bool`은 0/1, `Milli`는 ×1000, `Q16`은 ×65536으로 넣고 읽습니다.
 - 반환 값은 `/return`이 아니라 `$<접두사>#ret`에서 읽습니다.
+
+**`[Macro]`**를 붙인 메서드는 명령어에서 인자를 바로 받습니다 (1.20.2+):
+
+```csharp
+[Macro] static void Line(NString text, int n) { m.Console.WriteLine($"{text} {n}"); }
+// /function game:line {text:"dir",n:3}
+```
+
+- 매개변수가 `int`, `bool`, 열거형, `Milli`, `Q16`, `NString`인 static 메서드에 붙입니다. `Player`나 엔티티 매개변수는 인자가 아니라 명령을 실행한 대상(`@s`)입니다.
+- 인자는 모두 넣어야 합니다(빠지면 마인크래프트가 호출을 거부합니다). `NString` 인자에는 `"`와 `\`를 넣을 수 없습니다.
+- MC# 코드에서는 평소처럼 부릅니다.
 
 ## 리소스
 

@@ -5,9 +5,13 @@
   asm_check.py --hook               Claude Code PostToolUse hook: only the lines the edit wrote (JSON on stdin)
   asm_check.py --session            Claude Code SessionStart hook: says so when the project is MC#
 
-An asm with a comment "// asm: <reason>" on its line, or alone on the line above, is left out.
+An asm is left out when a comment "// asm: <reason>" is on its line, or directly above it, above the asm lines it
+belongs to, or above (or on the first line of) the method or block around it.
+Commands with run-time values in them ({x}, $(x)) are listed apart: not every argument of the API takes those.
 It is a hint, not a compiler: it knows commands, not what the program means. It never blocks anything.
 """
+import bisect
+import collections
 import json
 import os
 import re
@@ -15,6 +19,12 @@ import sys
 
 SKIP_DIRS = {'.git', 'node_modules', 'out', 'bin', 'obj', 'dist'}
 SHOWN = 8
+REASON = re.compile(r'(//+|/\*+)\s*asm\s*[:：]\s*(?!\*/)\S', re.I)
+
+# One asm: its first and last line, the (first, last) lines of its statement and of the headers of the blocks around it,
+# and its commands: (line, text, '' | 'hole' for {x} | 'macro' for $(x))
+Asm = collections.namedtuple('Asm', 'start end around commands')
+Finding = collections.namedtuple('Finding', 'line command advice kind')
 
 # (pattern at the start of a command, what to write instead). The first match counts; None: asm is right.
 RULES = [(re.compile(p), s) for p, s in [
@@ -31,7 +41,7 @@ RULES = [(re.compile(p), s) for p, s in [
     (r'particle\s', 'ParticleLib: Particle.Spawn / Dust / Line / Circle'),
     (r'give\s', 'p.Give(item, count), or an Item object with m.GiveObject(item, p) (Name, Lore, Glint, [OnRightClickObject])'),
     (r'clear(\s|$)', 'p.ClearItem(item, count) / p.ClearInventory() (an item filter with components, such as *[custom_data~…], has no API)'),
-    (r'item replace entity \S+(\[.*?\])? (hotbar|inventory|armor|weapon\.offhand)\S* (with|from)', 'p.SetSlot(slot, item, count) / ClearSlot / CopySlot; the item may have components; slots 0-35, Slot.Head … Slot.Offhand'),
+    (r'item replace entity \S+(\[.*?\])? (hotbar|inventory|armor|weapon)\S* (with|from)', 'p.SetSlot(slot, item, count) / ClearSlot / CopySlot; the item may have components; slots 0-35, Slot.Head … Slot.Mainhand, Slot.Offhand'),
     (r'effect give\s', 'p.Effect(id, seconds, amplifier, hideParticles) (Player, Entity)'),
     (r'effect clear', 'p.ClearEffect(id) / ClearEffects()'),
     (r'(xp|experience)\s', 'p.AddXp(n) / p.AddLevels(n) / p.Level'),
@@ -41,14 +51,14 @@ RULES = [(re.compile(p), s) for p, s in [
     (r'scoreboard objectives add \S+ trigger', '[OnTrigger("name")] static void F(Player p, int value): objective, enable and reset are done for you'),
     (r'scoreboard players enable', '[OnTrigger("name")] static void F(Player p, int value): objective, enable and reset are done for you'),
     (r'scoreboard objectives setdisplay', 'GuiLib: new Board("id", "Title").Show(), or Gui.SetDisplay(slot, objective)'),
-    (r'scoreboard objectives add', 'a static int / bool / Milli (global), a [Score] field of an [Entity] class (per entity or player), or TeamLib Objective (exact name, criteria)'),
-    (r'scoreboard players\s', 'plain variables: a static int, a [Score] field (h.Mana += 5), Objective kills[p] += 1, or m.Mount for a score that already exists'),
+    (r'scoreboard objectives add', 'a static int / bool / Milli (global), a [Score] field of an [Entity] class (per entity or player), or TeamLib Objective (exact name, criteria); a name made at run time: Scores.Create($"kills_{x}")'),
+    (r'scoreboard players\s', 'plain variables: a static int, a [Score] field (h.Mana += 5), Objective kills[p] += 1, Scores.Add($"kills_{x}", p, 1) for a name made at run time, or m.Mount for a score that already exists'),
     (r'team (add|modify|join|leave|empty|remove)', 'TeamLib: new Team("red") { Color = …, Collision = … }, red.Join(p)'),
     (r'bossbar\s', 'GuiLib: new BossBar("id", "Title"), bar.Value, bar.Max, bar.Show(players)'),
-    (r'dialog\s', 'DialogLib: new Dialog("Title").Text(…).Button("OK", Method), d.Show(p), Dialog.Close(p)'),
-    (r'data (modify|merge|remove|get) storage', 'NString / NArray<T> variables, or NbtLib Storage.Get<T> / Set / SetNbt / Has / Copy / Remove(path, storage: "ns:id")'),
-    (r'data (modify|merge|remove|get) entity', 'an entity property (e.NoAI, display.Scale …), e.Merge("{…}") of an [Entity] class, else NbtLib Nbt.Get<T> / Set / Merge / Remove(entity, path)'),
-    (r'data (modify|merge|remove|get) block', 'NbtLib: Nbt.Get<T> / Set / Merge / Remove(position, path)'),
+    (r'dialog\s', 'DialogLib: new Dialog("Title").Text(…).Button("OK", Method), d.Show(p), Dialog.Close(p); a button that keeps it open: close: false'),
+    (r'data (modify|merge|remove|get) storage', 'NString / NArray<T> variables, or NbtLib Storage.Get<T> / Set / SetNbt / Append / Prepend / Has / Copy / Remove(path, storage: "ns:id"); a path may be $"b.k{x}"; from or to an entity or block: Nbt.Save / Load'),
+    (r'data (modify|merge|remove|get) entity', 'an entity property (e.NoAI, display.Scale …), e.Merge("{…}") of an [Entity] class, else NbtLib Nbt.Get<T> / Set / Merge / Remove(entity, path), Load from storage, Copy from another entity; a path may be $"b.k{x}"'),
+    (r'data (modify|merge|remove|get) block', 'NbtLib: Nbt.Get<T> / Set / Merge / Remove(position, path), Load from storage, Copy from another block'),
     (r'attribute (?!@[saprn]\b)\S+ (minecraft:)?(generic\.)?(max_health|movement_speed|attack_damage|armor) ', 'EntityLib: e.maxHealth / MovementSpeed / AttackDamage / Armor (an Entity, not a Player)'),
     (r'tag \S+.*? (add|remove) ', 'e.AddTag("t") / RemoveTag / HasTag; for all that match: foreach (var e in Entities.All<T>("tag=…")) e.AddTag("t")'),
     (r'kill(\s|$)', 'e.Kill(); for all that match: foreach (var e in Entities.All<T>("tag=…")) e.Kill()'),
@@ -73,7 +83,7 @@ RULES = [(re.compile(p), s) for p, s in [
     (r'worldborder (set|add|center)', 'WorldLib: World.SetBorder(size, seconds) / SetBorderCenter(x, z)'),
     (r'random (value|roll)', 'm.Random(min, max)'),
     (r'schedule\s', 'Wait(ticks), TimeLib Timer.After / Every, or m.Schedule(Method, ticks)'),
-    (r'function\s', 'call the MC# method; for another datapack [External("ns:f")] / m.Call("ns:f"). Arguments: method parameters instead of "with storage"'),
+    (r'function\s', 'call the MC# method; for another datapack [External("ns:f")] / m.Call("ns:f"). Arguments: method parameters instead of "with storage"; for /function ns:f {x:1} from outside: [Macro] static void F(int x)'),
     (r'posteffect\s', 'RenderLib: PostEffects.Add(players, Effect) / Remove / Clear'),
     (r'reload$', 'm.Reload() (never from Main or [Load])'),
 ]]
@@ -165,60 +175,123 @@ def end_of(s, i, block):
     return i
 
 
-def commands(s):
-    """(line number, command, line number of its asm keyword) of every asm in the source text."""
-    i = 0
+def asms(s):
+    """Every asm in the source text."""
+    ends = [k for k, c in enumerate(s) if c == '\n']
+
+    def line_of(k):
+        return bisect.bisect_left(ends, k) + 1
+
+    i, statement, headers = 0, None, []           # statement: the line where the current one starts
     while i < len(s):
         c = s[i]
-        if s.startswith('//', i):
+        if c.isspace():
+            i += 1
+            continue
+        if s.startswith('//', i) or c == '#' and not s[s.rfind('\n', 0, i) + 1:i].strip():      # a comment, #if …
             i = s.find('\n', i)
             if i < 0:
                 return
-        elif s.startswith('/*', i):
+            continue
+        if s.startswith('/*', i):
             i = s.find('*/', i) + 2
             if i < 2:
                 return
-        elif c in '"\'' or c in '$@' and s[i + 1:i + 2] in ('"', '$', '@'):
+            continue
+        if statement is None and c not in '{};':
+            statement = line_of(i)
+        if c in '"\'' or c in '$@' and s[i + 1:i + 2] in ('"', '$', '@'):
             i = skip_literal(s, i)
         elif s.startswith('asm', i) and not re.match(r'\w', s[i - 1:i] or ' ') and not re.match(r'\w', s[i + 3:i + 4] or ' '):
-            start = s.count('\n', 0, i) + 1
+            start = line_of(i)
             j = i + 3
             while j < len(s) and s[j].isspace():
                 j += 1
-            line = s.count('\n', 0, j) + 1
+            line, found = line_of(j), []
             if s[j:j + 1] == '{':
                 i = end_of(s, j, True)
                 for k, text in enumerate(s[j + 1:i].split('\n')):
                     if text.strip() and not text.strip().startswith('#'):
-                        yield line + k, text.strip(), start
+                        found.append((line + k, text.strip(), 'macro' if '$(' in text else ''))
+                end = line_of(i)
+                i += 1
             elif s[j:j + 2] in ('$"', '$@'):
                 i = skip_literal(s, j)
-                yield line, s[j:i].lstrip('$@').strip('"').replace('{{', '{').replace('}}', '}').replace('\\"', '"'), start
+                raw = s[j:i].lstrip('$@').strip('"')
+                hole = '{' in raw.replace('{{', '').replace('}}', '')
+                found.append((line, raw.replace('{{', '{').replace('}}', '}').replace('\\"', '"'), 'hole' if hole else ''))
+                end = line_of(i - 1)
             elif s[j:j + 1] and s[j] not in '(=;.':
                 i = end_of(s, j, False)
-                yield line, s[j:i].strip(), start
+                text = s[j:i].strip()
+                found.append((line, text, 'macro' if '$(' in text else ''))
+                end = line_of(i)
             else:
                 i = j
+                continue
+            yield Asm(start, end, [(statement, start)] + headers, found)
+            statement = None
         else:
+            if c == '{':
+                headers.append((statement or line_of(i), line_of(i)))
+            elif c == '}' and headers:
+                headers.pop()
+            if c in '{};':
+                statement = None
             i += 1
 
 
+def commands(s):
+    """(line number, command, line number of its asm keyword) of every asm in the source text."""
+    for a in asms(s):
+        for line, text, _ in a.commands:
+            yield line, text, a.start
+
+
+def excused(a, lines, starts):
+    """Is there a reason for this asm? starts: last line → first line of every asm of the file."""
+    def said(number):
+        return REASON.search(lines[number - 1]) is not None
+
+    def alone(number):                            # a line with nothing but a comment
+        return 1 <= number <= len(lines) and lines[number - 1].strip().startswith(('//', '/*', '*'))
+
+    if said(a.start) or a.start != a.end and REASON.search(lines[a.end - 1].rpartition('}')[2]):
+        return True
+    for k, (first, last) in enumerate(a.around):
+        # comments between the attributes and the header, and after its opening brace
+        if any(said(n) and (alone(n) or k > 0 and n not in starts.values()) for n in range(first, last + 1)):
+            return True
+        above = first - 1
+        while above > 0:
+            if alone(above):
+                if said(above):
+                    return True
+                above -= 1
+            elif k == 0 and above in starts and lines[starts[above] - 1].strip().startswith('asm'):
+                above = starts[above] - 1         # the asm before it: a comment above several counts for all of them
+            else:
+                break
+    return False
+
+
 def findings(source, written=None):
-    """(line number, command, advice). written: the text an edit put into the file; other lines are left out."""
+    """The asm commands with an MC# API. written: the text an edit put into the file; other lines are left out."""
     source = source.replace('\r\n', '\n')
     lines = source.split('\n')
     new = None if written is None else [l.strip() for l in written.replace('\r\n', '\n').split('\n') if len(l.strip()) > 3]
+    every = list(asms(source))
+    starts = {a.end: a.start for a in every}
     out = []
-    for number, command, start in commands(source):
-        line = lines[number - 1]
-        above = lines[start - 2].strip() if start > 1 else ''
-        if re.search(r'//\s*asm:\s*\S', lines[start - 1]) or re.match(r'//\s*asm:\s*\S', above):
+    for a in every:
+        if excused(a, lines, starts):
             continue
-        if new is not None and not any(n in line for n in new):
-            continue
-        text = advice(command)
-        if text:
-            out.append((number, command, text))
+        for number, command, kind in a.commands:
+            if new is not None and not any(n in lines[number - 1] for n in new):
+                continue
+            text = advice(command)
+            if text:
+                out.append(Finding(number, command, text, kind))
     return out
 
 
@@ -229,8 +302,8 @@ def short(command):
 def grouped(found):
     """The findings by advice, so that each advice is written once: (advice, [(line number, command), …])."""
     groups = {}
-    for number, command, text in found:
-        groups.setdefault(text, []).append((number, command))
+    for f in found:
+        groups.setdefault(f.advice, []).append((f.line, f.command))
     return groups.items()
 
 
@@ -248,17 +321,32 @@ def mcs_files(paths):
             yield from (os.path.join(at, n) for n in sorted(names) if n.endswith('.mcs'))
 
 
+RUNTIME = ('not every argument of the API takes a run-time value: parameters marked `const` in mcs --api-docs, and strings not marked '
+           '`runtime`, do not. A $(x) that comes from /function ns:f {x:1}: a [Macro] method with a parameter x')
+
+
 def scan(paths):
-    total = asm = 0
+    asm, plain, runtime = 0, [], []
     for path in mcs_files(paths):
         source = read(path)
         asm += sum(1 for _ in commands(source))
-        for text, found in grouped(findings(source)):
-            total += len(found)
-            print(f'{path}: {text}')
-            for number, command in found:
-                print(f'  {number}: {short(command)}')
-    print(f'{total} of {asm} asm commands may have an MC# API')
+        found = findings(source)
+        plain.append((path, [f for f in found if not f.kind]))
+        runtime.append((path, [f for f in found if f.kind]))
+
+    def show(files):
+        for path, found in files:
+            for text, group in grouped(found):
+                print(f'{path}: {text}')
+                for number, command in group:
+                    print(f'  {number}: {short(command)}')
+        return sum(len(found) for _, found in files)
+
+    sure = show(plain)
+    if any(found for _, found in runtime):
+        print(f'\nWith run-time values in them ({{x}}, $(x)); {RUNTIME}:')
+    maybe = show(runtime)
+    print(f'{sure} of {asm} asm commands may have an MC# API' + (f'; {maybe} more have run-time values in them: check each' if maybe else ''))
 
 
 def say(event, text):
@@ -281,11 +369,13 @@ def hook():
     rows = []
     for text, group in grouped(found[:SHOWN]):
         rows += [f'- line {n}: {short(c)}' for n, c in group] + [f'  use {text}']
+    if any(f.kind for f in found[:SHOWN]):
+        rows.append(f'- Lines with {{x}} or $(x): {RUNTIME}.')
     if len(found) > SHOWN:
         rows.append(f'- … and {len(found) - SHOWN} more')
     say('PostToolUse', f'{len(found)} asm command(s) just written to {os.path.basename(path)} probably have an MC# API:\n' + '\n'.join(rows) +
         '\nReplace them with MC# (the mcs skill has the table; signatures: mcs --api-docs). Where the API really cannot do it, keep the '
-        'asm and add "// asm: <what is missing>" to the line. asm that was there before the edit is not listed: leave it unless asked.')
+        'asm and add "// asm: <what is missing>" to the line (or above the method, for all asm in it). asm that was there before the edit is not listed: leave it unless asked.')
 
 
 def session():

@@ -7,6 +7,9 @@ every enum value. Explanations and examples are in the [library reference](libra
 are in the [specification](ko/spec.md).
 
 - `Milli` is shown for `float` and `Q16` for `double` (they are the same types).
+- **`const`** parameters must be compile-time constants (also an `[Inline]` parameter or an `Unroll` variable with a constant value).
+  Numbers without it may be run-time values, which need 1.20.2+ in many commands (the compiler says so).
+- **`string`** parameters are constants too. Only those shown as **`runtime`** `string` may have run-time values in them: `$"b.k{x}"` (1.20.2+).
 - `object` parameters take an entity object or an entity reference unless the comment says otherwise.
 - `// since X` marks members that need Minecraft X or later; using them on older targets is a compile error.
 - Block classes (`Stone`, `OakStairs`, …) and `EntityType` are generated per version from game data and are not listed.
@@ -50,6 +53,10 @@ are in the [specification](ko/spec.md).
 [Score(string objective = null, Display = …, Color = …, Criteria = …)]
 /// The method body is inlined at each call site; constant arguments stay compile-time constants.
 [Inline]
+/// The method can be called with arguments from outside: /function <ns>:line {text:"dir",n:3} (1.20.2+). The parameter names are
+/// the argument names, and all of them must be given. int, bool, Milli, Q16, enum and NString parameters; a Player or
+/// entity parameter is the one that runs the command. MC# code calls the method as usual.
+[Macro]
 /// Runs every time the datapack loads (#minecraft:load).
 [Load]
 /// Moves saved data to a new version of the datapack: runs once, when a world that has an older version
@@ -108,6 +115,10 @@ are in the [specification](ko/spec.md).
 [State(string name, string values)]
 /// The member exists from this data pack format / version on (older targets are a compile error).
 [Since(int format, string version)]
+/// The argument must be a compile-time constant (the API reference shows it as `const`).
+[Const]
+/// A text that may have run-time values in it, $"b.k{x}" (the API reference shows it as `runtime`; other strings are constants).
+[Runtime]
 ```
 
 ### NString
@@ -180,7 +191,7 @@ public struct Position
 {
     public Position(Q16 x, Q16 y, Q16 z);
     public static Position Here { get; }
-    public Position Offset(Q16 dx, Q16 dy, Q16 dz);
+    public Position Offset(const Q16 dx, const Q16 dy, const Q16 dz);
     /// The point `radius` blocks away in the direction yaw / pitch (degrees, as in /tp: yaw 0 = south, 90 = west; pitch -90 = up).
     /// Constants work on every version, run-time values need 1.20.2+. Code that runs there faces away from this position.
     public Position OffsetSpherical(Milli radius, Q16 yaw, Q16 pitch);
@@ -214,7 +225,7 @@ public abstract class EntityObject
     public void LookAt(object target);
     public void SetMotion(Q16 x, Q16 y, Q16 z);
     /// Whether `other` is within `distance` blocks.
-    public bool IsNear(object other, Q16 distance);
+    public bool IsNear(object other, const Q16 distance);
     public bool IsIn(WorldLib.Dimension dimension);
 }
 ```
@@ -225,9 +236,9 @@ public abstract class EntityObject
 /// Entity queries. Selector filters use selector syntax, e.g. "tag=a,scores={x=1..}".
 public static class Entities
 {
-    public static IEnumerable<T> All<T>(string filter = "", bool at = false) where T : EntityObject;
+    public static IEnumerable<T> All<T>(string filter = "", const bool at = false) where T : EntityObject;
     public static T Spawn<T>(Position pos, string nbt = "") where T : EntityObject;
-    public static T Nearest<T>(Position pos, Q16 maxDistance = -1, string filter = "") where T : EntityObject;
+    public static T Nearest<T>(Position pos, const Q16 maxDistance = -1, string filter = "") where T : EntityObject;
     public static T Random<T>(string filter = "") where T : EntityObject;
     public static T First<T>(string filter = "") where T : EntityObject;
     public static int Count<T>(string filter = "") where T : EntityObject;
@@ -243,7 +254,7 @@ public static class Entities
 /// Compile-time loops: foreach (int i in Unroll.Range(0, 3)) is expanded at compile time.
 public static class Unroll
 {
-    public static int[] Range(int from, int toExclusive);
+    public static int[] Range(const int from, const int toExclusive);
 }
 ```
 
@@ -253,7 +264,7 @@ public static class Unroll
 /// Execute contexts.
 public static class Exec
 {
-    public static void Run(string subcommands, Action action);
+    public static void Run(runtime string subcommands, Action action);
     public static void At(Position pos, Action action);
 }
 ```
@@ -292,7 +303,7 @@ public static class Execute
     public static ExecuteChain In(WorldLib.Dimension dimension);
     public static ExecuteChain Facing(Position pos);
     public static ExecuteChain Facing(object target);
-    public static ExecuteChain Rotated(Milli yaw, Milli pitch);
+    public static ExecuteChain Rotated(const Milli yaw, const Milli pitch);
     public static ExecuteChain RotatedAs(object target);
     public static ExecuteChain AnchoredEyes();
     /// align <axes> ("xyz", "xz", ...).
@@ -326,7 +337,7 @@ public struct ExecuteChain
     public ExecuteChain In(WorldLib.Dimension dimension);
     public ExecuteChain Facing(Position pos);
     public ExecuteChain Facing(object target);
-    public ExecuteChain Rotated(Milli yaw, Milli pitch);
+    public ExecuteChain Rotated(const Milli yaw, const Milli pitch);
     public ExecuteChain RotatedAs(object target);
     public ExecuteChain AnchoredEyes();
     public ExecuteChain Align(string axes);
@@ -355,7 +366,7 @@ public static class Builtins
     public static void SpawnEntity(string id, Position pos, int count = 1);
     /// Pauses this method for one tick (or `ticks`): the rest of the method runs later via /schedule.
     /// The caller does not wait — it continues right away.
-    public static void Wait(int ticks = 1);
+    public static void Wait(const int ticks = 1);
 }
 ```
 
@@ -397,7 +408,7 @@ public class Entity : EntityObject
     public bool HasTag(string tag);
     /// Deals damage (/damage). attacker: an Entity or entity reference (e.g. Player.Self).
     public void Damage(Milli amount, string type = "generic", object attacker = null);
-    public void Effect(string effect, int seconds, int amplifier = 0, bool hideParticles = false);
+    public void Effect(string effect, int seconds, int amplifier = 0, const bool hideParticles = false);
     public void ClearEffects();
     /// Rides the vehicle (an Entity or entity reference).
     public void Ride(object vehicle);
@@ -406,7 +417,7 @@ public class Entity : EntityObject
     public void LookAt(Position pos);
     public void LookAt(object target);
     public void SetMotion(Q16 x, Q16 y, Q16 z);
-    public bool IsNear(object other, Q16 distance);
+    public bool IsNear(object other, const Q16 distance);
     public bool IsIn(WorldLib.Dimension dimension);
     public bool Exists { get; }
 }
@@ -495,15 +506,15 @@ Load with `use ParticleLib;`.
 public static class Particle
 {
     /// particle <id> <pos> 0 0 0 <speed> <count>
-    public static void Spawn(string particle, Position pos, int count = 1, Q16 speed = 0, bool force = false);
+    public static void Spawn(string particle, Position pos, const int count = 1, const Q16 speed = 0, const bool force = false);
     /// Spread over a box of dx × dy × dz around pos.
-    public static void Spawn(string particle, Position pos, Q16 dx, Q16 dy, Q16 dz, int count = 1, Q16 speed = 0, bool force = false);
+    public static void Spawn(string particle, Position pos, const Q16 dx, const Q16 dy, const Q16 dz, const int count = 1, const Q16 speed = 0, const bool force = false);
     /// Colored dust (rgb: 0xRRGGBB).
-    public static void Dust(int rgb, Position pos, Milli size = 1, int count = 1);
+    public static void Dust(const int rgb, Position pos, const Milli size = 1, const int count = 1);
     /// Particles along a line (both ends relative to the same position or absolute; computed at compile time).
-    public static void Line(string particle, Position from, Position to, Q16 step = 0.25);
+    public static void Line(string particle, Position from, Position to, const Q16 step = 0.25);
     /// A horizontal circle of `points` particles (computed at compile time).
-    public static void Circle(string particle, Position center, Q16 radius, int points = 16);
+    public static void Circle(string particle, Position center, const Q16 radius, const int points = 16);
 }
 ```
 
@@ -541,41 +552,58 @@ Load with `use NbtLib;`.
 
 ```csharp
 /// NBT data storage. path: an NBT path ("a.b[0]"). storage: a storage id (default "<namespace>:data").
+/// Paths and snbt may have run-time values in them: Storage.Set($"b.k{x}", v) (1.20.2+). storage is a constant.
 /// T: int, bool, Milli, Q16, NString (and string constants for Set).
 public static class Storage
 {
-    public static T Get<T>(string path, string storage = null);
-    public static void Set<T>(string path, T value, string storage = null);
+    public static T Get<T>(runtime string path, string storage = null);
+    public static void Set<T>(runtime string path, T value, string storage = null);
     /// Sets an SNBT value: Storage.SetNbt("cfg", "{a:1,b:[2,3]}")
-    public static void SetNbt(string path, string snbt, string storage = null);
-    public static bool Has(string path, string storage = null);
-    public static void Remove(string path, string storage = null);
-    public static void Copy(string from, string to, string storage = null);
+    public static void SetNbt(runtime string path, runtime string snbt, string storage = null);
+    /// Adds a value to the end / the start of a list. A list that does not exist is created.
+    public static void Append<T>(runtime string path, T value, string storage = null);
+    public static void Prepend<T>(runtime string path, T value, string storage = null);
+    /// The same with an SNBT value: Storage.AppendNbt("log", $"{{who:1,score:{x}}}")
+    public static void AppendNbt(runtime string path, runtime string snbt, string storage = null);
+    public static void PrependNbt(runtime string path, runtime string snbt, string storage = null);
+    public static bool Has(runtime string path, string storage = null);
+    public static void Remove(runtime string path, string storage = null);
+    /// storage: where `from` is; toStorage: where `to` is (default: the same storage). Entities and blocks: Nbt.Save / Nbt.Load.
+    public static void Copy(runtime string from, runtime string to, string storage = null, string toStorage = null);
     /// List size / string length / compound size (data get).
-    public static int Count(string path, string storage = null);
-    public static void Merge(string snbt, string storage = null);
+    public static int Count(runtime string path, string storage = null);
+    public static void Merge(runtime string snbt, string storage = null);
 }
 ```
 
 ### Nbt
 
 ```csharp
-/// NBT of entities (an Entity or entity reference) and block entities (a Position).
+/// NBT of entities (an Entity or entity reference) and block entities (a Position). The game cannot change the NBT of players.
+/// Paths and snbt may have run-time values in them, like those of Storage (1.20.2+).
 public static class Nbt
 {
-    public static T Get<T>(object entity, string path);
-    public static T Get<T>(Position block, string path);
-    public static void Set<T>(object entity, string path, T value);
-    public static void Set<T>(Position block, string path, T value);
-    public static bool Has(object entity, string path);
-    public static bool Has(Position block, string path);
-    public static void Remove(object entity, string path);
-    public static void Remove(Position block, string path);
-    public static void Merge(object entity, string snbt);
-    public static void Merge(Position block, string snbt);
+    public static T Get<T>(object entity, runtime string path);
+    public static T Get<T>(Position block, runtime string path);
+    public static void Set<T>(object entity, runtime string path, T value);
+    public static void Set<T>(Position block, runtime string path, T value);
+    public static bool Has(object entity, runtime string path);
+    public static bool Has(Position block, runtime string path);
+    public static void Remove(object entity, runtime string path);
+    public static void Remove(Position block, runtime string path);
+    public static void Merge(object entity, runtime string snbt);
+    public static void Merge(Position block, runtime string snbt);
     /// Copies NBT into data storage: Nbt.Save(e, "Inventory", "inv") → <namespace>:data inv
-    public static void Save(object entity, string path, string storagePath, string storage = null);
-    public static void Save(Position block, string path, string storagePath, string storage = null);
+    public static void Save(object entity, runtime string path, runtime string storagePath, string storage = null);
+    public static void Save(Position block, runtime string path, runtime string storagePath, string storage = null);
+    /// Copies data storage into NBT: Nbt.Load(chest, "Items", "saved")
+    public static void Load(object entity, runtime string path, runtime string storagePath, string storage = null);
+    public static void Load(Position block, runtime string path, runtime string storagePath, string storage = null);
+    /// Copies NBT from one entity or block to another.
+    public static void Copy(object from, runtime string path, object to, runtime string toPath);
+    public static void Copy(object from, runtime string path, Position to, runtime string toPath);
+    public static void Copy(Position from, runtime string path, object to, runtime string toPath);
+    public static void Copy(Position from, runtime string path, Position to, runtime string toPath);
 }
 ```
 
@@ -621,6 +649,27 @@ public sealed class Team
     public PlayerLib.Player Players { get; }
     public void Empty();
     public void Remove();
+}
+```
+
+### Scores
+
+```csharp
+/// Scores whose objective or holder name is put together at run time: Scores.Set($"kills_{map}", p, 0) (1.20.2+).
+/// With a constant name, use Objective. Create does what /scoreboard objectives add does; the pack does not remove such an
+/// objective when it is uninstalled.
+public static class Scores
+{
+    public static void Create(runtime string objective, string criteria = "dummy");
+    /// 0 without a score.
+    public static int Get(runtime string objective, object who);
+    public static int Get(runtime string objective, runtime string holder);
+    public static bool Has(runtime string objective, object who);
+    public static bool Has(runtime string objective, runtime string holder);
+    public static void Set(runtime string objective, object who, int value);
+    public static void Set(runtime string objective, runtime string holder, int value);
+    public static void Add(runtime string objective, object who, int amount);
+    public static void Add(runtime string objective, runtime string holder, int amount);
 }
 ```
 
@@ -786,13 +835,13 @@ public sealed class Region
     /// Fills the region with air.
     public bool Clear();
     /// Copies the blocks to dest (the new lowest corner). masked: skip air.
-    public bool Clone(Position dest, bool masked = false);
+    public bool Clone(Position dest, const bool masked = false);
     /// Moves the blocks to dest; the region becomes air.
     public bool Move(Position dest);
     /// Copies the region `count` times next to itself in a direction.
-    public bool Stack(Direction direction, int count = 1);
+    public bool Stack(const Direction direction, const int count = 1);
     /// Copies the region `count` times, each one (dx, dy, dz) further.
-    public bool Stack(int dx, int dy, int dz, int count = 1);
+    public bool Stack(const int dx, const int dy, const int dz, const int count = 1);
     /// A clipboard that pastes the region as it is when pasted.
     public Clipboard Copy();
     /// A clipboard holding the blocks as they are now (saved into the buffer area, which must be free).
@@ -800,7 +849,7 @@ public sealed class Region
     /// Moves the blocks into the buffer area and returns it as a clipboard (the region becomes air).
     public Clipboard Cut(Position buffer);
     /// Whether the blocks at `other` are the same as in this region (execute if blocks).
-    public bool Matches(Position other, bool masked = false);
+    public bool Matches(Position other, const bool masked = false);
 }
 ```
 
@@ -831,6 +880,8 @@ public enum GameMode { Survival, Creative, Adventure, Spectator }
 public static class Slot
 {
     public const int Feet = 100, Legs = 101, Chest = 102, Head = 103, Offhand = -106;
+    /// The slot in the main hand (the selected hotbar slot).
+    public const int Mainhand = -107;
 }
 ```
 
@@ -860,7 +911,7 @@ public class Player : EntityObject
     public void SetSpawn(Position pos);
     public void AddLevels(int levels);
     public void AddXp(int points);
-    public void Effect(string effect, int seconds, int amplifier = 0, bool hideParticles = false);
+    public void Effect(string effect, int seconds, int amplifier = 0, const bool hideParticles = false);
     public void ClearEffect(string effect);
     public void ClearEffects();
     public void Run(Action<Player> action);
@@ -875,12 +926,12 @@ public class Player : EntityObject
     public bool HasItem(string item);
     public void SetSlot(int slot, string item, int count = 1);
     public void ClearSlot(int slot);
-    public int GetSlotCount(int slot);
-    public bool IsSlot(int slot, string item);
-    public bool IsSlotEmpty(int slot);
-    public void CopySlot(int from, int to);
-    public void MoveSlot(int from, int to);
-    public void SwapSlots(int a, int b);
+    public int GetSlotCount(const int slot);
+    public bool IsSlot(const int slot, string item);
+    public bool IsSlotEmpty(const int slot);
+    public void CopySlot(const int from, const int to);
+    public void MoveSlot(const int from, const int to);
+    public void SwapSlots(const int a, const int b);
 }
 ```
 
@@ -922,9 +973,9 @@ public static class Ray
     /// The first block or entity within range blocks (a constant, 1 - 256). from: an Entity or an entity reference; it does not hit itself
     /// or its vehicle. filter: a selector filter for the entities ("type=zombie"). through: one more block or
     /// "#block_tag" the ray goes through; it always goes through air, water, lava, plants and other blocks without collision.
-    public static RayHit Cast(object from, int range, string filter = "", string through = "");
+    public static RayHit Cast(object from, const int range, string filter = "", string through = "");
     /// The first block; entities are ignored.
-    public static RayHit Block(object from, int range, string through = "");
+    public static RayHit Block(object from, const int range, string through = "");
 }
 ```
 
@@ -973,7 +1024,7 @@ public static class Timer
     /// Runs action once after `ticks` ticks. Several pending calls are allowed. name: lets Cancel stop them (one name per call site).
     public static void After(int ticks, Action action, string name = null);
     /// Runs action every `ticks` ticks (the first time after `ticks`). Calling Every again restarts it. ticks must be a constant.
-    public static void Every(int ticks, Action action, string name = null);
+    public static void Every(const int ticks, Action action, string name = null);
     /// Stops the pending runs of a named After / Every.
     public static void Cancel(string name);
 }
@@ -1003,7 +1054,7 @@ public static class Cooldown
 public static class Tween
 {
     /// target: an entity, an entity reference or a player.
-    public static void Start(object target, int from, int to, int ticks, Ease ease, Action onUpdate, Action onDone = null);
+    public static void Start(object target, int from, int to, const int ticks, const Ease ease, Action onUpdate, Action onDone = null);
     /// The current value (inside onUpdate / onDone). The difference between from and to may be up to ±2,000,000.
     public static int Value { get; }
     /// Progress 0–1000 before easing.
@@ -1040,9 +1091,9 @@ public sealed class Interactable : EntityObject
 {
     /// Spawns an invisible marker at pos. reach: how far players can look (blocks); radius: how close the line of sight
     /// must pass to the center; data: a number the handlers can read with Data (e.g. a kind).
-    public static Interactable Spawn(Position pos, Q16 reach = 4, Q16 radius = 0.6, int data = 0, Action onHover = null, Action onUnhover = null, Action<PlayerLib.Player> onPress = null, InteractInput input = InteractInput.Stick);
+    public static Interactable Spawn(Position pos, const Q16 reach = 4, const Q16 radius = 0.6, int data = 0, Action onHover = null, Action onUnhover = null, Action<PlayerLib.Player> onPress = null, InteractInput input = InteractInput.Stick);
     /// Makes an existing entity (a display, an entity class object …) interactable.
-    public static Interactable Attach(object entity, Q16 reach = 4, Q16 radius = 0.6, int data = 0, Action onHover = null, Action onUnhover = null, Action<PlayerLib.Player> onPress = null, InteractInput input = InteractInput.Stick);
+    public static Interactable Attach(object entity, const Q16 reach = 4, const Q16 radius = 0.6, int data = 0, Action onHover = null, Action onUnhover = null, Action<PlayerLib.Player> onPress = null, InteractInput input = InteractInput.Stick);
     /// Inside onPress: the interactable that was pressed (the handler itself runs as the player).
     public static Interactable Pressed { get; }
     /// Hook: player p pressed — presses the interactable p is looking at (as of the last tick), if any.
@@ -1136,20 +1187,21 @@ public sealed class Dialog
 {
     public Dialog(object title);
     /// A paragraph.
-    public Dialog Text(object text, int width = 200);
+    public Dialog Text(object text, const int width = 200);
     /// A check box. Handler parameter: bool <key>.
     public Dialog Toggle(string key, object label, bool initial = false);
     /// A whole number from min to max. Handler parameter: int <key>. min, max and step are constants; without initial it starts at min.
-    public Dialog Slider(string key, object label, int min, int max, int step = 1, int initial = 0, int width = 200);
+    public Dialog Slider(string key, object label, const int min, const int max, const int step = 1, int initial = 0, const int width = 200);
     /// A button that goes through the options. Handler parameter: int <key> (0 = the first option), or an enum.
-    public Dialog Choice(string key, object label, string[] options, int initial = 0, int width = 200);
+    public Dialog Choice(string key, object label, string[] options, int initial = 0, const int width = 200);
     /// A text field. Handler parameter: NString <key>. For operators only: other players cannot send text to a datapack.
-    public Dialog Input(string key, object label, string initial = "", int maxLength = 32, int lines = 1, int width = 200);
+    public Dialog Input(string key, object label, runtime string initial = "", const int maxLength = 32, const int lines = 1, const int width = 200);
     /// A button. onClick (a static method or a lambda) runs as the player who pressed it; its parameters are a Player and the
-    /// inputs it wants, by name. Every button closes the dialog; one without onClick does nothing else.
-    public Dialog Button(object label, System.Delegate onClick = null, object hover = null, int width = 150);
+    /// inputs it wants, by name. A button closes the dialog; one without onClick does nothing else. close: false keeps the
+    /// dialog open (its texts stay as they were: Show it again in the handler to update them).
+    public Dialog Button(object label, System.Delegate onClick = null, object hover = null, const int width = 150, const bool close = true);
     /// Buttons per row (2 by default).
-    public Dialog Columns(int n);
+    public Dialog Columns(const int n);
     public void Show(PlayerLib.Player to);   // since 1.21.6
     /// Closes the dialog the players have open (any dialog).
     public static void Close(PlayerLib.Player players);   // since 1.21.6
@@ -1269,7 +1321,7 @@ public class Actor : EntityObject
     public static Actor Spawn(Position pos, string skin = null, string name = null);
     public static T Spawn<T>(Position pos, string skin = null, string name = null) where T : Actor;
     /// Changes the skin (see Spawn). slim: the slim (Alex) arm model.
-    public void SetSkin(string skin, bool slim = false);
+    public void SetSkin(string skin, const bool slim = false);
     /// The name above the head (null hides it). Constant text.
     public void SetName(string name);
     public ActorPose Pose { set; }
@@ -1287,7 +1339,7 @@ public class Actor : EntityObject
     public void Face(Position pos);
     public void Face(object target);
     /// Swings an arm. Needs mcs.jar (does nothing without it).
-    public void Swing(bool offHand = false);
+    public void Swing(const bool offHand = false);
 }
 ```
 
@@ -1313,7 +1365,7 @@ public static class Camera
     /// and `origin` is where the file's (0,0,0) is in the world. The camera moves every `step` ticks
     /// (smoothed by the client) and stays on the last frame until Reset. `camera` names the object when
     /// the file has several cameras. Roll and field of view are not played.
-    public static void Play(PlayerLib.Player players, string file, Position origin, int step = 2, string camera = null);
+    public static void Play(PlayerLib.Player players, string file, Position origin, const int step = 2, string camera = null);
     /// How long Play of this file takes, in ticks (its 2-tick start included): Wait(Camera.Duration("intro.glb")).
     public static int Duration(string file, string camera = null);
     /// Back to the players' own view: game mode, position and rotation from before the camera.
@@ -1338,11 +1390,11 @@ public sealed class Model : EntityObject
 {
     /// A new model at pos. scale multiplies the file's units (a constant). Moves with Teleport()
     /// (the bones ride on the root).
-    public static Model Spawn(string file, Position pos, Milli scale = 1f);
+    public static Model Spawn(string file, Position pos, const Milli scale = 1f);
     /// Plays the animation (a name from the file; without one, the first). loop repeats it. The bones are
     /// updated every step ticks (1–59) and the client smooths the rest. The animation must exist in the
     /// model this instance was spawned from.
-    public void Play(string animation = "", bool loop = false, int step = 2);
+    public void Play(string animation = "", const bool loop = false, const int step = 2);
     /// Stops where it is.
     public void Stop();
     /// Is an animation playing?
@@ -1350,7 +1402,7 @@ public sealed class Model : EntityObject
     /// Removes the model and all its bones.
     public new void Kill();
     /// Ticks until one play of this animation has finished (a compile-time constant, its 2-tick start included): Wait(Model.Duration("fox.glb", "Run")).
-    public static int Duration(string file, string animation = "", int step = 2);
+    public static int Duration(string file, string animation = "", const int step = 2);
 }
 ```
 
@@ -1525,12 +1577,12 @@ public static class m
     /// A raw execute condition, e.g. m.Check("block ~ ~ ~ minecraft:stone") → execute if block ...
     public static bool Check(string condition);
     /// Runs a command and returns its result value (execute store result). Interpolated values become macro arguments.
-    public static int Result(string command);
+    public static int Result(runtime string command);
     /// Runs a command and returns whether it succeeded.
-    public static bool Success(string command);
+    public static bool Success(runtime string command);
     /// Random integer in [min, max] (inclusive).
     public static int Random(int min, int max);
-    public static void Schedule(Action function, int ticks);
+    public static void Schedule(Action function, const int ticks);
     public static void ClearSchedule(Action function);
 }
 ```

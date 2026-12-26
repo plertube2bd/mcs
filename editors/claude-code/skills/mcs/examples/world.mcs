@@ -50,6 +50,15 @@ static void Second() {
     area.Clone(p.Offset(20, 0, 0));
 }
 
+// /function <namespace>:log_line {text:"hello",level:2}   (1.20.2+)
+[Macro] static void LogLine(NString text, int level) {
+    Storage.Append("log.lines", text);                                // a missing list is created
+    Storage.Set($"log.count{level}", Storage.Count("log.lines"));     // a path made at run time
+    Scores.Create($"level_{level}");                                  // an objective name made at run time
+    Scores.Add($"level_{level}", "#total", 1);
+    Storage.Copy("log", "backup", toStorage: "otherpack:data");
+}
+
 public static void Main() {
     Arena(new Position(0, 100, 0));
     red.Join(Player.Random);
