@@ -9,7 +9,9 @@ namespace Mcs.Compiler;
 ///   2. the flag of an if/else is replaced by the condition itself,
 ///   3. calls of one-command functions are replaced by that command (loop heads: one call per iteration less),
 ///   4. recursion frames only save the temporaries that are live across a call,
-///   5. local variables that nothing reads are not written.
+///   5. local variables that nothing reads are not written,
+///   6. arithmetic is rewritten into the form that takes the fewest commands (Optimizer.EGraph.cs),
+///   7. fixed-point products, quotients and sines of the same values are computed once (Optimizer.Share.cs).
 /// Anything the pass does not understand is treated as reading and writing everything.
 /// </summary>
 sealed partial class Optimizer
@@ -68,6 +70,10 @@ sealed partial class Optimizer
         foreach (var path in pack.Functions.Keys.ToList())
             if (pack.Functions[path].Any(SelfCopy))
                 pack.Functions[path] = pack.Functions[path].Where(l => !SelfCopy(l)).ToList();
+        Analyze();
+        ShareResults();
+        Analyze();
+        Arithmetic();
         MergeMacroReads();
         InlineSingleCommands();
         // a temporary that was shared with a function nothing calls any more can now be optimized away

@@ -1,0 +1,35 @@
+[t0] factor 56
+[t0] shared 20
+[t0] two -10 -32
+[t0] constants 28
+[t0] cancel -3
+[t0] horner 512
+[t0] divide 7
+[t0] swap -14 18 -32
+[t0] factor -65528
+[t0] shared -2147418112
+[t0] two 2147418102 2147418120
+[t0] constants -4
+[t0] cancel 65537
+[t0] horner 0
+[t0] divide -1
+[t0] swap 65546 2147483638 -2147418092
+[t0] factor 46342
+[t0] shared 143658
+[t0] two -2147437306 -2147437308
+[t0] constants 4
+[t0] cancel 46341
+[t0] horner 8
+[t0] divide 1
+[t0] swap 46340 -2147483646 -2147437310
+[t0] lengths 7.312 1.000
+[t0] commuted -3.375 -6.750
+[t0] changed -3.375 -5.625
+[t0] fixed 0.63000 1.05000 2.10000
+[t0] sines -1.346 -2.148
+[t0] recursion 2.548
+[t0] in 10.000 11.000
+[t0] in 10.000 11.000
+[t0] in 9.000 18.000
+[t0] in 10.000 19.000
+[t0] around 4.750 5.750 6.750 7.750 3.750

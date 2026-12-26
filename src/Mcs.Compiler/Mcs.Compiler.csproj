@@ -9,7 +9,7 @@
     <AssemblyName>mcs</AssemblyName>
     <Nullable>enable</Nullable>
     <!-- MC# language version (Language in Versions.cs) -->
-    <Version>3.6.1</Version>
+    <Version>3.7.0</Version>
   </PropertyGroup>
 
   <ItemGroup>

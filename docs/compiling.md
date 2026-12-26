@@ -102,6 +102,8 @@ By default the compiler runs fewer commands (this matters on vanilla, without th
 - A call of a one-command function becomes that command (a loop does one function call less per iteration).
 - A recursive call saves only the temporaries still needed after it.
 - Array index lookup stops once it has found the element (1.20.3+).
+- `+`, `-` and `*` on `int`s are rewritten into the form that takes the fewest commands (`a * b + a * c` becomes `a * (b + c)`), also across statements. The compiler collects equal forms in an e-graph and picks the cheapest one. `/` and `%` are not rewritten, because that would change the result when a value wraps around or is rounded.
+- The same `Milli` or `Q16` multiplication, division, sine, cosine or tangent is computed only once as long as its values have not changed. These are never reordered, since every one of them rounds.
 - Local variables that nothing reads (left over from debugging, say) are not written at all. Calls in their initial values still run, static fields are always kept, and a `volatile` variable is too.
 - Zero terms of 26.3+ `Q16` multiplication are left out.
 

@@ -1,0 +1,62 @@
+// @mc 1.20.1-26.4.1
+// Arithmetic is rewritten into fewer commands: the values must stay those of the source (tests/run.py compares with -O0).
+use MathLib;
+
+static int a, b, c, d, r;
+static Milli x, y, z, w;
+static Q16 p, q, s, t;
+
+static void Factor() { r = a * b + a * c; }
+static void Shared() { r = (a + b) * (a + b) + (a + b); }
+static void Two() { r = a * b + c; d = a * b - c; }
+static void Constants() { r = (a + 3) * 4 - 12; }
+static void Cancel() { r = a + b - a; }
+static void Horner() { r = a * a * a + 3 * a * a + 3 * a + 1; }
+static void Swap() { int k = a; a = b - c; b = k + c; c = a - b; }
+static void Divide() { r = (a * 2) / 2 + (a * b) / c - (a * b) / c + a % 7 - a % 7; }      // a * 2 / 2 is not a when it wraps
+static void Lengths() { z = x * x + y * y; w = (x * x + y * y) / z; }
+static void Commuted() { z = x * y; w = y * x + z; }
+static void Changed() { z = x * y; x = x + 1; w = x * y; }
+static void Fixed() { s = p * q + q * p; t = p * q; p = s; s = p * q; }
+static void Sines() { z = Math.Sin(x) * y; w = Math.Sin(x) * y + Math.Cos(x); }
+static Milli Rec(int n, Milli v) { if (n == 0) return v * y; Milli k = v * y; Milli u = Rec(n - 1, k + x); return u + v * y + k; }
+
+// a result that is needed again after a branch, a call or a loop that shares results itself
+static int n;
+static void Inner() { Milli k = w * w + 1; Milli j = w * w + 2; m.Console.WriteLine($"in {k} {j}"); }
+static void Around() {
+    Milli e = x * y + 1, f = x * y + 2;
+    if (n == 1) { Milli k = w * w + 1; Milli j = w * w + 2; m.Console.WriteLine($"in {k} {j}"); }
+    Milli g = x * y + 3;
+    Inner();
+    Milli h = x * y + 4;
+    for (int i = 0; i < 2; i++) { Milli k = w * w + i; Milli j = w * w + k; m.Console.WriteLine($"in {k} {j}"); }
+    m.Console.WriteLine($"around {e} {f} {g} {h} {x * y}");
+}
+
+static void All() {
+    int a0 = a, b0 = b, c0 = c;
+    Factor(); m.Console.WriteLine($"factor {r}");
+    Shared(); m.Console.WriteLine($"shared {r}");
+    Two(); m.Console.WriteLine($"two {r} {d}");
+    Constants(); m.Console.WriteLine($"constants {r}");
+    Cancel(); m.Console.WriteLine($"cancel {r}");
+    Horner(); m.Console.WriteLine($"horner {r}");
+    Divide(); m.Console.WriteLine($"divide {r}");
+    Swap(); m.Console.WriteLine($"swap {a} {b} {c}");
+    a = a0; b = b0; c = c0;
+}
+
+public static void Main() {
+    a = 7; b = -3; c = 11; All();
+    a = 2147483647; b = 65537; c = -9; All();
+    a = -2147483647; b = 46341; c = 1; All();
+    x = 1.5f; y = -2.25f; p = 3.5; q = 0.3;
+    Lengths(); m.Console.WriteLine($"lengths {z} {w}");
+    Commuted(); m.Console.WriteLine($"commuted {z} {w}");
+    Changed(); m.Console.WriteLine($"changed {z} {w}");
+    Fixed(); m.Console.WriteLine($"fixed {s} {t} {p}");
+    Sines(); m.Console.WriteLine($"sines {z} {w}");
+    m.Console.WriteLine($"recursion {Rec(3, x)}");
+    x = 1.5f; y = 2.5f; w = 3; n = 1; Around();
+}

@@ -26,11 +26,11 @@ const en = {
     installTitle: 'Install and run', installNote: 'The installer builds MC# from source and sets up the .NET 8 SDK if it is missing. Python 3 is only needed for mcs run.',
     install: [['Linux', 'git clone https://github.com/plertube2bd/mcs && cd mcs && ./install.sh'], ['macOS', 'git clone https://github.com/plertube2bd/mcs && cd mcs && ./install.zsh'], ['Windows', 'git clone https://github.com/plertube2bd/mcs && cd mcs && install.cmd']],
     firstRun: 'echo \'public static void Main() { m.Console.WriteLine("hi"); }\' > hello.mcs && mcs run hello.mcs',
-    newsTitle: 'New in MC# 3.6', news: [
-      ['libraries.md', 'nbtlib', 'Storage paths made at run time', 'Storage.Set($"b.k{x}", 7) works now (1.20.2+). Append and Prepend add to lists, and Copy reaches other storages.'],
-      ['language.md', 'calling-mc-methods-from-commands-and-other-datapacks', 'Methods with macro arguments', 'Mark a method with [Macro] and call it with /function game:line {text:"dir",n:3} (1.20.2+).'],
-      ['libraries.md', 'dialoglib', 'Buttons that keep the dialog open', 'close: false leaves the window open, so a button can be pressed again (1.21.6+).'],
-      ['libraries.md', 'soundlib', 'Pitch and volume from variables', 'Sound.Play and Sound.PlayTo take run-time numbers, for melodies and rising tones (1.20.2+).'],
+    newsTitle: 'New in MC# 3.7', news: [
+      ['compiling.md', 'optimization', 'Fewer commands for arithmetic', 'The compiler looks for the cheapest way to write int expressions: a * b + a * c takes 3 commands instead of 5.'],
+      ['compiling.md', 'optimization', 'Fixed-point math computed once', 'The same Milli or Q16 product, quotient or sine is not computed again while its values stay the same.'],
+      ['compiling.md', 'optimization', 'Unused variables cost nothing', 'Local variables that nothing reads are left out of the datapack. Build with -O0 to see them while debugging.'],
+      ['libraries.md', 'nbtlib', 'Since 3.6: storage paths made at run time', 'Storage.Set($"b.k{x}", 7) works (1.20.2+), and [Macro] methods take arguments from /function.'],
     ],
     readTitle: 'Read the docs',
     entries: [
@@ -67,11 +67,11 @@ const ko = {
     installTitle: '설치하고 실행하기', installNote: '설치 스크립트가 소스에서 MC#을 빌드하고, .NET 8 SDK가 없으면 함께 설치합니다. Python 3은 mcs run에만 필요합니다.',
     install: [['Linux', 'git clone https://github.com/plertube2bd/mcs && cd mcs && ./install.sh'], ['macOS', 'git clone https://github.com/plertube2bd/mcs && cd mcs && ./install.zsh'], ['Windows', 'git clone https://github.com/plertube2bd/mcs && cd mcs && install.cmd']],
     firstRun: 'echo \'public static void Main() { m.Console.WriteLine("hi"); }\' > hello.mcs && mcs run hello.mcs',
-    newsTitle: 'MC# 3.6의 새 기능', news: [
-      ['libraries.md', 'nbtlib', '실행 중에 정해지는 저장소 경로', '이제 Storage.Set($"b.k{x}", 7)처럼 쓸 수 있습니다 (1.20.2+). Append와 Prepend로 리스트에 추가하고, Copy로 다른 저장소에 복사합니다.'],
-      ['language.md', '명령어다른-데이터팩에서-mc-메서드-부르기', '매크로 인자를 받는 메서드', '메서드에 [Macro]를 붙이면 /function game:line {text:"dir",n:3}으로 부를 수 있습니다 (1.20.2+).'],
-      ['libraries.md', 'dialoglib', '창을 닫지 않는 버튼', 'close: false를 주면 창이 열린 채로 남아 버튼을 다시 누를 수 있습니다 (1.21.6+).'],
-      ['libraries.md', 'soundlib', '변수로 정하는 음높이와 음량', 'Sound.Play와 Sound.PlayTo에 실행 중 값을 넣어 멜로디나 점점 높아지는 소리를 만들 수 있습니다 (1.20.2+).'],
+    newsTitle: 'MC# 3.7의 새 기능', news: [
+      ['compiling.md', '최적화', '더 적은 명령으로 하는 계산', '컴파일러가 int 식을 가장 적은 명령으로 쓰는 방법을 찾습니다. a * b + a * c는 명령 5개가 아니라 3개입니다.'],
+      ['compiling.md', '최적화', '고정소수점 계산은 한 번만', '값이 그대로면 같은 Milli, Q16 곱셈과 나눗셈, 사인을 다시 계산하지 않습니다.'],
+      ['compiling.md', '최적화', '안 쓰는 변수는 비용이 없습니다', '아무도 읽지 않는 지역 변수는 데이터팩에 쓰지 않습니다. 디버깅할 때 값을 보려면 -O0으로 빌드하세요.'],
+      ['libraries.md', 'nbtlib', '3.6부터: 실행 중에 정해지는 저장소 경로', 'Storage.Set($"b.k{x}", 7)처럼 쓸 수 있고(1.20.2+), [Macro] 메서드는 /function에서 인자를 받습니다.'],
     ],
     readTitle: '문서 읽기',
     entries: [

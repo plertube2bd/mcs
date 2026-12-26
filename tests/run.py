@@ -176,6 +176,25 @@ def run_cli(tmp):
         text = open(path, encoding='utf-8').read() if os.path.exists(path) else r.stdout + r.stderr
         if len(text.splitlines()) != want if not args else len(text.splitlines()) < want:
             bad.append(f'unused local variables {args}: expected {want} commands\n{text}')
+    # arithmetic: the same results as without the optimizer, in the expected number of commands
+    source = os.path.join(ROOT, 'tests', 'cases', 'arithmetic.mcs')
+    for mc in ('1.20.1', '26.4.1'):
+        said = []
+        for args in ([], ['-O0']):
+            r = subprocess.run(['dotnet', DLL, 'run', source, '-o', 'arithmetic' + ''.join(args), '--mc', mc] + args, env=ENV, capture_output=True, text=True, cwd=d)
+            said.append([l for l in r.stdout.splitlines() if l.startswith('[t')] or [r.stdout + r.stderr])
+        if said[0] != said[1] or len(said[0]) != 35:
+            bad.append(f'arithmetic ({mc}): optimized and -O0 differ\n' + '\n'.join(f'{x}  |  {y}' for x, y in zip(*said) if x != y))
+        folder = os.path.join(d, 'arithmetic', 'data', 'arithmetic')
+        folder = os.path.join(folder, 'function' if os.path.isdir(os.path.join(folder, 'function')) else 'functions')
+        for name, want in (('factor', 3), ('shared', 5), ('two', 5), ('constants', 2), ('cancel', 1), ('horner', 6)):
+            path = os.path.join(folder, name + '.mcfunction')
+            text = open(path, encoding='utf-8').read() if os.path.exists(path) else ''
+            if len(text.splitlines()) != want:
+                bad.append(f'arithmetic ({mc}): {name} should take {want} commands\n{text}')
+        text = open(os.path.join(folder, 'lengths.mcfunction'), encoding='utf-8').read() if os.path.exists(os.path.join(folder, 'lengths.mcfunction')) else ''
+        if text.count('__math/mmul') != 2:
+            bad.append(f'arithmetic ({mc}): lengths should multiply twice\n{text}')
     # mcs run reads the script in the source; options on the command line replace it
     open(os.path.join(d, 'script.mcs'), 'w', encoding='utf-8').write(
         '// @do 1 join Steve\n//@do 2 leave Steve\n// @ticks 3\n[Tick] static void T() { m.Console.WriteLine("tick"); }\n')
