@@ -70,6 +70,7 @@ Existing asm in a file is not a style to copy. Do not rewrite it unasked either.
 | `time`, `weather`, `difficulty`, `gamerule`, `worldborder`, `execute in` | `World.SetTime`, `World.Weather = …`, `World.GameRule("keepInventory", true)`, `World.SetBorder`, `World.Run(Dimension.Nether, …)` | WorldLib |
 | `random`, `setworldspawn`, `reload` | `m.Random(1, 6)`, `SetWorldSpawn(pos)`, `m.Reload()` | |
 | `spectate` cameras, walking characters, 3D models | `Camera`, `Actor`, `Model` | CutsceneLib, ModelLib |
+| animated pictures in text (custom fonts) | `AnimatedFont.Load("x.gif", height)` is a `Text`: `SendMessage`, `Title`, `BossBar.Title`, `TextDisplay`, `Item.Lore` (26.3+) | FontLib |
 | `posteffect` | `PostEffects.Add(p, Effect)` with a `[PostEffect]` method | RenderLib |
 | sine tables, spherical coordinates | `Math.Sin` …, `pos.OffsetSpherical(r, yaw, pitch)` | MathLib, CoordLib |
 

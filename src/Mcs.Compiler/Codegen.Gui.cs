@@ -132,7 +132,7 @@ public sealed partial class Codegen
                 Emit($"scoreboard objectives modify {id} displayname {Json.Str(ConstStr(value))}");
                 return;
             case "Title":
-                Emit($"bossbar set {id} name [\"\"{string.Concat(Components(value).Select(c => "," + c))}]");
+                Emit($"bossbar set {id} name {LineArray(value)}");
                 return;
             case "Value" or "Max":
             {

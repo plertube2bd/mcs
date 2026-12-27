@@ -689,9 +689,10 @@ public static class Prelude
             public class TextDisplay : Display
             {
                 protected TextDisplay() { }
-                [MCS.Intrinsic("display.new")] public TextDisplay(string text) { }
-                /// Constant text, or an interpolated string with runtime values ($"Score: {x}", needs 1.20.2+)
-                [MCS.Nbt("text", "text")] public string Text { set { } }
+                [MCS.Intrinsic("display.new")] public TextDisplay(object text) { }
+                /// Constant text, an interpolated string with runtime values ($"Score: {x}", needs 1.20.2+), or a Text
+                /// (styled, or an AnimatedFont)
+                [MCS.Nbt("text", "text")] public object Text { set { } }
                 [MCS.Nbt("line_width", "int")] public int LineWidth { get; set; }
                 /// Background color as ARGB, e.g. 0x40000000 (default: translucent black)
                 [MCS.Nbt("background", "int")] public int Background { get; set; }
@@ -1201,6 +1202,21 @@ public static class Prelude
             }
         }
 
+        namespace FontLib
+        {
+            /// A GIF that plays wherever text is shown: chat, titles, the action bar, boss bars, text displays, dialogs and
+            /// item lore. The client plays it, so it costs no commands. Needs Minecraft 26.3+ and the project's resource
+            /// pack (textures, font and text shader are generated into it).
+            public static class AnimatedFont
+            {
+                /// The GIF as a Text. It is read when compiling (path relative to this source file); the compiler lays it out
+                /// for the place where the Text is used. height: shown height in GUI pixels, 1–256 (a line of text has 8;
+                /// 0: the GIF's own, at most 64). seconds: how long one loop takes (0: as in the GIF). detail: texture
+                /// pixels per GUI pixel, 1–8, when the GIF is larger than the shown size.
+                [MCS.Intrinsic("font.load")] public static TuiLib.Text Load(string file, [MCS.Const] int height = 0, [MCS.Const] float seconds = 0f, [MCS.Const] int detail = 2) => null;
+            }
+        }
+
         namespace MathLib
         {
             /// Trigonometry on Q15.16 fixed point (quarter-wave lookup table + linear interpolation, no Taylor series).
@@ -1235,8 +1251,8 @@ public static class Prelude
                 /// id: an item ID, optionally with components as in /give (1.20.5+): "stick[max_stack_size=1]".
                 [MCS.Intrinsic("item.new")] public Item(string id) { }
                 public string Name { set { } }
-                /// Lore text; "\n" starts a new line.
-                public string Lore { set { } }
+                /// Lore text; "\n" starts a new line. Or an AnimatedFont.
+                public object Lore { set { } }
                 public bool Unbreakable { set { } }
                 public bool Glint { set { } }
                 [MCS.Intrinsic("obj.clone")] public Item Clone() => null;

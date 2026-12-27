@@ -18,6 +18,8 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Data/mcdata.json" LogicalName="mcdata.json" />
+    <!-- AnimatedFont (FontLib): third-party, MIT (Data/animated_font/LICENSE) -->
+    <EmbeddedResource Include="Data/animated_font/*" LogicalName="animated_font/%(Filename)%(Extension)" />
     <!-- the simulator ships with the compiler for `mcs run` -->
     <None Include="../../tools/mcsim.py" Link="tools/mcsim.py" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

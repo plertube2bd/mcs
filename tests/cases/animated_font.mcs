@@ -1,0 +1,37 @@
+// FontLib: a GIF as text, laid out for the place where it is shown (tests/run.py checks the generated resource pack).
+// @mc 26.3-26.4.1
+// @args --runtime off
+// @do 0 join Steve
+// @real load
+use PlayerLib;
+use TuiLib;
+use GuiLib;
+use ItemLib;
+use DisplayLib;
+use EntityLib;
+use FontLib;
+use DialogLib;
+
+static Item card = new Item("paper") { Name = "Ball", Lore = AnimatedFont.Load("animated_font_ball.gif", 24) };
+
+public static void Main() {
+    Wait(1);
+    Text ball = AnimatedFont.Load("animated_font_ball.gif");
+    Player p = Player.Named("Steve");
+    p.SendMessage(ball);                                       // chat: 9 pixels per line
+    p.SendMessage("before ", ball);
+    p.Title(ball, "subtitle");                                 // one line, centred on the text
+    p.ActionBar(new Text(ball) { Hover = "still animated" });
+    var bar = new BossBar("ball", "Ball");
+    bar.Title = AnimatedFont.Load("animated_font_ball.gif", height: 12, seconds: 1.5f);
+    m.GiveObject(card, p);
+    new Dialog("Ball").Text(ball).Button("OK").Show(p);
+    var wand = new Item("stick");
+    wand.Lore = ball;
+    m.GiveObject(wand, p);
+
+    var big = new TextDisplay(AnimatedFont.Load("animated_font_ball.gif", 200)) { Background = 0 };   // wider than line_width
+    m.SpawnEntityObject(big, GetWorldSpawn());
+    int hp = 5;
+    big.Text = new Text($"HP {hp}") { Color = Color.Red };     // styled text with a run-time value
+}

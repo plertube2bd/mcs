@@ -23,6 +23,7 @@ MC# ships with built-in libraries. All of them compile into the datapack itself,
 | **TeamLib** | `use TeamLib;` | `Team` (colors, prefixes, members), `Objective` (`kills[player] += 1`) |
 | **CutsceneLib** | `use CutsceneLib;` | `Camera` (fixed / moving cameras, first-person view of an entity), `Actor` (skinned player-like characters that walk; pathfinding with [mcs.jar](runtime.md)) |
 | **ModelLib** | `use ModelLib;` | `Model` (a glTF model from Blender drawn as coloured plates on item displays, with its animations; Minecraft 1.21.11+) |
+| **FontLib** | `use FontLib;` | `AnimatedFont.Load("x.gif")`: a GIF that plays in chat, titles, boss bars, text displays and item lore (Minecraft 26.3+) |
 | **MPostLib** | `use MPostLib;` | `MPost.Start` / `Send` / `Stop`: numbers from the datapack to a post effect, through the separate resource pack M-POST (Minecraft 26.3 only) |
 | **InteractLib** | `use InteractLib;` | `Interactable` (look rays, hover / unhover / press handlers, remembers who pressed), `Player.Id`, `Player.ById` |
 | **ZoneLib** | `use ZoneLib;` | `Zone.Box` (named box zones with enter / leave handlers), `Contains`, `Count`, `Players` |
@@ -821,6 +822,41 @@ Post effects (26.3+): `[PostEffect]` methods define `assets/<ns>/post_effect/<id
 }
 PostEffects.Add(Player.All, Tint);
 ```
+
+## FontLib
+
+A GIF as text. It plays wherever text is shown, and the client plays it: no command runs per frame. Needs **Minecraft 26.3+** and the project's [resource pack](resourcepack.md#animated-fonts), which players must have.
+
+```csharp
+use FontLib;
+use PlayerLib;
+use TuiLib;
+use DisplayLib;
+use EntityLib;
+
+Text tux = AnimatedFont.Load("tux.gif", height: 64);     // path relative to this source file
+Player.All.SendMessage(tux);                             // chat
+Player.All.ActionBar(tux);                               // the action bar, titles, BossBar.Title: centred on the line
+var d = new TextDisplay(AnimatedFont.Load("tux.gif", 120)) { Background = 0, Billboard = Billboard.Center };
+m.SpawnEntityObject(d, GetWorldSpawn());
+```
+
+`new Item("paper") { Lore = AnimatedFont.Load("tux.gif", 48) }` puts it into an item's description, and dialogs take it as a `Text` too.
+
+| Parameter | Meaning |
+|---|---|
+| `file` | the GIF, read when compiling |
+| `height` | shown height in GUI pixels, 1–256 (a letter has 8). Without it: the GIF's own height, at most 64 |
+| `seconds` | how long one loop takes, up to 255. Without it: as in the GIF |
+| `detail` | texture pixels per GUI pixel (1–8, default 2) when the GIF is larger than it is shown |
+
+- The compiler arranges the picture for the place where the `Text` is used. In chat, send it as a message of its own: chat is 320 pixels wide, and a wider picture gives a warning.
+- A title is drawn 4 times as large as other text: `height: 32` covers 128 GUI pixels there, and a subtitle lies on top of the picture. In a boss bar, about 20 fits above the bar.
+- A loop has at most 255 frames; from a longer GIF, 255 are picked. Many frames, a large height and a high `detail` make the resource pack larger (120 frames at 64 × 64 pixels: about 1 MB).
+- All copies play in step, from the world's time: a loop cannot be started at a chosen moment.
+- It replaces the game's text shader, so it does not work together with [M-POST](mpost.md) or another pack that does the same.
+
+The technique is by JNNGL and mapdeveloper (MIT). The generated resource pack contains their licence (`LICENSE-animated-font.txt`): keep it when you share the pack. The rights to the GIF are your own matter.
 
 ## MPostLib
 

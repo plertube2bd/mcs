@@ -51,7 +51,9 @@ public static class ResourcePack
     {
         var diags = new List<Diag>();
         var generated = layers.Select(l => l.Pack.PostEffects).LastOrDefault(p => p.Count > 0) ?? new();
-        var files = layers.Select(l => l.Pack.ResourceFiles).LastOrDefault(p => p.Count > 0) ?? new();
+        var files = new Dictionary<string, byte[]>();
+        foreach (var l in layers) foreach (var (path, bytes) in l.Pack.ResourceFiles) files[path] = bytes;   // the newest version's file wins
+        bool text = layers.Any(l => l.Pack.TextShader);
         var used = layers.SelectMany(l => l.Pack.UsedPostEffects).DistinctBy(u => (u.id, u.at.File, u.at.Line)).ToList();
         CheckSkins(srcDir, layers.SelectMany(l => l.Pack.UsedSkins).DistinctBy(u => (u.id, u.at.File, u.at.Line)), ns, max, diags);
         if (srcDir != null && !Directory.Exists(srcDir)) throw new CompileException($"Resource pack folder not found: {srcDir}");
@@ -101,10 +103,19 @@ public static class ResourcePack
             if (max.ResourceFormat >= Versions.ScreenTriangleFormat && e.Json.Contains(ScreenQuad) || min.ResourceFormat < Versions.ScreenTriangleFormat && e.Json.Contains(ScreenTriangle))
                 diags.Add(new Diag(e.File, 1, 1, $"post effect {e.Id}: Minecraft 26.4 renamed the vertex shader minecraft:core/screenquad to minecraft:core/screentriangle, so this file does not work on every target version ({min} – {max}). Use a [PostEffect] method (adapted automatically), a vertex shader of your own, or a pack overlay.", true));
         if (srcDir != null && File.Exists(Path.Combine(srcDir, "pack.mcmeta")) && NeedsOverlay(effects.Values.Where(e => e.Generated), min, max))
-            diags.Add(new Diag(Path.Combine(srcDir, "pack.mcmeta"), 1, 1, $"The post effects need an overlay for 26.4+, which this pack.mcmeta must list: {OverlayEntry(min, max)}", true));
+            diags.Add(new Diag(Path.Combine(srcDir, "pack.mcmeta"), 1, 1, $"The post effects need an overlay for 26.4+, which this pack.mcmeta must list: {OverlayEntry(EffectOverlay(max), min)}", true));
+        if (text && srcDir != null && new[] { "vsh", "fsh" }.Select(x => Path.Combine(srcDir, "assets/minecraft/shaders/core/text." + x)).FirstOrDefault(File.Exists) is { } own)
+        {
+            text = false;
+            diags.Add(new Diag(own, 1, 1, "AnimatedFont needs its own text shader (core/text.vsh and core/text.fsh), but this resource pack has one already: yours is kept, so animated pictures do not play unless it contains the AnimatedFont code.", true));
+        }
+        if (text && generated.Keys.Any(k => k.EndsWith(":mpost_read")))
+            diags.Add(new Diag(srcDir ?? "mcs.json", 1, 1, "AnimatedFont and M-POST both replace the game's text shader (core/text.vsh): only the resource pack that is higher in the list works.", true));
+        if (srcDir != null && File.Exists(Path.Combine(srcDir, "pack.mcmeta")) && text && TextOverlays(min, max).ToList() is { Count: > 0 } missing)
+            diags.Add(new Diag(Path.Combine(srcDir, "pack.mcmeta"), 1, 1, $"AnimatedFont needs overlays for its text shader, which this pack.mcmeta must list: {string.Join(", ", missing.Select(o => OverlayEntry(o, min)))}", true));
         if (diags.Any(d => !d.Warning) || !write) return new(diags, false, effects.Count);
 
-        Write(srcDir, outDir, ns, description, min, max, effects.Values.Where(e => e.Generated), files);
+        Write(srcDir, outDir, ns, description, min, max, effects.Values.Where(e => e.Generated), files, text);
         if (zip)
         {
             string z = outDir.TrimEnd('/', '\\') + ".zip";
@@ -244,7 +255,7 @@ public static class ResourcePack
         }
     }
 
-    static void Write(string? srcDir, string outDir, string ns, string description, McVersion min, McVersion max, IEnumerable<Effect> generated, Dictionary<string, byte[]> files)
+    static void Write(string? srcDir, string outDir, string ns, string description, McVersion min, McVersion max, IEnumerable<Effect> generated, Dictionary<string, byte[]> files, bool text)
     {
         if (Directory.Exists(outDir))
         {
@@ -279,20 +290,53 @@ public static class ResourcePack
             Directory.CreateDirectory(Path.GetDirectoryName(file)!);
             File.WriteAllBytes(file, bytes);
         }
+        var overlays = new List<Overlay>();
+        if (text)
+        {
+            void Shader(string root, bool v26_4)
+            {
+                string dir = Path.Combine(root, "assets/minecraft/shaders/core");
+                Directory.CreateDirectory(dir);
+                foreach (var (name, source) in AnimatedFontBake.Shader(v26_4)) File.WriteAllText(Path.Combine(dir, name), source);
+            }
+            if (min.ResourceFormat >= TextShaderFormat) Shader(outDir, min.ResourceFormat >= Versions.ScreenTriangleFormat);
+            foreach (var o in TextOverlays(min, max))
+            {
+                Shader(Path.Combine(outDir, o.Dir), o.Dir == OverlayDir);
+                overlays.Add(o);
+            }
+            File.WriteAllText(Path.Combine(outDir, AnimatedFontBake.LicenseFile), AnimatedFontBake.License);
+        }
+        if (overlay && overlays.All(o => o.Dir != OverlayDir)) overlays.Add(EffectOverlay(max));
         string meta = Path.Combine(outDir, "pack.mcmeta");
-        if (!File.Exists(meta)) File.WriteAllText(meta, Mcmeta(description, min, max, overlay));
+        if (!File.Exists(meta)) File.WriteAllText(meta, Mcmeta(description, min, max, overlays));
     }
 
     const string OverlayDir = "mcs_26_4";
 
-    static string OverlayEntry(McVersion min, McVersion max)
+    /// First resource pack format of 26.3, whose text shader AnimatedFont replaces (older versions have another one)
+    const int TextShaderFormat = 97;
+
+    sealed record Overlay(string Dir, int Lo, int Hi);
+
+    static Overlay EffectOverlay(McVersion max) => new(OverlayDir, Versions.ScreenTriangleFormat, max.ResourceFormat);
+
+    /// The versions of the range that need another text shader than the base of the pack: 26.4 changed it, and older ones must keep theirs.
+    static IEnumerable<Overlay> TextOverlays(McVersion min, McVersion max)
     {
-        int lo = Versions.ScreenTriangleFormat, hi = max.ResourceFormat;
-        string formats = min.ResourceFormat < NewMcmetaFormat ? $"\"formats\": {{ \"min_inclusive\": {lo}, \"max_inclusive\": {hi} }}, " : "";
-        return $"{{ \"directory\": \"{OverlayDir}\", {formats}\"min_format\": {lo}, \"max_format\": {hi} }}";
+        const int Last26_3 = Versions.ScreenTriangleFormat - 1;
+        if (min.ResourceFormat < TextShaderFormat && max.ResourceFormat >= TextShaderFormat) yield return new("mcs_26_3", TextShaderFormat, Math.Min(Last26_3, max.ResourceFormat));
+        if (min.ResourceFormat <= Last26_3 && max.ResourceFormat > Last26_3) yield return EffectOverlay(max);
     }
 
-    static string Mcmeta(string description, McVersion min, McVersion max, bool overlay)
+    static string OverlayEntry(Overlay o, McVersion min)
+    {
+        var (_, lo, hi) = o;
+        string formats = min.ResourceFormat < NewMcmetaFormat ? $"\"formats\": {{ \"min_inclusive\": {lo}, \"max_inclusive\": {hi} }}, " : "";
+        return $"{{ \"directory\": \"{o.Dir}\", {formats}\"min_format\": {lo}, \"max_format\": {hi} }}";
+    }
+
+    static string Mcmeta(string description, McVersion min, McVersion max, List<Overlay> overlays)
     {
         int lo = min.ResourceFormat, hi = max.ResourceFormat;
         var sb = new StringBuilder("{\n  \"pack\": {\n");
@@ -303,13 +347,14 @@ public static class ResourcePack
             if (hi != lo) sb.Append($"    \"supported_formats\": {{ \"min_inclusive\": {lo}, \"max_inclusive\": {hi} }},\n");
         }
         sb.Append($"    \"min_format\": {lo},\n    \"max_format\": {hi}\n  }}");
-        if (overlay)
+        if (overlays.Count > 0)
         {
+            int before = overlays[0].Lo - 1;
             sb.Append(",\n  \"overlays\": {\n    \"entries\": [\n");
             // like the datapack's: a list with "formats" needs an entry that starts at the legacy formats (no such directory)
             if (lo < NewMcmetaFormat)
-                sb.Append($"      {{ \"directory\": \"mcs_base\", \"formats\": {{ \"min_inclusive\": {lo}, \"max_inclusive\": {Versions.ScreenTriangleFormat - 1} }}, \"min_format\": {lo}, \"max_format\": {Versions.ScreenTriangleFormat - 1} }},\n");
-            sb.Append("      " + OverlayEntry(min, max) + "\n    ]\n  }");
+                sb.Append($"      {{ \"directory\": \"mcs_base\", \"formats\": {{ \"min_inclusive\": {lo}, \"max_inclusive\": {before} }}, \"min_format\": {lo}, \"max_format\": {before} }},\n");
+            sb.Append("      " + string.Join(",\n      ", overlays.Select(o => OverlayEntry(o, min))) + "\n    ]\n  }");
         }
         sb.Append("\n}\n");
         return sb.ToString();

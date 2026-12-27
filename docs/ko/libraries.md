@@ -23,6 +23,7 @@ MC#에는 여러 내장 라이브러리가 있습니다. 모두 데이터팩 안
 | **TeamLib** | `use TeamLib;` | `Team`(색, 접두사, 팀원), `Objective`(`kills[player] += 1`) |
 | **CutsceneLib** | `use CutsceneLib;` | `Camera`(고정·이동 카메라, 엔티티 1인칭 시점), `Actor`(스킨을 입은 플레이어 모양 캐릭터, 걷기; [mcs.jar](runtime.md)가 있으면 길찾기) |
 | **ModelLib** | `use ModelLib;` | `Model`(Blender 등의 glTF 모델을 아이템 디스플레이 위 색 판으로 그리고 애니메이션 재생, Minecraft 1.21.11+) |
+| **FontLib** | `use FontLib;` | `AnimatedFont.Load("x.gif")`: 채팅, 타이틀, 보스바, 텍스트 디스플레이, 아이템 설명에서 재생되는 GIF (Minecraft 26.3+) |
 | **MPostLib** | `use MPostLib;` | `MPost.Start` / `Send` / `Stop`: 별도 리소스팩 M-POST를 통해 데이터팩의 숫자를 후처리 효과로 전달 (Minecraft 26.3 전용) |
 | **InteractLib** | `use InteractLib;` | `Interactable` (시선 레이, hover / unhover / press 핸들러, 누른 사람 기억), `Player.Id`, `Player.ById` |
 | **ZoneLib** | `use ZoneLib;` | `Zone.Box`(들어옴/나감 핸들러가 있는 이름 붙은 상자 구역), `Contains`, `Count`, `Players` |
@@ -821,6 +822,41 @@ kills.Show();                  // 사이드바
 }
 PostEffects.Add(Player.All, Tint);
 ```
+
+## FontLib
+
+GIF를 텍스트로 씁니다. 글자가 나오는 곳이면 어디서나 재생되고, 재생은 클라이언트가 하므로 프레임마다 실행되는 명령이 없습니다. **Minecraft 26.3 이상**과 프로젝트의 [리소스팩](resourcepack.md#애니메이션-폰트)이 필요하고, 플레이어도 그 리소스팩을 적용해야 합니다.
+
+```csharp
+use FontLib;
+use PlayerLib;
+use TuiLib;
+use DisplayLib;
+use EntityLib;
+
+Text tux = AnimatedFont.Load("tux.gif", height: 64);     // 이 소스 파일 기준 경로
+Player.All.SendMessage(tux);                             // 채팅
+Player.All.ActionBar(tux);                               // 액션바, 타이틀, BossBar.Title: 줄 가운데에 맞춤
+var d = new TextDisplay(AnimatedFont.Load("tux.gif", 120)) { Background = 0, Billboard = Billboard.Center };
+m.SpawnEntityObject(d, GetWorldSpawn());
+```
+
+`new Item("paper") { Lore = AnimatedFont.Load("tux.gif", 48) }`로 아이템 설명에 넣을 수 있고, 다이얼로그에도 `Text`로 넣을 수 있습니다.
+
+| 매개변수 | 뜻 |
+|---|---|
+| `file` | GIF 파일. 컴파일할 때 읽습니다 |
+| `height` | 보이는 높이(GUI 픽셀), 1–256. 글자 하나가 8입니다. 생략하면 GIF의 높이(최대 64) |
+| `seconds` | 한 번 반복하는 시간, 최대 255초. 생략하면 GIF 그대로 |
+| `detail` | GIF가 보이는 크기보다 클 때 GUI 픽셀당 텍스처 픽셀 수(1–8, 기본 2) |
+
+- `Text`를 쓴 곳에 맞는 배치는 컴파일러가 정합니다. 채팅에서는 메시지 하나로 따로 보내세요. 채팅 폭은 320픽셀이고, 그림이 더 넓으면 경고가 나옵니다.
+- 타이틀은 다른 글자보다 4배 크게 그려집니다. `height: 32`가 GUI 픽셀 128칸을 차지하고, 부제목은 그림 위에 겹칩니다. 보스바에는 20 정도가 맞습니다.
+- 한 번 반복에 최대 255프레임입니다. 더 긴 GIF에서는 255개를 골라 씁니다. 프레임 수, 높이, `detail`이 클수록 리소스팩이 커집니다(120프레임, 64×64픽셀이면 약 1MB).
+- 월드 시간에 맞춰 모두 같은 장면을 재생합니다. 원하는 순간에 처음부터 시작할 수는 없습니다.
+- 게임의 텍스트 셰이더를 교체하므로 [M-POST](mpost.md)처럼 같은 셰이더를 바꾸는 팩과는 함께 쓸 수 없습니다.
+
+이 기법은 JNNGL과 mapdeveloper가 만들었습니다(MIT). 생성된 리소스팩에 라이선스(`LICENSE-animated-font.txt`)가 들어 있으니 팩을 배포할 때 지우지 마세요. GIF 자체의 저작권은 직접 확인해야 합니다.
 
 ## MPostLib
 

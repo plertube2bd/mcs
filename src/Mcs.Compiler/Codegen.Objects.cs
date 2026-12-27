@@ -9,9 +9,10 @@ sealed class ItemVar(string id, string objId) : Var
     public string Id = id;            // minecraft:carrot_on_a_stick
     public string ObjId = objId;      // <ns>:<field> — shared by clones, used by [OnRightClickObject]
     public string? Name, Lore;
+    public List<string>? LoreLines;   // components instead of Lore (AnimatedFont)
     public List<string> Components = new();   // written in the ID string: new Item("stick[…]")
     public bool Unbreakable, Glint;
-    public ItemVar Clone() => new(Id, ObjId) { Name = Name, Lore = Lore, Unbreakable = Unbreakable, Glint = Glint, Components = Components };
+    public ItemVar Clone() => new(Id, ObjId) { Name = Name, Lore = Lore, LoreLines = LoreLines, Unbreakable = Unbreakable, Glint = Glint, Components = Components };
 }
 
 /// Objects (entity / block / item objects) and their single-use rule:
@@ -38,6 +39,7 @@ public sealed partial class Codegen
             {
                 var p = (IPropertySymbol)model.GetSymbolInfo(init.Left).Symbol!;
                 if (inMethod) SetObjProp(item, p, init.Right);
+                else if (p.Name == "Lore" && AnimatedLore(model, init.Right) is { } lore) item.LoreLines = lore;
                 else SetItemProp(item, p.Name, model.GetConstantValue(init.Right).Value, init.Right);
             }
         return item;
@@ -48,7 +50,7 @@ public sealed partial class Codegen
         switch (prop)
         {
             case "Name": item.Name = value as string ?? throw new UnsupportedException(at, "Name must be a string constant."); return;
-            case "Lore": item.Lore = value as string ?? throw new UnsupportedException(at, "Lore must be a string constant."); return;
+            case "Lore": item.Lore = value as string ?? throw new UnsupportedException(at, "Lore must be a string constant or an AnimatedFont."); item.LoreLines = null; return;
             case "Unbreakable": item.Unbreakable = value is true; return;
             case "Glint": item.Glint = value is true; return;
         }
@@ -73,7 +75,7 @@ public sealed partial class Codegen
     /// The item stack argument of /give for this version.
     string ItemStack(ItemVar it)
     {
-        var lore = it.Lore?.Split('\n').Select(Text1).ToList();
+        var lore = it.LoreLines ?? it.Lore?.Split('\n').Select(Text1).ToList();
         string custom = $"{{mcs_obj:{Json.Str(it.ObjId)}}}";
         if (!prof.ItemPredicates)   // ≤1.20.4: NBT
         {

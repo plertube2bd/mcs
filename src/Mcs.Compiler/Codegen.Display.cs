@@ -167,29 +167,40 @@ public sealed partial class Codegen
     /// replaced by $(vN).
     void EmitDisplayText(EntVar ev, string path, ExpressionSyntax value)
     {
-        var comps = Components(value);
+        animatedWidth = 0;
+        var comps = AtPlace(AnimatedFontBake.Place.Display, () => Components(value));
+        if (animatedWidth >= 200) EntityCmds(ev, [$"data modify entity {Sel(ev)} line_width set value {animatedWidth + 1}"]);   // 200 by default
         var parts = new List<string>();
         var setup = new List<string>();
         string arg = $"disp.t{storageCounter++}";
         int n = 0;
-        foreach (var c in comps)
+        // a display keeps text, not scores: those become macro arguments. Styles and nested parts (Text objects) stay.
+        string Part(JsonElement o)
         {
-            using var doc = JsonDocument.Parse(c);
-            var o = doc.RootElement;
+            if (o.ValueKind != JsonValueKind.Object) return o.GetRawText();
+            string Styled(string text, params string[] skip) => $"{{\"text\":{Json.Str(text)}{string.Concat(o.EnumerateObject().Where(p => !skip.Contains(p.Name)).Select(p => $",\"{p.Name}\":{p.Value.GetRawText()}"))}}}";
             if (o.TryGetProperty("score", out var sc))
             {
                 string v = $"v{n++}";
                 setup.Add($"execute store result storage {Storage} {arg}.{v} int 1 run scoreboard players get {sc.GetProperty("name").GetString()} {sc.GetProperty("objective").GetString()}");
-                parts.Add(Text($"$({v})"));
+                return Styled($"$({v})", "score");
             }
-            else if (o.TryGetProperty("nbt", out var nb) && o.TryGetProperty("storage", out var st) && !o.TryGetProperty("separator", out _))
+            if (o.TryGetProperty("nbt", out var nb) && o.TryGetProperty("storage", out var st) && !o.TryGetProperty("separator", out _))
             {
                 string v = $"v{n++}";
                 setup.Add($"data modify storage {Storage} {arg}.{v} set from storage {st.GetString()} {nb.GetString()}");
-                parts.Add(Text($"$({v})"));
+                return Styled($"$({v})", "nbt", "storage");
             }
-            else if (o.TryGetProperty("text", out _) && o.EnumerateObject().Count() == 1) parts.Add(c);
-            else throw new UnsupportedException(value, "This value cannot be shown in a text display (entity names, NBT lists and selectors are not supported).");
+            if (!o.TryGetProperty("text", out _))
+                throw new UnsupportedException(value, "This value cannot be shown in a text display (entity names, NBT lists and selectors are not supported).");
+            return "{" + string.Join(",", o.EnumerateObject().Select(p => $"\"{p.Name}\":{(p.Name == "extra" ? $"[{string.Join(",", p.Value.EnumerateArray().Select(Part))}]" : p.Value.GetRawText())}")) + "}";
+        }
+        foreach (var c in comps)
+        {
+            JsonDocument doc;
+            try { doc = JsonDocument.Parse(c); }
+            catch (JsonException) { throw new UnsupportedException(value, "A text display takes Text.Raw only when it is written as JSON."); }
+            using (doc) parts.Add(Part(doc.RootElement));
         }
         string json = parts.Count == 1 ? parts[0] : $"[\"\"{string.Concat(parts.Select(x => "," + x))}]";
         string lit = prof.NewTextComponents ? json : SnbtSingle(json);

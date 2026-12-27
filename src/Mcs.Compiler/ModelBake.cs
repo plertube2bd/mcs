@@ -562,6 +562,20 @@ public static class ModelBake
                 bool inside = x + y <= S;   // every pixel the triangle touches, so the edge has no gaps
                 raw[o] = c.R; raw[o + 1] = c.G; raw[o + 2] = c.B; raw[o + 3] = (byte)(inside ? 255 : 0);
             }
+        return PngFile(S, S, raw);
+    }
+
+    /// An RGBA picture (4 bytes per pixel, rows from the top) as a PNG file.
+    internal static byte[] EncodePng(int w, int h, byte[] rgba)
+    {
+        var raw = new byte[h * (w * 4 + 1)];
+        for (int y = 0; y < h; y++) Array.Copy(rgba, y * w * 4, raw, y * (w * 4 + 1) + 1, w * 4);
+        return PngFile(w, h, raw);
+    }
+
+    /// raw: every row starts with its filter byte
+    static byte[] PngFile(int w, int h, byte[] raw)
+    {
         var ms = new MemoryStream();
         using (var z = new ZLibStream(ms, CompressionLevel.Optimal, true)) z.Write(raw);
         var o2 = new MemoryStream();
@@ -574,7 +588,7 @@ public static class ModelBake
             foreach (var by in tb.Concat(body)) { crc ^= by; for (int k = 0; k < 8; k++) crc = (crc & 1) != 0 ? (crc >> 1) ^ 0xEDB88320 : crc >> 1; }
             var cb = BitConverter.GetBytes(~crc); Array.Reverse(cb); o2.Write(cb);
         }
-        var ihdr = new byte[13]; ihdr[3] = S; ihdr[7] = S; ihdr[8] = 8; ihdr[9] = 6;
+        var ihdr = new byte[13]; ihdr[2] = (byte)(w >> 8); ihdr[3] = (byte)w; ihdr[6] = (byte)(h >> 8); ihdr[7] = (byte)h; ihdr[8] = 8; ihdr[9] = 6;
         Chunk("IHDR", ihdr); Chunk("IDAT", ms.ToArray()); Chunk("IEND", []);
         return o2.ToArray();
     }

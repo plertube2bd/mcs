@@ -24,6 +24,10 @@ An MC# project builds a **resource pack** next to its datapack. Since 26.3 the s
 
 [CutsceneLib](libraries.md#cutscenelib) actors can wear a texture from this pack: `Actor.Spawn(pos, "skins/guide")` uses `rp/assets/<ns>/textures/skins/guide.png` (a 64×64 player skin). The build warns when the file is missing.
 
+## Animated fonts
+
+[FontLib](libraries.md#fontlib) writes into this pack: the frames of each GIF (`assets/<ns>/textures/font/anim/`), a font per place (`assets/<ns>/font/anim/`), the text shader (`assets/minecraft/shaders/core/text.*`) and its licence. 26.3 and 26.4 have different text shaders: each version gets its own through the overlays `mcs_26_3` and `mcs_26_4`, and older versions keep the game's. With a `pack.mcmeta` of your own, add the overlay entries the warning shows. If your folder already has a `core/text` shader, it is kept, with a warning.
+
 ## Defining post effects
 
 ```csharp

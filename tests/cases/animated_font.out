@@ -1,0 +1,22 @@
+[t0] * join Steve
+[t0] > bossbar add animated_font:ball "Ball"
+[t0] > bossbar set animated_font:ball name "Ball"
+[t0] > forceload add ~ ~
+[t0] > kill @e[type=minecraft:marker,tag=mcs.animated_font.spawn]
+[t0] > summon minecraft:marker ~ ~ ~ {Tags:["mcs.animated_font.spawn"]}
+[t1] to Steve: 
+
+[t1] to Steve: before 
+
+[t1] > title @a[name=Steve] subtitle ["",{"text":"subtitle"}]
+[t1] > title @a[name=Steve] title ["",{"text":"","extra":[{"text":"","font":"animated_font:anim/animated_font_ball_6ce5e1_line","color":"white","shadow_color":0,"bold":false,"italic":false}]}]
+[t1] > title @a[name=Steve] actionbar ["",{"text":"","extra":[{"text":"","font":"animated_font:anim/animated_font_ball_6ce5e1_line","color":"white","shadow_color":0,"bold":false,"italic":false}],"hover_event":{"action":"show_text","value":{"text":"still animated"}}}]
+[t1] > bossbar set animated_font:ball name ["",{"text":"","extra":[{"text":"","font":"animated_font:anim/animated_font_ball_629e19_line","color":"white","shadow_color":0,"bold":false,"italic":false}]}]
+[t1] > give @a[name=Steve] minecraft:paper[minecraft:custom_data={mcs_obj:"animated_font:card"},minecraft:custom_name={"text":"Ball","italic":false},minecraft:lore=[{"text":"","font":"animated_font:anim/animated_font_ball_c7178c_text","color":"white","shadow_color":0,"bold":false,"italic":false},{"text":"","font":"animated_font:anim/animated_font_ball_c7178c_text","color":"white","shadow_color":0,"bold":false,"italic":false},{"text":"","font":"animated_font:anim/animated_font_ball_c7178c_text","color":"white","shadow_color":0,"bold":false,"italic":false}]] 1
+[t1] > dialog show @a[name=Steve] {"type":"minecraft:multi_action","title":"Ball","pause":false,"after_action":"close","body":[{"type":"minecraft:plain_message","contents":{"text":"","extra":[{"text":"\n","font":"animated_font:anim/animated_font_ball_6ce5e1_chat","color":"white","shadow_color":0,"bold":false,"italic":false}]},"width":200}],"columns":2,"actions":[{"label":"OK","width":150}]}
+[t1] > give @a[name=Steve] minecraft:stick[minecraft:custom_data={mcs_obj:"animated_font:main.wand"},minecraft:lore=[{"text":"","font":"animated_font:anim/animated_font_ball_6ce5e1_text","color":"white","shadow_color":0,"bold":false,"italic":false},{"text":"","font":"animated_font:anim/animated_font_ball_6ce5e1_text","color":"white","shadow_color":0,"bold":false,"italic":false}]] 1
+[t1] > summon minecraft:text_display ~ ~ ~ {Tags:["mcs.animated_font.main.big","mcs.animated_font.owned"]}
+[t1] > data modify entity @e[tag=mcs.animated_font.main.big,limit=1] line_width set value 201
+[t1] > data modify entity @e[tag=mcs.animated_font.main.big,limit=1] text set value {"text":"","extra":[{"text":"\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n","font":"animated_font:anim/animated_font_ball_6e81b0_text","color":"white","shadow_color":0,"bold":false,"italic":false}]}
+[t1] > data modify entity @e[tag=mcs.animated_font.main.big,limit=1] background set value 0
+[t1] > data modify entity @e[tag=mcs.animated_font.main.big,limit=1] text set value {"text":"","extra":[{"text":"HP "},{"text":"5"}],"color":"red"}

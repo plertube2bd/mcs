@@ -1,0 +1,5 @@
+// @mc 26.2-26.3
+use PlayerLib;
+use FontLib;
+public static void Main() { Player.All.SendMessage(AnimatedFont.Load("../cases/animated_font_ball.gif")); }
+// @error [26.2] AnimatedFont needs Minecraft 26.3+

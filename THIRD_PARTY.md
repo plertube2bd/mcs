@@ -1,5 +1,21 @@
 # Third-party projects
 
+## Animated fonts (included, MIT)
+
+FontLib (`AnimatedFont`) is based on "animated fonts":
+
+- Original template by **JNNGL**, https://github.com/JNNGL/vanilla-shaders, Copyright (c) 2025 JNNGL
+- Modified for Minecraft 26.3 by **mapdeveloper**, Copyright (c) 2026 mapdeveloper
+
+Both under the MIT License; the full text is in [`src/Mcs.Compiler/Data/animated_font/LICENSE`](src/Mcs.Compiler/Data/animated_font/LICENSE).
+
+- `src/Mcs.Compiler/Data/animated_font/`: the text shader, changed for MC# (26.4, interface detection).
+- `src/Mcs.Compiler/AnimatedFontBake.cs`: the sheet format and tile layout of its `generator.py`, rewritten in C#.
+- The sample GIF of the original pack is not included.
+
+Resource packs that MC# generates with FontLib contain the shader, so they also contain the licence as
+`LICENSE-animated-font.txt`. Keep that file when you distribute such a pack.
+
 ## M-POST (not included)
 
 MPostLib generates datapacks and resource packs that work together with **M-POST**, a separate project:

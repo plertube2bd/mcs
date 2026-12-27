@@ -49,10 +49,7 @@ public sealed partial class Codegen
             scale = System.Convert.ToSingle(cv.Value, CultureInfo.InvariantCulture);
             if (!(scale > 0 && scale <= 1000)) throw new UnsupportedException(sa, "scale must be between 0 and 1000.");
         }
-        string source = inv.SyntaxTree.GetLineSpan(inv.Span).Path;
-        string mapped = inv.GetLocation().GetMappedLineSpan().Path;
-        if (mapped.Length > 0) source = mapped;
-        string full = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(source))!, file));
+        string full = BesideSource(inv, file);
         if (modelFiles.TryGetValue((full, scale), out var known)) return known;
         if (!register && modelFiles.FirstOrDefault(kv => kv.Key.Item1 == full).Value is { } any) return any;
         if (!File.Exists(full)) throw new UnsupportedException(fileArg, $"Model file not found: {full}");

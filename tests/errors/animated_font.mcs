@@ -1,0 +1,16 @@
+// @mc 26.3
+use PlayerLib;
+use FontLib;
+static int size;
+public static void Main() {
+    Player.All.SendMessage(AnimatedFont.Load("nothing.gif"));
+    Player.All.SendMessage(AnimatedFont.Load("animated_font.mcs"));
+    Player.All.SendMessage(AnimatedFont.Load("../cases/animated_font_ball.gif", 300));
+    Player.All.SendMessage(AnimatedFont.Load("../cases/animated_font_ball.gif", size));
+    AnimatedFont.Load("../cases/animated_font_ball.gif");
+}
+// @error GIF file not found
+// @error animated_font.mcs: not a GIF file
+// @error height must be 0 to 256
+// @error height must be a constant
+// @error AnimatedFont.Load returns a Text

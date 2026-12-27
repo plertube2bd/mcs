@@ -33,6 +33,10 @@ mygame/
 
 [CutsceneLib](libraries.md#cutscenelib)의 액터는 이 팩의 텍스처를 입을 수 있습니다: `Actor.Spawn(pos, "skins/guide")`는 `rp/assets/<ns>/textures/skins/guide.png`(64×64 플레이어 스킨)를 씁니다. 파일이 없으면 빌드가 경고합니다.
 
+## 애니메이션 폰트
+
+[FontLib](libraries.md#fontlib)은 이 팩에 GIF의 프레임(`assets/<ns>/textures/font/anim/`), 표시 위치별 폰트(`assets/<ns>/font/anim/`), 텍스트 셰이더(`assets/minecraft/shaders/core/text.*`)와 그 라이선스를 씁니다. 26.3과 26.4는 텍스트 셰이더가 서로 달라서 오버레이 `mcs_26_3`과 `mcs_26_4`로 버전마다 맞는 것을 넣고, 그보다 낮은 버전은 게임의 셰이더를 그대로 씁니다. `pack.mcmeta`를 직접 쓴다면 경고에 나오는 오버레이 항목을 추가하세요. 원본 폴더에 `core/text` 셰이더가 이미 있으면 그것을 그대로 두고 경고합니다.
+
 ## 후처리 효과 정의하기
 
 ```csharp

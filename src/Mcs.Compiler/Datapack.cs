@@ -10,7 +10,8 @@ public sealed class CompiledPack
     public Dictionary<string, string> Advancements { get; } = new();   // <ns>:<path> → JSON
     public Dictionary<string, string> DataFiles { get; } = new();      // path under data/ → text (e.g. <ns>/mcs/symbols.json)
     public Dictionary<string, PostEffectOut> PostEffects { get; } = new();   // <ns>:<id> → post_effect JSON (resource pack)
-    public Dictionary<string, byte[]> ResourceFiles { get; } = new();    // path under the resource pack root → bytes (ModelLib plates)
+    public Dictionary<string, byte[]> ResourceFiles { get; } = new();    // path under the resource pack root → bytes (ModelLib plates, animated fonts)
+    public bool TextShader { get; set; }                                       // the resource pack needs the text shader of animated fonts
     public List<(string id, Diag at)> UsedPostEffects { get; } = new();
     public List<(string id, Diag at)> UsedSkins { get; } = new();            // actor skin textures (assets/<ns>/textures/<path>.png)      // ids given as strings to PostEffects.Add/Remove
 

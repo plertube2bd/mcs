@@ -286,7 +286,7 @@ public sealed partial class Codegen
         {
             if (Kind(cur.Model.GetTypeInfo(e).Type) != VK.Text) return Json.Str(Raw(e));
             var tv = (TextVar)EvalLibObject(e, VK.Text);
-            string body = string.Join(",", tv.Comps);
+            string body = string.Join(",", TextComps(tv, e));
             if (Regex.IsMatch(body, "\"(score|nbt|selector)\":")) throw new UnsupportedException(e, "The game shows no scores, storage or selectors in a dialog: put the number into a $\"…\" string instead of a Text.");
             return StyledJson($"\"text\":\"\",\"extra\":[{body}]", tv, null).Replace("$(", DlgClient + "(");
         });

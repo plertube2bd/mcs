@@ -81,6 +81,7 @@ sealed class ButtonVar(string label, string command) : StyleVar
 sealed class TextVar(List<string> comps) : StyleVar
 {
     public List<string> Comps = comps;   // text components, evaluated when the Text is created
+    public AnimatedFontBake.Font? Animated;   // AnimatedFont.Load: instead of Comps, laid out where the text is used
 }
 
 public sealed partial class Codegen
@@ -191,6 +192,7 @@ public sealed partial class Codegen
                     throw new UnsupportedException(a, "Text.Raw takes one text component on a single line.");
                 return new TextVar(new() { component });
             }
+            case "font.load": return new TextVar(new()) { Animated = LoadAnimatedFont(cur.Model, (InvocationExpressionSyntax)e) };
         }
         if (e is BaseObjectCreationExpressionSyntax oc)
         {
@@ -212,7 +214,9 @@ public sealed partial class Codegen
                         : $"trigger {TrigObj} set {ButtonId(args[1].Expression)}");
                     break;
                 case VK.Text:
-                    v = new TextVar(Components(args[0].Expression));
+                    v = Kind(cur.Model.GetTypeInfo(args[0].Expression).Type) == VK.Text && EvalLibObject(args[0].Expression, VK.Text) is TextVar { Animated: { } anim }
+                        ? new TextVar(new()) { Animated = anim }
+                        : new TextVar(Components(args[0].Expression));
                     break;
                 case VK.Gui:
                     v = CreateGui(cur.Model, oc);
@@ -315,6 +319,7 @@ public sealed partial class Codegen
             case TeamVar tv: cur.Sink.AddRange(TeamModify(tv, p, value, cur.Model)); return;
             case GuiVar gv: EmitGuiSet(gv, p, value); return;
             case ItemVar iv:
+                if (p.Name == "Lore" && !itemStatics.ContainsValue(iv) && AnimatedLore(cur.Model, value) is { } lore) { iv.LoreLines = lore; return; }
                 if (!cv.HasValue) throw new UnsupportedException(value, $"{p.Name} must be a compile-time constant.");
                 if (itemStatics.ContainsValue(iv)) throw new UnsupportedException(value, "Set the properties of a static Item in its initializer ({ Name = … }).");
                 SetItemProp(iv, p.Name, cv.Value, value);
@@ -428,7 +433,7 @@ public sealed partial class Codegen
             case VK.Text:
             {
                 var tv = (TextVar)EvalLibObject(e, VK.Text);
-                return new() { StyledJson($"\"text\":\"\",\"extra\":[{string.Join(",", tv.Comps)}]", tv, null) };
+                return new() { StyledJson($"\"text\":\"\",\"extra\":[{string.Join(",", TextComps(tv, e))}]", tv, null) };
             }
         }
         return null;
@@ -453,6 +458,9 @@ public sealed partial class Codegen
     string ClickRun(string command) => prof.NewTextComponents
         ? $"\"click_event\":{{\"action\":\"run_command\",\"command\":{Json.Str(command)}}}"
         : $"\"clickEvent\":{{\"action\":\"run_command\",\"value\":{Json.Str("/" + command)}}}";
+
+    /// The text of a title, action bar or boss bar: one line.
+    string LineArray(params ExpressionSyntax[] parts) => AtPlace(AnimatedFontBake.Place.Line, () => TextArray(parts));
 
     string TextArray(IEnumerable<ExpressionSyntax> parts) => "[\"\"" + string.Concat(parts.SelectMany(Components).Select(c => "," + c)) + "]";
 
@@ -573,7 +581,7 @@ public sealed partial class Codegen
 
             // ---------------- players
             case "player.message": Emit($"tellraw {Recv().Selector} {TextArray(args.Select(x => x.Expression))}"); return null;
-            case "player.actionbar": Emit($"title {Recv().Selector} actionbar {TextArray(args.Select(x => x.Expression))}"); return null;
+            case "player.actionbar": Emit($"title {Recv().Selector} actionbar {LineArray(args.Select(x => x.Expression).ToArray())}"); return null;
             case "player.title": EmitTitle(Recv(), Arg(0), args.Count > 1 ? Arg(1) : null); return null;
             case "player.sound":
             {
@@ -713,7 +721,7 @@ public sealed partial class Codegen
             }
             case "tui.clear": Emit($"tellraw {GetRef(Arg(0)).Selector} {Text(new string('\n', 100))}"); return null;
             case "tui.title": EmitTitle(GetRef(Arg(0)), Arg(1), args.Count > 2 ? Arg(2) : null); return null;
-            case "tui.actionbar": Emit($"title {GetRef(Arg(0)).Selector} actionbar {TextArray(new[] { Arg(1) })}"); return null;
+            case "tui.actionbar": Emit($"title {GetRef(Arg(0)).Selector} actionbar {LineArray(Arg(1))}"); return null;
         }
         if (name.StartsWith("ent") || name is "check" or "result" or "success" or "random" or "schedule" or "schedule.clear" or "exec.run" or "exec.at" or "asmf" or "player.run")
             return EmitEntityIntrinsic(name, inv);
@@ -724,8 +732,8 @@ public sealed partial class Codegen
     {
         // without a subtitle: an empty one, or the subtitle of a title that is still on the screen would stay under the new one
         bool none = subtitle == null || cur.Model.GetConstantValue(subtitle) is { HasValue: true, Value: null };
-        Emit($"title {pl.Selector} subtitle {(none ? Text("") : TextArray(new[] { subtitle! }))}");
-        Emit($"title {pl.Selector} title {TextArray(new[] { title })}");
+        Emit($"title {pl.Selector} subtitle {(none ? Text("") : LineArray(subtitle!))}");
+        Emit($"title {pl.Selector} title {LineArray(title)}");
     }
 
     void EmitAsPlayers(RefVar pl, List<string> cmds, string kind)

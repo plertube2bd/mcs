@@ -33,9 +33,11 @@ import json
 import os
 import re
 import shlex
+import struct
 import subprocess
 import sys
 import tempfile
+import zlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
@@ -204,6 +206,7 @@ def run_cli(tmp):
         if r.returncode != 0 or any(w not in r.stdout for w in want) or last in r.stdout or args and 'Steve' in r.stdout:
             bad.append(f'mcs run script.mcs {args}: the script of the source was not used as expected\n' + (r.stdout + r.stderr)[:600])
     bad += no_client_jar(os.path.join(d, 'nojar'))
+    bad += animated_font(os.path.join(d, 'font'))
     return '\n'.join(bad) or None
 
 
@@ -246,6 +249,94 @@ def no_client_jar(d):
     if 'No Minecraft 26.3 client jar was found' not in log:
         bad.append('without a client jar: no warning about it')
     return [bad[0] + '\n' + '\n'.join(bad[1:]) + '\n' + log[:1500]] if bad else []
+
+
+def read_png(path):
+    """(width, height, rows of RGBA tuples) of an 8-bit RGBA PNG without filters, as the compiler writes them."""
+    data, at, body = open(path, 'rb').read(), 8, b''
+    while at < len(data):
+        size, kind = struct.unpack('>I4s', data[at:at + 8])
+        chunk = data[at + 8:at + 8 + size]
+        if struct.unpack('>I', data[at + 8 + size:at + 12 + size])[0] != zlib.crc32(kind + chunk):
+            raise ValueError('bad CRC')
+        if kind == b'IHDR':
+            w, h = struct.unpack('>II', chunk[:8])
+        elif kind == b'IDAT':
+            body += chunk
+        at += 12 + size
+    raw = zlib.decompress(body)
+    rows = [raw[y * (w * 4 + 1) + 1:(y + 1) * (w * 4 + 1)] for y in range(h)]
+    return w, h, [[tuple(r[x * 4:x * 4 + 4]) for x in range(w)] for r in rows]
+
+
+def animated_font(d):
+    """The resource pack of tests/cases/animated_font.mcs: the frames in the sheets, the fonts, the shader of each version."""
+    os.makedirs(d)
+    case, bad = os.path.join(ROOT, 'tests', 'cases', 'animated_font.mcs'), []
+
+    def build(name, mc, *args):
+        r = subprocess.run(['dotnet', DLL, case, '-o', name, '-n', 'f', '--mc', mc, *args], env=ENV, capture_output=True, text=True, cwd=d)
+        if r.returncode != 0:
+            bad.append(f'animated font {mc}: build failed')
+        return os.path.join(d, name + '_rp'), r.stdout + r.stderr
+
+    def text(*path):
+        path = os.path.join(*path)
+        return open(path, encoding='utf-8').read() if os.path.exists(path) else ''
+    rp, log = build('both', '26.3-26.4.1')
+    if bad:
+        return [bad[0] + '\n' + log[:1500]]
+    core = 'assets/minecraft/shaders/core/text.'
+    for ext in ('vsh', 'fsh'):
+        old, new = text(rp, core + ext), text(rp, 'mcs_26_4', core + ext)
+        if 'defined(IS_GUI)' not in old or 'AFFECTED_BY_FOG_AND_LIGHT' in old or 'AFFECTED_BY_FOG_AND_LIGHT' not in new or 'JNNGL' not in new:
+            bad.append(f'animated font: text.{ext} is not the shader of its version')
+    if '"mcs_26_4"' not in text(rp, 'pack.mcmeta'):
+        bad.append('animated font: pack.mcmeta has no overlay for 26.4')
+    if any(name not in text(rp, 'LICENSE-animated-font.txt') for name in ('JNNGL', 'mapdeveloper', 'MIT License')):
+        bad.append('animated font: the resource pack lacks the licence of the shader')
+    only, _ = build('new', '26.4.1')
+    if 'AFFECTED_BY_FOG_AND_LIGHT' not in text(only, core + 'vsh') or os.path.exists(os.path.join(only, 'mcs_26_4')):
+        bad.append('animated font 26.4.1: expected its shader in the base of the pack')
+    # every sheet: 4 even frames (the GIF's second frame takes twice as long): red, yellow, yellow, green; nothing in the upper half
+    fonts = {f: json.loads(text(rp, 'assets/f/font/anim', f)) for f in sorted(os.listdir(os.path.join(rp, 'assets/f/font/anim')))}
+    if len(fonts) != 6:
+        bad.append(f'animated font: expected 6 fonts (chat, line, two item lores, boss bar, display), got {", ".join(fonts)}')
+    for name, font in fonts.items():
+        for g in font['providers'][1:]:
+            w, h, px = read_png(os.path.join(rp, 'assets/f/textures', g['file'].split(':')[1]))
+            side, frames = px[0][2][:2]
+            if px[0][0] != (149, 213, 75, 1) or px[0][1][:2] != (w, h) or frames != 4 or px[0][-1] != (w - 1, 0, 75, 1) or px[-1][0] != (0, h - 1, 75, 1) or g['ascent'] > g['height']:
+                bad.append(f'animated font {name}: wrong metadata {px[0][:4]}')
+                continue
+            seen = []
+            for f in range(frames):
+                x, y = f % ((w - 2) // side) * side + 1, f // ((w - 2) // side) * side + 1
+                seen.append({px[y + j][x + i][:3] for j in range(side) for i in range(side) if px[y + j][x + i][3]})
+            want = [{(229, 57, 53)}, {(255, 179, 0)}, {(255, 179, 0)}, {(67, 160, 71)}]
+            if any(s and s != c for s, c in zip(seen, want)) or not any(seen):   # a tile of a large picture can miss the ball
+                bad.append(f'animated font {name}: wrong frames {seen}')
+    large = next((f for f in fonts.values() if f['providers'][1]['height'] == 100), None)
+    if large is None or len(large['providers']) != 3 or large['providers'][0]['advances'].get(chr(0xE101)) != 101:
+        bad.append('animated font: the 200 pixel picture should have 2 tiles with a picture and an empty upper row')
+    # every character of a picture is in its font, wherever the text is used (dialogs replace some characters)
+    shown = 0
+    for folder, _, names in os.walk(os.path.join(d, 'both')):
+        for name in (n for n in names if n.endswith('.mcfunction')):
+            for string, font in re.findall(r'"text":("(?:[^"\\\\]|\\\\.)*"),"font":"f:anim/(\w+)"', text(folder, name)):
+                known = {c for g in fonts[font + '.json']['providers'] for c in g.get('advances', g.get('chars', [''])[0])}
+                extra, shown = set(json.loads(string)) - known - {'\n'}, shown + 1
+                if extra:
+                    bad.append(f'animated font: {name} shows {ascii(extra)}, which {font} does not have')
+    if shown < 8:
+        bad.append(f'animated font: only {shown} pictures found in the functions')
+    # a text shader of the project is kept
+    os.makedirs(os.path.join(d, 'own', os.path.dirname(core)))
+    open(os.path.join(d, 'own', core + 'vsh'), 'w').write('// mine\n')
+    own, log = build('mine', '26.4.1', '--resourcepack', 'own')
+    if text(own, core + 'vsh') != '// mine\n' or 'yours is kept' not in log:
+        bad.append("animated font: the project's own text shader should be kept, with a warning\n" + log[:600])
+    return bad
 
 
 def fake_player(holder):

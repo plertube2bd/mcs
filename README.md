@@ -105,6 +105,7 @@ Methods and fields can be written at the top level without a class. They are wra
 | `use PlayerLib;` | `Player.All` / `Self` / `Named(...)`: messages, effects, xp, gamemode, **per-slot inventory control** (`SetSlot`, `SwapSlots`, `IsSlot`, …) |
 | `use TuiLib;` | Clickable chat buttons wired to MC# methods (`new Button("[OK]", OnOk)`), styled text, menus |
 | `use ModelLib;` | `Model`: a glTF model from Blender drawn on item displays, with its animations (Minecraft 1.21.11+) |
+| `use FontLib;` | `AnimatedFont.Load("x.gif")`: a GIF that plays in chat, titles, boss bars, text displays and item lore, without commands (Minecraft 26.3+) |
 | `use MPostLib;` | Numbers from the datapack to a post effect, through the separate resource pack [M-POST](https://github.com/HO-RIZON/M-POST) (not included; Minecraft 26.3 only) |
 | `use CoordLib;` | `Spherical` coordinates, `Position32` / `Position64` (int32 / int64 blocks + 1/1000) |
 | `use MathLib;` | `Math.Sin` / `Cos` / `Tan` (lookup table, Q15.16), `Math.FloorDiv` / `FloorMod`, `Math.PI`, `Deg2Rad` |

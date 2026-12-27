@@ -36,6 +36,7 @@ are in the [specification](ko/spec.md).
 - [MPostLib](#mpostlib)
 - [CutsceneLib](#cutscenelib)
 - [ModelLib](#modellib)
+- [FontLib](#fontlib)
 - [MathLib](#mathlib)
 - [ItemLib](#itemlib)
 - [GuiLib](#guilib)
@@ -781,9 +782,10 @@ public class ItemDisplay : Display
 ```csharp
 public class TextDisplay : Display
 {
-    public TextDisplay(string text);
-    /// Constant text, or an interpolated string with runtime values ($"Score: {x}", needs 1.20.2+)
-    public string Text { set; }
+    public TextDisplay(object text);
+    /// Constant text, an interpolated string with runtime values ($"Score: {x}", needs 1.20.2+), or a Text
+    /// (styled, or an AnimatedFont)
+    public object Text { set; }
     public int LineWidth { get; set; }
     /// Background color as ARGB, e.g. 0x40000000 (default: translucent black)
     public int Background { get; set; }
@@ -1406,6 +1408,26 @@ public sealed class Model : EntityObject
 }
 ```
 
+## FontLib
+
+Load with `use FontLib;`.
+
+### AnimatedFont
+
+```csharp
+/// A GIF that plays wherever text is shown: chat, titles, the action bar, boss bars, text displays, dialogs and
+/// item lore. The client plays it, so it costs no commands. Needs Minecraft 26.3+ and the project's resource
+/// pack (textures, font and text shader are generated into it).
+public static class AnimatedFont
+{
+    /// The GIF as a Text. It is read when compiling (path relative to this source file); the compiler lays it out
+    /// for the place where the Text is used. height: shown height in GUI pixels, 1–256 (a line of text has 8;
+    /// 0: the GIF's own, at most 64). seconds: how long one loop takes (0: as in the GIF). detail: texture
+    /// pixels per GUI pixel, 1–8, when the GIF is larger than the shown size.
+    public static TuiLib.Text Load(string file, const int height = 0, const Milli seconds = 0f, const int detail = 2);
+}
+```
+
 ## MathLib
 
 Load with `use MathLib;`.
@@ -1448,8 +1470,8 @@ public sealed class Item
     /// id: an item ID, optionally with components as in /give (1.20.5+): "stick[max_stack_size=1]".
     public Item(string id);
     public string Name { set; }
-    /// Lore text; "\n" starts a new line.
-    public string Lore { set; }
+    /// Lore text; "\n" starts a new line. Or an AnimatedFont.
+    public object Lore { set; }
     public bool Unbreakable { set; }
     public bool Glint { set; }
     public Item Clone();

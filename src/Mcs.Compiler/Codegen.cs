@@ -1977,6 +1977,7 @@ public sealed partial class Codegen
         if (name.StartsWith("mpost.")) return EmitMPost(name, inv);
         if (name.StartsWith("actor.") || name.StartsWith("cam.")) return EmitCutscene(name, inv);
         if (name.StartsWith("model.")) return EmitModel(name, inv);
+        if (name == "font.load") throw new UnsupportedException(inv, "AnimatedFont.Load returns a Text: give it to a variable or show it (p.SendMessage(AnimatedFont.Load(\"x.gif\"))).");
         if (name.StartsWith("xc.")) throw new UnsupportedException(inv, "An Execute chain must end with .Run(...): Execute.As(p).Run(() => { ... }).");
         if (name == "item.give") return EmitGive(inv);
         if (name == "obj.dispose") { EmitDispose(inv); return null; }
