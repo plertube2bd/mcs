@@ -1407,6 +1407,17 @@ class Sim:
             return raw
         return self.comp_text(comp, ctx)
 
+    def nbt_shown(self, v, c, ctx):
+        """A value of an nbt component. 26.1+ shows strings with quotes, unless they are interpreted as components."""
+        if self.pack.format < 101:
+            return nbt_text(v)
+        if c.get('interpret') in (True, 1):
+            return self.comp_text(v, ctx) if isinstance(v, (str, list, dict)) else ''     # a number is no component
+        if not isinstance(v, str):
+            return nbt_text(v)
+        q = "'" if '"' in v and "'" not in v else '"'
+        return q + v.replace('\\', '\\\\').replace(q, '\\' + q) + q
+
     def comp_text(self, c, ctx):
         if isinstance(c, str):
             return c
@@ -1425,7 +1436,8 @@ class Sim:
                 s = ''
         elif 'nbt' in c and 'storage' in c:
             v = nbt_get(self.storage.get(c['storage'], {}), c['nbt'])
-            s = '' if v is None else (c.get('separator', ', ').join(nbt_text(x) for x in v) if isinstance(v, list) and c['nbt'].endswith('[]') else nbt_text(v))
+            values = [] if v is None else v if isinstance(v, list) and c['nbt'].endswith('[]') else [v]
+            s = c.get('separator', ', ').join(self.nbt_shown(x, c, ctx) for x in values)
         elif 'selector' in c:
             ents = self.select(c['selector'], ctx)
             s = ', '.join(e.type.split(':')[1] for e in ents)

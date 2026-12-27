@@ -25,8 +25,14 @@ public sealed partial class Codegen
 
     string TempPath() => StoragePathOf($"${cur.Info.Prefix}#s{cur.Temp++}");
 
-    static string StorageComp(string path, string storage) => $"{{\"nbt\":{Json.Str(path)},\"storage\":{Json.Str(storage)}}}";
-    string StorageComp(string path) => StorageComp(path, Storage);
+    /// For nbt text components whose value is a string: without it 26.1+ shows the quotes. (It would hide numbers.)
+    string AsText => prof.QuotedNbtText ? ",\"interpret\":true" : "";
+
+    /// Shows a string in storage.
+    string StorageComp(string path) => $"{{\"nbt\":{Json.Str(path)},\"storage\":{Json.Str(Storage)}{AsText}}}";
+
+    /// Get<NString> can read a number: make it text, which AsText needs. A compound or list stays as it is.
+    void GotString(string path) { if (prof.QuotedNbtText) Emit($"data modify storage {Storage} {path} set string storage {Storage} {path}"); }
 
     VK ElemKindOf(ITypeSymbol t, SyntaxNode? at = null)
     {
@@ -189,6 +195,7 @@ public sealed partial class Codegen
                 string path = TemplateText(inv.ArgumentList.Arguments[0].Expression, mt);
                 Emit($"data modify storage {Storage} {t} set value \"\"");
                 EmitT(mt, $"data modify storage {Storage} {t} set from storage {StorageId(inv)} {path}", inv);
+                GotString(t);
                 return t;
             }
             case "nbt.get":
@@ -199,6 +206,7 @@ public sealed partial class Codegen
                 string path = TemplateText(inv.ArgumentList.Arguments[1].Expression, mt);
                 Emit($"data modify storage {Storage} {t} set value \"\"");
                 EmitT(mt, $"{(prefix.Length > 0 ? $"execute {prefix} run " : "")}data modify storage {Storage} {t} set from {target} {path}", inv);
+                GotString(t);
                 return t;
             }
             case "narr.index":
@@ -525,7 +533,7 @@ public sealed partial class Codegen
             MayAbort(fe.Statement), null);
     }
 
-    List<string> NArrComps(NArrVar a) => [Text("["), $"{{\"nbt\":{Json.Str(a.Path + "[]")},\"storage\":{Json.Str(Storage)},\"separator\":\", \"}}", Text("]")];
+    List<string> NArrComps(NArrVar a) => [Text("["), $"{{\"nbt\":{Json.Str(a.Path + "[]")},\"storage\":{Json.Str(Storage)},\"separator\":\", \"{(a.Elem == VK.NStr ? AsText : "")}}}", Text("]")];
 
     // ---------------------------------------------------------------- indexers (NString, NArray, Objective)
     string? IndexerIntrinsic(ElementAccessExpressionSyntax ea) =>

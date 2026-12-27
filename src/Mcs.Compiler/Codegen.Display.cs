@@ -189,7 +189,7 @@ public sealed partial class Codegen
             {
                 string v = $"v{n++}";
                 setup.Add($"data modify storage {Storage} {arg}.{v} set from storage {st.GetString()} {nb.GetString()}");
-                return Styled($"$({v})", "nbt", "storage");
+                return Styled($"$({v})", "nbt", "storage", "interpret");
             }
             if (!o.TryGetProperty("text", out _))
                 throw new UnsupportedException(value, "This value cannot be shown in a text display (entity names, NBT lists and selectors are not supported).");

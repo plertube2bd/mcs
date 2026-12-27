@@ -2191,7 +2191,7 @@ public sealed partial class Codegen
                 // string table with a runtime index: copy the element to storage and show it as an nbt component
                 string path = $"s{storageCounter++}";
                 CopyElement(stf, EvalNum(sea.ArgumentList.Arguments[0].Expression, VK.Int), path, sea);
-                return new() { $"{{\"nbt\":\"{path}\",\"storage\":{Json.Str(Storage)}}}" };
+                return new() { StorageComp(path) };
             }
             case InterpolatedStringExpressionSyntax istr:
                 return istr.Contents.SelectMany(c => c switch
@@ -2221,7 +2221,7 @@ public sealed partial class Codegen
                 if (type is "int[]" or "string")
                 {
                     var (sel, p) = NbtRef(ma);
-                    return new() { $"{{\"nbt\":{Json.Str(p)},\"entity\":{Json.Str(sel)}}}" };
+                    return new() { $"{{\"nbt\":{Json.Str(p)},\"entity\":{Json.Str(sel)}{(type == "string" ? AsText : "")}}}" };
                 }
                 break;
             }
@@ -2265,7 +2265,7 @@ public sealed partial class Codegen
         string path = $"s{storageCounter++}";
         Emit($"data modify storage {Storage} {path} set value \"False\"");
         Emit($"execute {string.Join(" ", c.Parts)} run data modify storage {Storage} {path} set value \"True\"");
-        return new() { $"{{\"nbt\":\"{path}\",\"storage\":{Json.Str(Storage)}}}" };
+        return new() { StorageComp(path) };
     }
 
     /// Prints a fixed-point number as "-12.345" (float) or "-12.34567" (double).
@@ -2285,7 +2285,7 @@ public sealed partial class Codegen
             fr = ToTemp(new ScoreOp(t)); RawOp(fr, '%', scale);
             RawOp(fr, '*', 3125); RawOp(fr, '/', 2048); // ×100000/65536
         }
-        var comps = new List<string> { $"{{\"nbt\":\"{sign}\",\"storage\":{Json.Str(Storage)}}}", ScoreComp(ip), Text(".") };
+        var comps = new List<string> { StorageComp(sign), ScoreComp(ip), Text(".") };
         for (int p = digits - 1; p >= 0; p--)
         {
             string d = ToTemp(new ScoreOp(fr));

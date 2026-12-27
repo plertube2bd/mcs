@@ -66,7 +66,7 @@ public sealed partial class Codegen
             {
                 string from = StrPathOrConst(e, out var lit), to = StoragePathOf($"${cur.Info.Prefix}#{part}");
                 Emit($"data modify storage {Storage} {to} set {(lit != null ? $"value {Json.Str(lit)}" : $"from storage {Storage} {from}")}");
-                shown.Add($"{{\"nbt\":\"{to}\",\"storage\":\"{Storage}\"}}");
+                shown.Add(StorageComp(to));
                 return to;
             }
             string want = Copy(args[0].Expression, "want"), got = Copy(args[1].Expression, "got");

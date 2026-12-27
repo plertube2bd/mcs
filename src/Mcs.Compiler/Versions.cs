@@ -47,6 +47,8 @@ public sealed record TargetProfile(McVersion First, McVersion Last)
     public bool RoundedSine => Format >= 129;
     /// worldborder set: duration in whole seconds (≤1.21.10) → a time argument ("30s", 1.21.11+)
     public bool WorldBorderTime => Format >= 94;
+    /// Text shows an NBT string with quotes unless it is interpreted as a text component (26.1+)
+    public bool QuotedNbtText => Format >= 101;
     /// World clocks (26.1+): time of day = "time query day" (the day timeline), days = "time query time" / 24000
     public bool Timelines => Format >= 101;
     /// First pack format the MC# runtime mod (mcs.jar) exists for (26.1)

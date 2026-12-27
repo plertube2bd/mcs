@@ -1,0 +1,33 @@
+// Text from storage shows without quotes on every version (26.1+ quotes NBT strings that are not interpreted)
+// @mc 1.20.2-26.4.1
+use NbtLib;
+use TuiLib;
+use PlayerLib;
+// @do 0 join Steve
+
+static bool on;
+static Milli speed = -1.5f;
+
+public static void Main()
+{
+    NString s = "say \"hi\"";
+    s += " {x} [y]";
+    NString empty = "";
+    var list = new NArray<NString>();
+    list.Add("a b"); list.Add(s);
+    var numbers = new NArray<int>();
+    numbers.Add(1); numbers.Add(2);
+    Milli half = speed + 2;
+    Q16 q = -0.5;
+    q -= 1;
+    m.Console.WriteLine($"<{on}> <{!on}> <{s}> <{empty}>");
+    m.Console.WriteLine($"{list} {numbers} {speed} {half} {q}");
+    Tui.Print(new Text(s) { Color = Color.Red }, " ", new Text($"on: {on}") { Bold = true });
+    Storage.SetNbt("n", "5");
+    Storage.SetNbt("t", "\"text\"");
+    m.Console.WriteLine($"<{Storage.Get<NString>("n")}> <{Storage.Get<NString>("t")}> <{Storage.Get<NString>("none")}>");
+    int i = list.Length;
+    i--;
+    m.Console.WriteLine($"<{list[i]}>");
+    Player.All.ActionBar($"{on} {s}");
+}

@@ -1,0 +1,28 @@
+=== format 18 ===
+[t0] * join Steve
+[t0] <False> <True> <say "hi"> <>
+[t0] [a b, say "hi"] [1, 2] -1.500 0.500 -1.50000
+[t0] say "hi" on: False
+[t0] ! Found no elements matching none  ← data modify storage nbt_text:mcs v.main_s21 set from storage nbt_text:data none
+[t0] <5> <text> <>
+[t0] <say "hi">
+[t0] > title @a actionbar ["",{"nbt":"s6","storage":"nbt_text:mcs"},{"text":" "},{"nbt":"v.main.s","storage":"nbt_text:mcs"}]
+=== format 48 ===
+[t0] * join Steve
+[t0] <False> <True> <say "hi"> <>
+[t0] [a b, say "hi"] [1, 2] -1.500 0.500 -1.50000
+[t0] say "hi" on: False
+[t0] ! Found no elements matching none  ← data modify storage nbt_text:mcs v.main_s21 set from storage nbt_text:data none
+[t0] <5> <text> <>
+[t0] <say "hi">
+[t0] > title @a actionbar ["",{"nbt":"s6","storage":"nbt_text:mcs"},{"text":" "},{"nbt":"v.main.s","storage":"nbt_text:mcs"}]
+=== format 101 ===
+[t0] * join Steve
+[t0] [mcsRuntimeServices] Warn: There is not MC# Runtime Server Mod. Performance may be reduced, but there are no issues with the datapack.
+[t0] <False> <True> <say "hi"> <>
+[t0] [a b, say "hi"] [1, 2] -1.500 0.500 -1.50000
+[t0] say "hi" on: False
+[t0] ! Found no elements matching none  ← data modify storage nbt_text:mcs v.main_s21 set from storage nbt_text:data none
+[t0] <5> <text> <>
+[t0] <say "hi">
+[t0] > title @a actionbar ["",{"nbt":"s6","storage":"nbt_text:mcs","interpret":true},{"text":" "},{"nbt":"v.main.s","storage":"nbt_text:mcs","interpret":true}]
