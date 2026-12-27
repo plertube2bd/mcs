@@ -1,0 +1,125 @@
+// An automatic rifle on a carrot on a stick: works on every version from 1.20.1, without a mod or a resource pack.
+//   hold right-click: fire    sneak + right-click: reload    /trigger gun: another rifle
+// The damage type gun:bullet (res/) ignores the half second of invulnerability after a hit, so every bullet counts.
+// Damage types are read when a world is opened: after the first install, leave the world and open it again.
+use PlayerLib;
+use ItemLib;
+use EntityLib;
+use RayLib;
+use SoundLib;
+use ParticleLib;
+use TuiLib;
+
+const int Magazine = 30;
+const int Range = 128;
+const int BulletDamage = 5;
+const int FireGap = 2;         // ticks between bullets: 10 per second
+const int ReloadTime = 40;
+const int HoldTime = 5;        // a held button clicks every 4 ticks
+
+static Item rifle = new Item("carrot_on_a_stick") {
+    Name = "MC# Rifle", Lore = "Hold right-click: fire\nSneak + right-click: reload", Unbreakable = true, Glint = true
+};
+
+[Entity("minecraft:player")]
+public partial class Shooter : Player {
+    [Score] public int Ammo;
+    [Score] public int Trigger;    // ticks until the button counts as released
+    [Score] public int Gap;        // ticks until the next bullet
+    [Score] public int Reloading;  // ticks left
+    [Score] public int Sneaking;
+    [Score] public int LastHit;    // ticks in which a kill still counts as one of the rifle
+    [Score] public int Kills;
+
+    public void Pull() {
+        if (Reloading > 0) return;
+        if (Ammo <= 0 || (Sneaking > 0 && Ammo < Magazine)) StartReload();
+        else Trigger = HoldTime;
+    }
+
+    public void Update() {
+        if (Sneaking > 0) Sneaking--;
+        if (LastHit > 0) LastHit--;
+        if (Gap > 0) Gap--;
+        if (Reloading > 0) { ReloadStep(); return; }
+        if (Trigger <= 0) return;
+        Trigger--;
+        if (Gap > 0) return;
+        Gap = FireGap;
+        Fire();
+        if (Ammo <= 0) StartReload();
+    }
+
+    void StartReload() {
+        Trigger = 0;
+        Reloading = ReloadTime;
+        Sound.Play("block.iron_trapdoor.open", Position.Here, 1, 1.6f, SoundSource.Player);
+    }
+
+    void ReloadStep() {
+        Reloading--;
+        if (Reloading > 0) {
+            int percent = (ReloadTime - Reloading) * 100 / ReloadTime;
+            Player.Self.ActionBar(new Text($"Reloading {percent}%") { Color = Color.Yellow });
+            return;
+        }
+        Ammo = Magazine;
+        Sound.Play("block.iron_trapdoor.close", Position.Here, 1, 1.8f, SoundSource.Player);
+        ShowAmmo();
+    }
+
+    void Fire() {
+        Ammo--;
+        Sound.Play("entity.firework_rocket.blast", Position.Here, 2, 0.8f, SoundSource.Player);
+        Sound.Play("entity.generic.explode", Position.Here, 0.4f, 2, SoundSource.Player);
+
+        RayHit hit = Ray.Cast(Player.Self, Range);
+        if (hit.IsEntity) {
+            LastHit = 5;
+            Particle.Spawn("damage_indicator", hit.Position, 0.1, 0.1, 0.1, 3, 0.1, true);
+            Sound.PlayTo(Player.Self, "entity.arrow.hit_player", 0.5f, 1.5f, SoundSource.Player);
+            hit.Entity.Damage(BulletDamage, "gun:bullet", Player.Self);
+        }
+        if (hit.IsBlock) {
+            Particle.Spawn("smoke", hit.Position, 0.05, 0.05, 0.05, 6, 0.02, true);
+            Sound.Play("block.stone.hit", hit.Position, 1, 1.4f, SoundSource.Block);
+        }
+        // The tracer runs from the end of the shot back to the shooter
+        if (hit.Hit) Execute.Positioned(hit.Position).Sub("facing entity @s eyes").Run(() => { Tracer(); });
+        else Exec.Run($"anchored eyes positioned ^ ^ ^{Range - 2} facing entity @s eyes", () => { Tracer(); });
+        ShowAmmo();
+    }
+
+    public void ShowAmmo() {
+        Player.Self.ActionBar(new Text($"{Ammo}") { Color = Color.Gold, Bold = true }, $" / {Magazine}   Kills: {Kills}");
+    }
+}
+
+static void Tracer() {
+    if (m.Check("entity @s[distance=..3]")) return;
+    Particle.Spawn("crit", Position.Here, 1, 0, true);
+    Exec.Run("positioned ^ ^ ^2.5", () => { Tracer(); });
+}
+
+[OnFirstJoin] static void Kit(Player p) {
+    var s = Entities.Self<Shooter>();
+    s.Ammo = Magazine;
+    s.Trigger = 0; s.Gap = 0; s.Reloading = 0; s.Sneaking = 0; s.LastHit = 0; s.Kills = 0;
+    m.GiveObject(rifle.Clone(), p);
+}
+[OnTrigger("gun")] static void Another(Player p) { m.GiveObject(rifle.Clone(), p); }
+
+[OnRightClickObject(nameof(rifle))] static void Pull(Player p) { Entities.Self<Shooter>().Pull(); }
+[OnStat("minecraft.custom:minecraft.sneak_time")] static void Sneak(Player p) { Entities.Self<Shooter>().Sneaking = 3; }
+
+[OnKill] static void Killed(Player p) {
+    var s = Entities.Self<Shooter>();
+    if (s.LastHit <= 0) return;
+    s.Kills++;
+    Sound.PlayTo(p, "entity.experience_orb.pickup", 1, 0.8f, SoundSource.Player);
+    s.ShowAmmo();
+}
+
+[Tick] static void Update() {
+    foreach (var s in Entities.All<Shooter>("gamemode=!spectator", at: true)) s.Update();
+}

@@ -1,0 +1,71 @@
+// A TNT launcher on a carrot on a stick: the shell flies in an arc and explodes when it touches a block or an entity.
+//   right-click: fire (twice a second)    /trigger launcher: another launcher
+use PlayerLib;
+use ItemLib;
+use EntityLib;
+use DisplayLib;
+use RayLib;
+use SoundLib;
+use ParticleLib;
+use TimeLib;
+use TuiLib;
+
+const int ShellSpeed = 2;      // blocks per tick
+const int ShellLife = 200;     // ticks; then it explodes in the air
+const int LauncherGap = 10;    // ticks between shots
+
+static Item launcher = new Item("carrot_on_a_stick") {
+    Name = "MC# TNT Launcher", Lore = "Right-click: fire", Unbreakable = true, Glint = true
+};
+
+[Entity("minecraft:tnt")]
+public partial class LitTnt : EntityObject { }
+
+[Entity("minecraft:block_display", "gun.shell")]
+public partial class Shell : EntityObject {
+    [Score] public int Age;
+    [Score] public int Shooter;    // Player.Id: the shell flies through the player who fired it
+
+    public void Fly() {
+        Age++;
+        Player.ById(Shooter).AddTag("gun.shooter");
+        // The ray covers exactly the way of this tick, so a fast shell cannot skip a thin wall or a small mob
+        RayHit hit = Ray.Cast(Entities.Self<Shell>(), ShellSpeed, "tag=!gun.shooter");
+        Player.All.RemoveTag("gun.shooter");
+
+        if (hit.IsEntity) { Explode(hit.Position); return; }
+        if (hit.IsBlock) { Explode(hit.Front); return; }
+        if (Age >= ShellLife) { Explode(Position.Here); return; }
+        Particle.Spawn("smoke", Position.Here, 0.05, 0.05, 0.05, 2, 0.01, true);
+        asm tp @s ^ ^ ^2 ~ ~;                                             // asm: Teleport has no rotation. 2 = ShellSpeed
+        asm execute if entity @s[x_rotation=..88] at @s run tp @s ~ ~ ~ ~ ~1;   // asm: the same; gravity: the nose drops
+    }
+
+    [Inline] void Explode(Position pos) {
+        // fuse: 1.20.3+, Fuse: before
+        Entities.Spawn<LitTnt>(pos, "{fuse:0s,Fuse:0s}");
+        Kill();
+    }
+}
+
+[OnFirstJoin] static void LauncherKit(Player p) { m.GiveObject(launcher.Clone(), p); }
+[OnTrigger("launcher")] static void AnotherLauncher(Player p) { m.GiveObject(launcher.Clone(), p); }
+
+[OnRightClickObject(nameof(launcher))] static void Launch(Player p) {
+    if (!Cooldown.Ready(p, "launcher")) return;
+    Cooldown.Start(p, "launcher", LauncherGap);
+    Sound.Play("entity.firework_rocket.launch", Position.Here, 2, 0.6f, SoundSource.Player);
+    int id = p.Id;
+    // block_state: "id" on the newest versions, "Name" before
+    Exec.Run("anchored eyes positioned ^ ^ ^", () => {
+        var s = Entities.Spawn<Shell>(Position.Here, "{block_state:{Name:\"minecraft:tnt\",id:\"minecraft:tnt\"},teleport_duration:1,transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[0.5f,0.5f,0.5f],translation:[-0.25f,-0.25f,-0.25f]}}");
+        s.Age = 0;
+        s.Shooter = id;
+        // As without At: the position and the look direction stay those of the player
+        Execute.As(s).Run(() => { asm tp @s ~ ~ ~ ~ ~; });                // asm: Teleport has no rotation
+    });
+}
+
+[Tick] static void UpdateShells() {
+    foreach (var s in Entities.All<Shell>("", at: true)) s.Fly();
+}
