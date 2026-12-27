@@ -1,0 +1,33 @@
+// Player.ById with a [Score] field of the entity that runs the method: the field of that entity, not of the players compared.
+// @mc 1.20.1-26.4.1
+// @ticks 4
+// @do 0 join Steve
+// @do 0 join Alex
+use PlayerLib;
+use EntityLib;
+
+[Entity("minecraft:marker", "test.shell")]
+public partial class Shell : EntityObject {
+    [Score] public int Shooter;
+
+    public void Report() {
+        Player.ById(Shooter).SendMessage("field");
+        Player.ById(Shooter + 1).SendMessage("expression");
+        int copy = Shooter;
+        Player.ById(copy).SendMessage("local");
+    }
+}
+
+static int ticks;
+
+[Tick] static void Update() {
+    ticks++;
+    if (ticks != 2) return;
+    int steve = Player.Named("Steve").Id;
+    int alex = Player.Named("Alex").Id;
+    m.Console.WriteLine($"steve={steve} alex={alex}");
+    var s = Entities.Spawn<Shell>(new Position(0, 64, 0));
+    s.Shooter = steve;
+    s.Report();
+    Player.ById(s.Shooter).SendMessage("field of a reference");
+}

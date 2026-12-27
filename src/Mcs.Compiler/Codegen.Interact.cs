@@ -101,8 +101,10 @@ public sealed partial class Codegen
         {
             IaNeedPid();
             var idv = EvalNum(args[0].Expression, VK.Int);
+            string id = Holder(idv);
+            if (id.StartsWith("@s")) id = ToTemp(idv);      // a [Score] field of this entity: @s is the player after "as @a"
             Emit($"tag @e[tag={c}] remove {c}");
-            Emit($"execute as @a if score @s {IaPidObj} = {Holder(idv)} run tag @s add {c}");
+            Emit($"execute as @a if score @s {IaPidObj} = {id} run tag @s add {c}");
             return new RefVar($"@a[tag={c},limit=1]") { Tag = c, Type = t };
         }
 

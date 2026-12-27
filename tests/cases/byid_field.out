@@ -1,0 +1,39 @@
+=== format 15 ===
+[t0] * join Alex
+[t0] * join Steve
+[t2] steve=1 alex=2
+[t2] > summon minecraft:marker 0 64 0 {Tags:["test.shell","mcs.byid_field.r3","mcs.byid_field.owned"]}
+[t2] to Steve: field
+[t2] to Alex: expression
+[t2] to Steve: local
+[t2] to Steve: field of a reference
+=== format 48 ===
+[t0] * join Alex
+[t0] * join Steve
+[t2] steve=1 alex=2
+[t2] > summon minecraft:marker 0 64 0 {Tags:["test.shell","mcs.byid_field.r3","mcs.byid_field.owned"]}
+[t2] to Steve: field
+[t2] to Alex: expression
+[t2] to Steve: local
+[t2] to Steve: field of a reference
+=== format 88 ===
+[t0] * join Alex
+[t0] * join Steve
+[t0] > forceload add ~ ~
+[t2] steve=1 alex=2
+[t2] > summon minecraft:marker 0 64 0 {Tags:["test.shell","mcs.byid_field.r3","mcs.byid_field.owned"]}
+[t2] to Steve: field
+[t2] to Alex: expression
+[t2] to Steve: local
+[t2] to Steve: field of a reference
+=== format 101 ===
+[t0] * join Alex
+[t0] * join Steve
+[t0] [mcsRuntimeServices] Warn: There is not MC# Runtime Server Mod. Performance may be reduced, but there are no issues with the datapack.
+[t0] > forceload add ~ ~
+[t2] steve=1 alex=2
+[t2] > summon minecraft:marker 0 64 0 {Tags:["test.shell","mcs.byid_field.r3","mcs.byid_field.owned"]}
+[t2] to Steve: field
+[t2] to Alex: expression
+[t2] to Steve: local
+[t2] to Steve: field of a reference
