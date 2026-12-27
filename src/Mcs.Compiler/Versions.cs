@@ -21,6 +21,14 @@ public sealed record TargetProfile(McVersion First, McVersion Last)
     public string FunctionDir => Format >= 45 ? "function" : "functions";
     /// Attribute IDs: minecraft:generic.max_health (≤1.21.1) → minecraft:max_health (1.21.2+)
     public string AttributePrefix => Format >= 57 ? "" : "generic.";
+    /// Recipe ingredients: {"item": id} / {"tag": id} → "id" / "#id" (1.21.2+)
+    public bool PlainIngredients => Format >= 57;
+    /// Entity predicates: {"type": id} → {"minecraft:entity_type": id} (26.2+)
+    public bool NewEntityPredicates => Format >= 107;
+    /// Loot tables and advancement conditions: "conditions" / "functions" lists → "condition" / "modifier" with "type" (26.3+)
+    public bool NewLootFormat => Format >= 121;
+    /// Blast furnaces and smokers cook at double speed: "cookingtime" is the time in a normal furnace (26.3+), not in them
+    public bool CookingSpeed => Format >= 121;
     /// Function macros ($(var)) — 1.20.2+
     public bool Macros => Format >= 18;
     /// Spawn chunks were removed in 1.21.9, so the world spawn marker chunk must be force-loaded
@@ -61,10 +69,10 @@ public sealed record TargetProfile(McVersion First, McVersion Last)
 /// <summary>The MC# language version this compiler implements (docs/ko/spec.md). The single source of truth.</summary>
 public static class Language
 {
-    public const int Major = 3, Minor = 8;
+    public const int Major = 3, Minor = 9;
     public static string Version => $"{Major}.{Minor}";
     /// #if symbols: MCS_<major>_<minor>_OR_GREATER for every language version up to this one
-    public static IEnumerable<string> Symbols => new[] { "MCS_1_0_OR_GREATER", "MCS_2_0_OR_GREATER", "MCS_3_0_OR_GREATER", "MCS_3_1_OR_GREATER", "MCS_3_2_OR_GREATER", "MCS_3_3_OR_GREATER", "MCS_3_4_OR_GREATER", "MCS_3_5_OR_GREATER", "MCS_3_6_OR_GREATER", "MCS_3_7_OR_GREATER", "MCS_3_8_OR_GREATER" };
+    public static IEnumerable<string> Symbols => new[] { "MCS_1_0_OR_GREATER", "MCS_2_0_OR_GREATER", "MCS_3_0_OR_GREATER", "MCS_3_1_OR_GREATER", "MCS_3_2_OR_GREATER", "MCS_3_3_OR_GREATER", "MCS_3_4_OR_GREATER", "MCS_3_5_OR_GREATER", "MCS_3_6_OR_GREATER", "MCS_3_7_OR_GREATER", "MCS_3_8_OR_GREATER", "MCS_3_9_OR_GREATER" };
 
     /// "language" in mcs.json / --language: the version a project needs. Newer than this compiler is an error.
     public static void Require(string spec)

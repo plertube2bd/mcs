@@ -134,6 +134,10 @@ public static class Prelude
             [System.AttributeUsage(System.AttributeTargets.Method)]
             public sealed class OnRightClickObjectAttribute : System.Attribute { public OnRightClickObjectAttribute(string field) { } }
 
+            /// A player got this advancement (a static Advancement field, AdvancementLib): [OnAdvancement(nameof(firstBlood))].
+            [System.AttributeUsage(System.AttributeTargets.Method)]
+            public sealed class OnAdvancementAttribute : System.Attribute { public OnAdvancementAttribute(string field) { } }
+
             /// A statistic of a player went up, e.g. "minecraft.custom:minecraft.jump" or "minecraft.mined:minecraft.stone".
             [System.AttributeUsage(System.AttributeTargets.Method)]
             public sealed class OnStatAttribute : System.Attribute { public OnStatAttribute(string criterion) { } }
@@ -1257,6 +1261,162 @@ public static class Prelude
                 public bool Glint { set { } }
                 [MCS.Intrinsic("obj.clone")] public Item Clone() => null;
                 [MCS.Intrinsic("obj.dispose")] public void Dispose() { }
+            }
+        }
+
+        namespace RecipeLib
+        {
+            /// A recipe of the datapack, described in a static field: static Recipe torch = Recipe.Shaped("torch", "C", "S").Key('C', "coal").Key('S', "stick").Count(4);
+            /// result: an item ID, or an Item object (1.20.5+). Ingredients are item IDs ("stick") or tags ("#planks"); the game does not
+            /// look at their components. The recipe's ID is <namespace>:<field_name>.
+            public sealed class Recipe
+            {
+                /// Crafting with a shape: 1 to 3 rows of 1 to 3 symbols. A space is an empty slot; every other symbol needs a Key().
+                [MCS.Intrinsic("rcp.shaped")] public static Recipe Shaped(object result, params string[] rows) => null;
+                /// Crafting without a shape: 1 to 9 ingredients.
+                [MCS.Intrinsic("rcp.shapeless")] public static Recipe Shapeless(object result, params string[] ingredients) => null;
+                /// Furnace. xp per item.
+                [MCS.Intrinsic("rcp.smelting")] public static Recipe Smelt(object result, string ingredient, [MCS.Const] float xp = 0, [MCS.Const] int ticks = 200) => null;
+                /// Blast furnace. ticks: the time it takes there.
+                [MCS.Intrinsic("rcp.blasting")] public static Recipe Blast(object result, string ingredient, [MCS.Const] float xp = 0, [MCS.Const] int ticks = 100) => null;
+                /// Smoker. ticks: the time it takes there.
+                [MCS.Intrinsic("rcp.smoking")] public static Recipe Smoke(object result, string ingredient, [MCS.Const] float xp = 0, [MCS.Const] int ticks = 100) => null;
+                [MCS.Intrinsic("rcp.campfire_cooking")] public static Recipe Campfire(object result, string ingredient, [MCS.Const] float xp = 0, [MCS.Const] int ticks = 600) => null;
+                [MCS.Intrinsic("rcp.stonecutting")] public static Recipe Stonecut(object result, string ingredient) => null;
+                /// Smithing table: item becomes result (it keeps its enchantments and other components).
+                [MCS.Intrinsic("rcp.smithing_transform")] public static Recipe Smith(object result, string template, string item, string addition) => null;
+
+                /// What a symbol of Shaped stands for: one item or tag, or any of several items.
+                [MCS.Intrinsic("rcp.key")] public Recipe Key([MCS.Const] char symbol, params string[] anyOf) => this;
+                /// One more ingredient of Shapeless: any of these items.
+                [MCS.Intrinsic("rcp.add")] public Recipe Add(params string[] anyOf) => this;
+                /// How many items it makes (1 by default; not for cooking).
+                [MCS.Intrinsic("rcp.count")] public Recipe Count([MCS.Const] int n) => this;
+                /// Recipes of the same group are one entry in the recipe book.
+                [MCS.Intrinsic("rcp.group")] public Recipe Group(string name) => this;
+
+                /// Shows it in the players' recipe book (/recipe give).
+                [MCS.Intrinsic("rcp.give")] public void Give(PlayerLib.Player to) { }
+                [MCS.Intrinsic("rcp.take")] public void Take(PlayerLib.Player from) { }
+            }
+        }
+
+        namespace LootLib
+        {
+            /// A loot table of the datapack, described in a static field: static LootTable prize = new LootTable().Add("diamond").Add("bread", weight: 5, min: 1, max: 3);
+            /// Every pool is drawn on its own; each roll of a pool picks one of its entries (more often with more weight).
+            public sealed class LootTable
+            {
+                /// replaces: the vanilla loot table this one takes the place of ("entities/zombie", "chests/simple_dungeon", "blocks/dirt").
+                [MCS.Intrinsic("loot.new")] public LootTable(string replaces = null) { }
+                /// Starts a pool that is drawn this many times. Entries before the first Pool() are in a pool that is drawn once.
+                [MCS.Intrinsic("loot.pool")] public LootTable Pool([MCS.Const] int min = 1, [MCS.Const] int max = 1) => this;
+                /// An item ID or an Item object, min to max of it (without max: exactly min).
+                [MCS.Intrinsic("loot.add")] public LootTable Add(object item, [MCS.Const] int weight = 1, [MCS.Const] int min = 1, [MCS.Const] int max = 1) => this;
+                /// The items of another loot table (a LootTable field, or an ID such as "chests/simple_dungeon").
+                [MCS.Intrinsic("loot.addtable")] public LootTable AddTable(object table, [MCS.Const] int weight = 1) => this;
+                /// An entry that gives nothing.
+                [MCS.Intrinsic("loot.nothing")] public LootTable Nothing([MCS.Const] int weight = 1) => this;
+                /// The chance (0 to 1) of the pool or entry before it. An entry that fails is left out of the draw.
+                [MCS.Intrinsic("loot.chance")] public LootTable Chance([MCS.Const] float chance) => this;
+                /// The pool or entry before it only counts when a player killed the entity (tables that replace an entity's).
+                [MCS.Intrinsic("loot.byplayer")] public LootTable KilledByPlayer() => this;
+
+                /// Draws once for each player and gives them the items.
+                [MCS.Intrinsic("loot.give")] public void Give(PlayerLib.Player to) { }
+                /// Drops the items at a position.
+                [MCS.Intrinsic("loot.drop")] public void Drop(MCS.Position pos) { }
+                /// Puts the items into the container at a position (a chest, a barrel).
+                [MCS.Intrinsic("loot.fill")] public void Fill(MCS.Position container) { }
+            }
+        }
+
+        namespace AdvancementLib
+        {
+            public enum Frame { Task, Goal, Challenge }
+
+            /// An advancement of the datapack, described in a static field:
+            /// static Advancement rich = new Advancement("Rich", "Get a diamond", "diamond") { Parent = start, Frame = Frame.Goal }.Has("diamond");
+            /// Without a condition (Has, Kills, Crafts, Always) only Grant() gives it. [OnAdvancement(nameof(rich))] runs code when a player gets it.
+            public sealed class Advancement
+            {
+                /// icon: an item ID or an Item object.
+                [MCS.Intrinsic("adv.new")] public Advancement(string title, string description, object icon) { }
+                /// The advancement it follows (an Advancement field, or an ID such as "story/root"). Without one it starts a tab of its own.
+                public object Parent { set { } }
+                public Frame Frame { set { } }
+                /// Not shown until the player has it.
+                public bool Hidden { set { } }
+                /// The pop-up in the corner (on by default).
+                public bool Toast { set { } }
+                /// The chat message (on by default).
+                public bool Announce { set { } }
+                /// The background of the tab, for an advancement without a Parent: a texture such as "block/bricks".
+                public string Background { set { } }
+                /// Experience points as a reward.
+                public int Xp { set { } }
+                /// Items as a reward.
+                public LootLib.LootTable Loot { set { } }
+                /// A recipe as a reward (shown in the recipe book).
+                public RecipeLib.Recipe Unlocks { set { } }
+
+                /// The player has one of these items ("diamond" or a tag "#logs") in the inventory.
+                [MCS.Intrinsic("adv.has")] public Advancement Has(params string[] anyOf) => this;
+                /// The player kills one of these entities ("zombie"); without a name, any.
+                [MCS.Intrinsic("adv.kills")] public Advancement Kills(params string[] anyOf) => this;
+                /// The player crafts with this recipe (crafting table or smithing table).
+                [MCS.Intrinsic("adv.crafts")] public Advancement Crafts(RecipeLib.Recipe recipe) => this;
+                /// Every player gets it at once (for the root of a tab).
+                [MCS.Intrinsic("adv.always")] public Advancement Always() => this;
+                /// One of the conditions is enough (otherwise all of them are needed).
+                [MCS.Intrinsic("adv.any")] public Advancement Any() => this;
+
+                [MCS.Intrinsic("adv.grant")] public void Grant(PlayerLib.Player to) { }
+                [MCS.Intrinsic("adv.revoke")] public void Revoke(PlayerLib.Player from) { }
+                /// Does the player (one of the players) have it?
+                [MCS.Intrinsic("adv.done")] public bool IsDoneBy(PlayerLib.Player player) => false;
+            }
+        }
+
+        namespace TestLib
+        {
+            /// A test: a static method without parameters that "mcs test" runs in the simulator. Each test gets a new world with the
+            /// datapack loaded (Main and [Load] have run). Wait() works; other builds leave the method out.
+            [System.AttributeUsage(System.AttributeTargets.Method)]
+            public sealed class TestAttribute : System.Attribute
+            {
+                /// Ticks to go on after the start, for timers and other things that happen later. (A Wait() in the test itself needs no Ticks.)
+                public int Ticks { get; set; }
+            }
+
+            /// Checks for [Test] methods and the methods they call. A test fails when one of its checks does; the rest of it still runs.
+            /// Outside of "mcs test" they are no commands at all (the arguments are not computed either).
+            public static class Assert
+            {
+                [MCS.Intrinsic("assert.true")] public static void True(bool condition, string message = null) { }
+                [MCS.Intrinsic("assert.false")] public static void False(bool condition, string message = null) { }
+                [MCS.Intrinsic("assert.equal")] public static void Equal(int expected, int actual, string message = null) { }
+                [MCS.Intrinsic("assert.equal")] public static void Equal(bool expected, bool actual, string message = null) { }
+                [MCS.Intrinsic("assert.equal")] public static void Equal(float expected, float actual, string message = null) { }
+                [MCS.Intrinsic("assert.equal")] public static void Equal(double expected, double actual, string message = null) { }
+                [MCS.Intrinsic("assert.equal")] public static void Equal(System.Enum expected, System.Enum actual, string message = null) { }
+                [MCS.Intrinsic("assert.equal")] public static void Equal(MCS.NString expected, MCS.NString actual, string message = null) { }
+                [MCS.Intrinsic("assert.notequal")] public static void NotEqual(int unexpected, int actual, string message = null) { }
+                [MCS.Intrinsic("assert.notequal")] public static void NotEqual(bool unexpected, bool actual, string message = null) { }
+                [MCS.Intrinsic("assert.notequal")] public static void NotEqual(float unexpected, float actual, string message = null) { }
+                [MCS.Intrinsic("assert.notequal")] public static void NotEqual(double unexpected, double actual, string message = null) { }
+                [MCS.Intrinsic("assert.notequal")] public static void NotEqual(System.Enum unexpected, System.Enum actual, string message = null) { }
+                [MCS.Intrinsic("assert.notequal")] public static void NotEqual(MCS.NString unexpected, MCS.NString actual, string message = null) { }
+                /// Fails always: for code that must not run.
+                [MCS.Intrinsic("assert.fail")] public static void Fail(string message) { }
+            }
+
+            /// The simulator, from a test.
+            public static class Sim
+            {
+                /// A scripted player action, as in mcs run --do: "join Steve", "die Steve", "use Steve carrot_on_a_stick", "trigger Steve shop set 2".
+                /// It happens at once; events ([OnJoin], [OnDeath] …) see it in the next tick, so Wait() before checking.
+                [MCS.Intrinsic("sim.do")] public static void Do(string action) { }
             }
         }
 

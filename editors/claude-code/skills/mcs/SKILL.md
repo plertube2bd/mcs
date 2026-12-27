@@ -51,6 +51,7 @@ Existing asm in a file is not a style to copy. Do not rewrite it unasked either.
 | ray loops, `^ ^ ^1` | `RayHit hit = Ray.Cast(p, 40)` → `hit.Entity`, `hit.Block`, `hit.Front` | RayLib |
 | looking at / pressing objects | `Interactable.Spawn(pos, onHover: …, onPress: …)` | InteractLib |
 | "is a player in this area" | `Zone.Box("vault", a, b, onEnter: …, onLeave: …)` | ZoneLib |
+| recipe, loot table and advancement files | static fields: `Recipe.Shaped("torch", "C", "S").Key('C', "coal").Key('S', "stick")`, `new LootTable().Add("diamond").Chance(0.5f)`, `new Advancement(title, text, icon) { Parent = root }.Has("diamond")`; `prize.Give(p)`, `adv.Grant(p)`, `[OnAdvancement(nameof(adv))]` | RecipeLib, LootLib, AdvancementLib |
 | `schedule`, tick counters | `Wait(20)`, `Timer.After` / `Every` / `Cancel`, `Cooldown.Ready` / `Start`, `Tween.Start` | TimeLib |
 | `function`, `function … with storage` | a method call with parameters; other packs: `[External("ns:f")]`, `m.Call("ns:f")` | |
 | `$(macro)` lines | `/function ns:line {text:"a",n:1}` from outside: `[Macro] static void Line(NString text, int n)`; inside, run-time values work in most APIs, `new Position(x, y, z)` and `asm $"… {x} …"` | |
@@ -74,7 +75,7 @@ Existing asm in a file is not a style to copy. Do not rewrite it unasked either.
 | `posteffect` | `PostEffects.Add(p, Effect)` with a `[PostEffect]` method | RenderLib |
 | sine tables, spherical coordinates | `Math.Sin` …, `pos.OffsetSpherical(r, yaw, pitch)` | MathLib, CoordLib |
 
-**asm is right for** what has no API: `title … times`, `rotate @s ~5 ~`, `spreadplayers`, `loot`, `forceload`, `fill … replace #tag` and `fill … keep` / `hollow`, `setblock … destroy`, other attributes, `enchant`, `advancement`, `recipe`, container and ender chest slots, item filters with components (`*[custom_data~…]`). Several such commands in a row go into one `asm { … }` block. Wrap only the command itself: selection, conditions, loops and numbers stay MC# around it.
+**asm is right for** what has no API: `title … times`, `rotate @s ~5 ~`, `spreadplayers`, `loot` with a table of the game, `forceload`, `fill … replace #tag` and `fill … keep` / `hollow`, `setblock … destroy`, other attributes, `enchant`, `advancement` and `recipe` for files that are not fields of the pack, container and ender chest slots, item filters with components (`*[custom_data~…]`). Several such commands in a row go into one `asm { … }` block. Wrap only the command itself: selection, conditions, loops and numbers stay MC# around it.
 
 ## Example
 
@@ -127,4 +128,5 @@ mcs run file.mcs --do "0 join Steve" --ticks 100   # runs it in a simulator
 ```
 
 - Errors name the line and often the fix. A version error (`[1.20.1, …]`) means that a target version lacks something: use `#if MC_1_21_OR_GREATER` or ask whether the range in `mcs.json` may shrink. Do not switch to asm to silence it.
+- Tests that stay: `use TestLib;`, `[Test] static void Caps() { Assert.Equal(20, Cap(35)); }`, `Sim.Do("join Steve"); Wait(2);`, run with `mcs test`. Other builds leave them out.
 - The simulator checks scores, storage, tags, order and timing. It prints world commands (blocks, sounds, effects) but does not check them: say so when that part is untested.

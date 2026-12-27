@@ -90,6 +90,8 @@ public sealed partial class Codegen
             case "ia": result = EmitIa(name, inv); return true;
             case "zone": result = EmitZone(name, inv); return true;
             case "dlg": result = EmitDialog(name, inv); return true;
+            case "rcp" or "loot" or "adv": result = EmitDataObject(name, inv); return true;
+            case "assert" or "sim": result = EmitTestLib(name, inv); return true;
             case "ray": throw new UnsupportedException(inv, "Keep the result of the cast: RayHit hit = Ray.Cast(…);");
             case "timer": result = EmitTimer(name, inv); return true;
             case "coord": result = EmitCoord(name, inv); return true;

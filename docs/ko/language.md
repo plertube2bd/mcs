@@ -478,6 +478,7 @@ use PlayerLib;
 | `[OnTrigger("name")]` | `/trigger name` 실행 — **OP 권한 불필요** | 값 (그냥 `/trigger`면 `1`) |
 | `[OnStat("criterion")]` | 누적 통계 증가. 예: `minecraft.mined:minecraft.stone` | 증가량 |
 | `[OnRightClickObject(nameof(wand))]` | 이 [아이템 오브젝트](libraries.md#itemlib)(또는 복사본)를 들고 우클릭 | 사용 횟수 |
+| `[OnAdvancement(nameof(rich))]` | 팩의 이 [발전 과제](libraries.md#recipelib-lootlib-advancementlib)를 달성 | — |
 
 - **매개변수**는 선택입니다: `Player`(해당 플레이어)와 `int`. 한 이벤트에 메서드를 여러 개 달 수 있고, 소스 순서대로 실행됩니다.
 - **동작 방식:** 틱 함수 하나(`<ns>:__events/tick`)가 이벤트 objective(`<ns>.ev.*`, load 시 생성)를 확인해 `execute as @a[scores={…=1..}] at @s`로 핸들러를 실행하고 카운터를 초기화합니다. 이벤트는 같은 틱 안에 감지됩니다.

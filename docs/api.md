@@ -39,6 +39,10 @@ are in the [specification](ko/spec.md).
 - [FontLib](#fontlib)
 - [MathLib](#mathlib)
 - [ItemLib](#itemlib)
+- [RecipeLib](#recipelib)
+- [LootLib](#lootlib)
+- [AdvancementLib](#advancementlib)
+- [TestLib](#testlib)
 - [GuiLib](#guilib)
 - [Core — always available (`m.*`)](#core--always-available-m)
 - [CoordLib](#coordlib)
@@ -86,6 +90,8 @@ are in the [specification](ko/spec.md).
 /// A player right-clicked while holding this item object (a static Item field):
 /// [OnRightClickObject(nameof(wand))]. The item must be carrot_on_a_stick or warped_fungus_on_a_stick.
 [OnRightClickObject(string field)]
+/// A player got this advancement (a static Advancement field, AdvancementLib): [OnAdvancement(nameof(firstBlood))].
+[OnAdvancement(string field)]
 /// A statistic of a player went up, e.g. "minecraft.custom:minecraft.jump" or "minecraft.mined:minecraft.stone".
 [OnStat(string criterion)]
 /// `/` and `%` in this method or class use Minecraft's own scoreboard division: one command, rounds toward
@@ -1476,6 +1482,184 @@ public sealed class Item
     public bool Glint { set; }
     public Item Clone();
     public void Dispose();
+}
+```
+
+## RecipeLib
+
+Load with `use RecipeLib;`.
+
+### Recipe
+
+```csharp
+/// A recipe of the datapack, described in a static field: static Recipe torch = Recipe.Shaped("torch", "C", "S").Key('C', "coal").Key('S', "stick").Count(4);
+/// result: an item ID, or an Item object (1.20.5+). Ingredients are item IDs ("stick") or tags ("#planks"); the game does not
+/// look at their components. The recipe's ID is <namespace>:<field_name>.
+public sealed class Recipe
+{
+    /// Crafting with a shape: 1 to 3 rows of 1 to 3 symbols. A space is an empty slot; every other symbol needs a Key().
+    public static Recipe Shaped(object result, params string[] rows);
+    /// Crafting without a shape: 1 to 9 ingredients.
+    public static Recipe Shapeless(object result, params string[] ingredients);
+    /// Furnace. xp per item.
+    public static Recipe Smelt(object result, string ingredient, const Milli xp = 0, const int ticks = 200);
+    /// Blast furnace. ticks: the time it takes there.
+    public static Recipe Blast(object result, string ingredient, const Milli xp = 0, const int ticks = 100);
+    /// Smoker. ticks: the time it takes there.
+    public static Recipe Smoke(object result, string ingredient, const Milli xp = 0, const int ticks = 100);
+    public static Recipe Campfire(object result, string ingredient, const Milli xp = 0, const int ticks = 600);
+    public static Recipe Stonecut(object result, string ingredient);
+    /// Smithing table: item becomes result (it keeps its enchantments and other components).
+    public static Recipe Smith(object result, string template, string item, string addition);
+    /// What a symbol of Shaped stands for: one item or tag, or any of several items.
+    public Recipe Key(const char symbol, params string[] anyOf);
+    /// One more ingredient of Shapeless: any of these items.
+    public Recipe Add(params string[] anyOf);
+    /// How many items it makes (1 by default; not for cooking).
+    public Recipe Count(const int n);
+    /// Recipes of the same group are one entry in the recipe book.
+    public Recipe Group(string name);
+    /// Shows it in the players' recipe book (/recipe give).
+    public void Give(PlayerLib.Player to);
+    public void Take(PlayerLib.Player from);
+}
+```
+
+## LootLib
+
+Load with `use LootLib;`.
+
+### LootTable
+
+```csharp
+/// A loot table of the datapack, described in a static field: static LootTable prize = new LootTable().Add("diamond").Add("bread", weight: 5, min: 1, max: 3);
+/// Every pool is drawn on its own; each roll of a pool picks one of its entries (more often with more weight).
+public sealed class LootTable
+{
+    /// replaces: the vanilla loot table this one takes the place of ("entities/zombie", "chests/simple_dungeon", "blocks/dirt").
+    public LootTable(string replaces = null);
+    /// Starts a pool that is drawn this many times. Entries before the first Pool() are in a pool that is drawn once.
+    public LootTable Pool(const int min = 1, const int max = 1);
+    /// An item ID or an Item object, min to max of it (without max: exactly min).
+    public LootTable Add(object item, const int weight = 1, const int min = 1, const int max = 1);
+    /// The items of another loot table (a LootTable field, or an ID such as "chests/simple_dungeon").
+    public LootTable AddTable(object table, const int weight = 1);
+    /// An entry that gives nothing.
+    public LootTable Nothing(const int weight = 1);
+    /// The chance (0 to 1) of the pool or entry before it. An entry that fails is left out of the draw.
+    public LootTable Chance(const Milli chance);
+    /// The pool or entry before it only counts when a player killed the entity (tables that replace an entity's).
+    public LootTable KilledByPlayer();
+    /// Draws once for each player and gives them the items.
+    public void Give(PlayerLib.Player to);
+    /// Drops the items at a position.
+    public void Drop(Position pos);
+    /// Puts the items into the container at a position (a chest, a barrel).
+    public void Fill(Position container);
+}
+```
+
+## AdvancementLib
+
+Load with `use AdvancementLib;`.
+
+### Frame
+
+```csharp
+public enum Frame { Task, Goal, Challenge }
+```
+
+### Advancement
+
+```csharp
+/// An advancement of the datapack, described in a static field:
+/// static Advancement rich = new Advancement("Rich", "Get a diamond", "diamond") { Parent = start, Frame = Frame.Goal }.Has("diamond");
+/// Without a condition (Has, Kills, Crafts, Always) only Grant() gives it. [OnAdvancement(nameof(rich))] runs code when a player gets it.
+public sealed class Advancement
+{
+    /// icon: an item ID or an Item object.
+    public Advancement(string title, string description, object icon);
+    /// The advancement it follows (an Advancement field, or an ID such as "story/root"). Without one it starts a tab of its own.
+    public object Parent { set; }
+    public Frame Frame { set; }
+    /// Not shown until the player has it.
+    public bool Hidden { set; }
+    /// The pop-up in the corner (on by default).
+    public bool Toast { set; }
+    /// The chat message (on by default).
+    public bool Announce { set; }
+    /// The background of the tab, for an advancement without a Parent: a texture such as "block/bricks".
+    public string Background { set; }
+    /// Experience points as a reward.
+    public int Xp { set; }
+    /// Items as a reward.
+    public LootLib.LootTable Loot { set; }
+    /// A recipe as a reward (shown in the recipe book).
+    public RecipeLib.Recipe Unlocks { set; }
+    /// The player has one of these items ("diamond" or a tag "#logs") in the inventory.
+    public Advancement Has(params string[] anyOf);
+    /// The player kills one of these entities ("zombie"); without a name, any.
+    public Advancement Kills(params string[] anyOf);
+    /// The player crafts with this recipe (crafting table or smithing table).
+    public Advancement Crafts(RecipeLib.Recipe recipe);
+    /// Every player gets it at once (for the root of a tab).
+    public Advancement Always();
+    /// One of the conditions is enough (otherwise all of them are needed).
+    public Advancement Any();
+    public void Grant(PlayerLib.Player to);
+    public void Revoke(PlayerLib.Player from);
+    /// Does the player (one of the players) have it?
+    public bool IsDoneBy(PlayerLib.Player player);
+}
+```
+
+## TestLib
+
+Load with `use TestLib;`.
+
+### Attributes
+
+```csharp
+/// A test: a static method without parameters that "mcs test" runs in the simulator. Each test gets a new world with the
+/// datapack loaded (Main and [Load] have run). Wait() works; other builds leave the method out.
+[Test(Ticks = …)]
+```
+
+### Assert
+
+```csharp
+/// Checks for [Test] methods and the methods they call. A test fails when one of its checks does; the rest of it still runs.
+/// Outside of "mcs test" they are no commands at all (the arguments are not computed either).
+public static class Assert
+{
+    public static void True(bool condition, string message = null);
+    public static void False(bool condition, string message = null);
+    public static void Equal(int expected, int actual, string message = null);
+    public static void Equal(bool expected, bool actual, string message = null);
+    public static void Equal(Milli expected, Milli actual, string message = null);
+    public static void Equal(Q16 expected, Q16 actual, string message = null);
+    public static void Equal(System.Enum expected, System.Enum actual, string message = null);
+    public static void Equal(NString expected, NString actual, string message = null);
+    public static void NotEqual(int unexpected, int actual, string message = null);
+    public static void NotEqual(bool unexpected, bool actual, string message = null);
+    public static void NotEqual(Milli unexpected, Milli actual, string message = null);
+    public static void NotEqual(Q16 unexpected, Q16 actual, string message = null);
+    public static void NotEqual(System.Enum unexpected, System.Enum actual, string message = null);
+    public static void NotEqual(NString unexpected, NString actual, string message = null);
+    /// Fails always: for code that must not run.
+    public static void Fail(string message);
+}
+```
+
+### Sim
+
+```csharp
+/// The simulator, from a test.
+public static class Sim
+{
+    /// A scripted player action, as in mcs run --do: "join Steve", "die Steve", "use Steve carrot_on_a_stick", "trigger Steve shop set 2".
+    /// It happens at once; events ([OnJoin], [OnDeath] …) see it in the next tick, so Wait() before checking.
+    public static void Do(string action);
 }
 ```
 

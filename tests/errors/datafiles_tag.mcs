@@ -1,0 +1,6 @@
+// @mc 1.21.4
+use RecipeLib;
+// @error A tag has to be the only choice (Minecraft 1.21.2+)
+static Recipe r = Recipe.Shapeless("torch").Add("#logs", "stick");
+// @error The game compares only the type of an ingredient
+static Recipe s = Recipe.Shapeless("torch", "stick[damage=1]");

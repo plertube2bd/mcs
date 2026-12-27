@@ -1,0 +1,59 @@
+// @mc 1.20.4
+use PlayerLib;
+use RecipeLib;
+use LootLib;
+use AdvancementLib;
+use ItemLib;
+
+static Item blade = new Item("diamond_sword") { Name = "Blade" };
+// @error A recipe can make an Item object only on Minecraft 1.20.5+
+static Recipe r1 = Recipe.Shapeless(blade, "stick");
+// @error What is 'S'? Add .Key('S', "item").
+static Recipe r2 = Recipe.Shaped("torch", "C", "S").Key('C', "coal");
+// @error 'X' has a Key() but is not in the shape.
+static Recipe r3 = Recipe.Shaped("torch", "C").Key('C', "coal").Key('X', "stick");
+// @error All rows must have the same length
+static Recipe r4 = Recipe.Shaped("torch", "CC", "C").Key('C', "coal");
+// @error Unknown item ID 'coall'.
+static Recipe r5 = Recipe.Shapeless("torch", "coall");
+// @error Cooking makes one item at a time
+static Recipe r6 = Recipe.Smelt("iron_ingot", "raw_iron").Count(2);
+// @error A shapeless recipe has 1 to 9 ingredients.
+static Recipe r7 = Recipe.Shapeless("torch");
+// @error A Recipe is a static field with a value
+static Recipe r8;
+// @error Describe the Recipe here
+static Recipe r9 = r2;
+// @error This pool is empty
+static LootTable l1 = new LootTable().Pool(2);
+// @error chance must be 0 to 1.
+static LootTable l2 = new LootTable().Add("stick").Chance(2);
+// @error A loot table cannot contain itself.
+static LootTable l3 = new LootTable().AddTable(l3);
+// @error This belongs to the pool or the entry before it
+static LootTable l4 = new LootTable().Chance(0.5f).Add("stick");
+// @error max must not be less than min.
+static LootTable l5 = new LootTable().Add("stick", min: 5, max: 2);
+// @error These advancements are each other's Parent
+static Advancement a1 = new Advancement("a", "b", "stick") { Parent = a2 };
+static Advancement a2 = new Advancement("a", "b", "stick") { Parent = a1 };
+// @error Only an advancement without a Parent has a Background
+static Advancement a3 = new Advancement("a", "b", "stick") { Parent = "story/root", Background = "block/stone" };
+// @error The game reports only crafting and smithing recipes
+static Advancement a4 = new Advancement("a", "b", "stick").Crafts(smelt);
+static Recipe smelt = Recipe.Smelt("iron_ingot", "raw_iron");
+// @error Unknown entity ID 'zombi'.
+static Advancement a5 = new Advancement("a", "b", "stick").Kills("zombi");
+// @error would be the same file
+static class Other { public static Recipe smelt = Recipe.Smelt("iron_ingot", "raw_iron"); }
+
+// @error No static Advancement field named 'nope'
+[OnAdvancement("nope")] static void H() { }
+
+public static void Main()
+{
+    // @error A Recipe is described in a static field, not in a method
+    Recipe x = Recipe.Shapeless("torch", "coal");
+    // @error An Advancement is described in a static field, not in a method
+    a5.Has("stick");
+}

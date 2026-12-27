@@ -30,6 +30,10 @@ MC# ships with built-in libraries. All of them compile into the datapack itself,
 | **DialogLib** | `use DialogLib;` | `Dialog` (windows with buttons, check boxes, sliders, choices and text fields wired to MC# methods; Minecraft 1.21.6+) |
 | **RayLib** | `use RayLib;` | `Ray.Cast` / `Ray.Block`: the first block or entity on a line of sight, with its position |
 | **TimeLib** | `use TimeLib;` | `Timer.After` / `Every` / `Cancel`, `Cooldown` (per-player countdowns), `Tween` (a number over time) |
+| **RecipeLib** | `use RecipeLib;` | `Recipe`: crafting, cooking, stonecutting and smithing recipes in code |
+| **LootLib** | `use LootLib;` | `LootTable`: random items for players, chests and mobs |
+| **AdvancementLib** | `use AdvancementLib;` | `Advancement` (conditions, rewards, `Grant`), `[OnAdvancement]` |
+| **TestLib** | `use TestLib;` | `[Test]`, `Assert`, `Sim.Do` for `mcs test` |
 
 ### IDs are checked per version
 
@@ -1195,6 +1199,98 @@ Tween.Start(o, 700, 1150, 6, Ease.Out,
 - **Tween values are integers.** For decimals, scale them (the example uses thousandths: `700` is `0.7`). The difference between `from` and `to` may be up to ±2,000,000. For a display transformation, `Animate(ticks)` lets the client interpolate and costs nothing per tick; use `Tween` for scores and other values. Starting the same `Tween.Start` call again on the same target restarts it. `ticks` and `ease` must be constants.
 - **Cost:** `Timer` uses `schedule`, so it costs nothing while waiting. `Cooldown` and `Tween` tick functions run **only while a cooldown or tween is active**: a cooldown costs 2 commands per tick for each name in use; a tween costs 2 commands per tick for each `Tween.Start` call site plus about 15 for each running tween step.
 - **Versions:** 1.20.1 and above (runtime `Timer.After` ticks: 1.20.2+).
+
+---
+
+## RecipeLib, LootLib, AdvancementLib
+
+Recipes, loot tables and advancements as **static fields**. The compiler writes the JSON file for every version you target (the format changed in 1.20.5, 1.21.2, 26.2 and 26.3, among others) and checks the IDs in it.
+
+```csharp
+use RecipeLib;
+use LootLib;
+use AdvancementLib;
+use PlayerLib;
+
+static Recipe hammer = Recipe.Shaped("iron_pickaxe", "III", " S ").Key('I', "iron_ingot", "gold_ingot").Key('S', "stick");
+static Recipe torches = Recipe.Shapeless("torch", "coal", "#planks").Count(8);
+static Recipe leather = Recipe.Smoke("leather", "rotten_flesh", xp: 0.35f);
+
+static LootTable prize = new LootTable()
+    .Add("diamond").Chance(0.5f)                          // in the draw only half of the time
+    .Add("bread", weight: 5, min: 1, max: 3)
+    .Pool(2).Add("stick").Nothing();                      // drawn twice more, on its own
+
+static Advancement start = new Advancement("My pack", "Welcome", "map") { Background = "block/bricks", Toast = false, Announce = false }.Always();
+static Advancement rich = new Advancement("Rich", "Get a diamond", "diamond") { Parent = start, Frame = Frame.Goal, Loot = prize }.Has("diamond");
+static Advancement secret = new Advancement("Secret", "?", "ender_eye") { Parent = rich, Hidden = true };
+
+[OnAdvancement(nameof(rich))] static void Rich(Player p) { p.SendMessage("Well done"); }
+
+[OnTrigger("prize")] static void Prize(Player p)
+{
+    prize.Give(p);                                        // also Drop(position), Fill(chest position)
+    if (!secret.IsDoneBy(p)) secret.Grant(p);
+}
+```
+
+- **Names:** the file is `<namespace>:<field_name>` in snake case: `bladeRecipe` is `mypack:blade_recipe`. Everything about it stands in the field's initializer and is constant.
+- **Recipes:** `Shaped`, `Shapeless`, `Smelt`, `Blast`, `Smoke`, `Campfire`, `Stonecut`, `Smith`. Ingredients are item IDs or tags (`"#planks"`), several of them mean "any of these"; from 1.21.2 on a tag has to stand alone. The game compares only the type of an ingredient, not its components. `Give` / `Take` change the recipe book.
+- **Results, loot and icons** can also be [Item objects](#itemlib): `Recipe.Shapeless(wand, "stick", "diamond")`. As a recipe's result that needs 1.20.5+.
+- **Loot tables:** every `Pool` is drawn on its own and picks one entry per roll. `Chance` and `KilledByPlayer` belong to the pool or entry before them. `AddTable` puts another table in. `new LootTable("entities/zombie")` **replaces** that vanilla table.
+- **Advancements:** conditions are `Has`, `Kills`, `Crafts` and `Always`; all of them are needed, or one with `.Any()`. Without a condition only `Grant` gives it. Rewards: `Xp`, `Loot`, `Unlocks` (a recipe).
+- **`[OnAdvancement(nameof(field))]`** runs when a player gets the advancement, as that player.
+- **Simulator:** `Grant`, `Revoke`, `IsDoneBy` and `[OnAdvancement]` work. Conditions, crafting and drawing loot need the game.
+
+---
+
+## TestLib
+
+Tests that `mcs test` runs in the simulator, without Minecraft.
+
+```csharp
+use TestLib;
+
+static int deaths;
+[OnDeath] static void Died() { deaths++; }
+static int Cap(int v) => v > 20 ? 20 : v;
+
+[Test] static void DamageIsCapped()
+{
+    Assert.Equal(20, Cap(35));
+    Assert.Equal(5, Cap(5));
+}
+
+[Test] static void DeathsAreCounted()
+{
+    Sim.Do("join Steve");
+    Wait(2);
+    Sim.Do("die Steve");
+    Wait(2);
+    Assert.Equal(1, deaths);
+}
+```
+
+If `Died` counted twice by mistake, it would say:
+
+```
+$ mcs test game.mcs
+ok   DamageIsCapped
+FAIL DeathsAreCounted  game.mcs(13)
+     game.mcs(19): Assert.Equal(1, deaths) — expected 1, got 2 [tick 4]
+     output:
+       [t0] * join Steve
+       [t2] * die Steve
+
+1 passed, 1 failed
+```
+
+- **`[Test]`** goes on a static method without parameters. Each test starts in a **new world** with the datapack loaded (`Main` and `[Load]` have run). `Wait()` works. `[Test(Ticks = 40)]` goes on for 40 ticks, for timers whose lambda contains the check.
+- **`Assert`**: `True`, `False`, `Equal(expected, actual)`, `NotEqual`, `Fail`, each with an optional message. A failed check does not stop the test. A test also fails when no check ran or when the game would refuse a command.
+- **`Sim.Do("…")`** is a [scripted player action](compiling.md#9-tests-and-the-simulator) as in `--do`. Events see it in the next tick: `Wait()` before checking.
+- **Other builds** leave `[Test]` methods out, and `Assert` / `Sim` calls in other code become no commands.
+- A project runs its tests on **every version layer**. Files that contain only tests go into `"tests"` of [mcs.json](compiling.md#a-project-file-mcsjson). `--filter text` picks tests by name. The exit code is 1 when a test fails.
+- What the simulator does not know (blocks, entity NBT, loot) cannot be tested this way.
 
 ---
 

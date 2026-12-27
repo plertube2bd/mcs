@@ -2,7 +2,7 @@
 
 [English](README.md) · 한국어
 
-C#처럼 생긴 언어로 쓰면 마인크래프트 **바닐라 데이터팩**(`.mcfunction`)으로 컴파일합니다. 현재 언어 버전은 **MC# 3.8**입니다([명세](docs/ko/spec.md), `mcs --version`).
+C#처럼 생긴 언어로 쓰면 마인크래프트 **바닐라 데이터팩**(`.mcfunction`)으로 컴파일합니다. 현재 언어 버전은 **MC# 3.9**입니다([명세](docs/ko/spec.md), `mcs --version`).
 
 - **대상:** Minecraft Java **1.20.1 – 26.4.1**. 버전마다 다른 명령은 컴파일러가 맞춥니다.
 - **의존성 없음:** 바닐라 명령만 출력합니다. 선택 사항인 [MC# 런타임](docs/ko/runtime.md)(`mcs.jar`, Fabric / NeoForge / Paper, 26.1+)을 설치하면 계산이 빨라지고 디버거·인터프리터 등이 생깁니다.
@@ -51,6 +51,7 @@ public static void Main()
 - `if` / `for` / `while` / `switch`, 클래스·상속·제네릭, 재귀, 배열과 런타임 문자열
 - 엔티티 클래스, 플레이어 이벤트, 엔티티·플레이어마다 따로 흐르는 `Wait()`
 - 블록·아이템·디스플레이·파티클·소리·보스바·팀, 컷신(Blender glTF 카메라 경로 재생 포함)
+- 레시피, 전리품 테이블, 발전 과제를 코드로 작성, `[Test]`와 `mcs test`로 게임 없이 테스트
 - 데이터 업그레이드(`[Upgrade(n)]`)와 깨끗한 제거(`<ns>:__uninstall`, `/mcs remove`)
 - 명령 최적화(기본 켬, `-O0`으로 끔)
 

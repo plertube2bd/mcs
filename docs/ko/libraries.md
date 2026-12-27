@@ -30,6 +30,10 @@ MC#에는 여러 내장 라이브러리가 있습니다. 모두 데이터팩 안
 | **DialogLib** | `use DialogLib;` | `Dialog`(버튼, 체크 상자, 슬라이더, 선택지, 글 입력칸을 MC# 메서드에 연결한 창, Minecraft 1.21.6+) |
 | **RayLib** | `use RayLib;` | `Ray.Cast` / `Ray.Block`: 시선에 처음 닿는 블록이나 엔티티와 그 위치 |
 | **TimeLib** | `use TimeLib;` | `Timer.After` / `Every` / `Cancel`, `Cooldown`(플레이어별 카운트다운), `Tween`(시간에 따라 변하는 숫자) |
+| **RecipeLib** | `use RecipeLib;` | `Recipe`: 조합, 굽기, 석재 절단, 대장장이 작업대 레시피 |
+| **LootLib** | `use LootLib;` | `LootTable`: 플레이어, 상자, 몹에게 주는 무작위 아이템 |
+| **AdvancementLib** | `use AdvancementLib;` | `Advancement`(조건, 보상, `Grant`), `[OnAdvancement]` |
+| **TestLib** | `use TestLib;` | `mcs test`용 `[Test]`, `Assert`, `Sim.Do` |
 
 ### ID는 버전별로 검사됩니다
 
@@ -1195,6 +1199,98 @@ Tween.Start(o, 700, 1150, 6, Ease.Out,
 - **트윈 값은 정수입니다.** 소수는 배율을 곱해서 쓰세요(예제는 천분율: `700`이 `0.7`). `from`과 `to`의 차이는 ±2,000,000까지입니다. 디스플레이 변환은 `Animate(ticks)`가 클라이언트에서 보간해 틱당 비용이 없으니 그쪽을 쓰고, `Tween`은 점수 같은 값에 씁니다. 같은 `Tween.Start` 호출을 같은 대상에 다시 부르면 처음부터 다시 시작합니다. `ticks`와 `ease`는 상수입니다.
 - **비용:** `Timer`는 `schedule`을 써서 기다리는 동안 비용이 없습니다. `Cooldown`과 `Tween` 틱 함수는 **쿨다운이나 트윈이 진행 중일 때만** 돕니다. 쿨다운은 쓰는 이름마다 틱당 2 명령, 트윈은 `Tween.Start` 호출 지점마다 틱당 2 명령에 진행 중인 트윈 하나당 약 15 명령입니다.
 - **버전:** 1.20.1 이상(`Timer.After`의 런타임 틱 값은 1.20.2+).
+
+---
+
+## RecipeLib, LootLib, AdvancementLib
+
+레시피, 전리품 테이블, 발전 과제를 **정적 필드**로 씁니다. 컴파일러가 대상 버전마다 알맞은 JSON 파일을 만들고(형식은 1.20.5, 1.21.2, 26.2, 26.3 등에서 바뀌었습니다) 안에 쓰인 ID를 검사합니다.
+
+```csharp
+use RecipeLib;
+use LootLib;
+use AdvancementLib;
+use PlayerLib;
+
+static Recipe hammer = Recipe.Shaped("iron_pickaxe", "III", " S ").Key('I', "iron_ingot", "gold_ingot").Key('S', "stick");
+static Recipe torches = Recipe.Shapeless("torch", "coal", "#planks").Count(8);
+static Recipe leather = Recipe.Smoke("leather", "rotten_flesh", xp: 0.35f);
+
+static LootTable prize = new LootTable()
+    .Add("diamond").Chance(0.5f)                          // 절반의 확률로만 추첨에 들어감
+    .Add("bread", weight: 5, min: 1, max: 3)
+    .Pool(2).Add("stick").Nothing();                      // 따로 두 번 더 뽑음
+
+static Advancement start = new Advancement("My pack", "Welcome", "map") { Background = "block/bricks", Toast = false, Announce = false }.Always();
+static Advancement rich = new Advancement("Rich", "Get a diamond", "diamond") { Parent = start, Frame = Frame.Goal, Loot = prize }.Has("diamond");
+static Advancement secret = new Advancement("Secret", "?", "ender_eye") { Parent = rich, Hidden = true };
+
+[OnAdvancement(nameof(rich))] static void Rich(Player p) { p.SendMessage("부자네요"); }
+
+[OnTrigger("prize")] static void Prize(Player p)
+{
+    prize.Give(p);                                        // Drop(위치), Fill(상자 위치)도 있음
+    if (!secret.IsDoneBy(p)) secret.Grant(p);
+}
+```
+
+- **이름:** 파일은 snake_case로 바꾼 `<네임스페이스>:<필드_이름>`입니다. `bladeRecipe`는 `mypack:blade_recipe`가 됩니다. 내용은 모두 필드의 초기값에 상수로 씁니다.
+- **레시피:** `Shaped`, `Shapeless`, `Smelt`, `Blast`, `Smoke`, `Campfire`, `Stonecut`, `Smith`. 재료는 아이템 ID나 태그(`"#planks"`)이고, 여러 개를 쓰면 "이 중 아무거나"입니다. 1.21.2부터 태그는 혼자 써야 합니다. 게임은 재료의 종류만 비교하고 컴포넌트는 보지 않습니다. `Give` / `Take`는 레시피 북을 바꿉니다.
+- **결과물, 전리품, 아이콘**에는 [아이템 오브젝트](#itemlib)도 쓸 수 있습니다: `Recipe.Shapeless(wand, "stick", "diamond")`. 레시피의 결과물로 쓰려면 1.20.5 이상이어야 합니다.
+- **전리품 테이블:** `Pool`마다 따로 추첨하고, 한 번 굴릴 때 항목 하나를 고릅니다. `Chance`와 `KilledByPlayer`는 바로 앞의 풀이나 항목에 붙습니다. `AddTable`은 다른 테이블을 넣습니다. `new LootTable("entities/zombie")`는 그 바닐라 테이블을 **대신합니다**.
+- **발전 과제:** 조건은 `Has`, `Kills`, `Crafts`, `Always`이고 모두 만족해야 합니다. `.Any()`를 붙이면 하나로 충분합니다. 조건이 없으면 `Grant`로만 줄 수 있습니다. 보상은 `Xp`, `Loot`, `Unlocks`(레시피)입니다.
+- **`[OnAdvancement(nameof(필드))]`**는 플레이어가 그 발전 과제를 달성하면 그 플레이어로서 실행됩니다.
+- **시뮬레이터:** `Grant`, `Revoke`, `IsDoneBy`, `[OnAdvancement]`는 동작합니다. 달성 조건, 조합, 전리품 추첨은 게임에서만 확인할 수 있습니다.
+
+---
+
+## TestLib
+
+`mcs test`가 마인크래프트 없이 시뮬레이터에서 실행하는 테스트입니다.
+
+```csharp
+use TestLib;
+
+static int deaths;
+[OnDeath] static void Died() { deaths++; }
+static int Cap(int v) => v > 20 ? 20 : v;
+
+[Test] static void DamageIsCapped()
+{
+    Assert.Equal(20, Cap(35));
+    Assert.Equal(5, Cap(5));
+}
+
+[Test] static void DeathsAreCounted()
+{
+    Sim.Do("join Steve");
+    Wait(2);
+    Sim.Do("die Steve");
+    Wait(2);
+    Assert.Equal(1, deaths);
+}
+```
+
+`Died`가 실수로 두 번씩 센다면 이렇게 나옵니다:
+
+```
+$ mcs test game.mcs
+ok   DamageIsCapped
+FAIL DeathsAreCounted  game.mcs(13)
+     game.mcs(19): Assert.Equal(1, deaths) — expected 1, got 2 [tick 4]
+     output:
+       [t0] * join Steve
+       [t2] * die Steve
+
+1 passed, 1 failed
+```
+
+- **`[Test]`**는 매개변수 없는 static 메서드에 붙입니다. 테스트마다 데이터팩을 불러온 **새 월드**에서 시작합니다(`Main`과 `[Load]`는 이미 실행됨). `Wait()`를 쓸 수 있습니다. `[Test(Ticks = 40)]`은 40틱 동안 더 진행하므로, 검사가 타이머 람다 안에 있을 때 씁니다.
+- **`Assert`**: `True`, `False`, `Equal(기대값, 실제값)`, `NotEqual`, `Fail`. 모두 설명 문구를 덧붙일 수 있습니다. 검사가 실패해도 테스트는 계속됩니다. 검사가 한 번도 실행되지 않았거나 게임이 거부할 명령이 있어도 실패입니다.
+- **`Sim.Do("…")`**는 `--do`와 같은 [플레이어 행동](compiling.md#9-테스트와-시뮬레이터)입니다. 이벤트는 다음 틱에 알아차리므로 검사하기 전에 `Wait()`하세요.
+- **다른 빌드**에는 `[Test]` 메서드가 들어가지 않고, 다른 코드에 있는 `Assert` / `Sim` 호출도 명령을 만들지 않습니다.
+- 프로젝트의 테스트는 **모든 버전 층에서** 실행됩니다. 테스트만 있는 파일은 [mcs.json](compiling.md#a-프로젝트-파일-mcsjson)의 `"tests"`에 적습니다. `--filter 글자`는 이름으로 테스트를 고릅니다. 실패한 테스트가 있으면 종료 코드는 1입니다.
+- 시뮬레이터가 모르는 것(블록, 엔티티 NBT, 전리품)은 이 방법으로 검사할 수 없습니다.
 
 ---
 

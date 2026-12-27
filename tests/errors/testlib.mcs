@@ -1,0 +1,4 @@
+use TestLib;
+// @error [Test] methods must be static, return void and take no parameters.
+[Test] static void A(int x) { }
+[Test] static void B() { Assert.True(true); }

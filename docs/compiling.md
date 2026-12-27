@@ -56,6 +56,7 @@ There are two ways to build. Both produce the same result. `run` instead of `bui
 |---|---|---|
 | `namespace` | Datapack namespace (`a-z 0-9 _ . -`) | First source file name |
 | `sources` | Files, folders (all `.mcs` inside), or `dir/*.mcs` patterns. Relative to `mcs.json`. | `*.mcs` |
+| `tests` | Files for `mcs test` only ([TestLib](libraries.md#testlib)), written like `sources`. They are left out of the datapack, also when `sources` includes them. `--check` checks them too. | — |
 | `output` | Output folder. Relative to `mcs.json`. | `out/<namespace>` |
 | `minecraft` | Target version or range (see below) | `1.20.1-26.4.1` |
 | `resources` | Folder copied into the datapack unchanged (worldgen, tags, …) | — |
@@ -280,6 +281,8 @@ Run the installer again to update. **Update check:** `mcs update-check` says whe
 To support a new Minecraft version, add a line to `Versions.Releases`. If the new version changes behavior, add a property to `TargetProfile`.
 
 ## 9. Tests and the simulator
+
+**Your own project:** `mcs test` runs the [`[Test]` methods](libraries.md#testlib) of `mcs.json` (or `mcs test file.mcs`) in the simulator, on every version layer. The rest of this section is about the tests of MC# itself.
 
 ```sh
 python3 tests/run.py              # everything (builds the compiler first)

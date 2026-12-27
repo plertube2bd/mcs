@@ -43,42 +43,49 @@
 
 그 밖의 옵션: `--ticks N` (실행할 틱 수), `--format N` (특정 팩 포맷의 층으로 실행).
 
-## 로직을 검사하는 프로그램
+## 코드로 쓰는 테스트
 
-계산 로직은 작은 검사 프로그램으로 확인할 수 있습니다.
-
-[`examples/t08_testing.mcs`](examples/t08_testing.mcs):
+`[Test]`를 붙인 메서드로 로직을 검사합니다. `mcs test`가 실행하고, 빌드한 데이터팩에는 들어가지 않습니다.
 
 ```csharp
-[Inline] static void Expect(string name, int actual, int expected)
+use TestLib;
+
+static int deaths;
+[OnDeath] static void Died() { deaths++; }
+static int Cap(int v) => v > 20 ? 20 : v;
+
+[Test] static void DamageIsCapped()
 {
-    if (actual == expected) m.Console.WriteLine($"ok   {name}");
-    else m.Console.WriteLine($"FAIL {name}: {actual} (기대값 {expected})");
+    Assert.Equal(20, Cap(35));
+    Assert.Equal(5, Cap(5));
 }
 
-static int Clamp(int v, int lo, int hi) => v < lo ? lo : v > hi ? hi : v;
-
-public static void Main()
+[Test] static void DeathsAreCounted()
 {
-    Expect("가운데", Clamp(5, 0, 10), 5);
-    Expect("아래", Clamp(-3, 0, 10), 0);
-    Expect("위", Clamp(99, 0, 10), 10);
-    Expect("나눗셈", -7 / 2, -4);
+    Sim.Do("join Steve");
+    Wait(2);
+    Sim.Do("die Steve");
+    Wait(2);
+    Assert.Equal(1, deaths);
 }
 ```
-
-```
-[t0] ok   가운데
-[t0] ok   아래
-[t0] ok   위
-[t0] ok   나눗셈
-```
-
-검사할 로직을 `Main()`이 없는 파일(예: `src/Combat.mcs`)에 두면, 검사 프로그램과 함께 따로 빌드할 수 있습니다. 검사 프로그램은 본 프로젝트의 `mcs.json`에 넣지 않습니다.
 
 ```sh
-mcs run src/Combat.mcs tests/CombatTest.mcs -n combat_test -o out/combat_test
+mcs test game.mcs                    # 파일 하나
+mcs test                             # 이 폴더의 프로젝트, 모든 버전 층에서
+mcs test --filter Capped             # 이름에 이 글자가 있는 테스트만
 ```
+
+```
+ok   DamageIsCapped
+ok   DeathsAreCounted
+
+2 passed, 0 failed
+```
+
+검사가 실패하면 줄 번호와 두 값이 나옵니다: `game.mcs(9): Assert.Equal(20, Cap(35)) — expected 20, got 35`. 테스트마다 새 월드에서 시작합니다. 프로젝트에서는 테스트 파일을 별도 폴더에 두고 `mcs.json`에 `"tests": ["tests/*.mcs"]`를 넣으세요. 자세한 내용은 [TestLib](../libraries.md#testlib)에 있습니다.
+
+라이브러리 없이 결과를 출력하는 프로그램으로도 검사할 수 있습니다: [`examples/t08_testing.mcs`](examples/t08_testing.mcs).
 
 ## 회귀 테스트로 만들기
 
@@ -104,6 +111,7 @@ MC# 저장소 자체도 이 방식으로 테스트합니다 (`tests/run.py`, `te
 ## 정리
 
 - `mcs run`으로 스코어 로직과 순서를 게임 밖에서 확인합니다.
+- 로직은 `[Test]` 메서드로 검사하고 `mcs test`로 실행합니다.
 - 대본(`--do`)으로 플레이어 행동과 `/reload`를 재현합니다.
 - 기대 출력을 저장해 회귀 테스트로 씁니다.
 - 관련 명세: [부속서 C 시뮬레이터](../spec.md#부속서-c-참고-시뮬레이터로-확인할-수-있는-범위), [부속서 E 규칙과 테스트](../spec.md#부속서-e-참고-규칙과-테스트의-대응)

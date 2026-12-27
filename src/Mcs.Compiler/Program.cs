@@ -13,6 +13,7 @@ public static class Program
           mcs build [mcs.json]                         Build according to the project file
           mcs <file.mcs ...> [options]                 Build the given files directly
           mcs run [mcs.json | file.mcs ...] [options]  Build, then run the pack in the simulator (no Minecraft)
+          mcs test [mcs.json | file.mcs ...] [options] Run the [Test] methods (TestLib) in the simulator
           mcs watch [mcs.json | file.mcs ...] [options] Rebuild (and --deploy) whenever a source or resource pack file changes
           mcs update-check                             Is GitHub main newer than this compiler? (skipped without a network)
 
@@ -53,9 +54,14 @@ public static class Program
           Comments "// @do <tick> <action>" and "// @ticks <n>" in the source do the same as --do and --ticks,
           which replace them.
 
+        mcs test options:
+          --filter <text>          Only tests whose name contains the text
+          --format <n>             Only this pack format (default: every layer of a project; a file: the newest version)
+
         mcs.json:
           { "namespace": "hello", "sources": ["src/*.mcs"], "output": "out/hello", "minecraft": "1.20.1-26.4.1", "resources": "res",
             "division": "minecraft", "runtime": "optional", "language": "{LANG}",
+            "tests": ["tests/*.mcs"],
             "resourcepack": "rp", "resourcepackOutput": "out/hello_rp", "resourcepackZip": false, "deploy": "My Instance", "world": "New World" }
         """;
 
@@ -115,6 +121,7 @@ public static class Program
                 files.Add(pf);
                 var proj = Project.Load(pf);
                 files.AddRange(proj.Files);
+                files.AddRange(proj.TestFiles);
                 Dir(proj.Resources);
                 Dir(proj.ResourcePack);
             }
@@ -133,13 +140,15 @@ public static class Program
         string? rpDir = null, rpOut = null, deploy = null, world = null;
         bool optimize = true, emitCs = false, check = false, rpZip = false;
         string? stdinFile = null;
-        bool simulate = false;
+        bool simulate = false, testing = false;
+        string? filter = null;
         var simArgs = new List<string>();
 
         bool runSingleFiles = false;
-        if (argv.Length > 0 && argv[0] == "run")
+        if (argv.Length > 0 && argv[0] is "run" or "test")
         {
-            simulate = true;
+            testing = argv[0] == "test";
+            simulate = !testing;
             argv = argv[1..];
             if (!argv.Any(a => a.EndsWith(".mcs", StringComparison.OrdinalIgnoreCase))) argv = ["build", .. argv];   // a project
             else runSingleFiles = true;
@@ -151,6 +160,7 @@ public static class Program
             var proj = Project.Load(explicitFile ? argv[1] : "mcs.json");
             foreach (var w in proj.Warnings) Console.Error.WriteLine(w);
             files.AddRange(proj.Files);
+            if (testing || argv.Contains("--check")) files.AddRange(proj.TestFiles.Except(proj.Files));
             ns = proj.Namespace; outDir = proj.Output; mc = proj.Minecraft; res = proj.Resources; desc = proj.Description; division = proj.Division; runtime = proj.Runtime; language = proj.Language;
             rpDir = proj.ResourcePack; rpOut = proj.ResourcePackOutput; rpZip = proj.ResourcePackZip; deploy = proj.Deploy; world = proj.World;
             argv = argv.Skip(explicitFile ? 2 : 1).ToArray(); // CLI options override the project file
@@ -181,7 +191,8 @@ public static class Program
                 case "--stdin": stdinFile = Next(); break;
                 case "--versions": PrintVersions(); return 0;
                 case "--api-docs": Console.Write(ApiDocs.Generate()); return 0;
-                case "--ticks" or "--do" or "--format" when simulate: {
+                case "--filter" when testing: filter = Next(); break;
+                case "--ticks" or "--do" or "--format" when simulate || testing && argv[i] == "--format": {
                     string opt = argv[i], value = Next();
                     if (opt == "--do" ? !Regex.IsMatch(value, @"^\s*\d+\s+\S") : !int.TryParse(value, out _))
                         throw new CompileException(opt == "--do" ? $"--do \"{value}\": write a tick and an action, e.g. --do \"0 join Steve\"." : $"{opt} needs a whole number, not '{value}'.");
@@ -211,6 +222,9 @@ public static class Program
 
         ns ??= Regex.Replace(Path.GetFileNameWithoutExtension(files[0]).ToLowerInvariant(), "[^a-z0-9_.-]", "_");
         if (!Regex.IsMatch(ns, "^[a-z0-9_.-]+$")) throw new CompileException($"Invalid namespace '{ns}' (only a-z0-9_.- allowed)");
+        // the pack with the tests in it is only for the simulator: never into the project's output folder
+        string? temp = null;
+        if (testing) { outDir = temp = Path.Combine(Path.GetTempPath(), $"mcs-test-{Guid.NewGuid():N}"); deploy = null; }
         outDir ??= Path.Combine("out", ns);
         // "mcs run file.mcs" tests one pack in the simulator, so it targets the newest release (function macros,
         // runtime values) unless --mc says otherwise; a build or a project keeps the wide default range
@@ -227,7 +241,7 @@ public static class Program
             "csharp" or "c#" => false,
             "minecraft" or "floor" => true,
             _ => throw new CompileException($"Unknown division mode '{division}' (csharp or minecraft)."),
-        }, Optimize: optimize, Runtime: (runtime ?? "optional").ToLowerInvariant() switch
+        }, Optimize: optimize, Testing: testing || check, Runtime: (runtime ?? "optional").ToLowerInvariant() switch
         {
             "optional" => RuntimeMode.Optional,
             "required" => RuntimeMode.Required,
@@ -241,12 +255,22 @@ public static class Program
         foreach (var d in result.Diagnostics) Console.Error.WriteLine(d);
         if (result.Layers == null) { Console.Error.WriteLine($"Build failed: {result.Diagnostics.Count(d => !d.Warning)} error(s)"); return 1; }
         // the resource pack: checked (and written) before the datapack, so a shader error fails the build
+        if (testing) rpOut = outDir + "_rp";
         rpOut ??= outDir.TrimEnd('/', '\\') + "_rp";
-        if (!check) { Friendly.CheckOutput(outDir); Friendly.CheckOutput(rpOut); }
-        var rp = ResourcePack.Build(rpDir, rpOut, rpZip && !check, ns, desc ?? $"MC# resources: {ns} ({min}-{max})", min, max, result.Layers, write: !check);
+        if (!check && !testing) { Friendly.CheckOutput(outDir); Friendly.CheckOutput(rpOut); }
+        var rp = ResourcePack.Build(rpDir, rpOut, rpZip && !check && !testing, ns, desc ?? $"MC# resources: {ns} ({min}-{max})", min, max, result.Layers, write: !check && !testing);
         foreach (var d in rp.Diagnostics) Console.Error.WriteLine(d);
         if (rp.Diagnostics.Any(d => !d.Warning)) { Console.Error.WriteLine($"Build failed: {rp.Diagnostics.Count(d => !d.Warning)} error(s)"); return 1; }
         if (check) { Console.WriteLine("Check succeeded"); return 0; }
+        if (testing)
+            try
+            {
+                DatapackWriter.Write(outDir, ns, "tests", result.Layers);
+                simArgs.AddRange(["--test", $"{ns}/mcs/tests.json", "--names", string.Join(",", result.Layers.Select(l => $"{l.Min.Format}={l.Name}"))]);
+                if (filter != null) simArgs.AddRange(["--filter", filter]);
+                return Simulate(outDir, simArgs, quiet: true);
+            }
+            finally { if (Directory.Exists(temp)) Directory.Delete(temp, true); }
 
         DatapackWriter.Write(outDir, ns, desc ?? $"MC# datapack: {ns} ({min}-{max})", result.Layers);
         if (res != null)
@@ -282,13 +306,13 @@ public static class Program
     }
 
     /// <summary>Runs the built pack in tools/mcsim.py (shipped next to the compiler).</summary>
-    static int Simulate(string pack, List<string> simArgs)
+    static int Simulate(string pack, List<string> simArgs, bool quiet = false)
     {
         string sim = new[] { Path.Combine(AppContext.BaseDirectory, "tools", "mcsim.py"),
                              Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "tools", "mcsim.py") }
             .Select(Path.GetFullPath).FirstOrDefault(File.Exists)
             ?? throw new CompileException("The simulator (tools/mcsim.py) was not found next to the compiler. Run the installer (install.sh, install.zsh or install.cmd) again.");
-        Console.WriteLine($"Simulating {pack} (scores, storage, functions, schedule, entity positions and rotation; blocks are not simulated)");
+        if (!quiet) Console.WriteLine($"Simulating {pack} (scores, storage, functions, schedule, entity positions and rotation; blocks are not simulated)");
         var python = FindPython() ?? throw new CompileException("mcs run needs Python 3 for the simulator (python3, python or py).");
         var psi = new System.Diagnostics.ProcessStartInfo(python[0]) { UseShellExecute = false };
         foreach (var a in python[1..]) psi.ArgumentList.Add(a);
@@ -340,6 +364,7 @@ public sealed class Project
 {
     public string? Namespace { get; set; }
     public List<string> Sources { get; set; } = new();
+    public List<string> Tests { get; set; } = new();   // sources only mcs test (and --check) compiles
     public string? Output { get; set; }
     public string? Minecraft { get; set; }
     public string? Resources { get; set; }
@@ -353,6 +378,7 @@ public sealed class Project
     public string? Deploy { get; set; }
     public string? World { get; set; }
     public List<string> Files { get; private set; } = new();
+    public List<string> TestFiles { get; private set; } = new();
     public List<string> Warnings { get; private set; } = new();
 
     public static Project Load(string file)
@@ -373,13 +399,15 @@ public sealed class Project
             string key = Regex.Match(e.Path ?? "", @"^\$\.(\w+)").Groups[1].Value;
             if (!e.Message.Contains("could not be converted")) throw new CompileException($"{at}: {Friendly.Json(e)}");
             throw new CompileException(key.Length == 0 ? $"{at}: a project file is an object: {{ \"namespace\": \"hello\", … }}"
-                : $"{at}: \"{key}\" must be {key.ToLowerInvariant() switch { "sources" => "a list of texts, e.g. [\"src/*.mcs\"]", "resourcepackzip" => "true or false", _ => "a text in quotes" }}.");
+                : $"{at}: \"{key}\" must be {key.ToLowerInvariant() switch { "sources" => "a list of texts, e.g. [\"src/*.mcs\"]", "tests" => "a list of texts, e.g. [\"tests/*.mcs\"]", "resourcepackzip" => "true or false", _ => "a text in quotes" }}.");
         }
         if (p == null) throw new CompileException($"{file}: a project file is an object: {{ \"namespace\": \"hello\", … }}");
         p.Sources = (p.Sources ?? new()).Where(s => !string.IsNullOrWhiteSpace(s)).ToList();
+        p.Tests = (p.Tests ?? new()).Where(s => !string.IsNullOrWhiteSpace(s)).ToList();
         p.Files = new();
+        p.TestFiles = new();
         p.Warnings = new();
-        var known = typeof(Project).GetProperties().Select(x => x.Name).Where(n => n is not (nameof(Files) or nameof(Warnings))).ToList();
+        var known = typeof(Project).GetProperties().Select(x => x.Name).Where(n => n is not (nameof(Files) or nameof(TestFiles) or nameof(Warnings))).ToList();
         using (var doc = JsonDocument.Parse(text, new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true }))
             foreach (var k in doc.RootElement.EnumerateObject().Select(x => x.Name))
                 if (!k.StartsWith('$') && !known.Contains(k, StringComparer.OrdinalIgnoreCase))
@@ -391,19 +419,25 @@ public sealed class Project
         if (p.Resources != null) p.Resources = Rel(p.Resources);
         if (p.ResourcePack != null) p.ResourcePack = Rel(p.ResourcePack);
         if (p.ResourcePackOutput != null) p.ResourcePackOutput = Rel(p.ResourcePackOutput);
-        foreach (var src in p.Sources.DefaultIfEmpty("*.mcs"))
+        List<string> Find(IEnumerable<string> patterns)
         {
+          var found = new List<string>();
+          foreach (var src in patterns)
+          {
             string full = Path.Combine(baseDir, src);
-            if (Directory.Exists(full)) p.Files.AddRange(Directory.GetFiles(full, "*.mcs", SearchOption.AllDirectories).Order());
+            if (Directory.Exists(full)) found.AddRange(Directory.GetFiles(full, "*.mcs", SearchOption.AllDirectories).Order());
             else if (src.Contains('*'))
             {
                 string dir = Path.GetDirectoryName(full)!;
-                if (Directory.Exists(dir)) p.Files.AddRange(Directory.GetFiles(dir, Path.GetFileName(full)).Order());
+                if (Directory.Exists(dir)) found.AddRange(Directory.GetFiles(dir, Path.GetFileName(full)).Order());
             }
-            else if (File.Exists(full)) p.Files.Add(full);
+            else if (File.Exists(full)) found.Add(full);
             else throw new CompileException($"{file}: {Friendly.NotFound(Path.GetRelativePath(Directory.GetCurrentDirectory(), full))}");
+          }
+          return found.Select(f => Path.GetRelativePath(Directory.GetCurrentDirectory(), f)).Distinct().ToList();
         }
-        p.Files = p.Files.Select(f => Path.GetRelativePath(Directory.GetCurrentDirectory(), f)).Distinct().ToList();
+        p.TestFiles = Find(p.Tests);
+        p.Files = Find(p.Sources.DefaultIfEmpty("*.mcs")).Except(p.TestFiles).ToList();   // a folder in both: the tests stay out of the pack
         if (p.Files.Count == 0) throw new CompileException($"{file}: no .mcs sources found.");
         return p;
     }

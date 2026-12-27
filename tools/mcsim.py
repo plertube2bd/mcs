@@ -315,6 +315,14 @@ class Pack:
             self.cache[rl] = [l for l in lines if l and not l.startswith('#')]
         return self.cache[rl]
 
+    def advancement(self, rl):
+        """The JSON of an advancement of this pack, or None."""
+        if ('adv', rl) not in self.cache:
+            ns, path = rl.split(':', 1)
+            p = self._find(os.path.join('data', ns, 'advancement' if self.format >= 45 else 'advancements', path + '.json'))
+            self.cache[('adv', rl)] = json.load(open(p, encoding='utf-8')) if p else None
+        return self.cache[('adv', rl)]
+
     def using_item(self):
         """[(item predicate, reward function)] of the minecraft:using_item advancements (overlays win)."""
         if 'using_item' not in self.cache:
@@ -361,6 +369,7 @@ class Entity:
         self.inv = {}                # slot → {"id", "count", "custom"}; -106 = off hand
         self.data = {}               # other entity NBT (summon NBT, data modify / store result entity)
         self.selected = 0
+        self.advancements = set()    # players only: the advancements they have
 
     @property
     def is_player(self):
@@ -590,8 +599,11 @@ class Sim:
         if head == 'gamerule' and len(t) > 2 and t[1].split(':')[-1] in ('doDaylightCycle', 'advance_time'):
             self.clock = (self.day_clock(), self.day_tick())
             self.daylight = t[2] == 'true'
-        if head == 'advancement':                   # rewards are triggered by actions; granting/revoking is a no-op
+        if head == 'mcs_sim':                       # Sim.Do (TestLib): a scripted player action
+            self.act(cmd[len('mcs_sim '):])
             return 1
+        if head == 'advancement':
+            return self.advancement_cmd(t, cmd, ctx)
         if head == 'give':
             sel, rest = split_selector(cmd[5:])
             stack, _, count = rest.strip().rpartition(' ') if re.search(r' \d+$', rest.strip()) else (rest.strip(), '', '1')
@@ -605,6 +617,31 @@ class Sim:
             return len(players)
         self.log(cmd)
         return 1
+
+    def advancement_cmd(self, t, cmd, ctx):
+        """grant / revoke <players> only <id>. Conditions are not simulated: only commands give an advancement."""
+        sel, rest = split_selector(cmd.split(' ', 2)[2])
+        r = rest.split()
+        if len(r) != 2 or r[0] != 'only':
+            self.log(cmd)
+            return 1
+        adv, rl = self.pack.advancement(r[1]), r[1]
+        if adv is None and not rl.startswith('minecraft:'):
+            raise CommandError(f"Unknown advancement '{rl}'")
+        grant = t[1] == 'grant'
+        hidden = ':__' in rl                         # the compiler's own (item clicks): no trace
+        players = [e for e in self.select(sel, ctx) if e.is_player and (hidden or (rl in e.advancements) != grant)]
+        if not hidden:
+            self.log(cmd)
+        for p in players:
+            if not grant:
+                p.advancements.discard(rl)
+                continue
+            p.advancements.add(rl)
+            reward = (adv or {}).get('rewards', {}).get('function')
+            if reward:
+                self.run_function(reward, p)
+        return len(players)
 
     # ---- compute (26.3+)
     def compute(self, cmd, ctx):
@@ -1056,6 +1093,10 @@ class Sim:
                 for cond in split_args(v.strip('{}')):
                     obj, _, rng = cond.partition('=')
                     pool = [e for e in pool if self.score_matches(e.holder, obj, rng, e)]
+            elif k == 'advancements':
+                for cond in split_args(v.strip('{}')):
+                    rl, _, want = cond.partition('=')
+                    pool = [e for e in pool if e.is_player and (rl in e.advancements) == (want == 'true')]
             elif k == 'nbt':
                 pat = Snbt.parse(v)
                 pool = [e for e in pool if nbt_matches(pat, e.nbt()) != neg]
@@ -1726,6 +1767,109 @@ def simulate_state(pack_dir, fmt=None, ticks=None, actions=(), runtime=False):
     return lines, sim
 
 
+# ---------------------------------------------------------------------------------------------- mcs test
+TEST_MARK, TEST_SEP = chr(0xE0F1), chr(0xE0F2)   # Codegen.Test.cs
+MAX_TEST_TICKS = 12000                           # a test that still waits after 10 minutes of game time fails
+
+
+def run_test(pack, info, test):
+    """One [Test] method in a new world. Returns (problems, output lines after the start)."""
+    lines, problems = [], []
+    sim = Sim(pack, lines.append)
+    sim.actions = []
+    log_error, log_text = sim.error, sim.emit
+
+    def error(msg):
+        problems.append(f'the game would refuse: {msg}')
+        log_error(msg)
+
+    def emit(text):
+        if not text.startswith(TEST_MARK):
+            return log_text(text)
+        number, *values = text[1:].split(TEST_SEP)
+        a = info['asserts'][int(number)]
+        if a['bool']:
+            values = [{'0': 'false', '1': 'true'}.get(v, v) for v in values]
+        elif a['scale'] != 1:
+            values = [f'{int(v) / a["scale"]:.6f}'.rstrip('0').rstrip('.') for v in values]
+        said = f'{a["file"]}({a["line"]}): {" ".join(a["text"].split())}'
+        if len(values) == 2:
+            said += f' — both are {values[1]}' if a['not'] else f' — expected {values[0]}, got {values[1]}'
+        if a.get('message', '') not in a['text']:   # a constant with a name
+            said += f' ({a["message"]})'
+        if sim.tick:
+            said += f' [tick {sim.tick}]'
+        problems.append(said)
+    sim.error, sim.emit = error, emit
+    sim.load()
+    start = len(lines)
+    sim.chain = 0
+    try:
+        sim.run_function(test['function'], None)
+    except ChainLimit:
+        error('maxCommandChainLength exceeded (infinite loop?)')
+
+    def waiting():                               # Wait() in the test: its next part is scheduled
+        return any(f.startswith(test['function'] + '/') for _, _, f in sim.schedule)
+    first = sim.tick
+    while waiting() or sim.tick - first < test['ticks']:
+        if sim.tick - first >= MAX_TEST_TICKS:
+            problems.append(f'still waiting after {MAX_TEST_TICKS} ticks')
+            break
+        sim.step()
+    holder, objective = info['count'].split(' ')
+    if not problems and not sim.scores.get((holder, objective), 0):
+        problems.append('no Assert ran: the test checks nothing')
+    return problems, lines[start:]
+
+
+def run_tests(pack_dir, manifest, formats=None, names=None, only=None, out=print):
+    """All tests on every layer of the pack. Returns the exit code."""
+    layers = []
+    for fmt in formats or Pack(pack_dir).formats:
+        pack = Pack(pack_dir, fmt)
+        path = pack._find(os.path.join('data', *manifest.split('/')))
+        layers.append((fmt, pack, json.load(open(path, encoding='utf-8'))))
+    order, results = [], {}                      # results: test name → [(problems, output, [pack formats])]
+    for fmt, pack, info in layers:
+        for test in info['tests']:
+            if only and only.lower() not in test['name'].lower():
+                continue
+            if test['name'] not in results:
+                order.append(test)
+                results[test['name']] = []
+            try:
+                problems, lines = run_test(pack, info, test)
+            except Exception as e:
+                if os.environ.get('MCS_DEBUG', '0') not in ('', '0'):
+                    raise
+                problems, lines = [f'the simulator failed ({type(e).__name__}: {e}); MCS_DEBUG=1 shows the details'], []
+            same = next((r for r in results[test['name']] if r[0] == problems), None)
+            if same:
+                same[2].append(fmt)
+            else:
+                results[test['name']].append((problems, lines, [fmt]))
+    if not order:
+        out(f'error: no test has "{only}" in its name' if only else 'error: there are no [Test] methods (use TestLib;)')
+        return 1
+    failed = 0
+    for test in order:
+        bad = [r for r in results[test['name']] if r[0]]
+        failed += bool(bad)
+        out(f'{"FAIL" if bad else "ok  "} {test["name"]}' + (f'  {test["file"]}({test["line"]})' if bad else ''))
+        for problems, lines, fmts in bad:
+            if len(fmts) < len(layers):
+                out('     on Minecraft ' + ', '.join((names or {}).get(f, f'(pack format {f})') for f in fmts) + ':')
+            for line in problems[:20] + ([f'… and {len(problems) - 20} more'] if len(problems) > 20 else []):
+                out('     ' + line)
+            if lines:
+                out('     output:')
+                for line in lines[:20] + ([f'… and {len(lines) - 20} more lines'] if len(lines) > 20 else []):
+                    out('       ' + line)
+    out(f'\n{len(order) - failed} passed, {failed} failed' + (f' (each on {len(layers)} version layers)' if len(layers) > 1 else ''))
+    return 1 if failed else 0
+
+
 def main():
     ap = argparse.ArgumentParser(description='Run a compiled MC# datapack without Minecraft.')
     ap.add_argument('pack', help='datapack folder (contains pack.mcmeta)')
@@ -1734,7 +1878,13 @@ def main():
     ap.add_argument('--formats', action='store_true', help='list the pack formats that have their own layer')
     ap.add_argument('--do', action='append', default=[], metavar='"TICK ACTION"', help='scripted player action, e.g. "0 join Steve", "5 use Steve carrot_on_a_stick"')
     ap.add_argument('--runtime', action='store_true', help='simulate a server with the MC# runtime mod (mcs.jar) installed')
+    ap.add_argument('--test', metavar='MANIFEST', help='run the [Test] methods listed in data/<MANIFEST> (mcs test)')
+    ap.add_argument('--filter', help='with --test: only tests whose name contains this')
+    ap.add_argument('--names', default='', help='with --test: FORMAT=NAME,… for the messages')
     a = ap.parse_args()
+    if a.test:
+        names = {int(k): v for k, _, v in (n.partition('=') for n in a.names.split(',') if n)}
+        sys.exit(run_tests(a.pack, a.test, [a.format] if a.format is not None else None, names, a.filter))
     if a.formats:
         print(' '.join(map(str, Pack(a.pack).formats)))
         return

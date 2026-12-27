@@ -1,0 +1,59 @@
+// RecipeLib, LootLib, AdvancementLib on every version (tests/run.py --real checks that the game reads the files).
+// @do 0 join Steve
+// @do 2 trigger Steve open
+use PlayerLib;
+use RecipeLib;
+use LootLib;
+use AdvancementLib;
+use ItemLib;
+
+static int secrets;
+static Item blade = new Item("diamond_sword") { Name = "It's \"sharp\"", Lore = "one\ntwo", Unbreakable = true, Glint = true };
+
+static Recipe torches = Recipe.Shapeless("torch", "coal", "#planks").Add("stick", "bamboo").Count(8).Group("torches");
+static Recipe hammer = Recipe.Shaped("iron_pickaxe", "III", " S ").Key('I', "iron_ingot", "gold_ingot").Key('S', "#logs");
+static Recipe smelt = Recipe.Smelt("iron_ingot", "raw_iron", 0.7f);
+static Recipe blast = Recipe.Blast("iron_ingot", "raw_iron", ticks: 50);
+static Recipe smoke = Recipe.Smoke("leather", "rotten_flesh", xp: 0.35f);
+static Recipe fire = Recipe.Campfire("leather", "rotten_flesh");
+static Recipe cut = Recipe.Stonecut("stick", "#logs").Count(16);
+static Recipe smith = Recipe.Smith("diamond_sword", "paper", "iron_sword", "diamond");
+
+static LootTable prize = new LootTable()
+    .Add("diamond").Chance(0.5f).Add("bread", weight: 5, min: 1, max: 3).Add(blade).Nothing(2)
+    .Pool(2, 4).Chance(0.25f).Add("stick", min: 2).Chance(0.1f);
+static LootTable one = new LootTable().Add(blade);
+static LootTable nested = new LootTable().AddTable(one);
+static LootTable zombie = new LootTable("entities/zombie").AddTable(prize).AddTable("chests/simple_dungeon", weight: 2)
+    .Pool().KilledByPlayer().Chance(0.5f).Add("iron_ingot").KilledByPlayer().Add("bone");
+
+static Advancement start = new Advancement("Start", "Welcome", "diamond") { Background = "block/bricks", Toast = false, Announce = false }.Always();
+static Advancement rich = new Advancement("Rich", "Get a diamond", blade)
+    { Parent = start, Frame = Frame.Goal, Hidden = true, Xp = 50, Loot = prize, Unlocks = hammer }.Has("diamond", "#logs").Has("stick");
+static Advancement hunter = new Advancement("Hunter", "", "bow") { Parent = "story/root" }.Kills("zombie", "creeper").Kills().Any();
+static Advancement smithy = new Advancement("Smith", "Craft it", "anvil") { Parent = rich }.Crafts(hammer);
+static Advancement secret = new Advancement("Secret", "?", "anvil") { Parent = rich };
+
+[OnAdvancement(nameof(secret))] static void OnSecret(Player p) { secrets++; p.SendMessage("secret ", secrets); }
+
+[OnTrigger("open")] static void Open(Player p)
+{
+    m.Console.WriteLine($"done: {secret.IsDoneBy(p)}");
+    secret.Grant(p);
+    secret.Grant(p);                                   // has it already: no second event
+    m.Console.WriteLine($"done: {secret.IsDoneBy(p)}");
+    secret.Revoke(p);
+    m.Console.WriteLine($"done: {secret.IsDoneBy(p)}");
+    hammer.Give(p);
+    torches.Take(p);
+    prize.Give(p);
+    prize.Drop(p.Position);
+    prize.Fill(new Position(0, 64, 0));
+}
+
+public static void Main()
+{
+    // 1 stack each: the tables work in the game
+    int a = m.Result("loot spawn ~ ~ ~ loot datafiles:one"), b = m.Result("loot spawn ~ ~ ~ loot datafiles:nested");
+    m.Console.WriteLine($"{a} {b}");
+}

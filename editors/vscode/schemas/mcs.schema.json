@@ -15,6 +15,13 @@
       },
       "description": "Source files or globs (e.g. src/*.mcs)"
     },
+    "tests": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Files with [Test] methods for mcs test (e.g. tests/*.mcs); not part of the datapack"
+    },
     "output": {
       "type": "string",
       "description": "Output datapack folder (default: out/<namespace>)"

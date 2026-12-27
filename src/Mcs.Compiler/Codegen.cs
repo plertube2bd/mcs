@@ -15,7 +15,7 @@ public sealed record Diag(string File, int Line, int Col, string Message, bool W
 
 /// Project-wide options (mcs.json / command line).
 public enum RuntimeMode { Off, Optional, Required }
-public sealed record CompileOptions(bool MinecraftDivision = true, RuntimeMode Runtime = RuntimeMode.Optional, bool Optimize = true);
+public sealed record CompileOptions(bool MinecraftDivision = true, RuntimeMode Runtime = RuntimeMode.Optional, bool Optimize = true, bool Testing = false);
 
 sealed class UnsupportedException(SyntaxNode node, string message) : Exception(message)
 {
@@ -211,6 +211,7 @@ public sealed partial class Codegen
                 var sym = model.GetDeclaredSymbol(md)!;
                 bool macro = HasAttr(sym, "MacroAttribute");
                 if (macro && (MacroProblem(sym) ?? (TakesArrays(sym) ? "a method without array parameters" : null)) is { } needs) { Error(md.Identifier, $"[Macro] needs {needs}."); continue; }
+                if (HasAttr(sym, "TestAttribute") && !KeepTest(sym, md)) continue;   // only in mcs test
                 if (HasAttr(sym, "InlineAttribute")) continue;   // expanded at each call site
                 if (IsPostEffectMethod(sym)) { postFxMethods[sym] = md; continue; }   // run at compile time (resource pack)
                 if (sym.IsExtern || HasAttr(sym, "ExternalAttribute")) { RegisterExtern(sym, md); continue; }
@@ -271,6 +272,8 @@ public sealed partial class Codegen
                 if (!pack.Functions.ContainsKey(fm.Groups[1].Value)) throw new InvalidOperationException($"internal error: missing frame function {fm.Groups[1].Value}");
         CollectEvents();
         FinishEvents(load);
+        FinishDataFiles();
+        FinishTests();
         foreach (var obj in mountObjectives) load.Add($"scoreboard objectives add {obj} dummy");
         FinishEntities(load);
         load.InsertRange(1, consts.Select(c => $"scoreboard players set {H($"#{c}")} {c}"));   // before the constructors of static objects
@@ -335,6 +338,7 @@ public sealed partial class Codegen
         if (f.IsReadOnly && f.Type is IArrayTypeSymbol) { DeclareArray(model, f, v); return; }
         var k = Kind(f.Type);
         if (mountedStatics.ContainsKey(f)) { if (v.Initializer != null) Error(v.Initializer, "A mounted field cannot have an initializer."); return; }
+        if (DataTypeOf(f.Type) is { } data) { DeclareData(model, f, v, data); return; }
         if (IsDialogType(f.Type))
         {
             if (v.Initializer == null) Error(v, $"{f.Name} needs a value: static Dialog {f.Name} = new Dialog(\"Title\")…;");
@@ -688,6 +692,7 @@ public sealed partial class Codegen
     void DeclareLocal(ILocalSymbol sym, ExpressionSyntax? init, SyntaxNode at)
     {
         var k = Kind(sym.Type);
+        if (DataTypeOf(sym.Type) is { } data) throw new UnsupportedException(at, $"{An(data)} is described in a static field, not in a method: {DataExample(data)}");
         if (IsRayType(sym.Type))
         {
             cur.Locals[sym] = RayOf(init ?? throw new UnsupportedException(at, $"{sym.Name} needs a value: Ray.Cast(player, 20)"));

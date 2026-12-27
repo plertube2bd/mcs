@@ -88,6 +88,8 @@ public sealed partial class Codegen
         foreach (var t in all.SelectMany(l => tag.Matches(l).Select(m => m.Groups[1].Value)).Distinct().OrderBy(s => s, StringComparer.Ordinal))
             if (t != OwnedTag) cmds.Add($"tag @e[tag={t}] remove {t}");
 
+        foreach (var d in dataDefs.Values.Where(d => d.Type == "Advancement")) cmds.Add($"advancement revoke @a only {d.Id}");
+
         // storage: every top-level entry the pack writes in its own namespace
         var storage = new Regex($@"\bstorage ({Regex.Escape(ns)}:[a-z0-9_./\-]+) ([A-Za-z0-9_\-]+)");
         foreach (var (id, root) in all.SelectMany(l => storage.Matches(l).Select(m => (m.Groups[1].Value, m.Groups[2].Value))).Distinct().OrderBy(x => x))

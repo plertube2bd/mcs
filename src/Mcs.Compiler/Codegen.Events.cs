@@ -8,7 +8,7 @@ namespace Mcs.Compiler;
 /// (<ns>:__events/tick) that finds the players whose event score changed and runs the handlers as them.
 public sealed partial class Codegen
 {
-    static readonly string[] EventAttrs = ["OnJoin", "OnFirstJoin", "OnDeath", "OnRespawn", "OnKill", "OnRightClick", "OnRightClickObject", "OnTrigger", "OnStat"];
+    static readonly string[] EventAttrs = ["OnJoin", "OnFirstJoin", "OnDeath", "OnRespawn", "OnKill", "OnRightClick", "OnRightClickObject", "OnTrigger", "OnStat", "OnAdvancement"];
     static readonly HashSet<string> ReadOnlyCriteria = ["dummy", "trigger", "health", "food", "air", "armor", "level", "xp"];
 
     /// One score-based event source: an objective, its criteria, and its handlers.
@@ -68,7 +68,7 @@ public sealed partial class Codegen
             if (v is RefVar && ClassOf(p.Type)?.IsPlayer == true) continue;
             throw new UnsupportedException(info.Decl, $"[{kind}] methods can take a Player and an int, not '{p.Type} {p.Name}'.");
         }
-        if (hasInt && kind is "OnJoin" or "OnFirstJoin" or "OnRespawn")
+        if (hasInt && kind is "OnJoin" or "OnFirstJoin" or "OnRespawn" or "OnAdvancement")
             throw new UnsupportedException(info.Decl, $"[{kind}] has no value: remove the int parameter.");
 
         switch (kind)
@@ -99,6 +99,14 @@ public sealed partial class Codegen
                 var src = Source("use:" + item.Id, $"{ns}.ev.use.{item.Id[10..]}", $"minecraft.used:{item.Id.Replace(':', '.')}");
                 src.Handlers.Add(info);
                 src.ObjectFilter[info] = item;
+                return;
+            }
+            case "OnAdvancement":
+            {
+                var found = dataDefs.Values.Where(d => d.Type == "Advancement" && d.Field.Name == arg).ToList();
+                if (found.Count != 1) throw new UnsupportedException(at, found.Count == 0 ? $"No static Advancement field named '{arg}' (use nameof(field))." : $"Several static Advancement fields are named '{arg}'; give them unique names.");
+                if (!advancementHandlers.TryGetValue(found[0].Field, out var list)) advancementHandlers[found[0].Field] = list = new();
+                list.Add(info);
                 return;
             }
             case "OnTrigger":

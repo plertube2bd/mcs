@@ -56,6 +56,7 @@ public static void Main() {
 |---|---|---|
 | `namespace` | 데이터팩 네임스페이스 (`a-z 0-9 _ . -`) | 첫 번째 소스 파일 이름 |
 | `sources` | 파일, 폴더(안의 `.mcs` 전부), 또는 `dir/*.mcs` 패턴. `mcs.json` 기준 상대 경로 | `*.mcs` |
+| `tests` | `mcs test`에만 쓰는 파일([TestLib](libraries.md#testlib)). 쓰는 법은 `sources`와 같습니다. `sources`에 포함되어 있어도 데이터팩에는 들어가지 않습니다. `--check`는 이 파일도 검사합니다. | — |
 | `output` | 출력 폴더. `mcs.json` 기준 상대 경로 | `out/<네임스페이스>` |
 | `minecraft` | 대상 버전 또는 범위 (아래 참고) | `1.20.1-26.4.1` |
 | `resources` | 데이터팩에 그대로 복사할 폴더 (월드 생성, 태그 등) | — |
@@ -280,6 +281,8 @@ dotnet bin/Release/net8.0/mcs.dll ../../examples/hello.mcs -o ../../out/hello
 새 마인크래프트 버전을 지원하려면 `Versions.Releases`에 한 줄을 추가하세요. 새 버전에서 동작이 바뀌었다면 `TargetProfile`에 속성을 추가하면 됩니다.
 
 ## 9. 테스트와 시뮬레이터
+
+**내 프로젝트:** `mcs test`가 `mcs.json`(또는 `mcs test file.mcs`)의 [`[Test]` 메서드](libraries.md#testlib)를 시뮬레이터에서 모든 버전 층마다 실행합니다. 이 절의 나머지는 MC# 자체의 테스트에 대한 설명입니다.
 
 ```sh
 python3 tests/run.py              # 전체 실행 (컴파일러를 먼저 빌드)

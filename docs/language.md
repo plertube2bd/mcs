@@ -478,6 +478,7 @@ use PlayerLib;
 | `[OnTrigger("name")]` | A player ran `/trigger name` — **no operator permission needed** | the value (`1` for a plain `/trigger`) |
 | `[OnStat("criterion")]` | A counter statistic went up, e.g. `minecraft.mined:minecraft.stone` | how much |
 | `[OnRightClickObject(nameof(wand))]` | A player right-clicked holding this [item object](libraries.md#itemlib) (or a clone) | uses |
+| `[OnAdvancement(nameof(rich))]` | A player got this [advancement](libraries.md#recipelib-lootlib-advancementlib) of the pack | — |
 
 - **Parameters** are optional: a `Player` (that player) and an `int`. Several methods may share an event; they run in source order.
 - **How it works:** one tick function (`<ns>:__events/tick`) checks the event objectives (`<ns>.ev.*`, created on load), runs the handlers with `execute as @a[scores={…=1..}] at @s` and resets the counters. Events are noticed within the same tick.

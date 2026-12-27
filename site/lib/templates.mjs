@@ -26,8 +26,10 @@ const en = {
     installTitle: 'Install and run', installNote: 'The installer builds MC# from source and sets up the .NET 8 SDK if it is missing. Python 3 is only needed for mcs run.',
     install: [['Linux', 'git clone https://github.com/plertube2bd/mcs && cd mcs && ./install.sh'], ['macOS', 'git clone https://github.com/plertube2bd/mcs && cd mcs && ./install.zsh'], ['Windows', 'git clone https://github.com/plertube2bd/mcs && cd mcs && install.cmd']],
     firstRun: 'echo \'public static void Main() { m.Console.WriteLine("hi"); }\' > hello.mcs && mcs run hello.mcs',
-    newsTitle: 'New in MC# 3.8', news: [
-      ['libraries.md', 'fontlib', 'Animated GIFs as text', 'AnimatedFont.Load("x.gif") plays in chat, titles, boss bars, text displays, dialogs and item lore, without a command per frame (26.3+).'],
+    newsTitle: 'New in MC# 3.9', news: [
+      ['libraries.md', 'recipelib-lootlib-advancementlib', 'Recipes, loot tables and advancements in code', 'Describe them in static fields. The compiler writes the JSON for each version and checks every ID.'],
+      ['libraries.md', 'testlib', 'Tests for your datapack', 'Write [Test] methods with Assert.Equal, and mcs test runs them in the simulator on every version.'],
+      ['libraries.md', 'fontlib', 'Since 3.8: animated GIFs as text', 'AnimatedFont.Load("x.gif") plays in chat, titles, boss bars, text displays, dialogs and item lore, without a command per frame (26.3+).'],
       ['compiling.md', 'optimization', 'Since 3.7: fewer commands for arithmetic', 'The compiler looks for the cheapest way to write int expressions: a * b + a * c takes 3 commands instead of 5.'],
       ['compiling.md', 'optimization', 'Since 3.7: unused variables cost nothing', 'Local variables that nothing reads are left out of the datapack. Build with -O0 to see them while debugging.'],
       ['language.md', 'classes', '3.7.2: structs and returned objects work as in C#', 'Assigning a struct copies it, and v.Add(1).Add(2) changes v itself when Add returns this.'],
@@ -68,8 +70,10 @@ const ko = {
     installTitle: '설치하고 실행하기', installNote: '설치 스크립트가 소스에서 MC#을 빌드하고, .NET 8 SDK가 없으면 함께 설치합니다. Python 3은 mcs run에만 필요합니다.',
     install: [['Linux', 'git clone https://github.com/plertube2bd/mcs && cd mcs && ./install.sh'], ['macOS', 'git clone https://github.com/plertube2bd/mcs && cd mcs && ./install.zsh'], ['Windows', 'git clone https://github.com/plertube2bd/mcs && cd mcs && install.cmd']],
     firstRun: 'echo \'public static void Main() { m.Console.WriteLine("hi"); }\' > hello.mcs && mcs run hello.mcs',
-    newsTitle: 'MC# 3.8의 새 기능', news: [
-      ['libraries.md', 'fontlib', '글자처럼 쓰는 움직이는 GIF', 'AnimatedFont.Load("x.gif")가 채팅, 타이틀, 보스바, 텍스트 디스플레이, 다이얼로그, 아이템 설명에서 재생됩니다. 프레임마다 실행되는 명령은 없습니다 (26.3+).'],
+    newsTitle: 'MC# 3.9의 새 기능', news: [
+      ['libraries.md', 'recipelib-lootlib-advancementlib', '코드로 쓰는 레시피, 전리품, 발전 과제', '정적 필드로 쓰면 컴파일러가 버전마다 알맞은 JSON을 만들고 모든 ID를 검사합니다.'],
+      ['libraries.md', 'testlib', '데이터팩 테스트', '[Test] 메서드에 Assert.Equal을 쓰면 mcs test가 모든 버전에서 시뮬레이터로 실행합니다.'],
+      ['libraries.md', 'fontlib', '3.8부터: 글자처럼 쓰는 움직이는 GIF', 'AnimatedFont.Load("x.gif")가 채팅, 타이틀, 보스바, 텍스트 디스플레이, 다이얼로그, 아이템 설명에서 재생됩니다. 프레임마다 실행되는 명령은 없습니다 (26.3+).'],
       ['compiling.md', '최적화', '3.7부터: 더 적은 명령으로 하는 계산', '컴파일러가 int 식을 가장 적은 명령으로 쓰는 방법을 찾습니다. a * b + a * c는 명령 5개가 아니라 3개입니다.'],
       ['compiling.md', '최적화', '3.7부터: 안 쓰는 변수는 비용이 없습니다', '아무도 읽지 않는 지역 변수는 데이터팩에 쓰지 않습니다. 디버깅할 때 값을 보려면 -O0으로 빌드하세요.'],
       ['language.md', '클래스', '3.7.2: C#처럼 동작하는 구조체와 돌려받은 객체', '구조체는 대입하면 복사되고, Add가 this를 돌려주면 v.Add(1).Add(2)가 v 자체를 바꿉니다.'],

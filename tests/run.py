@@ -205,9 +205,68 @@ def run_cli(tmp):
         last = want[-1][:4].replace(want[-1][2], str(int(want[-1][2]) + 1))
         if r.returncode != 0 or any(w not in r.stdout for w in want) or last in r.stdout or args and 'Steve' in r.stdout:
             bad.append(f'mcs run script.mcs {args}: the script of the source was not used as expected\n' + (r.stdout + r.stderr)[:600])
+    bad += unit_tests(os.path.join(d, 'unit'))
     bad += no_client_jar(os.path.join(d, 'nojar'))
     bad += animated_font(os.path.join(d, 'font'))
     return '\n'.join(bad) or None
+
+
+def unit_tests(d):
+    """mcs test: what passes, what fails and how it is told; other builds leave the tests out."""
+    files = {
+        'game.mcs': '''use PlayerLib;
+use TestLib;
+static int deaths;
+[OnDeath] static void Died() { deaths++; Assert.True(deaths > 0); }
+static int Cap(int v) => v > 20 ? 20 : v;
+public static void Main() { m.Console.WriteLine("main"); }
+''',
+        'tests/a.mcs': '''use TestLib;
+use TimeLib;
+[Test] static void Capped() { Assert.Equal(20, Cap(35)); Assert.NotEqual(35, Cap(35), "not capped"); }
+[Test] static void Deaths() { Sim.Do("join Steve"); Wait(2); Sim.Do("die Steve"); Wait(2); Assert.Equal(1, deaths); }
+[Test] static void NewWorld() { Assert.Equal(0, deaths); }
+[Test(Ticks = 30)] static void Later() { Timer.After(20, () => { Assert.Equal(0, deaths); }); }
+''',
+        'other/bad.mcs': '''use TestLib;
+[Test] static void Fine() { Assert.True(true); }
+[Test] static void Wrong() {
+    Milli a = 1.5f; NString s = "x"; s += "y";
+    m.Console.WriteLine("hello");
+    Assert.Equal(2f, a); Assert.Equal("xz", s, "text");
+    Assert.False(a > 1);
+    Wait(3);
+    Assert.NotEqual(1, 1);
+}
+[Test] static void Empty() { }
+[Test] static void Forever() { Assert.True(true); while (true) Wait(100); }
+''',
+        'other/none.mcs': 'public static void Main() { }\n',
+        'mcs.json': '{ "namespace": "game", "sources": ["*.mcs", "tests"], "tests": ["tests/*.mcs"], "minecraft": "1.20.2-26.4.1" }',
+    }
+    for name, text in files.items():
+        os.makedirs(os.path.dirname(os.path.join(d, name)), exist_ok=True)
+        open(os.path.join(d, name), 'w', encoding='utf-8').write(text)
+    bad = []
+
+    def mcs(args, code, *want):
+        r = subprocess.run(['dotnet', DLL] + args.split(), env=ENV, capture_output=True, text=True, encoding='utf-8', cwd=d)
+        log = r.stdout + r.stderr
+        missing = [w for w in want if w not in log]
+        if r.returncode != code or missing or 'Unhandled' in log or 'Traceback' in log:
+            bad.append(f'mcs {args}: exit {r.returncode}, expected {code} and {missing}\n{log[:1500]}')
+    mcs('test', 0, 'ok   Capped', 'ok   Deaths', 'ok   NewWorld', 'ok   Later', '4 passed, 0 failed (each on ')
+    mcs('test --filter capp', 0, '1 passed, 0 failed')
+    mcs('test --filter nope', 1, 'no test has "nope" in its name')
+    mcs('test other/none.mcs', 1, 'there are no [Test] methods')
+    mcs('test other/bad.mcs', 1, 'ok   Fine', 'bad.mcs(6): Assert.Equal(2f, a) — expected 2, got 1.5', 'Assert.Equal("xz", s, "text") — expected xz, got xy',
+        'bad.mcs(7): Assert.False(a > 1)', 'Assert.NotEqual(1, 1) — both are 1 [tick 3]', '[t0] hello', 'no Assert ran', 'still waiting after', '1 passed, 3 failed')
+    mcs('build --check', 0)
+    mcs('build -o out', 0)
+    built = [os.path.join(folder, n) for folder, _, names in os.walk(os.path.join(d, 'out')) for n in names]
+    if not built or any(re.search('capped|new_world|tests[.]json', p) or '__test' in open(p, encoding='utf-8').read() for p in built):
+        bad.append('mcs build: the tests should not be in the datapack')
+    return bad
 
 
 def no_client_jar(d):
