@@ -196,9 +196,16 @@ const ids = new Map();
 function node(source) {
   const out = {};
   if (source.type === 'argument') {
-    out.p = source.parser.replace(/^minecraft:/, '');
-    if (source.properties?.type && out.p === 'brigadier:string') out.q = source.properties.type;
-    if (source.properties?.registry) out.g = source.properties.registry.replace(/^minecraft:/, '');
+    // Since 26.4 the report has "argument": { type, ...properties } in place of "parser" and "properties",
+    // and the types of Brigadier are named like the others. They are read as before.
+    const argument = source.argument ?? { ...source.properties, type: source.parser };
+    const type = argument.type.replace(/^minecraft:/, '');
+    const STRINGS = { word: 'word', quoted_string: 'phrase', greedy_string: 'greedy' };
+    if (STRINGS[type]) { out.p = 'brigadier:string'; out.q = STRINGS[type]; }
+    else if (source.argument && ['bool', 'double', 'float', 'integer', 'long'].includes(type)) out.p = 'brigadier:' + type;
+    else out.p = type;
+    if (argument.type === 'brigadier:string' && source.properties?.type) out.q = source.properties.type;
+    if (argument.registry) out.g = argument.registry.replace(/^minecraft:/, '');
   }
   if (source.executable) out.x = 1;
   if (source.redirect) out.r = source.redirect;

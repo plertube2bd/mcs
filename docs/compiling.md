@@ -282,7 +282,7 @@ To support a new Minecraft version, add a line to `Versions.Releases`. If the ne
 
 ## 9. Tests and the simulator
 
-**Your own project:** `mcs test` runs the [`[Test]` methods](libraries.md#testlib) of `mcs.json` (or `mcs test file.mcs`) in the simulator, on every version layer. The rest of this section is about the tests of MC# itself.
+**Your own project:** `mcs test` runs the [`[Test]` methods](libraries.md#testlib) of `mcs.json` (or `mcs test file.mcs`) in the simulator, on every version layer. `--only Name,Other` runs exactly these tests, and `--json` prints one line of JSON for each (for editors). The rest of this section is about the tests of MC# itself.
 
 ```sh
 python3 tests/run.py              # everything (builds the compiler first)
@@ -333,6 +333,10 @@ python3 tests/run.py --real --servers=2 arrays           # 2 servers at a time, 
 ```sh
 python3 editors/vscode/install.py              # packages a .vsix and installs it with `code`
 ```
+
+**Completion, hovers, Go to Definition and Find All References** for your code and the MC# API, and an **API search** in the side bar (by name, Minecraft command or description). They use `mcs lsp`, a language server (LSP on standard input and output) that other editors can start too.
+
+**Tests** in the Testing view (a failed `[Test]` shows its reason at the line), buttons to **run** a file in the simulator and to **deploy** the project into a world, and an **asm converter**: *MC#: Convert asm to MC#* rewrites simple commands with the API, shows the file before and after, and only converts what compiles to the same commands on every version of the project. **Editors** for text, items, recipes, loot tables and other data pack files are built in (Datapack EditER by ddavid050a, without its usage statistics).
 
 **Errors while you type** (the extension runs the compiler with `--check` on the unsaved text; with an `mcs.json` the whole project is checked), highlighting for C# plus MC# syntax (`asm` contents as mcfunction, `use`, `new T : K x;`, `Wait`), snippets, `mcs.json` validation, and a `$mcs` problem matcher for build tasks. See [editors/vscode](../editors/vscode/README.md).
 

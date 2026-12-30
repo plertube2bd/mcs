@@ -8,7 +8,9 @@ import { COLORS, type Flag } from '../src/text/component.ts';
 import { KINDS, kindMissing, readContent, type Kind } from '../src/text/contents.ts';
 import type { EventKind } from '../src/text/events.ts';
 import type { Action } from '../src/text/shortcuts.ts';
+import type { Stop } from '../src/text/gradient.ts';
 import { NO_SHADOW, readShadow, writeShadow } from '../src/text/shadow.ts';
+import { closeColorPicker, colorWell } from './colorPicker.ts';
 import { openContentDialog } from './contentDialog.ts';
 import { activeMarks, applyGradient, clearFormatting, cssColor, pasteProps, schema, setValue, toggle } from './document.ts';
 import { el } from './dom.ts';
@@ -45,6 +47,8 @@ export interface Formatting {
   refresh(): void;
   /** Takes over a number that is still being typed. */
   commit(): void;
+  /** Undo and redo, by their keys, for when the text does not have the focus; whether it was one of them. */
+  undo(e: KeyboardEvent): boolean;
   run(command: Command): void;
 }
 
@@ -183,17 +187,20 @@ export function formatting(view: () => EditorView, environment: Environment, loc
       type: 'button', title: label, 'aria-label': label, className: 'swatch' + (name ? '' : ' none'), onmousedown: keepFocus, onclick: () => run(setValue('color', name)),
     });
     if (name) b.style.backgroundColor = COLORS[name];
-    refreshers.push(() => b.setAttribute('aria-pressed', String(activeMarks(view().state).color === name)));
+    // Text is white unless it says otherwise: the white of no color stands for white too.
+    refreshers.push(() => { const c = activeMarks(view().state).color; b.setAttribute('aria-pressed', String(name ? c === name : !c || c === 'white')); });
     return b;
   }
-  const custom = el('input', {
-    type: 'color', title: S.customColor, 'aria-label': S.customColor, value: '#ffffff',
-    onchange: () => run(setValue('color', custom.value)),
+  const recentGradient = (of: GradientOf) => ({
+    onGradient: (stops: Stop[]) => run(applyGradient(stops, of, Math.round(opacity() * 2.55))),
+    canGradient: () => !view().state.selection.empty,
   });
+  const custom = colorWell({ label: S.customColor, value: '#ffffff', onChange: c => run(setValue('color', c)), ...recentGradient('color'), onClose: focus });
+  refreshers.push(() => { custom.dom.disabled = locked(); });
   refreshers.push(() => {
     const color = activeMarks(view().state).color;
     if (color && /^#[\da-f]{6}$/i.test(cssColor(color))) custom.value = cssColor(color);
-    custom.classList.toggle('active', !!color && !(color in COLORS));
+    custom.dom.classList.toggle('active', !!color && !(color in COLORS));
   });
   function gradientButton(of: GradientOf, label: string) {
     const b = el('button', { type: 'button', className: 'swatch gradient' + (of === 'shadow' ? ' shadowgradient' : ''), 'aria-label': label, onmousedown: keepFocus, onclick: () => editGradient(of) });
@@ -218,7 +225,7 @@ export function formatting(view: () => EditorView, environment: Environment, loc
     });
     return b;
   }
-  const shadowColor = el('input', { type: 'color', title: S.shadowColor, 'aria-label': S.shadowColor, value: '#3f3f3f', onchange: () => applyShadow() });
+  const shadowColor = colorWell({ label: S.shadowColor, value: '#3f3f3f', onChange: () => applyShadow(), ...recentGradient('shadow'), onClose: focus });
   const shadowOpacity = el('input', {
     type: 'number', className: 'opacity', min: '1', max: '100', value: '100', title: S.shadowOpacity, 'aria-label': S.shadowOpacity, onchange: () => applyShadow(),
     onkeydown: (e: KeyboardEvent) => {
@@ -246,8 +253,8 @@ export function formatting(view: () => EditorView, environment: Environment, loc
       shadowColor.value = rgba.color;
       shadowOpacity.value = String(Math.max(1, Math.round(rgba.alpha / 2.55)));
     }
-    shadowColor.classList.toggle('active', on);
-    needsShadow(shadowColor, S.shadowColor);
+    shadowColor.dom.classList.toggle('active', on);
+    needsShadow(shadowColor.dom, S.shadowColor);
     needsShadow(shadowOpacity, S.shadowOpacity);
   });
 
@@ -286,10 +293,10 @@ export function formatting(view: () => EditorView, environment: Environment, loc
       flagButton('strikethrough', 'S'),
       flagButton('obfuscated', 'abc'),
       button(S.clear, 'clear', clearFormatting, 'Tx', 'clear', () => false)),
-    group('colors', S.color, colorButton(null), ...Object.keys(COLORS).map(colorButton), custom, gradientButton('color', S.gradient)),
+    group('colors', S.color, colorButton(null), ...Object.keys(COLORS).filter((c) => c !== 'white').map(colorButton), custom.dom, gradientButton('color', S.gradient)),
     named('colors', S.shadow,
       shadowButton(S.defaultShadow, 'default', null), shadowButton(S.noShadow, 'none', NO_SHADOW),
-      shadowColor, shadowOpacity, el('span', {}, '%'), gradientButton('shadow', S.shadowGradient)),
+      shadowColor.dom, shadowOpacity, el('span', {}, '%'), gradientButton('shadow', S.shadowGradient)),
     named('insert', S.events, eventButton('click', S.clickEvent), eventButton('hover', S.hoverEvent)),
     named('insert', S.otherGroup, valueButton('font', S.font), valueButton('insertion', S.insertion)),
     named('insert', S.insert, ...(Object.keys(KINDS) as Kind[]).map(kind => {
@@ -319,8 +326,10 @@ export function formatting(view: () => EditorView, environment: Environment, loc
       find.plugin,
       keymap({ 'Enter': chainCommands(editSelected, splitBlockKeepMarks), 'Shift-Enter': splitBlockKeepMarks }),
     ],
+    /** Undo and redo, by their keys, for when the text does not have the focus. */
+    undo: (e: KeyboardEvent) => { const command = isPressed('undo', e) ? undo : isPressed('redo', e) ? redo : undefined; if (command && !locked()) command(view().state, view().dispatch, view()); return !!command; },
     refresh: () => { for (const r of refreshers) r(); },
-    commit: () => { if (document.activeElement === shadowOpacity) applyShadow(); },
+    commit: () => { closeColorPicker(true); if (document.activeElement === shadowOpacity) applyShadow(); },
     run,
   };
 }

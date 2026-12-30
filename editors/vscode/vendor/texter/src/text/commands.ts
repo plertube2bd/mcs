@@ -1,5 +1,6 @@
-import type { CommandNode, Schema, Type } from './schema.ts';
+import { pageRange, type CommandNode, type PageRange, type Schema, type Type } from './schema.ts';
 import { parseValue, type Value } from './snbt.ts';
+import { supports } from './versions.ts';
 
 /** Finds the text components in one command, following the game's own command tree. */
 
@@ -14,6 +15,10 @@ export interface CommandSpot {
   lines?: boolean;
   /** The component is in a string, or each line of it is. */
   quoted?: boolean;
+  /** Not known to be text, but may be edited as such when asked to; "inner" when it is part of another one. */
+  loose?: 'outer' | 'inner';
+  /** It is a page of a written book. */
+  page?: PageRange;
 }
 
 interface Arg { name: string; parser?: string; start: number; end: number }
@@ -26,6 +31,7 @@ const INLINE_RESOURCE: Record<string, string> = {
 };
 const ANY_ENTITY: Type = { d: 'entity', i: ['%fallback'] };
 const ANY_BLOCK_ENTITY: Type = { d: 'block_entity', i: ['%fallback'] };
+const ITEM_ENTITY: Type = { d: 'entity', i: ['item'] };
 
 export function findInCommand(text: string, schema: Schema): CommandSpot[] {
   const args = matchCommand(text, schema);
@@ -156,10 +162,10 @@ function readArgument(text: string, schema: Schema, args: (Arg & { last: boolean
   const arg = args[index];
   const source = text.slice(arg.start, arg.end);
   const command = args[0].name;
-  const search = (value: Value, type: Type, prefix = '', key?: string) => {
+  const search = (value: Value, type: Type, prefix = '', key?: string, inside = '') => {
     for (const spot of schema.find(value, type, key)) {
       const [start, end] = spot.value.at!;
-      out.push({ label: [command, prefix, spot.path].filter(Boolean).join(' '), start, end, value: spot.value, lines: spot.lines, quoted: spot.quoted });
+      out.push({ label: [command, prefix, [inside, spot.path].filter(Boolean).join('.')].filter(Boolean).join(' '), start, end, value: spot.value, lines: spot.lines, quoted: spot.quoted, page: pageRange(spot) });
     }
   };
   const searchAt = (start: number, types: Type[], prefix = '', key?: string) => {
@@ -207,6 +213,24 @@ function readArgument(text: string, schema: Schema, args: (Arg & { last: boolean
       return;
     }
     case 'nbt_compound_tag': case 'nbt_tag':
+      if (inStorage(args, index)) {
+        const steps = dataSteps(text, args, index);
+        const inside = steps && componentSteps(steps);
+        if (inside) searchAt(arg.start, schema.follow(ITEM_ENTITY, ['Item', 'components', ...inside]), '', dataKey(text, args, index));
+        else {
+          let value: Value;
+          try { value = parseValue(text, arg.start).value; } catch { return; }
+          for (const { path, components } of itemsIn(value)) {
+            for (const type of schema.follow(ITEM_ENTITY, ['Item', 'components'])) search(components, type, '', undefined, path);
+          }
+          // The object of "merge" is the storage itself, never a component.
+          const merge = ownArgs(args, index)[1]?.name === 'merge';
+          for (const spot of looseIn(value, text, !supports(schema.definitions.version, 'snbt'), merge)) {
+            out.push({ ...spot, label: [command, spot.label].filter(Boolean).join(' ') });
+          }
+        }
+        return;
+      }
       searchAt(arg.start, dataTypes(text, schema, args, index), '', dataKey(text, args, index));
       return;
     default: {
@@ -219,9 +243,7 @@ function readArgument(text: string, schema: Schema, args: (Arg & { last: boolean
 
 /** What an NBT argument holds, judged by the arguments before it. */
 function dataTypes(text: string, schema: Schema, args: Arg[], index: number): Type[] {
-  const before = args.slice(0, index);
-  const run = before.map(a => a.name).lastIndexOf('run');
-  const own = before.slice(run + 1);
+  const own = ownArgs(args, index);
   const command = own[0]?.name;
   if (command === 'summon') {
     const entity = own.find(a => a.parser);
@@ -230,13 +252,110 @@ function dataTypes(text: string, schema: Schema, args: Arg[], index: number): Ty
   if (command !== 'data') return [];
   const action = own[1]?.name;
   const target: Type | undefined = ({ entity: ANY_ENTITY, block: ANY_BLOCK_ENTITY } as Record<string, Type>)[own[2]?.name];
-  if (target === undefined) return []; // command storage can hold anything
+  if (target === undefined) return [];
   if (action === 'merge') return [target];
+  const steps = dataSteps(text, args, index);
+  return steps ? schema.follow(target, steps) : [];
+}
+
+/** The words of the last command before an argument, without what "execute ... run" put before it. */
+function ownArgs(args: Arg[], index: number): Arg[] {
+  const before = args.slice(0, index);
+  return before.slice(before.map(a => a.name).lastIndexOf('run') + 1);
+}
+
+/** Where "data modify" writes its value, as the steps of its NBT path. */
+function dataSteps(text: string, args: Arg[], index: number): (string | null)[] | undefined {
+  const own = ownArgs(args, index);
   const path = own.find(a => a.parser === 'nbt_path');
   const steps = path && pathSteps(text.slice(path.start, path.end));
-  if (!steps) return [];
-  if (own.some(a => !a.parser && ['append', 'prepend', 'insert'].includes(a.name))) steps.push(null);
-  return schema.follow(target, steps);
+  if (steps && own.some(a => !a.parser && ['append', 'prepend', 'insert'].includes(a.name))) steps.push(null);
+  return steps;
+}
+
+/** Whether an NBT argument is written to command storage. */
+function inStorage(args: Arg[], index: number): boolean {
+  const own = ownArgs(args, index);
+  return own[0]?.name === 'data' && !own[2]?.parser && own[2]?.name === 'storage';
+}
+
+/** The steps after the "components" of an item, when a path leads into them. */
+function componentSteps(steps: (string | null)[]): (string | null)[] | undefined {
+  const i = steps.indexOf('components');
+  return i < 0 ? undefined : steps.slice(i + 1);
+}
+
+/**
+ * The components of the items in a value of command storage. It can hold anything,
+ * so only what looks like an item is taken: an object with an object named "components".
+ */
+function* itemsIn(value: Value, path = ''): Generator<{ path: string; components: Value }> {
+  if (value.t === 'list') for (const [i, item] of value.items.entries()) yield* itemsIn(item, `${path}[${i}]`);
+  if (value.t !== 'object') return;
+  for (const [key, child] of value.entries) {
+    const inside = path ? `${path}.${key}` : key;
+    if (key === 'components' && child.t === 'object') yield { path: inside, components: child };
+    else yield* itemsIn(child, inside);
+  }
+}
+
+/** The keys of a text component, in every version. */
+const TEXT_KEYS = new Set([
+  'type', 'text', 'translate', 'fallback', 'with', 'score', 'selector', 'separator', 'keybind', 'nbt', 'source', 'block', 'entity', 'storage',
+  'interpret', 'plain', 'object', 'atlas', 'sprite', 'player', 'hat', 'extra', 'color', 'shadow_color', 'font', 'insertion',
+  'bold', 'italic', 'underlined', 'strikethrough', 'obfuscated', 'click_event', 'hover_event', 'clickEvent', 'hoverEvent',
+]);
+const TEXT_CONTENT = ['text', 'translate', 'selector', 'keybind', 'nbt', 'sprite'];
+/** An ID with its namespace, which is no text to show. */
+const NAMESPACED = /^#?[a-z0-9_.-]+:[a-z0-9_./-]+$/;
+
+/** An object, or a list with one, that has all the looks of a component. */
+function isWritten(v: Value): boolean {
+  if (v.t === 'object') {
+    // {score:5,player:"x"} is data of the pack.
+    const content = v.entries.some(([key, c]) => (c.t === 'string' && TEXT_CONTENT.includes(key)) || (c.t === 'object' && (key === 'score' || key === 'player'))
+      || (key === 'player' && v.entries.some(e => e[0] === 'object')) || (key === 'text' && c.t === 'raw' && c.raw.startsWith('$(')));
+    return content && v.entries.every(e => TEXT_KEYS.has(e[0]));
+  }
+  return v.t === 'list' && v.items.some(i => i.t !== 'string') && v.items.every(i => i.t === 'string' || (i.t === 'object' && isWritten(i)));
+}
+
+/** Whether a string holds a component, as storages did before 1.21.5. */
+function holdsWritten(text: string): boolean {
+  if (!/^\s*[[{]/.test(text)) return false;
+  try {
+    const { value, end } = parseValue(text);
+    return !text.slice(end).trim() && isWritten(value);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The text in a value of command storage: what is written as a component, and strings in quotes, which are only
+ * text if the user says so. Items are left out, as their text is known. `old`: components have to be strings.
+ */
+function* looseIn(value: Value, text: string, old: boolean, root = false, path = '', loose: 'outer' | 'inner' = 'outer'): Generator<CommandSpot> {
+  const [start, end] = value.at!;
+  if (value.t === 'string') {
+    if (/["']/.test(text[start]) && !NAMESPACED.test(value.v)) {
+      const written = holdsWritten(value.v);
+      yield { label: path, start, end, value, quoted: old || written, loose: old && written && loose === 'outer' ? undefined : loose };
+    }
+    return;
+  }
+  if (!root && !old && isWritten(value)) {
+    yield { label: path, start, end, value, loose: loose === 'outer' ? undefined : loose };
+    // The parts too: one that is being edited stays found when it makes what is around it look like a component.
+    loose = 'inner';
+  }
+  if (value.t === 'list') for (const [i, item] of value.items.entries()) yield* looseIn(item, text, old, false, `${path}[${i}]`, loose);
+  if (value.t !== 'object') return;
+  const item = value.entries.some(([key, v]) => key === 'components' && v.t === 'object');
+  for (const [key, child] of value.entries) {
+    if (item && (key === 'components' || key === 'id')) continue;
+    yield* looseIn(child, text, old, false, path ? `${path}.${key}` : key, loose);
+  }
 }
 
 /** The field that "data modify ... set value" writes to. */
@@ -303,7 +422,7 @@ function readItem(text: string, schema: Schema, arg: Arg, command: string, out: 
     try {
       const { value, end } = parseValue(text, i);
       for (const spot of schema.find(value, type, key)) {
-        out.push({ label: [command, spot.path ? `${key}.${spot.path}`.replace('.[', '[') : key].join(' '), start: spot.value.at![0], end: spot.value.at![1], value: spot.value, lines: spot.lines, quoted: spot.quoted });
+        out.push({ label: [command, spot.path ? `${key}.${spot.path}`.replace('.[', '[') : key].join(' '), start: spot.value.at![0], end: spot.value.at![1], value: spot.value, lines: spot.lines, quoted: spot.quoted, page: pageRange(spot) });
       }
       i = end;
     } catch {

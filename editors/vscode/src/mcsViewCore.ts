@@ -33,6 +33,10 @@ export function buildView(source: string): View {
 	};
 	const asmLine = (from: number, to: number) => {
 		while (from < to && /\s/.test(source[from])) from++;
+		for (let k = from; k < to; k++) {
+			if (source[k] === '"' || source[k] === "'") k = stringEnd(source, k);
+			else if (commentAt(source, k, from)) { to = k; break; }
+		}
 		while (to > from && /\s/.test(source[to - 1])) to--;
 		if (to > from) line('', source.slice(from, to), Array.from({ length: to - from }, (_, i) => from + i), to);
 	};
@@ -146,26 +150,41 @@ function readLiteral(s: string, i: number): { end: number; interpolated: boolean
 	};
 }
 
-/** The closing brace of an asm block (braces inside command strings do not count), as in the compiler. */
+// The next four are as in the compiler (Preprocessor.cs).
+
+/** Does a // comment start here? Only at the start of the code or after a space: the // of a URL is part of the command. */
+const commentAt = (s: string, i: number, start: number) => s[i] === '/' && s[i + 1] === '/' && (i === start || /\s/.test(s[i - 1]));
+
+/** The closing quote of a string in a command. A quote inside a word, or not closed on its line, is an apostrophe (say don't). */
+function stringEnd(s: string, open: number): number {
+	if (s[open] === "'" && open > 0 && /[\p{L}\p{Nd}]/u.test(s[open - 1])) return open;
+	for (let k = open + 1; k < s.length && s[k] !== '\n'; k++) {
+		if (s[k] === '\\') k++;
+		else if (s[k] === s[open]) return k;
+	}
+	return open;
+}
+
+/** The closing brace of an asm block (braces inside comments and command strings do not count). */
 function matchBrace(s: string, open: number): number {
-	let depth = 0, quote = '';
+	let depth = 0;
 	for (let k = open; k < s.length; k++) {
 		const c = s[k];
-		if (quote) { if (c === '\\') k++; else if (c === quote) quote = ''; continue; }
-		if (c === '"' || c === "'") quote = c;
-		else if (c === '{') depth++;
+		if (c === '"' || c === "'") { k = stringEnd(s, k); continue; }
+		if (commentAt(s, k, open + 1)) { while (k + 1 < s.length && s[k + 1] !== '\n') k++; continue; }
+		if (c === '{') depth++;
 		else if (c === '}' && --depth === 0) return k;
 	}
 	return s.length;
 }
 
-/** The end of a one-line asm command: ';' or an unmatched ')' outside quotes and brackets, or the line end. */
+/** The end of a one-line asm command: ';' or an unmatched ')' outside quotes and brackets, a comment, or the line end. */
 function commandEnd(s: string, from: number): number {
-	let depth = 0, quote = '', e = from;
+	let depth = 0, e = from;
 	for (; e < s.length && s[e] !== '\n'; e++) {
 		const c = s[e];
-		if (quote) { if (c === '\\') e++; else if (c === quote) quote = ''; continue; }
-		if (c === '"' || c === "'") quote = c;
+		if (c === '"' || c === "'") e = stringEnd(s, e);
+		else if (commentAt(s, e, from)) break;
 		else if (c === '{' || c === '[' || c === '(') depth++;
 		else if (c === '}' || c === ']') depth--;
 		else if (c === ')') { if (depth === 0) break; depth--; }

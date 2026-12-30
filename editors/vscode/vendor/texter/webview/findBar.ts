@@ -18,12 +18,10 @@ export interface FindBar {
 }
 
 /** Undefined when the regular expression is not written correctly. */
-function findMatches(doc: PMNode, options: FindOptions, scope: Range | null): Match[] | undefined {
+function findMatches(doc: PMNode, options: FindOptions, scope: Range | null, all = false): Match[] | undefined {
   const lines: string[] = [];
   // A chip is one position long, and so is its stand-in.
   doc.forEach(p => { lines.push(p.textBetween(0, p.content.size, undefined, NOT_TEXT)); });
-  const hits = findIn(lines, options);
-  if (!hits) return undefined;
   // Between two lines there are two positions, but one line break.
   const starts: number[] = [];
   let offset = 0;
@@ -31,14 +29,16 @@ function findMatches(doc: PMNode, options: FindOptions, scope: Range | null): Ma
     starts.push(offset);
     offset += l.length + 1;
   }
-  let line = 0;
   const position = (at: number) => {
-    while (line > 0 && starts[line] > at) line--;
-    while (line + 1 < starts.length && starts[line + 1] <= at) line++;
-    return at + line + 1;
+    let low = 0, high = starts.length - 1;
+    while (low < high) {
+      const mid = (low + high + 1) >> 1;
+      if (starts[mid] <= at) low = mid; else high = mid - 1;
+    }
+    return at + low + 1;
   };
-  return hits.map(h => ({ ...h, from: position(h.start), to: position(h.end) }))
-    .filter(m => !scope || (m.from >= scope.from && m.to <= scope.to));
+  const keep = scope ? (start: number, end: number) => position(start) >= scope.from && position(end) <= scope.to : undefined;
+  return findIn(lines, options, { keep, all })?.map(h => ({ ...h, from: position(h.start), to: position(h.end) }));
 }
 
 export function findBar(view: () => EditorView, locked: () => boolean): FindBar {
@@ -77,7 +77,7 @@ export function findBar(view: () => EditorView, locked: () => boolean): FindBar 
   }
 
   const engine: FindEngine = {
-    matches: options => search(view().state, options),
+    matches: (options, all) => (all ? (widget.isOpen() ? findMatches(view().state.doc, options, scopeOf(view().state), true) : []) : search(view().state, options)),
     selection: () => {
       const { from, to } = view().state.selection;
       return { from, to };

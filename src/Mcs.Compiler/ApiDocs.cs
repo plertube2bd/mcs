@@ -91,7 +91,20 @@ public static class ApiDocs
     static bool IsAttribute(BaseTypeDeclarationSyntax t) =>
         t is ClassDeclarationSyntax c && c.Identifier.ValueText.EndsWith("Attribute") && c.BaseList?.Types.Any(b => b.ToString() == "System.Attribute") == true;
 
-    static bool IsPublic(MemberDeclarationSyntax m) => m.Modifiers.Any(SyntaxKind.PublicKeyword);
+    internal static bool IsInternal(string attribute) => Internal.Contains(attribute);
+
+    /// The first line of a type: `public class Entity : EntityObject`.
+    internal static string Head(BaseTypeDeclarationSyntax t)
+    {
+        if (IsAttribute(t)) return RenderAttribute((ClassDeclarationSyntax)t).Split('\n')[^2];
+        var modifiers = string.Join(" ", t.Modifiers.Select(m => m.ValueText));
+        return t is TypeDeclarationSyntax type ? Clean($"{modifiers} {type.Keyword.ValueText} {type.Identifier.ValueText}{type.TypeParameterList} {type.BaseList}") : $"{modifiers} enum {t.Identifier.ValueText}";
+    }
+
+    /// The `///` lines before a declaration, without the slashes.
+    internal static string Text(SyntaxNode n) => System.Net.WebUtility.HtmlDecode(Regex.Replace(Doc(n, ""), @"^/// ?|</?(summary|para)>", "", RegexOptions.Multiline)).Trim();
+
+    internal static bool IsPublic(MemberDeclarationSyntax m) => m.Modifiers.Any(SyntaxKind.PublicKeyword);
 
     /// The `///` lines before a declaration, as `/// …` lines with the given indent.
     static string Doc(SyntaxNode n, string indent)
@@ -108,11 +121,11 @@ public static class ApiDocs
         return sb.ToString();
     }
 
-    static string? Since(MemberDeclarationSyntax m) =>
+    internal static string? Since(MemberDeclarationSyntax m) =>
         m.AttributeLists.SelectMany(l => l.Attributes).Where(a => a.Name.ToString() is "Since" or "MCS.Since")
             .Select(a => a.ArgumentList?.Arguments.LastOrDefault()?.ToString().Trim('"')).FirstOrDefault();
 
-    static string Clean(string s)
+    internal static string Clean(string s)
     {
         s = Regex.Replace(s, @"\s+", " ");
         s = Regex.Replace(s, @"\bfloat\b", "Milli");
@@ -171,7 +184,7 @@ public static class ApiDocs
         return sb.ToString();
     }
 
-    static bool Visible(MemberDeclarationSyntax m, TypeDeclarationSyntax owner)
+    internal static bool Visible(MemberDeclarationSyntax m, TypeDeclarationSyntax owner)
     {
         if (owner is not InterfaceDeclarationSyntax && !IsPublic(m)) return false;
         string? name = m switch
@@ -185,7 +198,7 @@ public static class ApiDocs
         return true;
     }
 
-    static string Signature(MemberDeclarationSyntax m)
+    internal static string Signature(MemberDeclarationSyntax m)
     {
         SyntaxNode s = m.WithAttributeLists(default).WithoutTrivia();
         s = s switch

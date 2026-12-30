@@ -1,0 +1,488 @@
+/* The frame of the page follows Datapack EditER: header, toolbars, the work space, the output. */
+* { box-sizing: border-box; }
+html, body, #app { height: 100%; }
+body {
+  margin: 0; padding: 0; overflow: hidden;
+  color: var(--vscode-foreground); background: var(--vscode-editor-background);
+  font: var(--vscode-font-weight) var(--vscode-font-size) var(--vscode-font-family);
+}
+#app { display: flex; flex-direction: column; }
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: 1px; }
+.mono { font-family: var(--vscode-editor-font-family); }
+
+header { display: flex; align-items: flex-start; gap: 10px; padding: 10px 14px 8px; min-width: 0; }
+/* The ID, and the file starting where it does, as in the other editors. */
+.title-block { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+h1 { margin: 0; font-size: 1.45em; font-weight: 700; display: flex; align-items: center; gap: 8px; overflow-wrap: anywhere; }
+.idchip { align-self: flex-start; padding: 2px 0; border: 0; background: none; color: var(--vscode-foreground); font-family: var(--vscode-editor-font-family); font-size: .92em; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.idchip:hover:not(:disabled) { text-decoration: underline; }
+.dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--vscode-foreground); }
+.versionlabel { display: flex; align-items: center; gap: 6px; flex: none; margin-left: auto; color: var(--vscode-descriptionForeground); }
+select.version, .editor select, dialog.bgdialog select {
+  height: 26px; padding: 0 4px; font: inherit; border-radius: 2px; max-width: 260px;
+  color: var(--vscode-dropdown-foreground); background: var(--vscode-dropdown-background); border: 1px solid var(--vscode-dropdown-border, transparent);
+}
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 0 16px 10px; }
+.toolbar.insert { padding-bottom: 8px; border-bottom: 1px solid var(--vscode-panel-border, var(--vscode-contrastBorder, transparent)); }
+.group { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
+.grouplabel { margin-right: 4px; color: var(--vscode-descriptionForeground); }
+.tool { min-width: 28px; height: 28px; padding: 0 6px; border: 1px solid transparent; border-radius: 3px; background: none; white-space: nowrap; }
+.tool:hover { background: var(--vscode-toolbar-hoverBackground); }
+.tool:disabled { opacity: .35; background: none; }
+.tool[aria-pressed=true] { background: var(--vscode-inputOption-activeBackground); color: var(--vscode-inputOption-activeForeground); border-color: var(--vscode-inputOption-activeBorder, transparent); }
+.tool.save { padding: 0 12px; }
+.tool.save:not(:disabled) { color: var(--vscode-button-foreground); background: var(--vscode-button-background); }
+.tool.save:not(:disabled):hover { background: var(--vscode-button-hoverBackground); }
+.insert .tool { border-color: var(--vscode-panel-border, rgba(128, 128, 128, .4)); margin-right: 2px; font-family: var(--vscode-editor-font-family); font-size: .92em; }
+.tool.frame > span { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Little frames, in buttons. */
+.mini { display: inline-block; width: 16px; height: 11px; background: #c8c8c8; border: 1px solid #7a7a7a; vertical-align: middle; }
+.mini.frame-task, .frame-task > .mini { border-radius: 2px; }
+.mini.frame-goal, .frame-goal > .mini { border-radius: 6px; }
+.mini.frame-challenge, .frame-challenge > .mini { border: 0; clip-path: polygon(22% 0, 78% 0, 100% 50%, 78% 100%, 22% 100%, 0 50%); background: #c8c8c8; }
+
+/* ---------- work space ---------- */
+.workspace { position: relative; flex: 1; min-height: 0; display: flex; margin: 12px 16px 0; gap: 0; }
+.canvas {
+  position: relative; flex: 1; min-width: 0; overflow: hidden; border-radius: 3px; outline: none; cursor: default; touch-action: none; user-select: none;
+  /* Grid of the work space, as in node editors: major and minor lines. */
+  background-color: #2b2b2b;
+  background-image:
+    linear-gradient(rgba(0, 0, 0, .32) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 0, 0, .32) 1px, transparent 1px),
+    linear-gradient(rgba(255, 255, 255, .035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, .035) 1px, transparent 1px);
+  background-size: 100px 100px, 100px 100px, 20px 20px, 20px 20px;
+}
+.canvas:focus-visible { box-shadow: inset 0 0 0 1px var(--vscode-focusBorder); outline: none; }
+.canvas.panning { cursor: grabbing; }
+.world { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
+.edges { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+.edge .line { fill: none; stroke: #e6e6e6; stroke-width: 2; }
+.edge .hit { fill: none; stroke: transparent; stroke-width: 12; pointer-events: stroke; cursor: pointer; }
+.edge:hover .line { stroke: #fff; stroke-width: 3; }
+.edge.selected .line, .line.temp { stroke: #f39c32; stroke-width: 3; }
+.line.temp { fill: none; stroke-dasharray: 6 4; }
+.edge.ghost .line { stroke: #8a8a8a; stroke-dasharray: 5 4; }
+.arrowhead { fill: #e6e6e6; }
+.arrowhead.selected { fill: #f39c32; }
+.arrowhead.ghost { fill: #8a8a8a; }
+
+.node { position: absolute; left: 0; top: 0; width: 210px; height: 52px; color: #1e1e1e; cursor: grab; }
+.node .shape { position: absolute; inset: 0; border-radius: 4px; background: linear-gradient(#d2d2d2, #b5b5b5); box-shadow: 0 2px 4px rgba(0, 0, 0, .45), inset 0 0 0 1px rgba(0, 0, 0, .35); }
+.node.frame-goal .shape { border-radius: 26px; }
+.node.frame-challenge .shape { border-radius: 0; clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 14px 100%, 0 50%); box-shadow: none; }
+.node.frame-challenge .body { padding-left: 20px; padding-right: 20px; }
+.node.frame-goal .body { padding-left: 16px; padding-right: 16px; }
+/* A flowchart: the root an ellipse (START), criteria and requirements diamonds (conditions), rewards a rounded box (the result). */
+.node .shape::after { content: ''; position: absolute; inset: 2px; border-radius: inherit; clip-path: inherit; background: var(--fill); }
+.node .shape { --fill: linear-gradient(#e6e6e6, #c9c9c9); background: #1a1a1a; box-shadow: 0 3px 6px rgba(0, 0, 0, .45); }
+.node.kind-adv .shape { border-radius: 50%; --fill: linear-gradient(#ffa23d, #e27a12); }
+.node.kind-adv { color: #1b1100; }
+.node.kind-adv .sub { color: rgba(40, 20, 0, .78); font-family: inherit; }
+.node.kind-adv .title { font-family: var(--vscode-editor-font-family); }
+.node.kind-criterion .shape, .node.kind-group .shape { border-radius: 0; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); box-shadow: none; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .45)); }
+.node.kind-group .shape { --fill: linear-gradient(#9a9a9a, #747474); }
+.node.kind-group { color: #fff; }
+.node.kind-group .sub { color: rgba(255, 255, 255, .8); }
+.node.kind-group .title { font-size: 1.05em; letter-spacing: .5px; }
+.node.kind-rewards .shape { border-radius: 14px; --fill: linear-gradient(#f1e6bf, #d7c58f); }
+.node .body.center { justify-content: center; text-align: center; padding: 0 22px; }
+.node .body.diamond { justify-content: center; text-align: center; padding: 0 42px; }
+.node .body.diamond .title { font-size: .95em; }
+.node .body.diamond .sub { font-size: .76em; }
+.node.kind-adv .body.center .text { flex: 0 1 auto; min-width: 0; max-width: 210px; text-align: left; }
+.icon.gold { color: #8a6400; background: rgba(255, 255, 255, .45); }
+/* Selected: the outline turns blue, so that the colours of the kinds stay. */
+.node.selected .shape { background: #3a8ee6; filter: drop-shadow(0 0 4px #3a8ee6); }
+.node.selected:not(.kind-criterion):not(.kind-group) .shape { box-shadow: 0 0 0 2px #3a8ee6, 0 3px 8px rgba(0, 0, 0, .6); }
+.node.target .shape { background: #f39c32; filter: drop-shadow(0 0 5px #f39c32); }
+.node.target:hover .shape { box-shadow: 0 0 0 4px #ffcf8a; }
+.node.broken .shape { background: linear-gradient(#e46a6a, #b64545); }
+.node .body { position: relative; display: flex; align-items: center; gap: 8px; height: 100%; padding: 0 12px 0 8px; pointer-events: none; }
+.icon { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 3px; background: rgba(0, 0, 0, .28); }
+.icon img { width: 26px; height: 26px; image-rendering: pixelated; object-fit: contain; }
+.icon.letter { color: #fff; font-weight: 700; font-size: 15px; }
+.node .text { min-width: 0; flex: 1; }
+.node .title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.node .title .swatch { display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 2px; vertical-align: 1px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .5); }
+.node .sub { font-size: .82em; color: rgba(0, 0, 0, .62); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--vscode-editor-font-family); }
+.badge {
+  position: absolute; top: -7px; right: -7px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 12px; font-weight: 700; color: #000; background: #ffcc33; box-shadow: 0 0 0 2px #2b2b2b; cursor: help;
+}
+.badge.error { background: #ff5555; color: #fff; }
+.dirty { position: absolute; top: 5px; left: 5px; width: 7px; height: 7px; border-radius: 50%; background: #3a8ee6; box-shadow: 0 0 0 1px #fff; pointer-events: none; }
+.port { position: absolute; top: 50%; width: 12px; height: 12px; margin-top: -6px; border-radius: 50%; background: #e6e6e6; box-shadow: 0 0 0 2px #2b2b2b; opacity: 0; transition: opacity .1s; z-index: 1; }
+.port.out { right: -6px; cursor: crosshair; }
+.port.in { left: -6px; pointer-events: none; }
+.node:hover .port, .node.selected .port, .node.target .port.in { opacity: 1; }
+.port.in { pointer-events: none; }
+.port.out:hover { background: #f39c32; transform: scale(1.25); }
+
+.marquee { position: absolute; border: 1px solid #f39c32; background: rgba(243, 156, 50, .12); pointer-events: none; }
+.empty { position: absolute; inset: 0; display: grid; place-items: center; padding: 20px; color: #a8a8a8; text-align: center; pointer-events: none; }
+.empty.lost { inset: 10px 16px auto; display: block; padding: 8px 10px; border-radius: 2px; text-align: left; color: var(--vscode-inputValidation-warningForeground, inherit); background: var(--vscode-inputValidation-warningBackground); border: 1px solid var(--vscode-inputValidation-warningBorder); }
+.hint { position: absolute; left: 10px; bottom: 8px; right: 10px; color: rgba(255, 255, 255, .42); font-size: .85em; pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+
+/* ---------- the form ---------- */
+.pad { padding: 10px 12px; margin: 0; }
+.note { color: var(--vscode-descriptionForeground); font-size: .92em; }
+.heading { display: flex; align-items: center; gap: 8px; padding: 10px 12px 6px; }
+.heading h2 { margin: 0; flex: 1; min-width: 0; font-size: 1.1em; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+button.link { padding: 0; border: 0; background: none; color: var(--vscode-textLink-foreground); }
+button.link:hover { text-decoration: underline; }
+.problems { margin: 0 12px 6px; padding: 6px 8px 6px 24px; border-radius: 3px; background: rgba(255, 85, 85, .08); font-size: .92em; }
+.problems li.error { color: var(--vscode-errorForeground); }
+.problems li.warning { color: var(--vscode-editorWarning-foreground, #cca700); }
+.section { border-top: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, .25)); }
+.section > summary { padding: 8px 12px; font-weight: 600; cursor: pointer; user-select: none; }
+.fields { display: flex; flex-direction: column; gap: 8px; padding: 0 12px 12px; }
+.row { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.row > .name { color: var(--vscode-descriptionForeground); font-size: .9em; }
+.editor input[type=text], .editor input[type=number], .editor input:not([type]), .editor textarea, dialog input[type=text] {
+  width: 100%; min-width: 0; padding: 4px 6px; font: inherit; border-radius: 2px;
+  color: var(--vscode-input-foreground); background: var(--vscode-input-background);
+  border: 1px solid var(--vscode-input-border, var(--vscode-panel-border, transparent));
+}
+.editor textarea { resize: vertical; font-family: var(--vscode-editor-font-family); font-size: var(--vscode-editor-font-size); line-height: 1.4; }
+.editor .component textarea { font-family: inherit; font-size: inherit; }
+.editor input.mono { font-family: var(--vscode-editor-font-family); }
+.editor ::placeholder { color: var(--vscode-input-placeholderForeground); }
+.invalid { border-color: var(--vscode-inputValidation-errorBorder, #be1100) !important; }
+.problem { color: var(--vscode-errorForeground); font-size: .88em; }
+.preview { color: var(--vscode-descriptionForeground); font-size: .88em; margin-top: 2px; }
+.check { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.check input { width: 15px; height: 15px; margin: 0; accent-color: var(--vscode-button-background); }
+.checks { display: flex; flex-direction: column; gap: 5px; }
+.iconrow { display: flex; align-items: center; gap: 8px; }
+.iconrow .icon { background: #3a3a3a; }
+.frames { display: flex; gap: 4px; flex-wrap: wrap; }
+.framebtn { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, .4)); border-radius: 3px; background: none; }
+.framebtn:hover { background: var(--vscode-toolbar-hoverBackground); }
+.framebtn[aria-pressed=true] { background: var(--vscode-inputOption-activeBackground); color: var(--vscode-inputOption-activeForeground); border-color: var(--vscode-inputOption-activeBorder, transparent); }
+.card { display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 4px; background: var(--vscode-editor-background); border: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, .3)); }
+.cardhead { display: flex; gap: 6px; align-items: center; }
+.cardhead input { font-weight: 600; }
+.doc { color: var(--vscode-descriptionForeground); font-size: .88em; margin-top: -2px; }
+.conds { display: flex; flex-direction: column; gap: 6px; padding-left: 8px; border-left: 2px solid var(--vscode-panel-border, rgba(128, 128, 128, .35)); }
+.icon-button { flex: none; width: 24px; height: 24px; padding: 0; border: 1px solid transparent; border-radius: 3px; background: none; color: var(--vscode-descriptionForeground); font-size: 16px; line-height: 1; }
+.icon-button:hover { background: var(--vscode-toolbar-hoverBackground); color: var(--vscode-errorForeground); }
+.addrow { display: flex; gap: 6px; }
+.addrow input { flex: 1; }
+.secondary, .primary, button.add, .mode {
+  height: 26px; padding: 0 10px; border: 1px solid var(--vscode-button-border, transparent); border-radius: 2px; white-space: nowrap;
+  color: var(--vscode-button-secondaryForeground); background: var(--vscode-button-secondaryBackground);
+}
+.secondary:hover, button.add:hover, .mode:hover { background: var(--vscode-button-secondaryHoverBackground); }
+.primary { color: var(--vscode-button-foreground); background: var(--vscode-button-background); }
+.primary:hover { background: var(--vscode-button-hoverBackground); }
+.primary:disabled { opacity: .4; }
+button.add { align-self: flex-start; width: 26px; padding: 0; }
+.idlist { display: flex; flex-direction: column; gap: 4px; }
+.idrow { display: flex; gap: 4px; }
+.modes { display: flex; flex-wrap: wrap; gap: 4px; }
+.mode[aria-pressed=true] { background: var(--vscode-inputOption-activeBackground); color: var(--vscode-inputOption-activeForeground); border-color: var(--vscode-inputOption-activeBorder, transparent); }
+.mode:disabled { opacity: .4; }
+.reqs { display: flex; flex-direction: column; gap: 8px; }
+.reqrows { display: flex; flex-direction: column; gap: 4px; }
+.reqrow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-height: 32px; padding: 4px 6px; border-radius: 4px; border: 1px dashed var(--vscode-panel-border, rgba(128, 128, 128, .45)); }
+.reqrow.over { border-color: var(--vscode-focusBorder); background: rgba(243, 156, 50, .08); }
+.reqrow.new { justify-content: center; color: var(--vscode-descriptionForeground); cursor: pointer; }
+.reqrow .and { font-weight: 700; color: #f39c32; font-size: .8em; margin-right: 4px; }
+.reqrow .or { color: var(--vscode-descriptionForeground); font-size: .8em; }
+.chip { display: inline-flex; align-items: center; gap: 2px; padding: 2px 4px 2px 8px; border-radius: 10px; background: var(--vscode-badge-background); color: var(--vscode-badge-foreground); cursor: grab; font-family: var(--vscode-editor-font-family); font-size: .9em; }
+.chip.bad { background: #8b0000; color: #fff; }
+.chip .x { border: 0; background: none; padding: 0 3px; color: inherit; opacity: .7; }
+.chip .x:hover { opacity: 1; }
+.editor select.addchip { height: 22px; width: auto; }
+
+/* ---------- the output ---------- */
+.resizer { flex: none; display: grid; place-items: center; height: 14px; margin: 1px 16px; cursor: ns-resize; touch-action: none; }
+.resizer::before { content: ''; width: 44px; height: 3px; border-radius: 2px; background: var(--vscode-descriptionForeground); opacity: .45; }
+.resizer:hover::before, .resizer.dragging::before { width: 100%; background: var(--vscode-sash-hoverBorder, var(--vscode-focusBorder)); opacity: 1; }
+footer { flex: none; padding: 0 16px 14px; }
+.label { display: flex; align-items: center; min-height: 24px; margin-bottom: 4px; color: var(--vscode-descriptionForeground); }
+.label b { color: var(--vscode-foreground); font-weight: 400; }
+.copied { margin-left: auto; padding-right: 6px; }
+.copy { margin-left: auto; width: 28px; height: 28px; padding: 0; border: 1px solid transparent; border-radius: 3px; background: none; font-size: 16px; }
+.copied + .copy { margin-left: 0; }
+.copy:hover { background: var(--vscode-toolbar-hoverBackground); }
+output {
+  display: block; height: 150px; max-height: 35vh; overflow: auto; padding: 0 10px;
+  border: 0 solid transparent; border-block-width: 8px; border-radius: 3px; user-select: text;
+  background: var(--vscode-textCodeBlock-background); font: var(--vscode-editor-font-size) / 1.5 var(--vscode-editor-font-family);
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+
+/* ---------- dialogs, menus ---------- */
+dialog {
+  width: min(460px, calc(100vw - 32px)); padding: 16px 18px; border-radius: 5px;
+  color: var(--vscode-foreground); background: var(--vscode-editorWidget-background);
+  border: 1px solid var(--vscode-widget-border, var(--vscode-contrastBorder, transparent));
+}
+dialog::backdrop { background: rgba(0, 0, 0, .45); }
+dialog form { display: flex; flex-direction: column; gap: 10px; }
+dialog h2 { margin: 0; font-size: 1.1em; font-weight: 600; }
+dialog input[type=text] { font-family: var(--vscode-editor-font-family); }
+dialog .problem { margin: 0; min-height: 1.2em; }
+dialog .buttons { display: flex; justify-content: flex-end; gap: 8px; }
+dialog .buttons button { height: 28px; padding: 0 14px; }
+.menu {
+  position: fixed; z-index: 10; min-width: 180px; padding: 4px 0; border-radius: 5px;
+  background: var(--vscode-menu-background, var(--vscode-editorWidget-background)); color: var(--vscode-menu-foreground, inherit);
+  border: 1px solid var(--vscode-menu-border, var(--vscode-widget-border, transparent)); box-shadow: 0 2px 8px var(--vscode-widget-shadow, rgba(0, 0, 0, .36));
+}
+.menuitem { display: block; width: 100%; padding: 5px 14px; border: 0; background: none; text-align: left; }
+.menuitem:hover:not(:disabled), .menuitem:focus-visible { background: var(--vscode-menu-selectionBackground, var(--vscode-list-activeSelectionBackground)); color: var(--vscode-menu-selectionForeground, inherit); outline: none; }
+.menuitem:disabled { opacity: .4; }
+.menuitem.danger { color: var(--vscode-errorForeground); }
+.menu .sep { height: 1px; margin: 4px 0; background: var(--vscode-menu-separatorBackground, var(--vscode-panel-border, rgba(128, 128, 128, .3))); }
+.toast {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 20; padding: 7px 14px; border-radius: 4px;
+  background: var(--vscode-notifications-background, var(--vscode-editorWidget-background)); color: var(--vscode-notifications-foreground, inherit);
+  border: 1px solid var(--vscode-notifications-border, var(--vscode-widget-border, transparent)); box-shadow: 0 2px 8px var(--vscode-widget-shadow, rgba(0, 0, 0, .36));
+}
+.group.end { margin-left: auto; }
+
+/* Narrow windows: fields wrap, and the form goes under the work space. */
+.mode { white-space: normal; height: auto; min-height: 26px; padding: 3px 10px; text-align: left; }
+@media (max-width: 640px) {
+  .workspace { flex-direction: column; gap: 8px; }
+  .canvas { flex: 1 1 50%; min-height: 140px; }
+    .hint { display: none; }
+}
+
+.headtext { flex: 1; min-width: 0; }
+.headtext .note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--vscode-editor-font-family); }
+.edge.faint .line { stroke-dasharray: 4 4; opacity: .55; }
+button.danger { color: var(--vscode-errorForeground); }
+.node.selected .port { opacity: 1; }
+
+/* ---------- the editor of a node: a dialog, as in Datapack EditER ---------- */
+dialog.editor { width: min(640px, calc(100vw - 32px)); max-height: calc(100vh - 48px); padding: 16px 18px; }
+dialog.editor form { max-height: calc(100vh - 82px); }
+dialog.editor h2 { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.dtitle { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.dsub { color: var(--vscode-descriptionForeground); font-weight: 400; font-size: .85em; font-family: var(--vscode-editor-font-family); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.editorbody { flex: 1; min-height: 0; overflow-y: auto; padding: 2px 4px 4px 2px; gap: 14px !important; }
+.editor .section { display: flex; flex-direction: column; gap: 8px; }
+.editor .section > h3 { margin: 4px 0 0; font-size: .95em; font-weight: 600; color: var(--vscode-foreground); }
+.editor .section > .fields { padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.editor .row > .name { font-weight: 600; color: var(--vscode-foreground); font-size: .92em; }
+.editor .row { gap: 4px; }
+.editor .problems { margin: 0; }
+dialog.editor .buttons { margin-top: 6px; }
+dialog.editor .buttons .remove { margin-right: auto; }
+.editor select { height: 26px; }
+
+/* ---------- the root follows the frame of the display: task, goal, challenge ---------- */
+.node.kind-adv.frame-task .shape { border-radius: 6px; clip-path: none; }
+.node.kind-adv.frame-goal .shape { border-radius: 36px; clip-path: none; }
+.node.kind-adv.frame-challenge .shape {
+  border-radius: 0; box-shadow: none; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .45));
+  clip-path: polygon(22px 0, calc(100% - 22px) 0, 100% 50%, calc(100% - 22px) 100%, 22px 100%, 0 50%);
+}
+.node.kind-adv.frame-challenge .body { padding: 0 30px; }
+.node.kind-adv.frame-challenge.selected .shape { filter: drop-shadow(0 0 4px #3a8ee6); }
+
+/* Before the root: the parent (green, as the start of the tree) and the display (a parallelogram: data, as in flowcharts). */
+.node.kind-parent .shape { border-radius: 6px; --fill: linear-gradient(#3fc24c, #2c9a37); }
+.node.kind-parent { color: #fff; }
+.node.kind-parent .sub { color: rgba(255, 255, 255, .82); }
+.node.kind-parent .title { font-family: var(--vscode-editor-font-family); font-size: .92em; }
+.node.kind-display .shape { border-radius: 0; box-shadow: none; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .45)); clip-path: polygon(18px 0, 100% 0, calc(100% - 18px) 100%, 0 100%); --fill: linear-gradient(#cfe3f7, #a9c7e6); }
+.node.kind-display.selected .shape { filter: drop-shadow(0 0 4px #3a8ee6); }
+.node.kind-display .body { padding: 0 26px; }
+.node .body.center .text { min-width: 0; }
+
+/* The left dot of the root takes a parent or a display. */
+.node.kind-adv .port.in { pointer-events: auto; cursor: crosshair; }
+.node.kind-adv .port.in:hover { background: #3fc24c; transform: scale(1.25); }
+
+/* ---------- the picker of triggers ---------- */
+.menu.picker { width: 380px; padding: 6px; display: flex; flex-direction: column; gap: 6px; }
+.pickersearch {
+  width: 100%; padding: 4px 8px; font: inherit; border-radius: 2px;
+  color: var(--vscode-input-foreground); background: var(--vscode-input-background);
+  border: 1px solid var(--vscode-input-border, var(--vscode-focusBorder));
+}
+.pickerlist { max-height: min(360px, 60vh); overflow-y: auto; }
+.pickerhead { padding: 6px 10px 2px; font-size: .82em; color: var(--vscode-descriptionForeground); }
+.pickeritem { display: flex; align-items: baseline; gap: 8px; padding: 4px 10px; }
+.pickeritem .plus { color: var(--vscode-descriptionForeground); }
+.pickeritem .tname { font-family: var(--vscode-editor-font-family); white-space: nowrap; }
+.pickeritem .tdoc { color: var(--vscode-descriptionForeground); font-size: .85em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.canvas { cursor: default; }
+
+/* ---------- conditions as a form: nested blocks as in misode's generator, rows and "+ field" chips as in the item component editor ---------- */
+.editor h3.withtool { display: flex; align-items: center; gap: 8px; }
+.editor h3.withtool > span { flex: 1; }
+.sf-raw { height: 22px; padding: 0 8px; font-size: .85em; border-radius: 2px; border: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, .4)); background: none; color: var(--vscode-descriptionForeground); }
+.sf-raw:hover { color: var(--vscode-foreground); background: var(--vscode-toolbar-hoverBackground); }
+.sf-raw[aria-pressed=true] { color: var(--vscode-inputOption-activeForeground); background: var(--vscode-inputOption-activeBackground); }
+.sf-struct, .sf-list { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.sf-row { display: flex; align-items: center; gap: 0; min-width: 0; }
+.sf-label {
+  flex: none; display: inline-flex; flex-direction: column; justify-content: center; min-height: 28px; max-width: 46%; padding: 2px 10px;
+  border-radius: 3px 0 0 3px; background: var(--vscode-editorWidget-background, #252526); border: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, .35));
+  font-family: var(--vscode-editor-font-family); font-weight: 600; font-size: .92em; cursor: help; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.sf-doc { font-family: var(--vscode-font-family); font-weight: 400; font-size: .82em; color: var(--vscode-descriptionForeground); overflow: hidden; text-overflow: ellipsis; }
+.sf-row > .sf-label { border-right: 0; }
+.sf-control { flex: 1; min-width: 0; display: flex; }
+.sf-control > * { flex: 1; min-width: 0; }
+.sf-tag { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.sf-tag .sf-input { flex: 1; min-width: 160px; }
+.sf-tag [hidden] { display: none; }
+.sf-input, .sf-select, .sf-json {
+  min-width: 0; height: 28px; padding: 3px 8px; font: inherit; color: var(--vscode-input-foreground); background: var(--vscode-input-background);
+  border: 1px solid var(--vscode-input-border, var(--vscode-panel-border, rgba(128, 128, 128, .35))); border-radius: 0 3px 3px 0;
+}
+.sf-input.mono, .sf-json { font-family: var(--vscode-editor-font-family); }
+.sf-select { color: var(--vscode-dropdown-foreground); background: var(--vscode-dropdown-background); }
+.sf-json { height: auto; width: 100%; resize: vertical; border-radius: 3px; font-size: var(--vscode-editor-font-size); line-height: 1.4; }
+.sf-num { max-width: 110px; }
+.sf-range { display: flex; align-items: center; gap: 4px; }
+.sf-range .sf-input:first-child { border-radius: 0; }
+.sf-tilde { color: var(--vscode-descriptionForeground); }
+.sf-seg { display: inline-flex; flex: none !important; }
+.sf-segbtn { height: 28px; padding: 0 12px; border: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, .35)); background: var(--vscode-input-background); color: var(--vscode-foreground); }
+.sf-segbtn + .sf-segbtn { border-left: 0; }
+.sf-segbtn:last-child { border-radius: 0 3px 3px 0; }
+.sf-segbtn:hover { background: var(--vscode-toolbar-hoverBackground); }
+.sf-segbtn[aria-pressed=true] { background: var(--vscode-inputOption-activeBackground); color: var(--vscode-inputOption-activeForeground); }
+.sf-segbtn.off[aria-pressed=true] { background: #8a5a00; color: #fff; }
+.sf-segbtn.on[aria-pressed=true] { background: #2f7d32; color: #fff; }
+.sf-body > button.textER, .sf-choice > button.textER { align-self: flex-start; }
+.sf-choice { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.sf-choice > .sf-seg .sf-segbtn:first-child { border-radius: 3px 0 0 3px; }
+.sf-block { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.sf-head { display: flex; align-items: center; gap: 4px; }
+.sf-head > .sf-label { border-radius: 3px; }
+.sf-body { padding-left: 12px; margin-left: 6px; border-left: 2px solid var(--vscode-panel-border, rgba(128, 128, 128, .4)); min-width: 0; }
+.sf-x { flex: none; width: 26px; height: 26px; margin-left: 4px; padding: 0; border: 0; border-radius: 3px; background: none; color: var(--vscode-descriptionForeground); font-size: 15px; }
+.sf-x:hover { color: #fff; background: #b03a2e; }
+.sf-index { flex: none; width: 22px; color: var(--vscode-descriptionForeground); font-size: .82em; font-family: var(--vscode-editor-font-family); text-align: center; }
+.sf-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.sf-chip {
+  height: 22px; padding: 0 8px; border-radius: 3px; border: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, .35)); background: none;
+  color: var(--vscode-descriptionForeground); font-family: var(--vscode-editor-font-family); font-size: .85em;
+}
+.sf-chip:hover { color: var(--vscode-foreground); border-color: var(--vscode-focusBorder); background: var(--vscode-toolbar-hoverBackground); }
+.sf-add { align-self: flex-start; padding: 2px 0; border: 0; background: none; color: var(--vscode-textLink-foreground); }
+.sf-add:hover { text-decoration: underline; }
+.sf-addkey { display: flex; gap: 4px; align-items: center; }
+.sf-addkey .sf-input, .sf-addkey .sf-select { max-width: 260px; border-radius: 3px; }
+.sf-fix { align-self: flex-start; height: 26px; padding: 0 10px; border-radius: 3px; border: 1px solid var(--vscode-button-border, transparent); color: var(--vscode-button-foreground); background: var(--vscode-button-background); }
+.sf-fix:hover { background: var(--vscode-button-hoverBackground); }
+.editor .section > .problems { margin: 0; }
+.parentrow { display: flex; gap: 6px; }
+.parentrow input { flex: 1; }
+.editparent:disabled { opacity: .45; cursor: default; }
+
+/* The ring of a focused field is drawn inside it: outside, the edge of the scrolling form would cut it off. */
+dialog input:focus, dialog textarea:focus, dialog select:focus, .menu input:focus {
+  outline: 1px solid var(--vscode-focusBorder); outline-offset: -1px;
+}
+dialog button:focus-visible { outline-offset: -1px; }
+
+/* Completions, as in the other editors of Datapack EditER. */
+.choices {
+  overflow-y: auto; overscroll-behavior: contain; border-radius: 2px; max-height: 240px; font-family: var(--vscode-editor-font-family);
+  background: var(--vscode-input-background); border: 1px solid var(--vscode-input-border, var(--vscode-panel-border, transparent));
+}
+.choice { padding: 3px 8px; cursor: pointer; }
+.choice:hover { background: var(--vscode-list-hoverBackground); }
+.choice[aria-selected=true] { background: var(--vscode-list-activeSelectionBackground); color: var(--vscode-list-activeSelectionForeground); }
+.choices.popup { position: fixed; z-index: 30; height: auto; box-shadow: 0 2px 8px var(--vscode-widget-shadow, rgba(0, 0, 0, .36)); }
+.popup .choice { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Opens the icon in the item component editor. */
+.iconrow { flex-wrap: wrap; }
+.iconrow > input { flex: 1 1 160px; min-width: 0; }
+.iconrow button.editicon { flex: none; white-space: nowrap; }
+
+/* A field the game does not use here (the tab background under a parent), as the unused slots of a recipe. */
+.row.unused { opacity: .45; cursor: not-allowed; }
+.row.unused * { cursor: not-allowed; }
+
+/* The tab background from pictures of the game, as the Atlas of the text component editor. */
+/* The pictures in a popup of their own, in the middle, above the form. */
+dialog.bgdialog { width: min(680px, calc(100vw - 32px)); }
+dialog.bgdialog[open] { display: flex; flex-direction: column; gap: 10px; }
+dialog.bgdialog h2 { margin: 0; font-size: 1.1em; font-weight: 600; }
+dialog.bgdialog .buttons { display: flex; justify-content: flex-end; gap: 8px; }
+dialog.bgdialog .bgpicker .sprites { height: min(420px, calc(100vh - 220px)); }
+.bgpicker { display: flex; flex-direction: column; gap: 6px; }
+.spritebar { display: flex; gap: 6px; }
+.spritebar input { flex: 1; min-width: 0; }
+.spritebar select { width: auto; }
+.bgpicker .sprites {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); align-content: start; gap: 4px; height: 260px; overflow-y: auto; padding: 6px;
+  border-radius: 3px; background: var(--vscode-input-background); border: 1px solid var(--vscode-input-border, var(--vscode-panel-border, transparent)); overscroll-behavior: contain;
+}
+.bgpicker .sprite { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 6px 4px; border: 1px solid transparent; border-radius: 3px; background: none; color: inherit; cursor: pointer; }
+.bgpicker .sprite:hover { background: var(--vscode-list-hoverBackground); }
+.bgpicker .sprite[aria-selected=true] { background: var(--vscode-list-activeSelectionBackground); color: var(--vscode-list-activeSelectionForeground); border-color: var(--vscode-focusBorder); }
+.bgpicker .sprite .picture { width: 40px; height: 40px; background: center / contain no-repeat; image-rendering: pixelated; }
+.bgpicker .sprite .picture.animated { background-position: top; background-size: 100% auto; }
+.bgpicker .sprite.missing .picture { display: none; }
+.bgpicker .sprite .name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .85em; }
+
+/* The background of the tab of the advancement, tiled as in the game. */
+.canvas.tab { image-rendering: pixelated; }
+
+/* A field that is shown but not edited here (the ID of the advancement): a white veil and a disabled cursor. */
+.row.locked, .row.locked * { cursor: not-allowed; }
+.row.locked input { background-image: linear-gradient(rgba(255, 255, 255, .16), rgba(255, 255, 255, .16)); opacity: .75; }
+
+/* A text component of the display, with the button that opens it in the text component editor. */
+.textfield { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.textfield > button.textER { align-self: flex-start; }
+
+/* Warnings at the top, as the recipe editor shows its problems */
+.warnbar { margin: 8px 12px 0; padding: 8px 10px; border-radius: 2px; border: 1px solid; }
+.warnbar[hidden] { display: none; }
+.warnbar.error { background: var(--vscode-inputValidation-errorBackground, #5a1d1d); border-color: var(--vscode-inputValidation-errorBorder, #be1100); color: var(--vscode-inputValidation-errorForeground, inherit); }
+.warnbar.warning { background: var(--vscode-inputValidation-warningBackground, #352a05); border-color: var(--vscode-inputValidation-warningBorder, #b89500); color: var(--vscode-inputValidation-warningForeground, inherit); }
+
+/* The ⊕ that adds a key typed by hand, as misode has it */
+.sf-plus { flex: none; width: 24px; height: 24px; padding: 0; border: 1px solid var(--vscode-button-border, transparent); border-radius: 3px; background: var(--vscode-button-background); color: var(--vscode-button-foreground); font-weight: 700; }
+.sf-plus:hover { background: var(--vscode-button-hoverBackground); }
+
+/* ---------- the tree of the datapack ---------- */
+.treelabel { position: absolute; height: 24px; cursor: grab; font-weight: 600; white-space: nowrap; color: #f0f0f0; text-shadow: 0 1px 2px #000; }
+.treelabel .sub { margin-left: 8px; font-weight: 400; font-size: .85em; opacity: .7; font-family: var(--vscode-editor-font-family); }
+/* A tab of the game: its background, two screen pixels for one. */
+.treearea { position: absolute; border: 2px solid #000; background-color: #3a3a3a; background-size: 32px 32px; image-rendering: pixelated; box-shadow: 0 4px 12px rgba(0, 0, 0, .5); }
+.treearea.alone { border-color: transparent; background: none; box-shadow: none; }
+.treearea.tab::before { content: ''; position: absolute; inset: 0; background: rgba(0, 0, 0, .15); }
+.treelines > path { fill: none; stroke: #e6e6e6; stroke-width: 2; }
+.treenode { position: absolute; width: 52px; height: 52px; display: grid; place-items: center; cursor: grab; border-radius: 8px; background-size: 52px 52px; image-rendering: pixelated; }
+/* Without the frames of the game: a box as large as they look. */
+.treenode:not(.sprite)::before { content: ''; position: absolute; inset: 4px; border: 2px solid #000; border-radius: 5px; background: #7a5a14; }
+.treenode.plain::before { border-style: dashed; border-color: #cfcfcf; background: #2d2d2d; }
+.treenode.ghost::before { border-color: #8a8a8a; }
+.treenode.bad { box-shadow: 0 0 0 2px #f14c4c; }
+.treenode img { position: relative; width: 32px; height: 32px; image-rendering: pixelated; pointer-events: none; }
+.treenode .letter { position: relative; color: #fff; font-weight: 600; pointer-events: none; }
+.treenode:hover { filter: brightness(1.2); }
+.treenode.current { outline: 2px solid #6cb2ff; outline-offset: 1px; }
+.treenode.selected, .treenode:focus-visible { outline: 2px solid #f39c32; outline-offset: 1px; }
+/* Dragged onto empty space, it makes a child. */
+.treedot { position: absolute; right: -4px; top: 19px; width: 14px; height: 14px; border: 3px solid transparent; border-radius: 50%; background: #fff; background-clip: padding-box; cursor: crosshair; opacity: .55; z-index: 1; }
+.treenode:hover .treedot, .treenode.selected .treedot { opacity: 1; background-color: #f39c32; }
+.treelead { z-index: 2; }
+.treenew { fill: rgba(243, 156, 50, .25); stroke: #f39c32; stroke-width: 2; stroke-dasharray: 6 4; }
+.treetip { position: absolute; z-index: 5; max-width: 320px; padding: 6px 10px; pointer-events: none; overflow-wrap: anywhere; color: #fff; background: rgba(16, 0, 16, .94); border: 2px solid #2d0a63; border-radius: 3px; }
+.treetip .title { font-weight: 600; }
+.treetip .about { color: #55ff55; white-space: pre-line; }
+.treetip .id { color: #a0a0a0; font-family: var(--vscode-editor-font-family); font-size: .9em; }
+.treetip .note { color: #ffcc55; }

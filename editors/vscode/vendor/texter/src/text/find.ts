@@ -14,8 +14,12 @@ const SEPARATORS = '`~!@#$%^&*()-=+[{]}\\|;:\'",.<>/?\n' + NOT_TEXT + NOT_TEXT_I
 
 export const escapeRegex = (text: string) => text.replace(/[.*+?^${}()|[\]\\/-]/g, c => (c === '-' ? '-' : '\\' + c));
 
+/** Which hits count: those in the selection searched in, for example. All of them, for replacing all. */
+export interface FindLimits { keep?: (start: number, end: number) => boolean; all?: boolean }
+
 /** Undefined when the regular expression is not written correctly. */
-export function findIn(lines: string[], { query, matchCase, wholeWord, regex }: FindOptions): Hit[] | undefined {
+export function findIn(lines: string[], { query, matchCase, wholeWord, regex }: FindOptions, { keep, all }: FindLimits = {}): Hit[] | undefined {
+  const most = all ? Infinity : MAX_HITS;
   const hits: Hit[] = [];
   if (!query) return hits;
   const across = regex && speaksOfLineBreaks(query);
@@ -29,8 +33,10 @@ export function findIn(lines: string[], { query, matchCase, wholeWord, regex }: 
     for (const m of text.matchAll(pattern)) {
       const start = m.index, end = start + m[0].length;
       if (m[0].includes(NOT_TEXT) || m[0].includes(NOT_TEXT_INLINE) || (wholeWord && !isWord(text, start, end))) continue;
+      // Left out before counting, so that the most there may be are all where they are looked for.
+      if (keep && !keep(offset + start, offset + end)) continue;
       hits.push({ start: offset + start, end: offset + end, groups: [...m] });
-      if (hits.length >= MAX_HITS) return;
+      if (hits.length >= most) return;
     }
   };
   // With ^ and $ for every line, the usual stand-in would count as a line break.
@@ -40,7 +46,7 @@ export function findIn(lines: string[], { query, matchCase, wholeWord, regex }: 
     for (const line of lines) {
       search(line, offset);
       offset += line.length + 1;
-      if (hits.length >= MAX_HITS) break;
+      if (hits.length >= most) break;
     }
   }
   return hits;
@@ -48,13 +54,21 @@ export function findIn(lines: string[], { query, matchCase, wholeWord, regex }: 
 
 /**
  * Only an expression that may match a line break goes beyond a line: one with a line break, \n, \r,
- * \W or \s in it. VS Code looks for the first four; \s is added, since it matches line breaks too.
+ * \W or \s in it. VS Code looks for the first four; \s is added, since it matches line breaks too, and so are
+ * line breaks written as \x0A, \u000A, \u{A} or \cJ (and the same for \r).
  */
 export function speaksOfLineBreaks(query: string): boolean {
+  const breaks = (hex: string | undefined) => hex !== undefined && [10, 13].includes(parseInt(hex, 16));
   for (let i = 0; i < query.length; i++) {
-    if (query[i] === '\n') return true;
+    if (query[i] === '\n' || query[i] === '\r') return true;
+    if (query[i] !== '\\') continue;
     // An escaped backslash is skipped as a whole, so that \\n is a backslash and an n.
-    if (query[i] === '\\' && 'nrWs'.includes(query[++i] ?? '')) return true;
+    const next = query[++i] ?? '';
+    const after = query.slice(i + 1);
+    if ('nrWs'.includes(next)) return true;
+    if (next === 'x' && breaks(/^[0-9a-f]{2}/i.exec(after)?.[0])) return true;
+    if (next === 'u' && breaks((/^\{([0-9a-f]+)\}/i.exec(after) ?? /^([0-9a-f]{4})/i.exec(after))?.[1])) return true;
+    if (next === 'c' && /^[jm]/i.test(after)) return true;
   }
   return false;
 }

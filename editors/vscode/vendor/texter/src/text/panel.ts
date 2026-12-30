@@ -1,17 +1,23 @@
 import * as vscode from 'vscode';
+import { FILE } from '../erLinks.ts';
 import { webviewHtml } from '../webviewHtml.ts';
+import { attachTabIcon } from '../tabIcons.ts';
 import { fromLines, fromRuns, linesToRuns, splitLines, toRuns, type Run } from './component.ts';
+import { recentCount, type Recent } from './colors.ts';
 import type { VersionChoice } from './definitions.ts';
+import { Book, booksOf, EMPTY_PAGE, type Page } from './book.ts';
 import type { Found } from './detect.ts';
 import { layOut, type Layout, type Quote } from './format.ts';
 import { ACTIONS, type ShortcutSettings } from './shortcuts.ts';
-import type { FromTextWebview, OutputLines, SpriteImage, SpriteList, ToTextWebview } from './protocol.ts';
+import type { FromTextWebview, OutputLines, PageState, SpriteImage, SpriteList, ToTextWebview } from './protocol.ts';
 import { parseValue } from './snbt.ts';
 import type { Definitions } from './schema.ts';
 import type { Completer } from './completer.ts';
-import { language, t } from '../l10n.ts';
+import { htmlLang, language, t } from '../lang.ts';
 import { textStrings } from './strings.ts';
 import * as mcs from '../../../../src/mcsView.ts';
+import { follow } from './follow.ts';
+import { supports } from './versions.ts';
 
 export const VIEW_TYPE = 'mcsTexter.text';
 const TAB_SIZE = 'mcsTexter.tabSize';
@@ -34,6 +40,14 @@ const SIGN = /\b(front_text|back_text|Text[1-4])\b/;
 const SHOW_LISTS = 'mcsTexter.showLists';
 /** Only true, since settings.json may hold anything. */
 const showLists = () => vscode.workspace.getConfiguration().get<unknown>(SHOW_LISTS) === true;
+
+const RECENT_COLORS = 'mcsTexter.recentColors';
+
+/** The colors and gradients used last, in any tab. */
+export interface RecentColorsStore {
+  get(): string[];
+  add(color: string): void;
+}
 
 /** Remembers the height of the output for every tab. */
 export interface OutputLinesStore {
@@ -65,15 +79,28 @@ export class TextPanel {
   private document?: vscode.TextDocument;
   private found?: Found;
   private lastLabel = '';
+  /** Set when the pages of a written book are edited; `source` and `start` are then those of the whole list. */
+  private book?: Book;
+  private bookLabel = '';
   /** Component text as last read from or written to the document. */
   private source = '';
-  private start = 0;
+  private startAt = 0;
+  private startReal = 0; // .mcs: where start is in the real file
+  private realFile = ''; // the file as it was then
+  private realText = ''; // the component as it is written there
+  private get start(): number { return this.startAt; }
+  private set start(at: number) {
+    this.startAt = at;
+    if (!this.document || !mcs.isMcs(this.document.uri)) return;
+    this.startReal = mcs.toReal(this.document, at);
+    this.realFile = this.document.getText();
+  }
   private revision = 0;
   private ready = false;
   private opened = false;
   private closed = false;
   /** Unsaved content, on one line. Reaches the file only when saved. */
-  private draft?: string;
+  private own?: string;
   /** The Minecraft version the draft is written for. */
   private version = '';
   private conflict = false;
@@ -84,15 +111,17 @@ export class TextPanel {
   private deleted?: { at: number; inside: number };
   private saving: Promise<unknown> = Promise.resolve();
   private readonly dist: vscode.Uri;
+  private readonly refreshIcon: () => void;
 
-  constructor(extensionUri: vscode.Uri, private readonly find: (doc: vscode.TextDocument) => Found[], private readonly versions: VersionSource, private readonly outputLines: OutputLinesStore, private readonly sprites: SpriteSource, private readonly completer: Completer, column: vscode.ViewColumn, restored?: vscode.WebviewPanel) {
+  constructor(extensionUri: vscode.Uri, private readonly find: (doc: vscode.TextDocument) => Found[], private readonly versions: VersionSource, private readonly outputLines: OutputLinesStore, private readonly recent: RecentColorsStore, private readonly sprites: SpriteSource, private readonly completer: Completer, column: vscode.ViewColumn, restored?: vscode.WebviewPanel) {
     const dist = vscode.Uri.joinPath(extensionUri, 'dist');
     const options = { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [dist] };
     // A tab that VS Code brings back after a restart is filled anew.
-    this.panel = restored ?? vscode.window.createWebviewPanel(VIEW_TYPE, t('Text Component'), column, options);
+    this.panel = restored ?? vscode.window.createWebviewPanel(VIEW_TYPE, t('text.textComponent'), column, options);
     if (restored) restored.webview.options = options;
     this.dist = dist;
-    this.panel.webview.html = webviewHtml(this.panel.webview, dist, 'text', textStrings(), language());
+    this.panel.webview.html = webviewHtml(this.panel.webview, dist, 'text', textStrings(), htmlLang(language()));
+    this.refreshIcon = attachTabIcon(this.panel, 'text', () => this.document?.uri);
     this.subscriptions.push(
       this.panel.webview.onDidReceiveMessage((m: FromTextWebview) => this.receive(m)),
       vscode.workspace.onDidChangeTextDocument(e => {
@@ -104,6 +133,7 @@ export class TextPanel {
       vscode.workspace.onDidChangeConfiguration(e => {
         if (this.found && e.affectsConfiguration(TAB_SIZE, this.document?.uri)) this.post({ type: 'layout', layout: this.layout() });
         if (e.affectsConfiguration(SHOW_LISTS)) this.post({ type: 'showLists', showLists: showLists() });
+        if (e.affectsConfiguration(RECENT_COLORS)) this.recentColorsChanged();
         if (e.affectsConfiguration(SHORTCUTS)) this.post({ type: 'shortcuts', shortcuts: shortcuts() });
       }),
       vscode.workspace.onDidCloseTextDocument(d => { if (d === this.document) this.panel.dispose(); }),
@@ -119,6 +149,19 @@ export class TextPanel {
     });
   }
 
+  /** The unsaved content of what is shown. */
+  private get draft(): string | undefined {
+    const page = this.book?.current;
+    if (!this.book) return this.own;
+    return page?.fresh && page.draft === EMPTY_PAGE ? undefined : page?.draft;
+  }
+  private set draft(draft: string | undefined) {
+    const page = this.book?.current;
+    if (page) page.draft = draft ?? (page.fresh ? EMPTY_PAGE : undefined);
+    else this.own = draft;
+  }
+  private get unsaved(): boolean { return this.book ? this.book.unsaved : this.own !== undefined; }
+
   /** The editor's title, without the mark for unsaved changes. */
   get title(): string {
     const doc = this.document;
@@ -131,16 +174,25 @@ export class TextPanel {
   relocalize() {
     if (this.closed) return;
     this.ready = false;
-    this.panel.webview.html = webviewHtml(this.panel.webview, this.dist, 'text', textStrings(), language());
+    this.panel.webview.html = webviewHtml(this.panel.webview, this.dist, 'text', textStrings(), htmlLang(language()));
   }
 
   outputLinesChanged() {
     this.post({ type: 'outputLines', outputLines: this.outputLines.get() });
   }
 
+  recentColorsChanged() {
+    this.post({ type: 'recentColors', recentColors: this.recentColors() });
+  }
+
+  private recentColors(): Recent {
+    return { colors: this.recent.get(), count: recentCount(vscode.workspace.getConfiguration().get<unknown>(RECENT_COLORS)) };
+  }
+
   /** Closes without asking. */
   dispose() {
-    this.draft = undefined;
+    this.book = undefined;
+    this.own = undefined;
     this.panel.dispose();
   }
 
@@ -156,45 +208,177 @@ export class TextPanel {
     this.setDraft(orphan ? undefined : draft);
     this.deleted = undefined;
     this.opened = true;
-    this.load(found);
+    this.refreshIcon();
+    const at = found.page && booksOf(this.find(document)).find(b => b.start === found.page!.start);
+    if (!at) return this.load(found);
+    const text = mcs.text(document);
+    this.book = new Book(text, at, found.page!.index);
+    this.bookLabel = at.label;
+    this.start = at.start;
+    this.source = text.slice(at.start, at.end);
+    this.showPage();
   }
 
+  /** All pages of a book are in one tab. */
   isShowing(document: vscode.TextDocument, found: Found): boolean {
-    return !this.orphan && this.document?.uri.toString() === document.uri.toString() && this.found?.start === found.start;
+    if (this.orphan || this.document?.uri.toString() !== document.uri.toString()) return false;
+    return this.book ? !!this.found && found.page?.start === this.start : this.found?.start === found.start;
   }
+
+  /** Turns to a page of the book shown. */
+  turnTo(found: Found) {
+    const index = this.book?.pages.findIndex(p => p.origin === found.page?.index) ?? -1;
+    if (index < 0 || index === this.book!.index) return;
+    this.book!.index = index;
+    this.opened = true;
+    this.showPage();
+  }
+
+  // ---------- pages of a book ----------
+
+  /** Shows the page that is chosen now. */
+  private showPage() {
+    this.found = this.pageFound();
+    this.lastLabel = this.found.label;
+    this.revision++;
+    this.updateTitle();
+    this.sendState();
+  }
+
+  private pageFound(): Found {
+    const book = this.book!, page = book.current;
+    const label = `${this.bookLabel}[${book.index}]`;
+    if (page.found) return { ...page.found, label };
+    // As the other pages of the book are.
+    const like = book.pages.find(p => p.found)?.found;
+    return {
+      label, start: this.start, end: this.start, lineStart: this.start, lineEnd: this.start,
+      inline: like?.inline ?? !/\.(json|mcmeta)$/.test(this.document!.uri.path), lines: false,
+      quoted: !supports(this.version, 'snbt'), macro: like?.macro,
+      runs: page.fresh ? [] : undefined,
+    };
+  }
+
+  private pageState(): PageState | undefined {
+    return this.book && { index: this.book.index, count: this.book.pages.length, unsaved: this.book.unsavedElsewhere };
+  }
+
+  private layPage(page: Page): string {
+    const like = page.found ?? this.pageFound();
+    return layOut(page.draft!, this.layout({ ...like, quoted: page.found ? page.found.quoted : !supports(this.version, 'snbt') }, page.base));
+  }
+
+  private async page(action: 'previous' | 'next' | 'delete', revision: number) {
+    if (!this.book || !this.found || revision !== this.revision || this.closed) return;
+    if (action !== 'delete') this.book.turn(action === 'next' ? 1 : -1);
+    else if (this.book.pages.length > 1) this.book.remove();
+    else {
+      // Without pages there is nothing left to show: written at once, and closed.
+      const { current, changed } = this.book;
+      this.book.remove();
+      if (await this.write()) return this.dispose();
+      this.book.pages.push(current);
+      this.book.changed = changed;
+      void vscode.window.showErrorMessage(t('text.theTextComponentCouldNot'));
+    }
+    this.opened = true;
+    this.showPage();
+  }
+
+  /** Finds the book again after the file changed. */
+  private reloadBook(book: Book) {
+    const text = mcs.text(this.document!);
+    const at = this.deleted ? undefined : this.nearest(booksOf(this.find(this.document!)), this.bookLabel, text);
+    if (!at) return this.lose();
+    const now = text.slice(at.start, at.end);
+    const same = now === this.source;
+    const shown = !!this.found;
+    this.start = at.start;
+    this.source = now;
+    this.bookLabel = at.label;
+    if (same) book.attach(text, at);
+    else if (!book.unsaved) this.book = new Book(text, at, book.index);
+    else {
+      book.detach(text, at);
+      this.conflict = true;
+    }
+    if (!shown || (!same && !this.conflict)) return this.showPage();
+    this.found = this.pageFound();
+    this.updateTitle();
+    this.post({ type: 'moved', detail: this.detail(), start: this.start, text: this.source });
+    if (!same) {
+      this.post({ type: 'pages', pages: this.pageState()! });
+      this.post({ type: 'conflict' });
+    }
+  }
+
+  private async writeBook(book: Book): Promise<boolean> {
+    const doc = this.document!;
+    if (!book.unsaved) return saveFile(doc);
+    if (!this.found) return false;
+    const drafts = new Map(book.pages.map(p => [p, p.draft]));
+    const text = book.write(p => this.layPage(p));
+    const previous = this.source;
+    if (text !== previous) {
+      const origins = book.pages.map(p => p.origin);
+      // As it will be in the file: our own change event finds it so.
+      book.pages.forEach((p, i) => { p.origin = i; });
+      this.source = text;
+      const edit = new vscode.WorkspaceEdit();
+      edit.replace(doc.uri, new vscode.Range(mcs.posAt(doc, this.start), mcs.posAt(doc, this.start + previous.length)), mcs.escape(doc, mcs.posAt(doc, this.start), text));
+      if (!(await vscode.workspace.applyEdit(edit))) {
+        book.pages.forEach((p, i) => { p.origin = origins[i]; });
+        this.source = previous;
+        return false;
+      }
+    }
+    if (!(await saveFile(doc))) return false;
+    const shown = book.pages.length ? drafts.get(book.current) : undefined;
+    const blank = book.current?.fresh && shown === EMPTY_PAGE;
+    // More may have been typed meanwhile.
+    for (const p of book.pages) {
+      p.fresh = undefined;
+      if (p.draft === drafts.get(p)) p.draft = undefined;
+    }
+    book.changed = false;
+    this.conflict = false;
+    this.updateTitle();
+    if (shown !== undefined && !blank) this.post({ type: 'saved', source: shown, text: book.current.text });
+    if (book.pages.length) this.post({ type: 'pages', pages: this.pageState()! });
+    return true;
+  }
+
+  // ---------- content ----------
 
   /** Asks what to do with the unsaved content of a closed tab. */
   private async askToSave() {
-    if (this.draft === undefined) return;
-    const save: vscode.MessageItem = { title: t('Save') };
+    if (!this.unsaved) return;
+    const save: vscode.MessageItem = { title: t('text.save') };
     const answer = await vscode.window.showWarningMessage(
-      t('Save the changes to the text component "{0}"?', this.title),
-      { modal: true, detail: t('Your changes will be lost if you do not save them.') },
-      save, { title: t("Don't Save"), isCloseAffordance: true });
+      t('text.saveTheChangesToThe', this.title),
+      { modal: true, detail: t('text.yourChangesWillBeLost') },
+      save, { title: t('text.donTSave'), isCloseAffordance: true });
     if (answer === save && !(await this.save())) {
-      void vscode.window.showErrorMessage(t('The text component could not be saved because it is no longer in the file.'));
+      void vscode.window.showErrorMessage(t('text.theTextComponentCouldNot'));
     }
   }
 
   private setDraft(draft: string | undefined) {
     this.draft = draft;
-    if (draft === undefined) this.conflict = false;
+    if (!this.unsaved) this.conflict = false;
     this.updateTitle();
   }
 
   private updateTitle() {
     if (this.closed || !this.document) return;
-    this.panel.title = (this.draft === undefined ? '' : '● ') + this.title;
+    this.panel.title = (this.unsaved ? '● ' : '') + this.title;
   }
-
-  private anchorReal = 0; // .mcs: where `start` is in the real file
 
   private load(found: Found) {
     const doc = this.document!;
     this.found = found;
     this.lastLabel = found.label;
     this.start = found.start;
-      this.anchorReal = mcs.toReal(this.document!, found.start);
     this.source = mcs.text(doc).slice(found.start, found.end);
     this.revision++;
     this.updateTitle();
@@ -206,7 +390,7 @@ export class TextPanel {
   }
 
   private sendState() {
-    if (!this.document || !this.found?.runs) return this.post({ type: 'lost' });
+    if (!this.document || !this.found?.runs) return this.post({ type: 'lost', pages: this.found && this.pageState() });
     this.post({
       type: 'state',
       state: {
@@ -224,7 +408,9 @@ export class TextPanel {
         onSign: SIGN.test(this.found.label),
         macro: this.found.macro,
         showLists: showLists(),
+        recentColors: this.recentColors(),
         source: this.shownSource(),
+        pages: this.pageState(),
         outputLines: this.outputLines.get(),
         opened: this.opened,
         draft: this.draftRuns(),
@@ -247,16 +433,33 @@ export class TextPanel {
     const { version } = this.versions.definitions(this.document.uri);
     this.post({ type: 'version', choice: this.versions.choice(this.document.uri) });
     if (version === this.version || this.orphan) return;
+    if (this.book) return this.bookVersionChanged(this.book, version);
     const runs = this.draftRuns();
     this.version = version;
     if (runs && this.found) this.draft = this.found.lines ? fromLines(splitLines(runs), version) : fromRuns(runs, version);
     const found = this.find(this.document).find(f => f.start === this.start);
     if (found?.runs) this.load(found);
-    else if (this.found) {
-      this.found = undefined;
-      this.revision++;
-      this.post({ type: 'lost' });
+    else this.lose();
+  }
+
+  private bookVersionChanged(book: Book, version: string) {
+    for (const p of book.pages) {
+      if (p.draft !== undefined && p.draft !== EMPTY_PAGE) p.draft = fromRuns(toRuns(parseValue(p.draft).value, this.version), version);
     }
+    this.version = version;
+    const text = mcs.text(this.document!);
+    const at = booksOf(this.find(this.document!)).find(b => b.start === this.start);
+    if (!at || text.slice(at.start, at.end) !== this.source) return this.reloadBook(book);
+    book.attach(text, at);
+    this.showPage();
+  }
+
+  /** What was shown is gone from the file, or cannot be read. */
+  private lose() {
+    if (!this.found) return;
+    this.found = undefined;
+    this.revision++;
+    this.post({ type: 'lost' });
   }
 
   private detail(): string {
@@ -264,24 +467,24 @@ export class TextPanel {
     return `${vscode.workspace.asRelativePath(doc.uri)}:${mcs.posAt(doc, this.start).line + 1}`;
   }
 
-  private layout(): Layout {
-    const { inline, lines, quoted } = this.found!;
+  private layout({ inline, lines, quoted }: Found = this.found!, base = this.book?.current.base): Layout {
     const quote: Quote | undefined = quoted ? { style: inline ? 'snbt' : 'json', lines } : undefined;
     if (inline) return { inline: true, quote };
     const doc = this.document!;
-    const line = doc.lineAt(mcs.posAt(doc, this.start).line).text;
     return {
       inline: false,
       quote,
       indent: ' '.repeat(tabSize(doc.uri)),
-      base: /^\s*/.exec(line)![0],
+      base: base ?? /^\s*/.exec(doc.lineAt(mcs.posAt(doc, this.start).line).text)![0],
       eol: doc.eol === vscode.EndOfLine.CRLF ? '\r\n' : '\n',
     };
   }
 
   private shownSource(): string {
     const layout = this.layout();
-    return layout.inline ? this.source : this.source.replaceAll(layout.eol + layout.base, '\n');
+    const page = this.book?.current;
+    const source = page ? (page.fresh ? layOut(EMPTY_PAGE, layout) : page.text) : this.source;
+    return layout.inline ? source : source.replaceAll(layout.eol + layout.base, '\n');
   }
 
   /** Also after the version or the game folder was changed. */
@@ -303,6 +506,10 @@ export class TextPanel {
         if (message.revision === this.revision && this.found) this.setDraft(message.source ?? undefined);
         await this.save();
         break;
+      case 'page':
+        // After a save that is under way, which knows the pages by their places.
+        await (this.saving = this.saving.then(() => this.page(message.action, message.revision)).catch(console.error));
+        break;
       case 'version':
         if (this.document) await this.versions.set(this.document.uri, message.version).then(undefined, e => vscode.window.showErrorMessage(String(e instanceof Error ? e.message : e)));
         // Shows what it is now, whether that worked or not.
@@ -310,6 +517,9 @@ export class TextPanel {
         break;
       case 'outputLines':
         this.outputLines.set(message.outputLines);
+        break;
+      case 'usedColor':
+        this.recent.add(message.color);
         break;
       case 'complete': {
         if (!this.document) break;
@@ -326,10 +536,14 @@ export class TextPanel {
         await vscode.env.clipboard.writeText(message.text);
         this.post({ type: 'copied' });
         break;
+      case 'editDialog':
+        if (this.document) await vscode.commands.executeCommand('mcsTexter.tags.editId', FILE + 'dialog', message.id, this.document.uri);
+        break;
       case 'showSource': {
         if (!this.document) return;
         const doc = this.document;
-        const range = new vscode.Range(mcs.posAt(doc, this.start), mcs.posAt(doc, this.start + this.source.length));
+        const [start, end] = this.book?.current.found && this.found ? [this.found.start, this.found.end] : [this.start, this.start + this.source.length];
+        const range = new vscode.Range(mcs.posAt(doc, start), mcs.posAt(doc, end));
         const visible = vscode.window.visibleTextEditors.find(e => e.document === doc);
         await vscode.window.showTextDocument(doc, { viewColumn: visible?.viewColumn ?? vscode.ViewColumn.One, selection: range });
       }
@@ -351,6 +565,7 @@ export class TextPanel {
       this.reload();
     }
     const doc = this.document;
+    if (this.book) return this.writeBook(this.book);
     const draft = this.draft;
     if (draft === undefined) return saveFile(doc);
     if (!this.found) return false;
@@ -358,8 +573,7 @@ export class TextPanel {
     const previous = this.source;
     if (text !== previous) {
       const edit = new vscode.WorkspaceEdit();
-      const from = mcs.posAt(doc, this.start);
-      edit.replace(doc.uri, new vscode.Range(from, mcs.posAt(doc, this.start + previous.length)), mcs.escape(doc, from, text));
+      edit.replace(doc.uri, new vscode.Range(mcs.posAt(doc, this.start), mcs.posAt(doc, this.start + previous.length)), mcs.escape(doc, mcs.posAt(doc, this.start), text));
       this.source = text; // so our own change event is recognised
       if (!(await vscode.workspace.applyEdit(edit))) {
         this.source = previous;
@@ -378,60 +592,42 @@ export class TextPanel {
   private documentChanged(changes: readonly vscode.TextDocumentContentChangeEvent[]) {
     if (!changes.length || this.orphan) return;
     if (this.document && mcs.isMcs(this.document.uri)) {
-      const moved = mcs.follow(this.document, this.anchorReal, changes);
-      this.anchorReal = moved.real;
-      if (moved.offset >= 0) this.start = moved.offset;
+      if (!this.deleted) this.realText = this.realFile.slice(this.startReal, mcs.toRealIn(this.realFile, this.startAt + this.source.length));
+      const moved = follow(this.startReal, this.realText, changes, this.deleted);
+      this.deleted = moved.deleted;
+      const start = mcs.fromReal(this.document, moved.start);
+      if (start >= 0) this.start = start;
+      this.startReal = moved.start;
+      this.realFile = this.document.getText();
       return this.reload();
     }
-    let start = this.start;
-    const end = start + this.source.length;
-    for (const c of changes) {
-      if (this.deleted) {
-        // Put back, by undo for example.
-        const { at, inside } = this.deleted;
-        if (c.rangeOffset === at && c.text.startsWith(this.source, inside)) {
-          this.deleted = undefined;
-          start = at + inside;
-        }
-        continue;
-      }
-      if (c.text === '' && end > start && c.rangeOffset <= this.start && c.rangeOffset + c.rangeLength >= end) {
-        this.deleted = { at: c.rangeOffset, inside: this.start - c.rangeOffset };
-        continue;
-      }
-      if (c.rangeOffset + c.rangeLength <= this.start && c.rangeOffset < this.start) start += c.text.length - c.rangeLength;
-    }
-    this.start = start;
+    // A component put in right before this one moves it along, and is never taken for it.
+    ({ start: this.start, deleted: this.deleted } = follow(this.start, this.source, changes, this.deleted));
     this.reload();
+  }
+
+  /** What was at `start`, in the file as it is now. */
+  private nearest<T extends { label: string; start: number; end: number; lineStart: number; lineEnd: number }>(all: T[], label: string, text: string): T | undefined {
+    // Prefer the exact spot; otherwise the same thing in the command around it (its target may have been edited).
+    const near = all.filter(f => f.label === label && f.lineStart <= this.start && this.start <= f.lineEnd);
+    const nearest = (list: T[]): T | undefined => list.sort((a, b) => Math.abs(a.start - this.start) - Math.abs(b.start - this.start))[0];
+    const exact = all.find(f => f.start === this.start);
+    // With unsaved content, never take a different component for this one.
+    return exact && (!this.unsaved || exact.label === label) ? exact
+      : nearest(near) ?? nearest(all.filter(f => f.label === label && text.slice(f.start, f.end) === this.source));
   }
 
   private reload() {
     // The pack may have been changed without notice.
     if (this.versions.definitions(this.document!.uri).version !== this.version) return this.versionChanged();
+    if (this.book) return this.reloadBook(this.book);
     const text = mcs.text(this.document!);
-    const all = this.find(this.document!);
-    // Prefer the exact spot; otherwise the same thing in the command around it (its target may have been edited).
-    const label = this.found?.label ?? this.lastLabel;
-    const near = all.filter(f => f.label === label && f.lineStart <= this.start && this.start <= f.lineEnd);
-    const nearest = (list: Found[]) => list.sort((a, b) => Math.abs(a.start - this.start) - Math.abs(b.start - this.start))[0];
-    const exact = all.find(f => f.start === this.start);
-    // With unsaved content, never take a different component for this one.
-    const found = this.deleted ? undefined
-      : exact && (this.draft === undefined || exact.label === label) ? exact
-      : nearest(near) ?? nearest(all.filter(f => f.label === label && text.slice(f.start, f.end) === this.source));
-    if (!found?.runs) {
-      if (this.found) {
-        this.found = undefined;
-        this.revision++;
-        this.post({ type: 'lost' });
-      }
-      return;
-    }
+    const found = this.deleted ? undefined : this.nearest(this.find(this.document!), this.found?.label ?? this.lastLabel, text);
+    if (!found?.runs) return this.lose();
     if (this.found && this.draft !== undefined && text.slice(found.start, found.end) !== this.source) {
       // Keep what is being written; saving replaces the new text.
       this.found = found;
       this.start = found.start;
-      this.anchorReal = mcs.toReal(this.document!, found.start);
       this.source = text.slice(found.start, found.end);
       this.conflict = true;
       this.updateTitle();
@@ -442,7 +638,6 @@ export class TextPanel {
     const same = this.found && text.slice(found.start, found.end) === this.source;
     if (same) {
       this.start = found.start;
-      this.anchorReal = mcs.toReal(this.document!, found.start);
       this.found = found;
       this.updateTitle();
       this.post({ type: 'moved', detail: this.detail(), start: this.start, text: this.source });

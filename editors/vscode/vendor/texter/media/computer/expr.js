@@ -178,27 +178,32 @@
         const op = next();
         // "-5" is a negative number literal unless it is the base of a power ("-2^2" = -(2^2))
         // or of an implicit multiplication ("-2(3)" = -(2·3), "-2sqrt(4)" = -(2·sqrt(4)))
-        if (peek().t === 'num' && !isOp('^', 1) && !isOp('(', 1) && !against(1)) { const n = next(); return V(-n.v, op.pos); }
+        if (peek().t === 'num' && !isOp('^', 1) && !against(1)) { const n = next(); return V(-n.v, op.pos); }
         return V({ type: T('negate'), input: value(unary()) }, op.pos);
       }
       if (isOp('+')) { next(); return unary(); }
       return implicit();
     }
     /**
-     * Implicit multiplication: a value directly followed by "(", or right against a function or a constant,
-     * multiplies, and binds tighter than * and /.
+     * Implicit multiplication: two values with no operator between them multiply, and bind tighter than * and /.
+     * A value right against another one: numbers, pills (game data written as JSON), functions, constants and
+     * brackets, on either side; before "(" a space may come between.
      *   5(2) = 5*2,  (5)(2) = 5*2,  8/2(2) = 8/(2*2) = 2,  8/2(2)(2) = 8/(2*2*2) = 1
-     *   5sin(5) = 5*sin(5),  2sqrt(2) = 2*sqrt(2),  2pi = 2*pi,  8/2sqrt(4) = 8/(2*sqrt(4)) = 2
+     *   5sin(5) = 5*sin(5),  sin(5)2 = sin(5)*2,  2pi = 2*pi,  8/2sqrt(4) = 8/(2*sqrt(4)) = 2
+     *   [Score][Storage],  2[Score],  [Score]2,  [Score]sin(1),  [Score](1+2),  (1+2)[Score]
      */
+    const startsValue = (t) => t.t === 'num' || t.t === 'str' || t.t === 'json' || t.t === 'id' || (t.t === 'op' && t.v === '(');
     const against = (o = 0) => {
       const t = peek(o);
-      if (t.t !== 'id' || t.pos !== toks[p + o - 1].end) return false;
-      return isOp('(', o + 1) || Object.prototype.hasOwnProperty.call(CONSTS, t.v);
+      const before = toks[p + o - 1];
+      if (!before || !startsValue(t)) return false;
+      if (t.t === 'op') return true;
+      return t.pos === before.end;
     };
     function implicit() {
       let left = power();
       let chain = null;
-      while (isOp('(') || against()) {
+      while (against()) {
         const op = peek();
         const right = value(power());
         if (chain && chain === left.v) chain.inputs.push(right);
@@ -267,6 +272,15 @@
         return V({ type: T(AGG[name]), inputs: a.map(value) }, pos);
       }
       if (BIN[name]) { need(2); return V({ type: T(BIN[name]), left: value(a[0]), right: value(a[1]) }, pos); }
+      // Providers have no tan, csc, sec or cot: they are written with sin and cos.
+      //   tan(x) = sin(x)/cos(x),  cot(x) = cos(x)/sin(x),  sec(x) = 1/cos(x),  csc(x) = 1/sin(x)
+      const trig = { tan: ['sin', 'cos'], cot: ['cos', 'sin'], sec: [null, 'cos'], csc: [null, 'sin'] }[name];
+      if (trig) {
+        need(1);
+        const x = value(a[0]);
+        const of = (f) => (f ? { type: T(f), input: JSON.parse(JSON.stringify(x)) } : 1);
+        return V({ type: T('div'), left: of(trig[0]), right: of(trig[1]) }, pos);
+      }
       switch (name) {
         case 'pow': need(2); return V({ type: T('pow'), base: value(a[0]), exponent: value(a[1]) }, pos);
         case 'rand': need(2); return V({ type: T('uniform'), min: value(a[0]), max: value(a[1]) }, pos);
@@ -330,16 +344,18 @@
           need(1);
           const v = value(a[0]);
           if (typeof v !== 'number') throw new ParseError(tr('p.chanceNum'), pos);
-          return { k: 'cond', v: { condition: T('random_chance'), chance: v }, pos };
+          return { k: 'cond', v: { type: T('random_chance'), chance: v }, pos };
         }
-        case 'not': need(1); return { k: 'cond', v: { condition: T('inverted'), term: condOf(a[0]) }, pos };
+        case 'not': need(1); return { k: 'cond', v: { type: T('inverted'), term: condOf(a[0]) }, pos };
       }
       throw new ParseError(tr('p.unknownFn', name), pos);
     }
 
     const r = expr();
     const t = peek();
-    if (t.t !== 'eof') throw new ParseError(t.t === 'op' && t.v === ')' ? tr('p.strayParen') : tr('p.needOperator', t.v), t.pos);
+    // A pill is named by its JSON, shortened, rather than as an object.
+    const shown = t.t === 'json' ? (JSON.stringify(t.v).length > 40 ? JSON.stringify(t.v).slice(0, 39) + '…' : JSON.stringify(t.v)) : t.v;
+    if (t.t !== 'eof') throw new ParseError(t.t === 'op' && t.v === ')' ? tr('p.strayParen') : tr('p.needOperator', shown), t.pos);
     return value(r);
   }
 
@@ -478,8 +494,8 @@
 
   function condText(c) {
     if (pillMode) return JSON.stringify(c);
-    if (isObj(c) && strip(c.condition) === 'random_chance' && typeof c.chance === 'number' && Object.keys(c).length === 2) return `chance(${c.chance})`;
-    if (isObj(c) && strip(c.condition) === 'inverted' && Object.keys(c).length === 2) return `not(${condText(c.term)})`;
+    if (isObj(c) && strip(c.type) === 'random_chance' && typeof c.chance === 'number' && Object.keys(c).length === 2) return `chance(${c.chance})`;
+    if (isObj(c) && strip(c.type) === 'inverted' && Object.keys(c).length === 2) return `not(${condText(c.term)})`;
     if (typeof c === 'string') return nameText(c);
     return JSON.stringify(c);
   }
@@ -566,10 +582,10 @@
   }
 
   function condHtml(c) {
-    if (isObj(c) && strip(c.condition) === 'random_chance' && typeof c.chance === 'number') return `<span class="m-chip cond">${tr('m.chance', Math.round(c.chance * 1000) / 10)}</span>`;
-    if (isObj(c) && strip(c.condition) === 'inverted') return `<span class="m-op">not </span>${condHtml(c.term)}`;
+    if (isObj(c) && strip(c.type ?? c.condition) === 'random_chance' && typeof c.chance === 'number') return `<span class="m-chip cond">${tr('m.chance', Math.round(c.chance * 1000) / 10)}</span>`;
+    if (isObj(c) && strip(c.type ?? c.condition) === 'inverted') return `<span class="m-op">not </span>${condHtml(c.term)}`;
     if (typeof c === 'string') return `<span class="m-chip cond">${short(c)}</span>`;
-    return `<span class="m-chip cond">${short(isObj(c) ? c.condition : tr('m.condition'))}</span>`;
+    return `<span class="m-chip cond">${short(isObj(c) ? c.type ?? c.condition : tr('m.condition'))}</span>`;
   }
 
   return { parse, print, tex, same, setTypePrefix, ParseError, tokenize, FUNCS };

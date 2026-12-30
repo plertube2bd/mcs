@@ -1,0 +1,206 @@
+/* The recipe editor, which came from RecipER. Laid out like the text component editor: header, toolbar, a dark page, and the JSON below. */
+* { box-sizing: border-box; }
+html, body, #app { height: 100%; }
+body {
+  margin: 0; padding: 0;
+  color: var(--vscode-foreground); background: var(--vscode-editor-background);
+  font: var(--vscode-font-weight) var(--vscode-font-size) var(--vscode-font-family);
+}
+#app { display: flex; flex-direction: column; }
+[hidden] { display: none !important; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: 1px; }
+
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 12px 16px 8px; min-width: 0; }
+h1 { margin: 0; font-size: 1.25em; font-weight: 600; white-space: nowrap; }
+.detail {
+  min-width: 0; padding: 0; border: 0; background: none; color: var(--vscode-descriptionForeground);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.detail:hover { text-decoration: underline; color: var(--vscode-textLink-foreground); }
+.dot { flex: none; align-self: center; width: 8px; height: 8px; border-radius: 50%; background: var(--vscode-foreground); }
+.versionlabel { flex: none; margin-left: auto; color: var(--vscode-descriptionForeground); white-space: nowrap; }
+
+.toolbar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 0 16px 10px;
+  border-bottom: 1px solid var(--vscode-panel-border, var(--vscode-contrastBorder, transparent));
+}
+.group { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
+.grouplabel { color: var(--vscode-descriptionForeground); }
+.status { margin-left: auto; color: var(--vscode-descriptionForeground); }
+.tool { min-width: 28px; height: 28px; padding: 0 12px; border: 1px solid transparent; border-radius: 3px; background: none; }
+.tool:hover { background: var(--vscode-toolbar-hoverBackground); }
+.tool:disabled { opacity: .35; cursor: default; background: none; }
+.tool.save:not(:disabled) { color: var(--vscode-button-foreground); background: var(--vscode-button-background); }
+.tool.save:not(:disabled):hover { background: var(--vscode-button-hoverBackground); }
+
+.banner {
+  margin: 10px 16px 0; padding: 8px 10px; border-radius: 2px;
+  background: var(--vscode-inputValidation-warningBackground); border: 1px solid var(--vscode-inputValidation-warningBorder);
+  color: var(--vscode-inputValidation-warningForeground, inherit);
+}
+.banner.error {
+  background: var(--vscode-inputValidation-errorBackground); border-color: var(--vscode-inputValidation-errorBorder);
+  color: var(--vscode-inputValidation-errorForeground, inherit);
+}
+
+/* The page is dark in every theme, like the game's screens. */
+.pagebox { position: relative; flex: 1; min-height: 160px; margin: 16px 16px 0; display: flex; flex-direction: column; }
+.page { position: relative; flex: 1; min-height: 0; overflow: auto; border-radius: 3px; background: #313338; color: #fff; display: grid; place-items: center; }
+.page:focus-within { box-shadow: 0 0 0 1px var(--vscode-focusBorder); }
+.page.empty { place-content: center; justify-items: center; gap: 10px; padding: 24px; text-align: center; }
+.page.empty h2 { margin: 0; font-size: 1.15em; font-weight: 600; }
+.page.empty p { margin: 0; color: rgba(255, 255, 255, .7); }
+
+.layout {
+  --slot: clamp(36px, min(11vw, 10vh), 84px);
+  --layout-slot: var(--slot);
+  display: grid; grid-template-columns: auto auto auto; align-items: center; justify-content: center;
+  gap: clamp(12px, 4vw, 40px); padding: 28px 24px 40px;
+}
+.grid { display: grid; grid-template-columns: repeat(3, var(--slot)); gap: 2px; }
+/* The slot of the game, as Item ComponentER shows the item at its top: 64 of its 72 pixels are the picture. */
+.slot {
+  --edge: calc(var(--slot) / 36);
+  position: relative; display: grid; place-items: center; width: var(--slot); aspect-ratio: 1; min-width: 0; padding: calc(var(--edge) * 2);
+  color: #fff; border: 0; border-radius: 3px; background: #8b8b8b;
+  box-shadow: inset var(--edge) var(--edge) #373737, inset calc(var(--edge) * -1) calc(var(--edge) * -1) #fff;
+}
+/* The white of the slot under the mouse, as in the inventory. */
+.slot:hover::after { content: ''; position: absolute; inset: calc(var(--edge) * 2); background: rgba(255, 255, 255, .5); pointer-events: none; }
+.slot:focus-visible { z-index: 1; outline: 2px solid var(--vscode-focusBorder, #007fd4); outline-offset: 1px; }
+.look-picture { width: 100%; height: 100%; image-rendering: pixelated; }
+.output-slot { position: relative; }
+.output-slot .slot { --slot: calc(var(--layout-slot) * 1.25); }
+.slotlabel { position: absolute; inset: calc(100% + 6px) 0 auto; text-align: center; font-size: .85em; color: rgba(255, 255, 255, .6); white-space: nowrap; }
+.arrow { width: clamp(16px, 4vw, 34px); height: clamp(16px, 4vw, 34px); background: rgba(255, 255, 255, .55);
+  clip-path: polygon(0 35%, 55% 35%, 55% 10%, 100% 50%, 55% 90%, 55% 65%, 0 65%); }
+.item-name {
+  width: 100%; font-size: clamp(9px, 1.5vw, 13px); font-family: var(--vscode-editor-font-family, monospace);
+  text-align: center; overflow-wrap: anywhere; overflow: hidden; color: #fff; text-shadow: 1px 1px 0 #3f3f3f;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3;
+}
+/* The count as the game writes it: white with its shadow, at the bottom right. */
+.count {
+  position: absolute; right: calc(var(--edge) * 1.5); bottom: 0; z-index: 1;
+  font-size: calc(var(--slot) * .3); font-weight: 700; line-height: 1; color: #fff; text-shadow: calc(var(--slot) / 36) calc(var(--slot) / 36) 0 #3f3f3f;
+}
+
+/* Lies in the gap between the page and the JSON, as in the text component editor. */
+.resizer { flex: none; display: grid; place-items: center; height: 14px; margin: 1px 16px; cursor: ns-resize; touch-action: none; }
+.resizer::before { content: ''; width: 44px; height: 3px; border-radius: 2px; background: var(--vscode-descriptionForeground); opacity: .45; }
+.resizer:hover::before, .resizer:focus-visible::before, .resizer.dragging::before { width: 100%; background: var(--vscode-sash-hoverBorder, var(--vscode-focusBorder)); opacity: 1; }
+footer { flex: none; padding: 0 16px 14px; }
+.label { display: flex; align-items: center; min-height: 24px; margin-bottom: 4px; color: var(--vscode-descriptionForeground); }
+.copied { margin-left: auto; padding-right: 6px; }
+.copy { width: 28px; height: 28px; padding: 3px; border: 1px solid transparent; border-radius: 3px; background: none; color: var(--vscode-foreground); }
+.copy svg { display: block; width: 20px; height: 20px; }
+.copy:hover { background: var(--vscode-toolbar-hoverBackground); }
+output {
+  display: block; max-height: calc(var(--max, 1) * 1lh + 16px); overflow: auto; padding: 0 10px;
+  border: 0 solid transparent; border-block-width: 8px; border-radius: 3px; user-select: text;
+  background: var(--vscode-textCodeBlock-background); font: var(--vscode-editor-font-size) / 1.5 var(--vscode-editor-font-family);
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+output.sized { height: calc(var(--lines) * 1lh + 16px); }
+
+dialog {
+  width: min(460px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 16px 18px; border-radius: 5px;
+  color: var(--vscode-foreground); background: var(--vscode-editorWidget-background);
+  border: 1px solid var(--vscode-widget-border, var(--vscode-contrastBorder, transparent));
+}
+dialog::backdrop { background: rgba(0, 0, 0, .45); }
+dialog form { display: flex; flex-direction: column; gap: 10px; }
+dialog h2 { margin: 0; font-size: 1.15em; font-weight: 600; }
+dialog .note { margin: 0; color: var(--vscode-descriptionForeground); }
+dialog label { display: flex; flex-direction: column; gap: 4px; }
+dialog input {
+  width: 100%; padding: 4px 8px; color: var(--vscode-input-foreground); background: var(--vscode-input-background);
+  border: 1px solid var(--vscode-input-border, var(--vscode-panel-border, transparent)); border-radius: 2px;
+}
+dialog input:focus { outline: 1px solid var(--vscode-focusBorder); outline-offset: -1px; }
+dialog .problem { margin: 0; color: var(--vscode-errorForeground); }
+dialog .problem:empty { display: none; }
+dialog .buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+dialog button:disabled, .primary:disabled { opacity: .35; cursor: default; }
+dialog .buttons button, .primary { height: 28px; padding: 0 14px; border: 1px solid var(--vscode-button-border, transparent); border-radius: 2px; }
+.primary { color: var(--vscode-button-foreground); background: var(--vscode-button-background); }
+.primary:hover { background: var(--vscode-button-hoverBackground); }
+.secondary { color: var(--vscode-button-secondaryForeground); background: var(--vscode-button-secondaryBackground); }
+.secondary:hover { background: var(--vscode-button-secondaryHoverBackground); }
+dialog .remove { margin-right: auto; }
+
+/* Added in Datapack EditER. */
+.group + .group { padding-left: 12px; border-left: 1px solid var(--vscode-panel-border, transparent); }
+.version { flex: none; color: var(--vscode-descriptionForeground); white-space: nowrap; }
+.boot { padding: 16px; color: var(--vscode-descriptionForeground); }
+.slot.filled { cursor: pointer; }
+
+/* The completion of the text component editor (webview/text.css). */
+.choices {
+  overflow-y: auto; overscroll-behavior: contain; border-radius: 2px;
+  background: var(--vscode-input-background); border: 1px solid var(--vscode-input-border, var(--vscode-panel-border, transparent));
+}
+.choice { padding: 3px 8px; cursor: pointer; }
+.choice:hover { background: var(--vscode-list-hoverBackground); }
+.choice[aria-selected=true] { background: var(--vscode-list-activeSelectionBackground); color: var(--vscode-list-activeSelectionForeground); }
+/* Over everything else in the dialog, and not cut off by it. */
+.choices.popup { position: fixed; z-index: 3; height: auto; box-shadow: 0 2px 8px var(--vscode-widget-shadow, rgba(0, 0, 0, .36)); }
+.popup .choice { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* The slot chosen by a click, for Ctrl+C, Ctrl+V and Delete. */
+.slot.picked { outline: 2px solid var(--vscode-focusBorder, #007fd4); outline-offset: 1px; z-index: 1; }
+
+/* The windows of the game: the texture of the block, cut above the inventory, and slots over it (as in item/webview/style.css). */
+.page { padding: 24px; }
+.mc-window { position: relative; image-rendering: pixelated; user-select: none; }
+.mc-window-back { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.mc-window-title { position: absolute; color: #404040; line-height: 1; white-space: nowrap; pointer-events: none; }
+.mc-slot { position: absolute; padding: 0; border: 0; border-radius: 0; background: none; outline: none; color: #fff; }
+.mc-slot-item { position: absolute; left: calc(var(--s) * 1px); top: calc(var(--s) * 1px); width: calc(var(--s) * 16px); height: calc(var(--s) * 16px); image-rendering: pixelated; pointer-events: none; }
+.mc-slot-light { position: absolute; left: calc(var(--s) * 1px); top: calc(var(--s) * 1px); width: calc(var(--s) * 16px); height: calc(var(--s) * 16px); background: rgba(255, 255, 255, .5); display: none; pointer-events: none; }
+.mc-slot:hover .mc-slot-light { display: block; }
+.mc-slot.picked, .mc-slot:focus-visible { box-shadow: inset 0 0 0 2px var(--vscode-focusBorder, #007fd4); }
+.mc-slot .item-name { position: absolute; inset: calc(var(--s) * 1px); display: grid; place-items: center; font-size: calc(var(--s) * 4px); line-height: 1.1; }
+.mc-count { position: absolute; right: calc(var(--s) * .5px); bottom: 0; color: #fff; font-weight: bold; font-size: calc(var(--s) * 7px); line-height: 1; text-shadow: calc(var(--s) * 1px) calc(var(--s) * 1px) #3f3f3f; pointer-events: none; }
+.typepick { margin-left: 4px; height: 24px; padding: 0 4px; color: var(--vscode-dropdown-foreground); background: var(--vscode-dropdown-background); border: 1px solid var(--vscode-dropdown-border, transparent); border-radius: 2px; }
+/* Values of the recipe that are no items. */
+.fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px 16px; padding: 12px 0 14px; }
+.field { display: flex; flex-direction: column; gap: 4px; color: var(--vscode-descriptionForeground); }
+.field input, .field select { height: 26px; padding: 2px 6px; color: var(--vscode-input-foreground); background: var(--vscode-input-background); border: 1px solid var(--vscode-input-border, var(--vscode-panel-border, transparent)); border-radius: 2px; }
+.field input.code { font-family: var(--vscode-editor-font-family, monospace); }
+
+/* A slot the type of the recipe does not use. */
+.mc-unused { position: absolute; cursor: not-allowed; }
+.mc-unused::after { content: ''; position: absolute; left: calc(var(--s) * 1px); top: calc(var(--s) * 1px); width: calc(var(--s) * 16px); height: calc(var(--s) * 16px); background: rgba(198, 198, 198, .72); }
+
+/* The Minecraft version, as in the text component editor. */
+.versionpick { flex: none; display: flex; align-items: center; gap: 6px; color: var(--vscode-descriptionForeground); }
+.versionpick select { height: 24px; padding: 0 4px; color: var(--vscode-dropdown-foreground); background: var(--vscode-dropdown-background); border: 1px solid var(--vscode-dropdown-border, transparent); border-radius: 2px; }
+
+/* Objects, as the item component editor shows them: a row for each key, and + chips for the others. */
+.field.wide { grid-column: 1 / -1; }
+.object { display: flex; flex-direction: column; gap: 6px; padding: 6px 0 2px 10px; border-left: 2px solid var(--vscode-panel-border, rgba(128, 128, 128, .35)); }
+.object .row { display: flex; align-items: center; gap: 8px; }
+.object .row input, .object .row select { flex: 1; min-width: 0; max-width: 360px; height: 26px; padding: 2px 6px; color: var(--vscode-input-foreground); background: var(--vscode-input-background); border: 1px solid var(--vscode-input-border, var(--vscode-panel-border, transparent)); border-radius: 2px; }
+.object .row > select:first-child { flex: none; width: auto; }
+.object .key { flex: none; min-width: 56px; font-family: var(--vscode-editor-font-family, monospace); font-weight: 600; color: var(--vscode-foreground); }
+.object .icon { width: 24px; height: 24px; padding: 0; border: 0; border-radius: 3px; background: none; color: var(--vscode-descriptionForeground); }
+.object .icon.danger:hover { color: var(--vscode-errorForeground); background: var(--vscode-toolbar-hoverBackground); }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip { padding: 0 8px; border: 1px dashed var(--vscode-panel-border, rgba(128, 128, 128, .5)); border-radius: 10px; background: none; color: var(--vscode-descriptionForeground); font: .88em var(--vscode-editor-font-family, monospace); line-height: 20px; }
+.chip:hover { color: var(--vscode-foreground); border-color: var(--vscode-focusBorder); background: var(--vscode-toolbar-hoverBackground); }
+/* A range whose min is above its max. */
+.object .row input.invalid { border-color: var(--vscode-inputValidation-warningBorder); }
+.field-warning { margin: 0; color: var(--vscode-editorWarning-foreground, var(--vscode-errorForeground)); }
+.field-warning:empty { display: none; }
+
+/* A form the version does not read, with what can be done about it. */
+.banner.formatask { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.banner.formatask[hidden] { display: none; }
+.banner.formatask .actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.banner.formatask button { height: 24px; padding: 0 10px; font: inherit; border-radius: 2px; cursor: pointer;
+  color: var(--vscode-button-secondaryForeground, inherit); background: var(--vscode-button-secondaryBackground, rgba(128, 128, 128, .2));
+  border: 1px solid var(--vscode-button-border, transparent); }
+.banner.formatask button:hover { background: var(--vscode-button-secondaryHoverBackground, rgba(128, 128, 128, .3)); }

@@ -2,7 +2,9 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net8.0</TargetFramework>
+    <!-- net10.0 in the VS Code extension, which brings its own .NET (editors/vscode/install.py) -->
+    <McsFramework Condition="'$(McsFramework)' == ''">net8.0</McsFramework>
+    <TargetFramework>$(McsFramework)</TargetFramework>
     <!-- run on a newer .NET when only that is installed -->
     <RollForward>Major</RollForward>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -20,6 +22,10 @@
     <EmbeddedResource Include="Data/mcdata.json" LogicalName="mcdata.json" />
     <!-- AnimatedFont (FontLib): third-party, MIT (Data/animated_font/LICENSE) -->
     <EmbeddedResource Include="Data/animated_font/*" LogicalName="animated_font/%(Filename)%(Extension)" />
+    <!-- what the language server says about the libraries -->
+    <EmbeddedResource Include="../../docs/libraries.md" LogicalName="docs/libraries.md" />
+    <EmbeddedResource Include="../../docs/ko/libraries.md" LogicalName="docs/ko/libraries.md" />
+    <EmbeddedResource Include="../../editors/claude-code/skills/mcs/scripts/asm_check.py" LogicalName="asm_check.py" />
     <!-- the simulator ships with the compiler for `mcs run` -->
     <None Include="../../tools/mcsim.py" Link="tools/mcsim.py" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

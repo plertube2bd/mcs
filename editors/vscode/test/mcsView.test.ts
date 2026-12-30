@@ -65,3 +65,9 @@ test('offsets round-trip and the rest of the file is outside the view', () => {
 	for (const [from, to] of v.spans) for (let o = from; o <= to; o++) assert.equal(viewOffset(v, realOffset(v, o)), o);
 	assert.equal(viewOffset(v, source.indexOf('use ItemLib')), -1);
 });
+
+test('apostrophes and comments in asm are read as the compiler does', () => {
+	const v = buildView("asm {\n say don't\n say a // it's }\n}\nasm say don't; asm say http://b;   // note\np.Give(\"stick\");");
+	assert.deepEqual(v.text.split('\n'), ["say don't", 'say a', "say don't", 'say http://b', 'give @s stick']);
+	assert.equal(v.literals.length, 1);
+});

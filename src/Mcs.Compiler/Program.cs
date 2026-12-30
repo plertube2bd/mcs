@@ -15,6 +15,7 @@ public static class Program
           mcs run [mcs.json | file.mcs ...] [options]  Build, then run the pack in the simulator (no Minecraft)
           mcs test [mcs.json | file.mcs ...] [options] Run the [Test] methods (TestLib) in the simulator
           mcs watch [mcs.json | file.mcs ...] [options] Rebuild (and --deploy) whenever a source or resource pack file changes
+          mcs lsp                                      Language server for editors (LSP on standard input / output)
           mcs update-check                             Is GitHub main newer than this compiler? (skipped without a network)
 
         options:
@@ -56,6 +57,8 @@ public static class Program
 
         mcs test options:
           --filter <text>          Only tests whose name contains the text
+          --only <name,name>       Only the tests with exactly these names
+          --json                   One line of JSON per test instead of text (for editors)
           --format <n>             Only this pack format (default: every layer of a project; a file: the newest version)
 
         mcs.json:
@@ -79,6 +82,7 @@ public static class Program
     {
         try
         {
+            if (argv.Length > 0 && argv[0] == "lsp") return Lsp.Server.Run(Console.OpenStandardInput(), Console.OpenStandardOutput());
             if (argv.Length > 0 && argv[0] == "watch") return Watch(argv[1..]);
             if (argv.Length > 0 && argv[0] == "update-check") return UpdateCheck.Command();
             UpdateCheck.Begin();
@@ -192,6 +196,8 @@ public static class Program
                 case "--versions": PrintVersions(); return 0;
                 case "--api-docs": Console.Write(ApiDocs.Generate()); return 0;
                 case "--filter" when testing: filter = Next(); break;
+                case "--only" when testing: simArgs.Add("--only"); simArgs.Add(Next()); break;
+                case "--json" when testing: simArgs.Add("--json"); break;
                 case "--ticks" or "--do" or "--format" when simulate || testing && argv[i] == "--format": {
                     string opt = argv[i], value = Next();
                     if (opt == "--do" ? !Regex.IsMatch(value, @"^\s*\d+\s+\S") : !int.TryParse(value, out _))
@@ -234,20 +240,7 @@ public static class Program
         string? stdinText = stdinFile != null ? Console.In.ReadToEnd() : null;
         bool IsStdin(string f) => stdinFile != null && Path.GetFullPath(f) == Path.GetFullPath(stdinFile);
         if (stdinFile != null && !files.Any(IsStdin)) files.Add(stdinFile);   // a new file not in the project yet
-        // a project written for MC# 1.x / 2.x keeps C# division unless it says otherwise
-        division ??= language != null && int.TryParse(language.Trim().Split('.')[0], out int major) && major < 3 ? "csharp" : "minecraft";
-        var opts = new CompileOptions(MinecraftDivision: division.ToLowerInvariant() switch
-        {
-            "csharp" or "c#" => false,
-            "minecraft" or "floor" => true,
-            _ => throw new CompileException($"Unknown division mode '{division}' (csharp or minecraft)."),
-        }, Optimize: optimize, Testing: testing || check, Runtime: (runtime ?? "optional").ToLowerInvariant() switch
-        {
-            "optional" => RuntimeMode.Optional,
-            "required" => RuntimeMode.Required,
-            "off" or "none" => RuntimeMode.Off,
-            _ => throw new CompileException($"Unknown runtime mode '{runtime}' (optional, required or off)."),
-        });
+        var opts = Options(division, runtime, language, optimize, testing || check);
         if (opts.Runtime == RuntimeMode.Required && min.Format < TargetProfile.RuntimeFormat)
             throw new CompileException($"\"runtime\": \"required\" needs Minecraft 26.1 or newer (the MC# runtime mod exists for 26.1+), but the target range starts at {min}. Use --mc 26.1-{max}.");
         var result = Compiler.Compile(files.Select(f => (f, IsStdin(f) ? stdinText! : texts[f])).ToList(), ns, min, max, opts);
@@ -292,6 +285,24 @@ public static class Program
         return exit;
     }
 
+    internal static CompileOptions Options(string? division, string? runtime, string? language, bool optimize = true, bool testing = false)
+    {
+        // a project written for MC# 1.x / 2.x keeps C# division unless it says otherwise
+        division ??= language != null && int.TryParse(language.Trim().Split('.')[0], out int major) && major < 3 ? "csharp" : "minecraft";
+        return new CompileOptions(MinecraftDivision: division.ToLowerInvariant() switch
+        {
+            "csharp" or "c#" => false,
+            "minecraft" or "floor" => true,
+            _ => throw new CompileException($"Unknown division mode '{division}' (csharp or minecraft)."),
+        }, Optimize: optimize, Testing: testing, Runtime: (runtime ?? "optional").ToLowerInvariant() switch
+        {
+            "optional" => RuntimeMode.Optional,
+            "required" => RuntimeMode.Required,
+            "off" or "none" => RuntimeMode.Off,
+            _ => throw new CompileException($"Unknown runtime mode '{runtime}' (optional, required or off)."),
+        });
+    }
+
     /// The script in the sources, "// @do 1 join Steve" and "// @ticks 8": used unless the command line has --do / --ticks.
     static void AddScript(List<string> simArgs, IEnumerable<string> sources)
     {
@@ -329,6 +340,9 @@ public static class Program
     /// Microsoft Store placeholder, so each candidate has to actually run.
     static string[]? FindPython()
     {
+        // the VS Code extension brings a Python in the folder next to the compiler's
+        string bundled = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "python", OperatingSystem.IsWindows() ? "python.exe" : "bin/python3"));
+        if (File.Exists(bundled)) return [bundled];
         string[][] candidates = OperatingSystem.IsWindows()
             ? [["py", "-3"], ["python"], ["python3"]]
             : [["python3"], ["python"]];
@@ -447,23 +461,26 @@ public sealed record CompileResult(List<(string file, string csharp)> Preprocess
 
 public static class Compiler
 {
+    internal static readonly CSharpCompilationOptions Options = new(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Disable);
+
+    internal static List<MetadataReference> References() => ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
+        .Where(p => Path.GetFileName(p) is "System.Runtime.dll" or "System.Private.CoreLib.dll" or "netstandard.dll" or "System.Collections.dll" or "System.Linq.dll")
+        .Select(p => (MetadataReference)MetadataReference.CreateFromFile(p)).ToList();
+
+    /// The declarations of the libraries.
+    internal static SyntaxTree[] BuiltIn()
+    {
+        var opts = CSharpParseOptions.Default.WithLanguageVersion(LanguageVersion.Latest);
+        return new[] { (Prelude.Source, "<prelude>"), (PreludeGen.Source, "<prelude-generated>"), (Prelude.GlobalUsings, "<usings>"), (CoordLib.Source, CoordLib.FileName) }
+            .AsParallel().AsOrdered().Select(s => CSharpSyntaxTree.ParseText(s.Item1, opts, s.Item2)).ToArray();
+    }
+
     public static CompileResult Compile(List<(string path, string source)> sources, string ns, McVersion min, McVersion max, CompileOptions? opts = null)
     {
         var warnings = new List<Diag>();
         var pre = sources.Select((s, file) => (s.path, Preprocessor.Process(s.source, file))).ToList();
-        var refs = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
-            .Where(p => Path.GetFileName(p) is "System.Runtime.dll" or "System.Private.CoreLib.dll" or "netstandard.dll" or "System.Collections.dll" or "System.Linq.dll")
-            .Select(p => (MetadataReference)MetadataReference.CreateFromFile(p)).ToList();
-
-        // Built-in declarations are the same for every version group, so parse them once
-        var baseOpts = CSharpParseOptions.Default.WithLanguageVersion(LanguageVersion.Latest);
-        var preludeTrees = new[]
-        {
-            CSharpSyntaxTree.ParseText(Prelude.Source, baseOpts, "<prelude>"),
-            CSharpSyntaxTree.ParseText(PreludeGen.Source, baseOpts, "<prelude-generated>"),
-            CSharpSyntaxTree.ParseText(Prelude.GlobalUsings, baseOpts, "<usings>"),
-            CSharpSyntaxTree.ParseText(CoordLib.Source, baseOpts, CoordLib.FileName),
-        };
+        var refs = References();
+        var preludeTrees = BuiltIn();       // the same for every version group, so parse them once
 
         // Build once per version group (branching at build time)
         var groups = Versions.GroupsIn(min, max);
@@ -476,8 +493,7 @@ public static class Compiler
             if (g == groups[0]) warnings.AddRange(Deprecations(userTrees));
             var trees = new List<SyntaxTree>(userTrees);
             trees.AddRange(preludeTrees);
-            var comp = CSharpCompilation.Create("mcs_user", trees, refs,
-                new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Disable));
+            var comp = CSharpCompilation.Create("mcs_user", trees, refs, Options);
 
             (comp, userTrees) = ConstDivision.Apply(comp, userTrees, opts ?? new CompileOptions());
 

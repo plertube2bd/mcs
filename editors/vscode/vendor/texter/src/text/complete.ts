@@ -23,14 +23,19 @@ export interface CompletionData {
   /** The sprites of each atlas, with namespaces. */
   sprites: { atlas: string; sprites: string[] }[];
   project: ProjectFacts;
+  /** Item tags of the game and of the project, as #namespace:path; only the recipe editor asks for them. */
+  itemTags?: string[];
+  /** Whether IDs of the game are put in with minecraft: (by default) or without it. */
+  namespaced?: boolean;
 }
 
-export const NO_DATA: CompletionData = { version: '26.3', commands: { root: 0, nodes: [{}] }, ids: {}, entityTypes: [], lang: [], sprites: [], project: NO_FACTS };
+export const NO_DATA: CompletionData = { version: '26.4', commands: { root: 0, nodes: [{}] }, ids: {}, entityTypes: [], lang: [], sprites: [], project: NO_FACTS };
 
 /** Most offered at once; more are found by typing. */
 const MOST = 2000;
 
 export function complete(context: Context, text: string, cursor: number, data: CompletionData): Completion[] {
+  namespaced = data.namespaced ?? true;
   const items = (() => {
     switch (context.type) {
       case 'command': {
@@ -46,6 +51,10 @@ export function complete(context: Context, text: string, cursor: number, data: C
       case 'sprite': return words(data.sprites.find(a => a.atlas === full(context.atlas))?.sprites ?? data.sprites.flatMap(a => a.sprites), 0, text.length);
       case 'components': return objectKeys(text, cursor, (data.ids.data_component_type ?? []).flatMap(c => [c, '!' + c]), true);
       case 'component': return componentItems(text, cursor, data);
+      case 'ingredient': return ingredientItems(text, cursor, data, context.tags);
+      // The recipe editor offers what it knows itself, with listCompletions.
+      case 'recipeField': return [];
+      case 'advancementIds': return [];
     }
   })();
   return fitting(items, text, cursor).slice(0, MOST);
@@ -62,8 +71,30 @@ function words(list: Iterable<string>, start: number, end: number, after = ''): 
 }
 
 /** IDs with their namespace, and those of minecraft without, too. */
+/** As set for this question: whether IDs of the game are put in with minecraft:. */
+let namespaced = true;
+/** IDs of the game written as set; they are found either way. */
 function withShort(ids: string[]): string[] {
-  return ids.flatMap(id => (id.startsWith('minecraft:') ? [id.slice(10), id] : [id]));
+  return namespaced ? ids : ids.map(id => id.replace(/^(#?)minecraft:/, '$1'));
+}
+
+/** A list completed as the IDs of the game are: written with or without minecraft: as set, in the part between | at the cursor. */
+export function listCompletions(list: string[], text: string, cursor: number, isNamespaced = true, separator = '|'): Completion[] {
+  namespaced = isNamespaced;
+  const from = text.lastIndexOf(separator, cursor - 1) + 1;
+  const start = from + (/^\s*/.exec(text.slice(from))?.[0].length ?? 0);
+  const bar = text.indexOf(separator, cursor);
+  const end = Math.max(cursor, start + text.slice(start, bar < 0 ? text.length : bar).trimEnd().length);
+  return fitting(words(withShort(list), Math.min(start, cursor), end), text, cursor).slice(0, MOST);
+}
+
+/** The ingredient at the cursor, of several joined by |: an item, or a #tag. */
+function ingredientItems(text: string, cursor: number, data: CompletionData, tags: boolean): Completion[] {
+  const from = text.lastIndexOf('|', cursor - 1) + 1;
+  const start = from + (/^\s*/.exec(text.slice(from))?.[0].length ?? 0);
+  const bar = text.indexOf('|', cursor);
+  const end = Math.max(cursor, start + text.slice(start, bar < 0 ? text.length : bar).trimEnd().length);
+  return words(withShort([...(data.ids.item ?? []).map(full), ...(tags ? data.itemTags ?? [] : [])]), Math.min(start, cursor), end);
 }
 
 function idList(list: string, data: CompletionData): string[] {
@@ -123,6 +154,7 @@ function selectorItems(text: string, cursor: number, data: CompletionData, holde
   switch (key) {
     case 'type': return value(withShort(data.entityTypes.map(full)));
     case 'gamemode': return value(GAME_MODES);
+    case 'predicate': return value((data.ids.predicate ?? []).map(full));
     case 'sort': return value(SORTS);
     case 'tag': return value(data.project.tags);
     case 'team': return value(data.project.teams);
@@ -175,12 +207,18 @@ function argumentWords(node: CommandNode, typed: string, data: CompletionData, w
     case 'item_stack': case 'item_predicate': return idList('item', data);
     case 'block_state': case 'block_predicate': return withShort((data.ids.block ?? []).map(full));
     case 'function': return data.project.functions;
+    // What such an ID is of is told by the command alone.
+    case 'resource_location': { const of = words.includes('template') ? 'structure' : words[0] === 'advancement' || words[0] === 'recipe' ? words[0] : undefined; return of ? (data.ids[of] ?? []).map(full) : []; }
+    case 'dimension': return [...(data.ids.dimension ?? []).map(full), ...PARSER_WORDS.dimension];
+    case 'loot_table': return (data.ids.loot_table ?? []).map(full);
+    case 'loot_predicate': return (data.ids.predicate ?? []).map(full);
+    case 'loot_modifier': return (data.ids.item_modifier ?? []).map(full);
     case 'dialog': return idList('dialog', data);
     case 'particle': return withShort((data.ids.particle_type ?? []).map(full));
     case 'uuid': return [randomUuid()];
     case 'resource': case 'resource_key': case 'resource_or_tag': case 'resource_or_tag_key': case 'resource_selector': {
       if (node.g === 'entity_type') return withShort(data.entityTypes.map(full));
-      return withShort((data.ids[node.g ?? ''] ?? []).map(full));
+      return withShort([...(data.ids[node.g ?? ''] ?? []).map(full), ...(node.p.includes('or_tag') ? (data.ids['tag/' + node.g] ?? []).map((t) => '#' + full(t)) : [])]);
     }
   }
   return PARSER_WORDS[node.p ?? ''] ?? [];

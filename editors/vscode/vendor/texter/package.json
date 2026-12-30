@@ -2,7 +2,7 @@
   "name": "datapack-texter",
   "displayName": "%ext.name%",
   "description": "%ext.description%",
-  "version": "1.1.3",
+  "version": "2.1.3",
   "publisher": "ddavid050a",
   "license": "MIT",
   "repository": {
@@ -47,18 +47,47 @@
     "calculator",
     "context_float_provider",
     "context_int_provider",
-    "compute"
+    "compute",
+    "item",
+    "components",
+    "item components",
+    "editer",
+    "texter"
   ],
   "main": "./dist/extension.js",
-  "l10n": "./l10n",
   "activationEvents": [
     "onLanguage:json",
     "onLanguage:jsonc",
     "onLanguage:mcfunction",
-    "onWebviewPanel:datapackTexter.text",
+    "onWebviewPanel:mcsTexter.text",
     "workspaceContains:**/context_float_provider/**/*.json",
     "workspaceContains:**/context_int_provider/**/*.json",
-    "onWebviewPanel:datapackTexter.calculator"
+    "onWebviewPanel:mcsTexter.calculator",
+    "onWebviewPanel:mcsTexter.items",
+    "onWebviewPanel:mcsTexter.recipes",
+    "onWebviewPanel:mcsTexter.advancements",
+    "onWebviewPanel:mcsTexter.enchantments",
+    "onWebviewPanel:mcsTexter.predicates",
+    "onWebviewPanel:mcsTexter.modifiers",
+    "onWebviewPanel:mcsTexter.dialogs",
+    "onWebviewPanel:mcsTexter.loots",
+    "onWebviewPanel:mcsTexter.tags",
+    "onWebviewPanel:mcsTexter.dimensionTypes",
+    "onWebviewPanel:mcsTexter.noises",
+    "onWebviewPanel:mcsTexter.densities",
+    "onWebviewPanel:mcsTexter.noiseSettings",
+    "onWebviewPanel:mcsTexter.dimensions",
+    "onWebviewPanel:mcsTexter.biomes",
+    "onWebviewPanel:mcsTexter.features",
+    "onWebviewPanel:mcsTexter.carvers",
+    "onWebviewPanel:mcsTexter.structures",
+    "onWebviewPanel:mcsTexter.presets",
+    "onWebviewPanel:mcsTexter.timelines",
+    "onWebviewPanel:mcsTexter.seeds",
+    "onWebviewPanel:mcsTexter.worldPredicates",
+    "onWebviewPanel:mcsTexter.biomeSources",
+    "onWebviewPanel:mcsTexter.filters",
+    "workspaceContains:**/pack.mcmeta"
   ],
   "contributes": {
     "languages": [
@@ -80,165 +109,709 @@
     ],
     "commands": [
       {
-        "command": "datapackTexter.editTextComponent",
+        "command": "mcsTexter.editTextComponent",
         "title": "%cmd.editText%",
-        "category": "Datapack TextER"
+        "category": "Datapack EditER"
       },
       {
-        "command": "datapackTexter.addTextComponent",
+        "command": "mcsTexter.addTextComponent",
         "title": "%cmd.addText%",
-        "category": "Datapack TextER",
+        "category": "Datapack EditER",
         "icon": "$(add)"
       },
       {
-        "command": "datapackTexter.openCalculator",
+        "command": "mcsTexter.openCalculator",
         "title": "%cmd.openCalculator%",
-        "category": "Datapack TextER",
+        "category": "Datapack EditER",
         "icon": "$(symbol-operator)"
       },
       {
-        "command": "datapackTexter.openCalculatorBeside",
+        "command": "mcsTexter.openCalculatorBeside",
         "title": "%cmd.openCalculatorBeside%",
-        "category": "Datapack TextER",
+        "category": "Datapack EditER",
         "icon": "$(split-horizontal)"
       },
       {
-        "command": "datapackTexter.openCalculatorWindow",
+        "command": "mcsTexter.openCalculatorWindow",
         "title": "%cmd.openCalculatorWindow%",
-        "category": "Datapack TextER",
+        "category": "Datapack EditER",
         "icon": "$(multiple-windows)"
       },
       {
-        "command": "datapackTexter.refreshProviders",
+        "command": "mcsTexter.refreshProviders",
         "title": "%cmd.refreshProviders%",
-        "category": "Datapack TextER",
+        "category": "Datapack EditER",
         "icon": "$(refresh)"
       },
       {
-        "command": "datapackTexter.newProvider",
+        "command": "mcsTexter.newProvider",
         "title": "%cmd.newProvider%",
-        "category": "Datapack TextER",
+        "category": "Datapack EditER",
         "icon": "$(add)"
+      },
+      {
+        "command": "mcsTexter.items.edit",
+        "title": "%cmd.items.edit%",
+        "category": "Datapack EditER",
+        "icon": "$(symbol-property)"
+      },
+      {
+        "command": "mcsTexter.items.new",
+        "title": "%cmd.items.new%",
+        "category": "Datapack EditER",
+        "icon": "$(add)"
+      },
+      {
+        "command": "mcsTexter.items.addComponent",
+        "title": "%cmd.items.addComponent%",
+        "category": "Datapack EditER"
+      },
+      {
+        "command": "mcsTexter.items.selectVersion",
+        "title": "%cmd.items.selectVersion%",
+        "category": "Datapack EditER"
+      },
+      {
+        "command": "mcsTexter.items.save",
+        "title": "%cmd.items.save%",
+        "category": "Datapack EditER"
+      },
+      {
+        "command": "mcsTexter.items.open",
+        "title": "%cmd.items.open%",
+        "category": "Datapack EditER",
+        "icon": "$(add)"
+      },
+      {
+        "command": "mcsTexter.recipes.edit",
+        "title": "%cmd.recipes.edit%",
+        "category": "Datapack EditER",
+        "icon": "$(table)"
+      },
+      {
+        "command": "mcsTexter.recipes.editBeside",
+        "title": "%cmd.recipes.editBeside%",
+        "category": "Datapack EditER"
+      },
+      {
+        "command": "mcsTexter.recipes.editWindow",
+        "title": "%cmd.recipes.editWindow%",
+        "category": "Datapack EditER"
+      },
+      {
+        "command": "mcsTexter.advancements.open",
+        "title": "%cmd.advancements.open%",
+        "category": "Datapack EditER",
+        "icon": "$(type-hierarchy)"
+      },
+      {
+        "command": "mcsTexter.advancements.edit",
+        "title": "%cmd.advancements.edit%",
+        "category": "Datapack EditER",
+        "icon": "$(type-hierarchy)"
+      },
+      {
+        "command": "mcsTexter.advancements.tree",
+        "title": "%cmd.advancements.tree%",
+        "category": "Datapack EditER",
+        "icon": "$(list-tree)"
+      },
+      {
+        "command": "mcsTexter.advancements.save",
+        "title": "%cmd.advancements.save%",
+        "category": "Datapack EditER"
+      },
+      {
+        "command": "mcsTexter.enchantments.edit",
+        "title": "%cmd.enchantments.edit%",
+        "category": "Datapack EditER",
+        "icon": "$(sparkle)"
+      },
+      {
+        "command": "mcsTexter.predicates.edit",
+        "title": "%cmd.predicates.edit%",
+        "category": "Datapack EditER",
+        "icon": "$(filter)"
+      },
+      {
+        "command": "mcsTexter.modifiers.edit",
+        "title": "%cmd.modifiers.edit%",
+        "category": "Datapack EditER",
+        "icon": "$(wand)"
+      },
+      {
+        "command": "mcsTexter.dialogs.edit",
+        "title": "%cmd.dialogs.edit%",
+        "category": "Datapack EditER",
+        "icon": "$(wand)"
+      },
+      {
+        "command": "mcsTexter.loots.edit",
+        "title": "%cmd.loots.edit%",
+        "category": "Datapack EditER",
+        "icon": "$(wand)"
+      },
+      {
+        "command": "mcsTexter.tags.edit",
+        "title": "%cmd.tags.edit%",
+        "category": "Datapack EditER",
+        "icon": "$(wand)"
+      },
+      {
+        "command": "mcsTexter.dimensionTypes.edit",
+        "title": "%cmd.dimensionTypes.edit%",
+        "category": "Datapack EditER",
+        "icon": "$(wand)"
+      },
+      {
+        "command": "mcsTexter.noises.edit",
+        "title": "%cmd.noises.edit%",
+        "category": "Datapack EditER",
+        "icon": "$(wand)"
+      },
+      {
+        "command": "mcsTexter.densities.edit",
+        "title": "%cmd.densities.edit%",
+        "category": "Datapack EditER",
+        "icon": "$(wand)"
+      },
+      {
+        "command": "mcsTexter.noiseSettings.edit",
+        "title": "%cmd.noiseSettings.edit%",
+        "category": "Datapack EditER",
+        "icon": "$(wand)"
+      },
+      {
+        "command": "mcsTexter.dimensions.edit",
+        "title": "%cmd.dimensions.edit%",
+        "category": "Datapack EditER",
+        "icon": "$(wand)"
+      },
+      {
+        "command": "mcsTexter.biomes.edit",
+        "title": "%cmd.biomes.edit%",
+        "category": "Datapack EditER",
+        "icon": "$(wand)"
+      },
+      {
+        "command": "mcsTexter.features.edit",
+        "title": "%cmd.features.edit%",
+        "category": "Datapack EditER",
+        "icon": "$(wand)"
+      },
+      {
+        "command": "mcsTexter.carvers.edit",
+        "title": "%cmd.carvers.edit%",
+        "category": "Datapack EditER",
+        "icon": "$(wand)"
+      },
+      {
+        "command": "mcsTexter.structures.edit",
+        "title": "%cmd.structures.edit%",
+        "category": "Datapack EditER",
+        "icon": "$(wand)"
+      },
+      {
+        "command": "mcsTexter.presets.edit",
+        "title": "%cmd.presets.edit%",
+        "category": "Datapack EditER",
+        "icon": "$(wand)"
+      },
+      {
+        "command": "mcsTexter.timelines.edit",
+        "title": "%cmd.timelines.edit%",
+        "category": "Datapack EditER",
+        "icon": "$(wand)"
+      },
+      {
+        "command": "mcsTexter.seeds.open",
+        "title": "%cmd.seeds.open%",
+        "category": "Datapack EditER",
+        "icon": "$(search)"
+      },
+      {
+        "command": "mcsTexter.pack.autoFill",
+        "title": "%cmd.pack.autoFill%",
+        "category": "Datapack EditER",
+        "icon": "$(sparkle)"
+      },
+      {
+        "command": "mcsTexter.filters.edit",
+        "title": "%cmd.filters.edit%",
+        "category": "Datapack EditER",
+        "icon": "$(filter)"
       }
     ],
     "menus": {
       "editor/context": [
         {
-          "command": "datapackTexter.editTextComponent",
+          "command": "mcsTexter.editTextComponent",
           "group": "1_modification",
           "when": "resourceExtname =~ /^[.](mcfunction|json|mcmeta)$/"
         },
         {
-          "command": "datapackTexter.openCalculator",
-          "when": "datapackTexter.isProvider || datapackTexter.onCompute",
+          "command": "mcsTexter.openCalculator",
+          "when": "mcsTexter.isProvider || mcsTexter.onCompute",
           "group": "1_modification"
+        },
+        {
+          "command": "mcsTexter.items.edit",
+          "when": "mcsTexter.items.supported",
+          "group": "1_modification@90"
+        },
+        {
+          "command": "mcsTexter.items.addComponent",
+          "when": "mcsTexter.items.supported",
+          "group": "1_modification@91"
+        },
+        {
+          "command": "mcsTexter.recipes.edit",
+          "when": "resourcePath =~ /[\\\\/]recipes?[\\\\/].*\\.json$/",
+          "group": "1_modification@95"
         }
       ],
       "commandPalette": [
         {
-          "command": "datapackTexter.editTextComponent",
+          "command": "mcsTexter.editTextComponent",
           "when": "resourceExtname =~ /^[.](mcfunction|json|mcmeta)$/"
         },
         {
-          "command": "datapackTexter.openCalculator",
-          "when": "datapackTexter.isProvider || datapackTexter.onCompute"
+          "command": "mcsTexter.openCalculator",
+          "when": "mcsTexter.isProvider || mcsTexter.onCompute"
         },
         {
-          "command": "datapackTexter.openCalculatorBeside",
-          "when": "datapackTexter.isProvider || datapackTexter.onCompute"
+          "command": "mcsTexter.openCalculatorBeside",
+          "when": "mcsTexter.isProvider || mcsTexter.onCompute"
         },
         {
-          "command": "datapackTexter.openCalculatorWindow",
-          "when": "datapackTexter.isProvider || datapackTexter.onCompute"
+          "command": "mcsTexter.openCalculatorWindow",
+          "when": "mcsTexter.isProvider || mcsTexter.onCompute"
+        },
+        {
+          "command": "mcsTexter.items.save",
+          "when": "activeWebviewPanelId == 'mcsTexter.items'"
+        },
+        {
+          "command": "mcsTexter.recipes.edit",
+          "when": "resourcePath =~ /[\\\\/]recipes?[\\\\/].*\\.json$/"
+        },
+        {
+          "command": "mcsTexter.recipes.editBeside",
+          "when": "resourcePath =~ /[\\\\/]recipes?[\\\\/].*\\.json$/"
+        },
+        {
+          "command": "mcsTexter.recipes.editWindow",
+          "when": "resourcePath =~ /[\\\\/]recipes?[\\\\/].*\\.json$/"
+        },
+        {
+          "command": "mcsTexter.advancements.save",
+          "when": "activeWebviewPanelId == 'mcsTexter.advancements'"
+        },
+        {
+          "command": "mcsTexter.advancements.edit",
+          "when": "false"
+        },
+        {
+          "command": "mcsTexter.enchantments.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]enchantment[\\\\/]/"
+        },
+        {
+          "command": "mcsTexter.predicates.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]predicates?[\\\\/]/"
+        },
+        {
+          "command": "mcsTexter.modifiers.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]item_modifiers?[\\\\/]/"
+        },
+        {
+          "command": "mcsTexter.dialogs.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]dialog[\\\\/]/"
+        },
+        {
+          "command": "mcsTexter.loots.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]loot_tables?[\\\\/]/"
+        },
+        {
+          "command": "mcsTexter.tags.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]tags[\\\\/]/"
+        },
+        {
+          "command": "mcsTexter.dimensionTypes.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]dimension_type[\\\\/]/"
+        },
+        {
+          "command": "mcsTexter.noises.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]worldgen[\\\\/]noise[\\\\/]/"
+        },
+        {
+          "command": "mcsTexter.densities.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]worldgen[\\\\/]density_function[\\\\/]/"
+        },
+        {
+          "command": "mcsTexter.noiseSettings.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]worldgen[\\\\/](noise_settings|material_rule|material_condition)[\\\\/]/"
+        },
+        {
+          "command": "mcsTexter.dimensions.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]dimension[\\\\/]/"
+        },
+        {
+          "command": "mcsTexter.biomes.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]worldgen[\\\\/]biome[\\\\/]/"
+        },
+        {
+          "command": "mcsTexter.features.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]worldgen[\\\\/](?:placed_feature|configured_feature|feature|block_state_provider)[\\\\/]/"
+        },
+        {
+          "command": "mcsTexter.carvers.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]worldgen[\\\\/](?:configured_carver|carver)[\\\\/]/"
+        },
+        {
+          "command": "mcsTexter.structures.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]worldgen[\\\\/](?:structure|structure_set|template_pool|processor_list)[\\\\/]/"
+        },
+        {
+          "command": "mcsTexter.presets.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]worldgen[\\\\/](?:world_preset|flat_level_generator_preset)[\\\\/]/"
+        },
+        {
+          "command": "mcsTexter.timelines.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/](?:timeline|world_clock)[\\\\/]/"
+        },
+        {
+          "command": "mcsTexter.pack.autoFill",
+          "when": "resourceFilename == pack.mcmeta"
+        },
+        {
+          "command": "mcsTexter.filters.edit",
+          "when": "resourceFilename == pack.mcmeta"
         }
       ],
       "editor/title": [
         {
-          "command": "datapackTexter.addTextComponent",
+          "command": "mcsTexter.addTextComponent",
           "group": "navigation@1",
-          "when": "activeWebviewPanelId == 'datapackTexter.text'"
+          "when": "activeWebviewPanelId == 'mcsTexter.text'"
         },
         {
-          "command": "datapackTexter.openCalculator",
-          "when": "datapackTexter.isProvider || datapackTexter.onCompute",
+          "command": "mcsTexter.openCalculator",
+          "when": "mcsTexter.isProvider || mcsTexter.onCompute",
+          "group": "navigation"
+        },
+        {
+          "command": "mcsTexter.items.open",
+          "when": "activeWebviewPanelId == 'mcsTexter.items'",
+          "group": "navigation@1"
+        },
+        {
+          "command": "mcsTexter.items.edit",
+          "when": "mcsTexter.items.supported && activeWebviewPanelId != 'mcsTexter.items'",
+          "group": "navigation"
+        },
+        {
+          "command": "mcsTexter.recipes.edit",
+          "when": "resourcePath =~ /[\\\\/]recipes?[\\\\/].*\\.json$/",
+          "group": "navigation"
+        },
+        {
+          "command": "mcsTexter.advancements.edit",
+          "when": "mcsTexter.advancements.isAdvancement",
+          "group": "navigation"
+        },
+        {
+          "command": "mcsTexter.enchantments.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]enchantment[\\\\/]/",
+          "group": "navigation"
+        },
+        {
+          "command": "mcsTexter.predicates.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]predicates?[\\\\/]/",
+          "group": "navigation"
+        },
+        {
+          "command": "mcsTexter.modifiers.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]item_modifiers?[\\\\/]/",
+          "group": "navigation"
+        },
+        {
+          "command": "mcsTexter.dialogs.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]dialog[\\\\/]/",
+          "group": "navigation"
+        },
+        {
+          "command": "mcsTexter.loots.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]loot_tables?[\\\\/]/",
+          "group": "navigation"
+        },
+        {
+          "command": "mcsTexter.tags.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]tags[\\\\/]/",
+          "group": "navigation"
+        },
+        {
+          "command": "mcsTexter.dimensionTypes.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]dimension_type[\\\\/]/",
+          "group": "navigation"
+        },
+        {
+          "command": "mcsTexter.noises.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]worldgen[\\\\/]noise[\\\\/]/",
+          "group": "navigation"
+        },
+        {
+          "command": "mcsTexter.densities.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]worldgen[\\\\/]density_function[\\\\/]/",
+          "group": "navigation"
+        },
+        {
+          "command": "mcsTexter.noiseSettings.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]worldgen[\\\\/](noise_settings|material_rule|material_condition)[\\\\/]/",
+          "group": "navigation"
+        },
+        {
+          "command": "mcsTexter.dimensions.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]dimension[\\\\/]/",
+          "group": "navigation"
+        },
+        {
+          "command": "mcsTexter.biomes.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]worldgen[\\\\/]biome[\\\\/]/",
+          "group": "navigation"
+        },
+        {
+          "command": "mcsTexter.features.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]worldgen[\\\\/](?:placed_feature|configured_feature|feature|block_state_provider)[\\\\/]/",
+          "group": "navigation"
+        },
+        {
+          "command": "mcsTexter.carvers.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]worldgen[\\\\/](?:configured_carver|carver)[\\\\/]/",
+          "group": "navigation"
+        },
+        {
+          "command": "mcsTexter.structures.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]worldgen[\\\\/](?:structure|structure_set|template_pool|processor_list)[\\\\/]/",
+          "group": "navigation"
+        },
+        {
+          "command": "mcsTexter.presets.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]worldgen[\\\\/](?:world_preset|flat_level_generator_preset)[\\\\/]/",
+          "group": "navigation"
+        },
+        {
+          "command": "mcsTexter.timelines.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/](?:timeline|world_clock)[\\\\/]/",
+          "group": "navigation"
+        },
+        {
+          "command": "mcsTexter.pack.autoFill",
+          "when": "resourceFilename == pack.mcmeta",
           "group": "navigation"
         }
       ],
       "explorer/context": [
         {
-          "command": "datapackTexter.openCalculator",
+          "command": "mcsTexter.openCalculator",
           "when": "resourcePath =~ /context_(float|int)_provider[\\\\/].*\\.json$/",
           "group": "navigation@9"
+        },
+        {
+          "command": "mcsTexter.recipes.edit",
+          "when": "resourcePath =~ /[\\\\/]recipes?[\\\\/].*\\.json$/",
+          "group": "navigation@9"
+        },
+        {
+          "command": "mcsTexter.advancements.edit",
+          "when": "mcsTexter.advancements.hasPack && (explorerResourceIsFolder || resourceExtname == .json || resourceFilename == pack.mcmeta)",
+          "group": "navigation@9"
+        },
+        {
+          "command": "mcsTexter.advancements.tree",
+          "when": "mcsTexter.advancements.hasPack && (explorerResourceIsFolder || resourceExtname == .json || resourceFilename == pack.mcmeta)",
+          "group": "navigation@9"
+        },
+        {
+          "command": "mcsTexter.enchantments.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]enchantment[\\\\/]/",
+          "group": "navigation@9"
+        },
+        {
+          "command": "mcsTexter.predicates.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]predicates?[\\\\/]/",
+          "group": "navigation@10"
+        },
+        {
+          "command": "mcsTexter.modifiers.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]item_modifiers?[\\\\/]/",
+          "group": "navigation@11"
+        },
+        {
+          "command": "mcsTexter.dialogs.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]dialog[\\\\/]/",
+          "group": "navigation@11"
+        },
+        {
+          "command": "mcsTexter.loots.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]loot_tables?[\\\\/]/",
+          "group": "navigation@11"
+        },
+        {
+          "command": "mcsTexter.tags.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]tags[\\\\/]/",
+          "group": "navigation@11"
+        },
+        {
+          "command": "mcsTexter.dimensionTypes.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]dimension_type[\\\\/]/",
+          "group": "navigation@11"
+        },
+        {
+          "command": "mcsTexter.noises.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]worldgen[\\\\/]noise[\\\\/]/",
+          "group": "navigation@11"
+        },
+        {
+          "command": "mcsTexter.densities.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]worldgen[\\\\/]density_function[\\\\/]/",
+          "group": "navigation@11"
+        },
+        {
+          "command": "mcsTexter.noiseSettings.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]worldgen[\\\\/](noise_settings|material_rule|material_condition)[\\\\/]/",
+          "group": "navigation@12"
+        },
+        {
+          "command": "mcsTexter.dimensions.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]dimension[\\\\/]/",
+          "group": "navigation@13"
+        },
+        {
+          "command": "mcsTexter.biomes.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]worldgen[\\\\/]biome[\\\\/]/",
+          "group": "navigation@14"
+        },
+        {
+          "command": "mcsTexter.features.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]worldgen[\\\\/](?:placed_feature|configured_feature|feature|block_state_provider)[\\\\/]/",
+          "group": "navigation@15"
+        },
+        {
+          "command": "mcsTexter.carvers.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]worldgen[\\\\/](?:configured_carver|carver)[\\\\/]/",
+          "group": "navigation@16"
+        },
+        {
+          "command": "mcsTexter.structures.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]worldgen[\\\\/](?:structure|structure_set|template_pool|processor_list)[\\\\/]/",
+          "group": "navigation@17"
+        },
+        {
+          "command": "mcsTexter.presets.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/]worldgen[\\\\/](?:world_preset|flat_level_generator_preset)[\\\\/]/",
+          "group": "navigation@18"
+        },
+        {
+          "command": "mcsTexter.timelines.edit",
+          "when": "resourceExtname == .json && resourcePath =~ /[\\\\/]data[\\\\/][^\\\\/]+[\\\\/](?:timeline|world_clock)[\\\\/]/",
+          "group": "navigation@18"
         }
       ],
       "view/title": [
         {
-          "command": "datapackTexter.newProvider",
-          "when": "view == datapackTexter.providers",
+          "command": "mcsTexter.newProvider",
+          "when": "view == mcsTexter.providers",
           "group": "navigation@1"
         },
         {
-          "command": "datapackTexter.refreshProviders",
-          "when": "view == datapackTexter.providers",
+          "command": "mcsTexter.refreshProviders",
+          "when": "view == mcsTexter.providers",
           "group": "navigation@2"
         }
       ],
       "view/item/context": [
         {
-          "command": "datapackTexter.openCalculator",
-          "when": "view == datapackTexter.providers && viewItem == providerFile",
+          "command": "mcsTexter.openCalculator",
+          "when": "view == mcsTexter.providers && viewItem == providerFile",
           "group": "inline"
         }
       ]
     },
     "keybindings": [
       {
-        "command": "datapackTexter.openCalculator",
+        "command": "mcsTexter.openCalculator",
         "key": "ctrl+alt+enter",
         "mac": "cmd+alt+enter",
-        "when": "editorTextFocus && (datapackTexter.isProvider || datapackTexter.onCompute)"
+        "when": "editorTextFocus && (mcsTexter.isProvider || mcsTexter.onCompute)"
+      },
+      {
+        "command": "mcsTexter.items.edit",
+        "key": "ctrl+alt+c",
+        "mac": "cmd+alt+c",
+        "when": "editorTextFocus && mcsTexter.items.supported"
+      },
+      {
+        "command": "mcsTexter.items.save",
+        "key": "ctrl+s",
+        "mac": "cmd+s",
+        "when": "activeWebviewPanelId == 'mcsTexter.items'"
+      },
+      {
+        "command": "mcsTexter.advancements.save",
+        "key": "ctrl+s",
+        "mac": "cmd+s",
+        "when": "activeWebviewPanelId == 'mcsTexter.advancements'"
       }
     ],
     "views": {
       "explorer": [
         {
-          "id": "datapackTexter.providers",
+          "id": "mcsTexter.providers",
           "name": "%view.providers%",
           "icon": "$(symbol-operator)",
-          "contextualTitle": "Datapack TextER"
+          "contextualTitle": "Datapack EditER"
         }
       ]
     },
     "viewsWelcome": [
       {
-        "view": "datapackTexter.providers",
+        "view": "mcsTexter.providers",
         "contents": "%view.welcome%"
       }
     ],
     "configuration": {
-      "title": "Datapack TextER",
+      "title": "Datapack EditER",
       "properties": {
-        "datapackTexter.language": {
+        "mcsTexter.language": {
           "type": "string",
           "enum": [
             "auto",
-            "en",
-            "ko"
+            "en_us",
+            "es_es",
+            "ja_jp",
+            "ko_kr",
+            "zh_cn"
           ],
           "enumItemLabels": [
             "Auto",
             "English",
-            "한국어"
+            "Español",
+            "日本語",
+            "한국어",
+            "简体中文"
           ],
           "enumDescriptions": [
             "%cfg.language.auto%",
-            "%cfg.language.en%",
-            "%cfg.language.ko%"
+            "en_us",
+            "es_es",
+            "ja_jp",
+            "ko_kr",
+            "zh_cn"
           ],
           "default": "auto",
           "description": "%cfg.language%"
         },
-        "datapackTexter.textEditor.openIn": {
+        "mcsTexter.textEditor.openIn": {
           "type": "string",
           "enum": [
             "window",
@@ -251,7 +824,7 @@
           "default": "window",
           "description": "%cfg.text%"
         },
-        "datapackTexter.calculator.openIn": {
+        "mcsTexter.calculator.openIn": {
           "type": "string",
           "enum": [
             "window",
@@ -264,27 +837,23 @@
           "default": "window",
           "description": "%cfg.calc.openIn%"
         },
-        "datapackTexter.calculator.namespacedTypes": {
-          "type": "boolean",
-          "default": true,
-          "description": "%cfg.calc.namespacedTypes%"
-        },
-        "datapackTexter.calculator.codeLens": {
+        "mcsTexter.calculator.codeLens": {
           "type": "boolean",
           "default": true,
           "description": "%cfg.calc.codeLens%"
         },
-        "datapackTexter.calculator.samples": {
+        "mcsTexter.calculator.samples": {
           "type": "number",
           "default": 2000,
           "minimum": 50,
           "maximum": 20000,
           "description": "%cfg.calc.samples%"
         },
-        "datapackTexter.minecraftVersion": {
+        "mcsTexter.minecraftVersion": {
           "type": "string",
           "enum": [
             "Auto",
+            "26.4",
             "26.3",
             "26.2",
             "26.1.2",
@@ -309,7 +878,38 @@
           "description": "%cfg.version%",
           "scope": "resource"
         },
-        "datapackTexter.tabSize": {
+        "mcsTexter.namespacedIds": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.namespacedIds%"
+        },
+        "mcsTexter.universal.font": {
+          "type": "string",
+          "enum": [
+            "editor",
+            "minecraft"
+          ],
+          "enumDescriptions": [
+            "%cfg.universal.font.editor%",
+            "%cfg.universal.font.minecraft%"
+          ],
+          "default": "editor",
+          "description": "%cfg.universal.font%"
+        },
+        "mcsTexter.tabIcons": {
+          "type": "string",
+          "enum": [
+            "fileIconTheme",
+            "minecraft"
+          ],
+          "enumDescriptions": [
+            "%cfg.tabIcons.fileIconTheme%",
+            "%cfg.tabIcons.minecraft%"
+          ],
+          "default": "fileIconTheme",
+          "description": "%cfg.tabIcons%"
+        },
+        "mcsTexter.tabSize": {
           "type": "integer",
           "default": 4,
           "minimum": 1,
@@ -317,20 +917,20 @@
           "scope": "resource",
           "description": "%cfg.tabSize%"
         },
-        "datapackTexter.maximizeDelay": {
+        "mcsTexter.maximizeDelay": {
           "type": "number",
           "default": 0.2,
           "minimum": 0.1,
           "maximum": 1.5,
           "description": "%cfg.maximizeDelay%"
         },
-        "datapackTexter.minecraftFolder": {
+        "mcsTexter.minecraftFolder": {
           "type": "string",
           "default": "",
           "scope": "machine",
           "description": "%cfg.minecraftFolder%"
         },
-        "datapackTexter.spriteLimit": {
+        "mcsTexter.spriteLimit": {
           "type": "integer",
           "default": 800,
           "minimum": -1,
@@ -339,12 +939,19 @@
           },
           "description": "%cfg.spriteLimit%"
         },
-        "datapackTexter.showLists": {
+        "mcsTexter.showLists": {
           "type": "boolean",
           "default": false,
           "description": "%cfg.showLists%"
         },
-        "datapackTexter.shortcuts.save": {
+        "mcsTexter.recentColors": {
+          "type": "integer",
+          "default": 16,
+          "minimum": 0,
+          "maximum": 256,
+          "description": "%cfg.recentColors%"
+        },
+        "mcsTexter.shortcuts.save": {
           "type": "string",
           "default": "Ctrl+S",
           "order": 100,
@@ -352,7 +959,7 @@
           "patternErrorMessage": "%cfg.shortcut.error%",
           "description": "%cfg.shortcut.save%"
         },
-        "datapackTexter.shortcuts.undo": {
+        "mcsTexter.shortcuts.undo": {
           "type": "string",
           "default": "Ctrl+Z",
           "order": 101,
@@ -360,7 +967,7 @@
           "patternErrorMessage": "%cfg.shortcut.error%",
           "description": "%cfg.shortcut.undo%"
         },
-        "datapackTexter.shortcuts.redo": {
+        "mcsTexter.shortcuts.redo": {
           "type": "string",
           "default": "Ctrl+Y | Ctrl+Shift+Z",
           "order": 102,
@@ -368,7 +975,7 @@
           "patternErrorMessage": "%cfg.shortcut.error%",
           "description": "%cfg.shortcut.redo%"
         },
-        "datapackTexter.shortcuts.bold": {
+        "mcsTexter.shortcuts.bold": {
           "type": "string",
           "default": "Ctrl+B",
           "order": 103,
@@ -376,7 +983,7 @@
           "patternErrorMessage": "%cfg.shortcut.error%",
           "description": "%cfg.shortcut.bold%"
         },
-        "datapackTexter.shortcuts.italic": {
+        "mcsTexter.shortcuts.italic": {
           "type": "string",
           "default": "Ctrl+I",
           "order": 104,
@@ -384,7 +991,7 @@
           "patternErrorMessage": "%cfg.shortcut.error%",
           "description": "%cfg.shortcut.italic%"
         },
-        "datapackTexter.shortcuts.underlined": {
+        "mcsTexter.shortcuts.underlined": {
           "type": "string",
           "default": "Ctrl+U",
           "order": 105,
@@ -392,7 +999,7 @@
           "patternErrorMessage": "%cfg.shortcut.error%",
           "description": "%cfg.shortcut.underlined%"
         },
-        "datapackTexter.shortcuts.strikethrough": {
+        "mcsTexter.shortcuts.strikethrough": {
           "type": "string",
           "default": "Ctrl+Shift+X",
           "order": 106,
@@ -400,7 +1007,7 @@
           "patternErrorMessage": "%cfg.shortcut.error%",
           "description": "%cfg.shortcut.strikethrough%"
         },
-        "datapackTexter.shortcuts.obfuscated": {
+        "mcsTexter.shortcuts.obfuscated": {
           "type": "string",
           "default": "Ctrl+Shift+O",
           "order": 107,
@@ -408,7 +1015,7 @@
           "patternErrorMessage": "%cfg.shortcut.error%",
           "description": "%cfg.shortcut.obfuscated%"
         },
-        "datapackTexter.shortcuts.clear": {
+        "mcsTexter.shortcuts.clear": {
           "type": "string",
           "default": "Ctrl+\\",
           "order": 108,
@@ -416,7 +1023,7 @@
           "patternErrorMessage": "%cfg.shortcut.error%",
           "description": "%cfg.shortcut.clear%"
         },
-        "datapackTexter.shortcuts.pastePlain": {
+        "mcsTexter.shortcuts.pastePlain": {
           "type": "string",
           "default": "Ctrl+Shift+V",
           "order": 109,
@@ -424,7 +1031,7 @@
           "patternErrorMessage": "%cfg.shortcut.error%",
           "description": "%cfg.shortcut.pastePlain%"
         },
-        "datapackTexter.shortcuts.find": {
+        "mcsTexter.shortcuts.find": {
           "type": "string",
           "default": "Ctrl+F",
           "order": 110,
@@ -432,7 +1039,7 @@
           "patternErrorMessage": "%cfg.shortcut.error%",
           "description": "%cfg.shortcut.find%"
         },
-        "datapackTexter.shortcuts.replace": {
+        "mcsTexter.shortcuts.replace": {
           "type": "string",
           "default": "Ctrl+H",
           "order": 111,
@@ -440,7 +1047,7 @@
           "patternErrorMessage": "%cfg.shortcut.error%",
           "description": "%cfg.shortcut.replace%"
         },
-        "datapackTexter.shortcuts.findNext": {
+        "mcsTexter.shortcuts.findNext": {
           "type": "string",
           "default": "Enter",
           "order": 112,
@@ -448,7 +1055,7 @@
           "patternErrorMessage": "%cfg.shortcut.error%",
           "description": "%cfg.shortcut.findNext%"
         },
-        "datapackTexter.shortcuts.findPrevious": {
+        "mcsTexter.shortcuts.findPrevious": {
           "type": "string",
           "default": "Shift+Enter",
           "order": 113,
@@ -456,7 +1063,7 @@
           "patternErrorMessage": "%cfg.shortcut.error%",
           "description": "%cfg.shortcut.findPrevious%"
         },
-        "datapackTexter.shortcuts.replaceOne": {
+        "mcsTexter.shortcuts.replaceOne": {
           "type": "string",
           "default": "Enter",
           "order": 114,
@@ -464,7 +1071,7 @@
           "patternErrorMessage": "%cfg.shortcut.error%",
           "description": "%cfg.shortcut.replaceOne%"
         },
-        "datapackTexter.shortcuts.replaceAll": {
+        "mcsTexter.shortcuts.replaceAll": {
           "type": "string",
           "default": "Ctrl+Alt+Enter",
           "order": 115,
@@ -472,7 +1079,7 @@
           "patternErrorMessage": "%cfg.shortcut.error%",
           "description": "%cfg.shortcut.replaceAll%"
         },
-        "datapackTexter.shortcuts.closeFind": {
+        "mcsTexter.shortcuts.closeFind": {
           "type": "string",
           "default": "Escape",
           "order": 116,
@@ -480,7 +1087,7 @@
           "patternErrorMessage": "%cfg.shortcut.error%",
           "description": "%cfg.shortcut.closeFind%"
         },
-        "datapackTexter.shortcuts.matchCase": {
+        "mcsTexter.shortcuts.matchCase": {
           "type": "string",
           "default": "Alt+C",
           "order": 200,
@@ -488,7 +1095,7 @@
           "patternErrorMessage": "%cfg.shortcut.error%",
           "description": "%cfg.shortcut.matchCase%"
         },
-        "datapackTexter.shortcuts.wholeWord": {
+        "mcsTexter.shortcuts.wholeWord": {
           "type": "string",
           "default": "Alt+W",
           "order": 201,
@@ -496,7 +1103,7 @@
           "patternErrorMessage": "%cfg.shortcut.error%",
           "description": "%cfg.shortcut.wholeWord%"
         },
-        "datapackTexter.shortcuts.regex": {
+        "mcsTexter.shortcuts.regex": {
           "type": "string",
           "default": "Alt+R",
           "order": 202,
@@ -504,7 +1111,7 @@
           "patternErrorMessage": "%cfg.shortcut.error%",
           "description": "%cfg.shortcut.regex%"
         },
-        "datapackTexter.shortcuts.preserveCase": {
+        "mcsTexter.shortcuts.preserveCase": {
           "type": "string",
           "default": "Alt+P",
           "order": 203,
@@ -512,13 +1119,497 @@
           "patternErrorMessage": "%cfg.shortcut.error%",
           "description": "%cfg.shortcut.preserveCase%"
         },
-        "datapackTexter.shortcuts.findInSelection": {
+        "mcsTexter.shortcuts.findInSelection": {
           "type": "string",
           "default": "Alt+L",
           "order": 204,
           "pattern": "^ *((([Ss][Hh][Ii][Ff][Tt] *\\+ *)*([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]) *\\+ *(([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]|[Ss][Hh][Ii][Ff][Tt]) *\\+ *)*([^\\s|]|[Ff]([1-9]|1[0-9]|2[0-4])|[Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Ss][Pp][Aa][Cc][Ee]|[Pp][Ll][Uu][Ss]|[Bb][Aa][Cc][Kk][Ss][Pp][Aa][Cc][Ee]|[Dd][Ee][Ll][Ee][Tt][Ee]|[Dd][Ee][Ll]|[Ii][Nn][Ss][Ee][Rr][Tt]|[Ii][Nn][Ss]|[Hh][Oo][Mm][Ee]|[Ee][Nn][Dd]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Ll][Ee][Ff][Tt]|[Aa][Rr][Rr][Oo][Ww][Rr][Ii][Gg][Hh][Tt]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?[Ff]([1-9]|1[0-9]|2[0-4])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?([Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])) *(\\| *(([Ss][Hh][Ii][Ff][Tt] *\\+ *)*([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]) *\\+ *(([Cc][Tt][Rr][Ll]|[Cc][Mm][Dd]|[Aa][Ll][Tt]|[Oo][Pp][Tt][Ii][Oo][Nn]|[Ss][Hh][Ii][Ff][Tt]) *\\+ *)*([^\\s|]|[Ff]([1-9]|1[0-9]|2[0-4])|[Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Ss][Pp][Aa][Cc][Ee]|[Pp][Ll][Uu][Ss]|[Bb][Aa][Cc][Kk][Ss][Pp][Aa][Cc][Ee]|[Dd][Ee][Ll][Ee][Tt][Ee]|[Dd][Ee][Ll]|[Ii][Nn][Ss][Ee][Rr][Tt]|[Ii][Nn][Ss]|[Hh][Oo][Mm][Ee]|[Ee][Nn][Dd]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Ll][Ee][Ff][Tt]|[Rr][Ii][Gg][Hh][Tt]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Ll][Ee][Ff][Tt]|[Aa][Rr][Rr][Oo][Ww][Rr][Ii][Gg][Hh][Tt]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?[Ff]([1-9]|1[0-9]|2[0-4])|([Ss][Hh][Ii][Ff][Tt] *\\+ *)?([Ee][Nn][Tt][Ee][Rr]|[Rr][Ee][Tt][Uu][Rr][Nn]|[Ee][Ss][Cc][Aa][Pp][Ee]|[Ee][Ss][Cc]|[Tt][Aa][Bb]|[Pp][Aa][Gg][Ee][Uu][Pp]|[Pp][Gg][Uu][Pp]|[Pp][Aa][Gg][Ee][Dd][Oo][Ww][Nn]|[Pp][Gg][Dd][Nn]|[Uu][Pp]|[Dd][Oo][Ww][Nn]|[Aa][Rr][Rr][Oo][Ww][Uu][Pp]|[Aa][Rr][Rr][Oo][Ww][Dd][Oo][Ww][Nn])) *)*)?$",
           "patternErrorMessage": "%cfg.shortcut.error%",
           "description": "%cfg.shortcut.findInSelection%"
+        },
+        "mcsTexter.items.version": {
+          "type": "string",
+          "default": "auto",
+          "enum": [
+            "auto",
+            "1.20.5",
+            "1.21",
+            "1.21.2",
+            "1.21.4",
+            "1.21.5",
+            "1.21.6",
+            "1.21.7",
+            "1.21.9",
+            "1.21.11",
+            "26.1",
+            "26.2",
+            "26.3",
+            "26.4"
+          ],
+          "markdownDescription": "%cfg.items.version%",
+          "scope": "resource"
+        },
+        "mcsTexter.items.openIn": {
+          "type": "string",
+          "enum": [
+            "window",
+            "beside"
+          ],
+          "enumDescriptions": [
+            "%cfg.items.window%",
+            "%cfg.items.beside%"
+          ],
+          "default": "window",
+          "description": "%cfg.items.openIn%"
+        },
+        "mcsTexter.items.codeLens": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.items.codeLens%",
+          "scope": "resource"
+        },
+        "mcsTexter.items.completion": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.items.completion%",
+          "scope": "resource"
+        },
+        "mcsTexter.items.hover": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.items.hover%",
+          "scope": "resource"
+        },
+        "mcsTexter.items.diagnostics": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.items.diagnostics%",
+          "scope": "resource"
+        },
+        "mcsTexter.items.hints": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.items.hints%",
+          "scope": "resource"
+        },
+        "mcsTexter.recipes.openIn": {
+          "type": "string",
+          "enum": [
+            "window",
+            "beside"
+          ],
+          "enumDescriptions": [
+            "%cfg.recipes.window%",
+            "%cfg.recipes.beside%"
+          ],
+          "default": "window",
+          "description": "%cfg.recipes.openIn%"
+        },
+        "mcsTexter.recipes.codeLens": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.recipes.codeLens%",
+          "scope": "resource"
+        },
+        "mcsTexter.advancements.openIn": {
+          "type": "string",
+          "enum": [
+            "window",
+            "beside"
+          ],
+          "enumDescriptions": [
+            "%cfg.advancements.window%",
+            "%cfg.advancements.beside%"
+          ],
+          "default": "window",
+          "description": "%cfg.advancements.openIn%"
+        },
+        "mcsTexter.advancements.codeLens": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.advancements.codeLens%",
+          "scope": "resource"
+        },
+        "mcsTexter.enchantments.openIn": {
+          "type": "string",
+          "enum": [
+            "window",
+            "beside"
+          ],
+          "enumDescriptions": [
+            "%cfg.enchantments.window%",
+            "%cfg.enchantments.beside%"
+          ],
+          "default": "window",
+          "description": "%cfg.enchantments.openIn%"
+        },
+        "mcsTexter.enchantments.codeLens": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.enchantments.codeLens%",
+          "scope": "resource"
+        },
+        "mcsTexter.predicates.openIn": {
+          "type": "string",
+          "enum": [
+            "window",
+            "beside"
+          ],
+          "enumDescriptions": [
+            "%cfg.predicates.window%",
+            "%cfg.predicates.beside%"
+          ],
+          "default": "window",
+          "description": "%cfg.predicates.openIn%"
+        },
+        "mcsTexter.predicates.codeLens": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.predicates.codeLens%",
+          "scope": "resource"
+        },
+        "mcsTexter.filters.openIn": {
+          "type": "string",
+          "enum": [
+            "window",
+            "beside"
+          ],
+          "enumDescriptions": [
+            "%cfg.filters.window%",
+            "%cfg.filters.beside%"
+          ],
+          "default": "window",
+          "description": "%cfg.filters.openIn%"
+        },
+        "mcsTexter.modifiers.openIn": {
+          "type": "string",
+          "enum": [
+            "window",
+            "beside"
+          ],
+          "enumDescriptions": [
+            "%cfg.modifiers.window%",
+            "%cfg.modifiers.beside%"
+          ],
+          "default": "window",
+          "description": "%cfg.modifiers.openIn%"
+        },
+        "mcsTexter.modifiers.codeLens": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.modifiers.codeLens%",
+          "scope": "resource"
+        },
+        "mcsTexter.dialogs.openIn": {
+          "type": "string",
+          "enum": [
+            "window",
+            "beside"
+          ],
+          "enumDescriptions": [
+            "%cfg.dialogs.window%",
+            "%cfg.dialogs.beside%"
+          ],
+          "default": "window",
+          "description": "%cfg.dialogs.openIn%"
+        },
+        "mcsTexter.dialogs.codeLens": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.dialogs.codeLens%",
+          "scope": "resource"
+        },
+        "mcsTexter.loots.openIn": {
+          "type": "string",
+          "enum": [
+            "window",
+            "beside"
+          ],
+          "enumDescriptions": [
+            "%cfg.loots.window%",
+            "%cfg.loots.beside%"
+          ],
+          "default": "window",
+          "description": "%cfg.loots.openIn%"
+        },
+        "mcsTexter.loots.codeLens": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.loots.codeLens%",
+          "scope": "resource"
+        },
+        "mcsTexter.tags.openIn": {
+          "type": "string",
+          "enum": [
+            "window",
+            "beside"
+          ],
+          "enumDescriptions": [
+            "%cfg.tags.window%",
+            "%cfg.tags.beside%"
+          ],
+          "default": "window",
+          "description": "%cfg.tags.openIn%"
+        },
+        "mcsTexter.tags.codeLens": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.tags.codeLens%",
+          "scope": "resource"
+        },
+        "mcsTexter.dimensionTypes.openIn": {
+          "type": "string",
+          "enum": [
+            "window",
+            "beside"
+          ],
+          "enumDescriptions": [
+            "%cfg.dimensionTypes.window%",
+            "%cfg.dimensionTypes.beside%"
+          ],
+          "default": "window",
+          "description": "%cfg.dimensionTypes.openIn%"
+        },
+        "mcsTexter.dimensionTypes.codeLens": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.dimensionTypes.codeLens%",
+          "scope": "resource"
+        },
+        "mcsTexter.3d.inverted": {
+          "type": "boolean",
+          "default": false,
+          "description": "%cfg.3d.inverted%"
+        },
+        "mcsTexter.3d.renderDistance": {
+          "type": "integer",
+          "default": 16,
+          "minimum": 2,
+          "maximum": 32,
+          "description": "%cfg.3d.renderDistance%"
+        },
+        "mcsTexter.2d.moveSpeed": {
+          "type": "number",
+          "default": 1,
+          "minimum": 0.05,
+          "maximum": 20,
+          "description": "%cfg.2d.moveSpeed%"
+        },
+        "mcsTexter.noises.openIn": {
+          "type": "string",
+          "enum": [
+            "window",
+            "beside"
+          ],
+          "enumDescriptions": [
+            "%cfg.noises.window%",
+            "%cfg.noises.beside%"
+          ],
+          "default": "window",
+          "description": "%cfg.noises.openIn%"
+        },
+        "mcsTexter.noises.codeLens": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.noises.codeLens%",
+          "scope": "resource"
+        },
+        "mcsTexter.densities.openIn": {
+          "type": "string",
+          "enum": [
+            "window",
+            "beside"
+          ],
+          "enumDescriptions": [
+            "%cfg.densities.window%",
+            "%cfg.densities.beside%"
+          ],
+          "default": "window",
+          "description": "%cfg.densities.openIn%"
+        },
+        "mcsTexter.densities.codeLens": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.densities.codeLens%",
+          "scope": "resource"
+        },
+        "mcsTexter.noiseSettings.openIn": {
+          "type": "string",
+          "enum": [
+            "window",
+            "beside"
+          ],
+          "enumDescriptions": [
+            "%cfg.noiseSettings.window%",
+            "%cfg.noiseSettings.beside%"
+          ],
+          "default": "window",
+          "description": "%cfg.noiseSettings.openIn%"
+        },
+        "mcsTexter.noiseSettings.codeLens": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.noiseSettings.codeLens%",
+          "scope": "resource"
+        },
+        "mcsTexter.dimensions.openIn": {
+          "type": "string",
+          "enum": [
+            "window",
+            "beside"
+          ],
+          "enumDescriptions": [
+            "%cfg.dimensions.window%",
+            "%cfg.dimensions.beside%"
+          ],
+          "default": "window",
+          "description": "%cfg.dimensions.openIn%"
+        },
+        "mcsTexter.dimensions.codeLens": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.dimensions.codeLens%",
+          "scope": "resource"
+        },
+        "mcsTexter.biomes.openIn": {
+          "type": "string",
+          "enum": [
+            "window",
+            "beside"
+          ],
+          "enumDescriptions": [
+            "%cfg.biomes.window%",
+            "%cfg.biomes.beside%"
+          ],
+          "default": "window",
+          "description": "%cfg.biomes.openIn%"
+        },
+        "mcsTexter.biomes.codeLens": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.biomes.codeLens%",
+          "scope": "resource"
+        },
+        "mcsTexter.biomeSources.openIn": {
+          "type": "string",
+          "enum": [
+            "window",
+            "beside"
+          ],
+          "enumDescriptions": [
+            "%cfg.biomeSources.window%",
+            "%cfg.biomeSources.beside%"
+          ],
+          "default": "window",
+          "description": "%cfg.biomeSources.openIn%"
+        },
+        "mcsTexter.worldPredicates.openIn": {
+          "type": "string",
+          "enum": [
+            "window",
+            "beside"
+          ],
+          "enumDescriptions": [
+            "%cfg.worldPredicates.window%",
+            "%cfg.worldPredicates.beside%"
+          ],
+          "default": "window",
+          "description": "%cfg.worldPredicates.openIn%"
+        },
+        "mcsTexter.features.openIn": {
+          "type": "string",
+          "enum": [
+            "window",
+            "beside"
+          ],
+          "enumDescriptions": [
+            "%cfg.features.window%",
+            "%cfg.features.beside%"
+          ],
+          "default": "window",
+          "description": "%cfg.features.openIn%"
+        },
+        "mcsTexter.features.codeLens": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.features.codeLens%",
+          "scope": "resource"
+        },
+        "mcsTexter.carvers.openIn": {
+          "type": "string",
+          "enum": [
+            "window",
+            "beside"
+          ],
+          "enumDescriptions": [
+            "%cfg.carvers.window%",
+            "%cfg.carvers.beside%"
+          ],
+          "default": "window",
+          "description": "%cfg.carvers.openIn%"
+        },
+        "mcsTexter.carvers.codeLens": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.carvers.codeLens%",
+          "scope": "resource"
+        },
+        "mcsTexter.structures.openIn": {
+          "type": "string",
+          "enum": [
+            "window",
+            "beside"
+          ],
+          "enumDescriptions": [
+            "%cfg.structures.window%",
+            "%cfg.structures.beside%"
+          ],
+          "default": "window",
+          "description": "%cfg.structures.openIn%"
+        },
+        "mcsTexter.structures.codeLens": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.structures.codeLens%",
+          "scope": "resource"
+        },
+        "mcsTexter.presets.openIn": {
+          "type": "string",
+          "enum": [
+            "window",
+            "beside"
+          ],
+          "enumDescriptions": [
+            "%cfg.presets.window%",
+            "%cfg.presets.beside%"
+          ],
+          "default": "window",
+          "description": "%cfg.presets.openIn%"
+        },
+        "mcsTexter.timelines.openIn": {
+          "type": "string",
+          "enum": [
+            "window",
+            "beside"
+          ],
+          "enumDescriptions": [
+            "%cfg.timelines.window%",
+            "%cfg.timelines.beside%"
+          ],
+          "default": "window",
+          "description": "%cfg.timelines.openIn%"
+        },
+        "mcsTexter.presets.codeLens": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.presets.codeLens%",
+          "scope": "resource"
+        },
+        "mcsTexter.timelines.codeLens": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.timelines.codeLens%",
+          "scope": "resource"
         }
       }
     }
@@ -527,7 +1618,7 @@
     "build": "node esbuild.mjs",
     "watch": "node esbuild.mjs --watch",
     "check": "tsc --noEmit",
-    "test": "esbuild test/text.test.ts test/detect.test.ts test/validity.test.ts test/complete.test.ts test/jar.test.ts --bundle --platform=node --main-fields=module,main --outdir=dist/test --out-extension:.js=.cjs --log-level=warning && node --test dist/test/text.test.cjs dist/test/detect.test.cjs dist/test/validity.test.cjs dist/test/complete.test.cjs dist/test/jar.test.cjs && node test/computer/core.test.js && node test/computer/expr.test.js && node test/computer/compute.test.js",
+    "test": "esbuild test/text.test.ts test/detect.test.ts test/book.test.ts test/colors.test.ts test/packSprites.test.ts test/validity.test.ts test/complete.test.ts test/jar.test.ts test/fixes.test.ts test/lang.test.ts test/recipe.test.ts test/enchantment.test.ts test/predicate.test.ts test/modifier.test.ts test/usage.test.ts test/pack.test.ts test/net.test.ts test/dialog.test.ts test/previewFont.test.ts test/commandCheck.test.ts test/loot.test.ts test/tag.test.ts test/world.test.ts test/feature.test.ts test/structure.test.ts test/seeds.test.ts test/turns.test.ts test/real.test.ts test/item/core.test.ts test/item/i18n.test.ts test/item/vanilla.test.ts test/item/look.test.ts --bundle --alias:vscode=./test/fakeVscode.ts --platform=node --main-fields=module,main --outdir=dist/test --out-extension:.js=.cjs --log-level=warning && node --test dist/test/text.test.cjs dist/test/detect.test.cjs dist/test/book.test.cjs dist/test/colors.test.cjs dist/test/packSprites.test.cjs dist/test/validity.test.cjs dist/test/complete.test.cjs dist/test/jar.test.cjs dist/test/fixes.test.cjs dist/test/lang.test.cjs dist/test/recipe.test.cjs dist/test/enchantment.test.cjs dist/test/predicate.test.cjs dist/test/modifier.test.cjs dist/test/usage.test.cjs dist/test/pack.test.cjs dist/test/net.test.cjs dist/test/dialog.test.cjs dist/test/previewFont.test.cjs dist/test/commandCheck.test.cjs dist/test/loot.test.cjs dist/test/tag.test.cjs dist/test/world.test.cjs dist/test/feature.test.cjs dist/test/structure.test.cjs dist/test/seeds.test.cjs dist/test/turns.test.cjs dist/test/real.test.cjs dist/test/item/core.test.cjs dist/test/item/i18n.test.cjs dist/test/item/vanilla.test.cjs dist/test/item/look.test.cjs && node test/computer/core.test.js && node test/computer/expr.test.js && node test/computer/compute.test.js && esbuild test/advancement/model.test.ts test/advancement/pack.test.ts test/advancement/parts.test.ts test/advancement/schema.test.ts test/advancement/forms.test.ts test/advancement/extension.test.ts --bundle --alias:vscode=./test/advancement/fakeVscode.ts --platform=node --main-fields=module,main --outdir=dist/test/advancement --out-extension:.js=.cjs --log-level=warning && node --test dist/test/advancement/model.test.cjs dist/test/advancement/pack.test.cjs dist/test/advancement/parts.test.cjs dist/test/advancement/schema.test.cjs dist/test/advancement/forms.test.cjs dist/test/advancement/extension.test.cjs",
     "update-definitions": "node tools/update-definitions.mjs",
     "vscode:prepublish": "npm run build",
     "package": "vsce package --no-dependencies"

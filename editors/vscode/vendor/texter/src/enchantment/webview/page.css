@@ -1,0 +1,58 @@
+/* The enchantment editor: the look of the item component editor, with a header and tabs as in its mockup. */
+@import '../../item/webview/style.css';
+
+#top { gap: 10px; padding: 10px 14px 8px; border-bottom: 0; align-items: flex-start; }
+.title-block { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+#top h1 { margin: 0; font-size: 1.45em; font-weight: 700; display: flex; align-items: center; gap: 8px; overflow-wrap: anywhere; }
+/* The mark is the letter itself, not the dot of the list of components. */
+#top h1 .dot { width: auto; height: auto; margin: 0; background: none; font-size: 0.55em; color: var(--fg); }
+/* The file, starting where the title does. */
+.idchip { align-self: flex-start; font-family: var(--mono); font-size: 0.92em; padding: 2px 0; color: var(--fg); text-align: left; overflow-wrap: anywhere; }
+.idchip:hover { text-decoration: underline; }
+.versionpick { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 0.92em; }
+.versionpick select { height: 100%; }
+/* One row at the top, all of the same height. */
+#top > .versionpick, #top > .tool, #top > .save-button { height: 28px; }
+#top > .tool, #top > .save-button { display: inline-flex; align-items: center; justify-content: center; }
+#top > .tool { min-width: 28px; }
+/* Save, in the blue of the buttons of VS Code, as in the other editors. */
+.save-button { padding: 4px 12px; border-radius: 2px; color: var(--btn-fg); background: var(--btn); font-weight: 600; }
+.save-button:hover:not(:disabled) { background: var(--vscode-button-hoverBackground, #026ec1); }
+.save-button:disabled { opacity: 0.45; cursor: default; }
+
+.tabs { display: flex; gap: 2px; padding: 0 14px; border-bottom: 1px solid var(--border); flex: none; }
+.tab { padding: 7px 16px; color: var(--muted); border: 0; border-bottom: 2px solid transparent; border-radius: 0; font-size: 1.02em; }
+.tab:hover { color: var(--fg); }
+.tab[aria-selected='true'] { color: var(--fg); border-bottom-color: var(--focus); font-weight: 600; }
+
+.banner { padding: 6px 14px; background: var(--vscode-inputValidation-warningBackground, #352a05); border-bottom: 1px solid var(--vscode-inputValidation-warningBorder, #b89500); }
+.issue-list { margin: 0; padding: 4px 14px 6px 30px; max-height: 120px; overflow: auto; font-size: 0.92em; }
+.issue-list code { color: var(--muted); }
+#top .state { margin-top: 3px; }
+
+#body { display: block; flex: 1; min-height: 0; overflow: auto; padding: 12px 14px; }
+.card.effect { border-radius: 6px; }
+.card.effect > .card-head { padding: 8px 8px; }
+.card.effect .card-title strong { font-size: 1.08em; }
+.card.effect .card-title code { padding: 1px 6px; border-radius: 4px; background: var(--btn2); color: var(--btn2-fg); }
+.field-card .card-title strong { font-size: 1.02em; }
+.field-card .required { color: var(--error); }
+.empty { padding: 40px; text-align: center; color: var(--muted); }
+
+.output-box { flex: none; border-top: 1px solid var(--border); }
+.output-box > summary { padding: 4px 14px; color: var(--muted); cursor: pointer; }
+.output { margin: 0; padding: 6px 14px; max-height: 30vh; overflow: auto; font-family: var(--mono); font-size: 0.92em; }
+/* + chips of values that are not there yet stay small, as in the item component editor. */
+.field-card .card-body > .chip { justify-self: start; }
+
+/* The effects tab: the list of effects beside the cards, as in the item component editor. */
+#body.with-side { display: flex; padding: 0; overflow: hidden; }
+#body.with-side #side { height: 100%; }
+#cards { flex: 1; min-width: 0; overflow: auto; padding: 12px 14px; }
+.count-badge { flex: none; padding: 0 6px; margin-right: 2px; border-radius: 8px; font-size: 0.82em; background: var(--badge); color: var(--badge-fg); }
+
+.banner.error { margin: 8px 14px 0; padding: 8px 10px; border-radius: 2px; background: var(--vscode-inputValidation-errorBackground, #5a1d1d); border: 1px solid var(--vscode-inputValidation-errorBorder, #be1100); color: var(--vscode-inputValidation-errorForeground, inherit); }
+.banner[hidden] { display: none; }
+/* As in the text component editor. */
+.banner.lostbar { flex: none; margin: 10px 16px 0; padding: 8px 10px; border: 1px solid var(--vscode-inputValidation-warningBorder, #b89500); border-radius: 2px; color: var(--vscode-inputValidation-warningForeground, inherit); }
+.is-lost #body { opacity: .5; }

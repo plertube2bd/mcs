@@ -115,8 +115,8 @@ function spriteModes(inputs: Map<string, HTMLInputElement | HTMLTextAreaElement>
     problem.hidden = true;
     if (done) sprite.form!.requestSubmit();
   }, () => {
-    // A sprite of a resource pack is not in the list, so it has to be written.
-    if (editing && !touched && knows({ sprite: sprite.value, atlas: atlas.value }) === false) show(false);
+    // A sprite of a resource pack that is not open is not in the list, so it has to be written.
+    if (editing && !touched && !knows({ sprite: sprite.value, atlas: atlas.value })) show(false);
   });
   const fields = el('div', { className: 'fields' }, spriteRow, atlasRow);
   const mode = (label: string, list: boolean) => el('button', { type: 'button', className: 'mode', onclick: () => { touched = true; show(list); } }, label);

@@ -1,0 +1,134 @@
+/* BiomER: the tabs at the left, one column of cards beside them, and the biome at the right. */
+@import '../webview/page.css';
+@import '../webview/preview.css';
+@import '../webview/tabs.css';
+
+#body.biome { display: grid; grid-template: auto minmax(0, 1fr) / clamp(400px, var(--left, 52%), calc(100% - 300px)) 8px minmax(0, 1fr); gap: 12px 8px; padding: 14px 16px 0; overflow: hidden; }
+#body.biome > .presets { grid-column: 1 / -1; }
+.biome-left { min-height: 0; display: grid; grid-template: minmax(0, 1fr) / 178px minmax(0, 1fr); gap: 20px; }
+.biome .noise-view h2 { margin: 0; font-size: 1.2em; }
+.biome-values { min-height: 0; overflow: auto; padding: 0 8px 28px 2px; display: flex; flex-direction: column; gap: 14px; }
+.biome-values > * { width: 100%; max-width: 980px; flex: none; }
+.biome-values h2 { display: flex; align-items: center; gap: 9px; margin: 0; font-size: 1.2em; }
+
+.biome-times { flex: 1; display: flex; align-items: center; gap: 4px; }
+.biome-times button { display: flex; align-items: center; gap: 7px; min-height: 28px; padding: 3px 13px; border-radius: 14px; color: var(--muted); }
+.biome-times[hidden], .biome-times button[hidden] { display: none; }
+.biome-times button:hover { color: var(--fg); }
+.biome-times button:is([aria-selected='true'], [aria-pressed='true']) { color: var(--fg); background: rgb(128 128 128 / 0.22); }
+/* The blocks of a cut are before the sky and what falls from it. */
+.biome-slice { position: relative; z-index: 1; border-radius: 3px; }
+.noise-canvas[hidden] { display: none; }
+.biome-over { position: absolute; inset: 0; border-radius: 3px; overflow: hidden; pointer-events: none; }
+.biome-falls { display: block; width: 100%; height: 100%; }
+.biome-falls .fall { animation: fall linear infinite; }
+.biome-falls .snow { animation-duration: 9s; }
+.biome-falls .rain { animation-duration: 0.9s; }
+@keyframes fall { to { transform: translateY(500px); } }
+@media (prefers-reduced-motion: reduce) { .biome-falls .fall { animation: none; } }
+
+.biome-card { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 16px; border: 1px solid var(--border); border-radius: 6px; background: rgb(128 128 128 / 0.07); }
+.biome-card hr { width: 100%; margin: 6px 0; border: 0; border-top: 1px solid var(--border); }
+.biome-card h2 { margin-bottom: 4px; }
+.add-wide { width: 100%; min-height: 34px; border: 1px solid var(--btn-line); border-radius: 2px; background: var(--btn2); color: var(--btn2-fg); }
+.add-wide:hover { background: var(--btn2-hover); }
+
+.palette { display: flex; height: 26px; margin-bottom: 4px; border-radius: 4px; overflow: hidden; }
+.palette span { flex: 1; }
+.palette span[hidden] { display: none; }
+.fact { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 4px 8px; border-radius: 4px; text-align: left; }
+.fact:hover { background: var(--hover); }
+.fact span { flex: 1; }
+.fact .icon-svg { width: 13px; height: 13px; opacity: 0.6; }
+
+.wide-head { display: flex; align-items: center; justify-content: space-between; }
+.wide-head .big-number { width: 92px; border-color: transparent; background: none; text-align: right; font-weight: 700; font-size: 1.2em; }
+.wide-head .big-number:is(:hover, :focus) { border-color: var(--border); background: var(--input-bg, transparent); }
+.wide-slider { width: 100%; margin: 8px 0 6px; }
+/* As the sliders of VS Code are, but with all colors in the bar, and that of the value in the grip. */
+.wide-slider.heat { appearance: none; height: 16px; background: none; }
+.wide-slider.heat::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: var(--bar); }
+.wide-slider.heat::-webkit-slider-thumb { appearance: none; margin-top: -4px; width: 16px; height: 16px; border: 0; border-radius: 50%; background: var(--at); box-shadow: 0 0 0 2px var(--bg), 0 0 0 1px rgb(0 0 0 / 0.4); }
+.wide-slider:focus-visible { outline: 1px solid var(--link); }
+.ends { display: grid; grid-template-columns: 1fr 1fr 1fr; color: var(--muted); }
+.ends :nth-child(2) { text-align: center; }
+.ends :nth-child(3) { text-align: right; }
+.fall-box { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 4px; background: rgb(0 0 0 / 0.32); }
+body.vscode-light .fall-box { background: rgb(0 0 0 / 0.06); }
+.fall-box .icon-svg { width: 34px; height: 34px; stroke-width: 1; }
+.fall-box p { margin: 2px 0 0; color: var(--muted); }
+
+.color-row { display: flex; align-items: center; gap: 12px; min-height: 34px; }
+.color-row input[type='color'] { flex: none; width: 32px; height: 32px; padding: 0; border: 1px solid rgb(128 128 128 / 0.5); border-radius: 5px; background: none; overflow: hidden; }
+.color-row input[type='color']::-webkit-color-swatch-wrapper { padding: 0; }
+.color-row input[type='color']::-webkit-color-swatch { border: 0; }
+.color-row .hex { width: 112px; font-family: var(--mono); }
+.color-row.unset .hex::placeholder { color: var(--muted); }
+.color-row select { width: 160px; }
+
+.mob-row { display: grid; grid-template-columns: minmax(150px, 1fr) 84px 76px 84px 26px; align-items: center; gap: 12px; padding: 4px 0; border-bottom: 1px solid var(--border); }
+.mob-row.head { color: var(--muted); padding: 0 0 6px; }
+.mob-row.head > :not(:first-child), .mob-row .share, .mob-row > input { text-align: right; }
+.mob-row > input { width: 100%; }
+.mob-row:focus { outline: 1px solid var(--link); outline-offset: -1px; }
+.mob-bar { grid-column: 1 / -1; width: 100%; margin: 0 0 4px; }
+.compact-mode { display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0; }
+.compact-mode[aria-pressed='true'] { background: var(--btn2); color: var(--fg); }
+/* In one line each, as in TagER: the fields are only seen where the mouse is. */
+.compact .mob-row { padding: 0 4px; border-bottom: 0; border-radius: 4px; }
+.compact .mob-row.head { padding: 0 4px 4px; }
+.compact .mob-row:not(.head):hover { background: var(--hover); }
+.compact .mob-row input:not(:hover, :focus, .invalid) { border-color: transparent; background: none; }
+.compact .mob-row > input, .compact .mob-row .combo-input { height: 26px; }
+.biome-card.compact { gap: 1px; }
+.compact .share-bar { margin: 8px 0; }
+.compact .add-wide { margin-top: 8px; }
+.mob-name { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.mob-name .combo { flex: 1; min-width: 0; }
+.mob-dot { flex: none; width: 10px; height: 10px; border-radius: 2px; }
+.share-bar { display: flex; gap: 2px; height: 16px; margin-top: 6px; border-radius: 4px; overflow: hidden; }
+.share-bar i { flex: 0 1 0; min-width: 2px; }
+.share-bar i[hidden] { display: none; }
+
+.pipeline-head { display: flex; align-items: center; }
+.step-box { border: 1px solid var(--border); border-radius: 4px; }
+.biome-values > .step-box { margin-top: -6px; }
+.step-head { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 42px; padding: 6px 12px; text-align: left; }
+.step-head:hover { background: var(--hover); }
+.step-head .icon-svg { width: 13px; height: 13px; transition: transform 0.12s; }
+.step-box.open .step-head .icon-svg { transform: rotate(90deg); }
+.step-head small, .step-head .count { color: var(--muted); }
+.warn-sign { color: var(--error); }
+.step-body { display: flex; flex-direction: column; gap: 6px; padding: 2px 10px 10px; }
+.order-note { display: flex; align-items: center; gap: 10px; color: var(--error); }
+.id-row { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 3px 8px; border-radius: 3px; background: rgb(0 0 0 / 0.3); font-family: var(--mono); }
+body.vscode-light .id-row { background: rgb(0 0 0 / 0.05); }
+.id-row .grow { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.id-row .grow > * { display: block; overflow: hidden; text-overflow: ellipsis; }
+.id-row small { color: var(--muted); font-family: var(--vscode-font-family); }
+.id-row .textER { flex: none; white-space: nowrap; font-family: var(--vscode-font-family); }
+.id-row .textER .icon-svg { display: none; }
+/* Where there is little room, the button is only its icon. */
+.step-body { container-type: inline-size; }
+@container (max-width: 400px) {
+  .id-row .textER { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0; }
+  .id-row .textER .icon-svg { display: block; }
+  .id-row .textER span { display: none; }
+}
+.id-row:focus { outline: 1px solid var(--link); }
+.id-row.bad { box-shadow: inset 2px 0 var(--error); }
+.id-row.over { box-shadow: 0 -2px var(--link); }
+.id-row.under { box-shadow: 0 2px var(--link); }
+.id-row .icon { display: inline-grid; place-items: center; width: 24px; height: 24px; padding: 0; }
+.id-row .icon-svg { width: 14px; height: 14px; }
+.grip { cursor: grab; color: var(--muted); }
+
+.biome-values > .attributes { flex: 1; min-height: 340px; max-width: none; }
+@media (max-width: 720px) {
+  #body.biome { grid-template: auto auto 70vh / 1fr; overflow: auto; }
+  .biome-left { grid-template: auto auto / 1fr; min-height: auto; }
+  .biome .divider { display: none; }
+  .tabs-side { flex-flow: row wrap; }
+  .biome-values { overflow: visible; min-height: auto; }
+  .mob-row { grid-template-columns: minmax(110px, 1fr) 60px 56px 60px 24px; gap: 6px; }
+}

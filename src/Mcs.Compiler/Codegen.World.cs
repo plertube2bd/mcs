@@ -193,11 +193,13 @@ public sealed partial class Codegen
     };
 
     /// The game rule id for this version (either spelling is accepted) and whether the value must be inverted.
-    (string name, bool inverted) GameRuleName(string rule)
+    (string name, bool inverted) GameRuleName(string rule) => GameRuleName(rule, prof.Format);
+
+    internal static (string name, bool inverted) GameRuleName(string rule, int format)
     {
         string bare = rule.StartsWith("minecraft:") ? rule[10..] : rule;
         bool snake = bare.Contains('_') || bare.All(c => !char.IsUpper(c)) && RenamedRules.Values.Any(v => v.TrimStart('!') == bare);
-        if (prof.Format >= 94)
+        if (format >= 94)
         {
             if (snake || bare.All(char.IsLower)) return (bare, false);
             if (RenamedRules.TryGetValue(bare, out var n)) return (n.TrimStart('!'), n.StartsWith('!'));

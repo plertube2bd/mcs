@@ -21,12 +21,10 @@ export const offAt = (doc: vscode.TextDocument, pos: vscode.Position): number =>
 export const escape = (doc: vscode.TextDocument, at: vscode.Position, s: string): string => (isMcs(doc.uri) ? escapeAt(view(doc), doc.offsetAt(at), s) : s);
 export const toReal = (doc: vscode.TextDocument, offset: number): number => (isMcs(doc.uri) ? realOffset(view(doc), offset) : offset);
 
-/** Where a remembered spot of a .mcs file is after changes (change offsets are those of the real file). */
-export function follow(doc: vscode.TextDocument, real: number, changes: readonly vscode.TextDocumentContentChangeEvent[]): { real: number; offset: number } {
-	let r = real;
-	for (const c of changes) if (c.rangeOffset + c.rangeLength <= real && c.rangeOffset < real) r += c.text.length - c.rangeLength;
-	return { real: r, offset: viewOffset(view(doc), r) };
-}
+/** The other way: -1 when that place is not in the view. */
+export const fromReal = (doc: vscode.TextDocument, real: number): number => (isMcs(doc.uri) ? viewOffset(view(doc), real) : real);
+/** toReal for the text a .mcs file had before. */
+export const toRealIn = (source: string, offset: number): number => realOffset(buildView(source), offset);
 
 /** The lowest Minecraft version the project of a .mcs file builds for (mcs.json "minecraft"), or undefined. */
 export function projectVersion(uri: vscode.Uri): string | undefined {

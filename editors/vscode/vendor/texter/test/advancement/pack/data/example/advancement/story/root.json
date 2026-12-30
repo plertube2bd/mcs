@@ -1,0 +1,13 @@
+{
+    "display": {
+        "icon": { "id": "minecraft:grass_block" },
+        "title": { "text": "Example Adventures", "color": "green" },
+        "description": "The sample tab of AdvancementER",
+        "background": "minecraft:block/stone",
+        "show_toast": false,
+        "announce_to_chat": false
+    },
+    "criteria": {
+        "tick": { "trigger": "minecraft:tick" }
+    }
+}

@@ -1,4 +1,4 @@
-import { fitting, type Completion, type Completions, type Context } from '../src/text/completions.ts';
+import { fitting, startsLike, type Completion, type Completions, type Context } from '../src/text/completions.ts';
 import { el } from './dom.ts';
 import { vscode } from './host.ts';
 
@@ -134,7 +134,7 @@ export function suggest(input: HTMLInputElement, { around, always, list: withLis
     const first = shown[0];
     const written = first ? text.slice(first.start, cursor()) : '';
     // As in VS Code, the first one is chosen already; but not in place of something that is right as it is.
-    active = first && written && !complete && first.filter.toLowerCase().startsWith(written.toLowerCase()) ? 0 : -1;
+    active = first && written && !complete && startsLike(first.filter, written) ? 0 : -1;
     popup.replaceChildren(...shown.map((item, i) => el('div', { className: 'choice', role: 'option', id: `${popup.id}-${i}`, title: item.label, onclick: () => accept(item) }, item.label)));
     const open = shown.length > 0 && document.activeElement === input;
     popup.hidden = !open;

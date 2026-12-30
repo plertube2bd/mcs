@@ -19,7 +19,13 @@ export type Context =
   /** The keys of the data components of an item, written as an object. */
   | { type: 'components' }
   /** A text component written out. */
-  | { type: 'component' };
+  | { type: 'component' }
+  /** An ingredient or result of a recipe: an item ID, with `tags` also a #tag, and several joined by |. */
+  | { type: 'ingredient'; tags: boolean }
+  /** A field of a recipe, which the recipe editor completes itself: its group, a trim pattern, potions. */
+  | { type: 'recipeField'; field: 'group' | 'id' | 'potions'; registry?: string }
+  /** IDs of a list the advancement editor gave, several joined by commas. */
+  | { type: 'advancementIds'; list: string };
 
 /** `input` tells apart the inputs of one page. */
 export interface Question { context: Context; input: number; text: string; cursor: number }
@@ -95,14 +101,23 @@ export function wordStart(text: string, cursor: number): number {
   return cursor - /[^\s,=[\]{}()]*$/.exec(text.slice(0, cursor))![0].length;
 }
 
+/** An ID without the minecraft: namespace, which may be written or left out: `#minecraft:planks` → `#planks`. */
+const bare = (s: string) => s.replace(/^(["']?#?)minecraft:/, '$1');
+
+/** Whether what is written is the start of a completion, with or without the minecraft: namespace on either. */
+export function startsLike(filter: string, written: string): boolean {
+  const f = filter.toLowerCase(), w = written.toLowerCase();
+  return f.startsWith(w) || bare(f).startsWith(bare(w));
+}
+
 /** Those that fit what is written before the cursor, the ones that start with it first. */
 export function fitting(items: Completion[], text: string, cursor: number): Completion[] {
   const rank = (item: Completion) => {
-    const filter = item.filter.toLowerCase();
+    let filter = item.filter.toLowerCase();
     let typed = text.slice(item.start, Math.max(item.start, cursor)).toLowerCase();
-    // A key written in quotes, or with the namespace that the list leaves out.
+    // A key written in quotes, or with the namespace that the list leaves out or the one written leaves out.
     if (!/^["']/.test(filter)) typed = typed.replace(/^["']/, '');
-    if (!filter.includes(':')) typed = typed.replace(/^minecraft:/, '');
+    if (!filter.includes(':') || !typed.includes(':')) { filter = bare(filter); typed = bare(typed); }
     const at = filter.indexOf(typed);
     // Removing a component (!name) is less often meant than setting it.
     const removing = item.label.startsWith('!') && !typed.includes('!') ? .5 : 0;

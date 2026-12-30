@@ -1,4 +1,4 @@
-/* Datapack ComputER — expression editor (Datapack TextER style)
+/* Datapack ComputER — expression editor (Datapack EditER style)
  * Top: an editable page where math is typed as plain text and game data (storage, score, …) are pills.
  * Bottom: the JSON output.
  * The editor's content is serialized to an expression string where each pill is its JSON literal,
@@ -21,7 +21,7 @@
   const S = {
     kind: 'float', id: '', fileName: '', refs: {}, settings: {},
     root: 0, parsed: undefined, error: null, fileError: null,
-    outH: saved.outH || 180, status: '',
+    outH: saved.outH || 0, status: '',
     history: [], future: [],
   };
   const persist = () => vscode.setState({ ...(vscode.getState() || {}), outH: S.outH });
@@ -79,16 +79,17 @@
   }
 
   // ───────────────────────── pills ─────────────────────────
-  function pillInfo(v, cond) {    if (cond) {
+  function pillInfo(v, cond) {
+    if (cond) {
       if (typeof v === 'string') return { cls: 'cond', text: `Predicate: ${strip(v)}` };
-      if (C.isObj(v) && strip(v.condition) === 'random_chance' && typeof v.chance === 'number') return { cls: 'cond', text: `Chance: ${+(v.chance * 100).toFixed(2)}%` };
-      if (C.isObj(v) && strip(v.condition) === 'inverted') return { cls: 'cond', text: `Not: ${pillInfo(v.term, true).text}` };
-      if (C.isObj(v)) return { cls: 'cond', text: `Condition: ${strip(v.condition || '?')}` };
+      if (C.isObj(v) && strip(v.type ?? v.condition) === 'random_chance' && typeof v.chance === 'number') return { cls: 'cond', text: `Chance: ${+(v.chance * 100).toFixed(2)}%` };
+      if (C.isObj(v) && strip(v.type ?? v.condition) === 'inverted') return { cls: 'cond', text: `Not: ${pillInfo(v.term, true).text}` };
+      if (C.isObj(v)) return { cls: 'cond', text: `Condition: ${strip(v.type || v.condition || '?')}` };
       return { cls: 'cond', text: 'Condition: …' };
     }
     if (typeof v === 'string') {
       if (v.startsWith('#')) return { cls: 'ref', text: `Tag: ${strip(v)}` };
-      return { cls: 'ref', text: `Reference: ${strip(v)}`, bad: !S.refs[C.normId(v)] };
+      return { cls: 'ref', text: `Reference: ${strip(v)}` };
     }
     const t = C.isObj(v) ? strip(v.type) : '';
     const fb = (n) => (n.fallback !== undefined ? ` ?? ${E.print(n.fallback)}` : '');
@@ -108,13 +109,15 @@
     let v;
     try { v = JSON.parse(json); } catch { return null; }
     const info = pillInfo(v, cond);
+    // As in the text component editor: dark red for what Minecraft refuses, a red edge for what may give nothing.
+    const p = C.pillProblems(v, !!cond, { refs: S.refs, facts: S.facts });
     const el = document.createElement('span');
-    el.className = `atom ${info.cls}${info.bad ? ' bad' : ''}`;
+    el.className = `atom ${info.cls}${p.invalid.length ? ' invalid' : p.warn ? ' bad' : ''}`;
     el.contentEditable = 'false';
     el.dataset.json = json;
     if (cond) el.dataset.cond = '1';
     el.textContent = info.text;
-    el.title = (info.bad ? tr('w.refMissing') : '') + tr('w.clickEdit');
+    el.title = [...(p.invalid.length ? [tr('pp.invalid'), ...p.invalid] : p.warn ? [p.warn] : []), tr('w.clickEdit')].join('\n');
     return el;
   }
 
@@ -258,9 +261,12 @@
   }
 
   // ───────────────────────── editing ─────────────────────────
+  /** What can be undone: the expression, and whether the command is a float or an integer. */
+  const now = () => ({ text: serialize(), kind: S.kind, scale: $('#scale').value });
+  const sameState = (a, b) => !!a && !!b && a.text === b.text && a.kind === b.kind && a.scale === b.scale;
   function snapshot() {
-    const t = serialize();
-    if (S.history[S.history.length - 1] !== t) { S.history.push(t); if (S.history.length > 200) S.history.shift(); }
+    const t = now();
+    if (!sameState(S.history[S.history.length - 1], t)) { S.history.push(t); if (S.history.length > 200) S.history.shift(); }
     S.future = [];
   }
 
@@ -298,12 +304,37 @@
     switch (name) {
       case 'conditional':
       case 'number_dispatcher':
-        return conditionDialog(undefined, (c) => insert(`${name}(${JSON.stringify(c)}, ${sel || '1'}, ⟦0⟧)`, range));
+        return conditionDialog(undefined, (c) => { insert(`${name}(${JSON.stringify(c)}, ${sel || '1'}, ⟦0⟧)`, range); return atomAt(range[0] + name.length + 1); });
       case 'storage': return storageDialog(undefined, (v) => insert(JSON.stringify(v), range));
       case 'score': return scoreDialog(undefined, (v) => insert(needKindWrap('int')(JSON.stringify(v)), range));
       case 'environment_attribute': return envDialog(undefined, (v) => insert(needKindWrap('float')(JSON.stringify(v)), range));
       case 'enchantment_level': return enchDialog(undefined, (v) => insert(needKindWrap('float')(JSON.stringify(v)), range));
     }
+  }
+
+  /** The pill at an offset of the expression. */
+  function atomAt(offset) {
+    let at = 0;
+    for (const n of ed().childNodes) {
+      if (at === offset && n.nodeType === 1 && n.dataset.json !== undefined) return n;
+      at += n.nodeType === 3 ? n.nodeValue.length : serializeNode({ childNodes: [n] }).length;
+    }
+    return undefined;
+  }
+
+  /** Opens a condition in the predicate editor, once the file has what is here. */
+  function editInPredicatER(pill) {
+    changed(true);
+    if (S.error || S.parsed === undefined) { save(); return; }
+    // Where it is in the JSON: found by a mark put in its place.
+    const json = pill.dataset.json, mark = '%here';
+    let path;
+    const look = (v, p) => {
+      if (Array.isArray(v)) v.forEach((x, i) => look(x, [...p, i]));
+      else if (C.isObj(v)) { if (v.type === mark) path = p; else for (const k of Object.keys(v)) look(v[k], [...p, k]); }
+    };
+    try { pill.dataset.json = JSON.stringify({ type: mark }); look(E.parse(serialize()), []); } catch { /* not found */ } finally { pill.dataset.json = json; }
+    if (path) vscode.postMessage({ type: 'editPredicate', path });
   }
 
   function editPill(pill) {
@@ -315,7 +346,9 @@
       const np = makePill(JSON.stringify(nv), !!pill.dataset.cond);
       pill.replaceWith(np);
       changed(true);
-    };    if (pill.dataset.cond) return conditionDialog(v, replace);
+      return np;
+    };
+    if (pill.dataset.cond) return conditionDialog(v, replace);
     if (typeof v === 'string') return refDialog(v, replace);
     switch (strip(v && v.type)) {
       case 'storage': return storageDialog(v, replace);
@@ -368,14 +401,14 @@
    */
   function commit() {
     if (S.loadError) return;
-    const clean = !S.error && S.parsed !== undefined && E.same(S.parsed, S.root) && scaleValue() === (S.savedScale ?? '');
+    const clean = !S.error && S.parsed !== undefined && E.same(S.parsed, S.root) && scaleValue() === (S.savedScale ?? '') && (!isCommand() || S.kind === S.savedKind);
     S.dirty = !clean;
     if (S.dirty && S.status === 'saved') S.status = '';
     // Tell VS Code: it marks the tab ●, saves on Ctrl+S and asks before closing an unsaved calculator.
     const valid = !S.error && S.parsed !== undefined;
-    vscode.postMessage({ type: 'dirty', dirty: S.dirty, valid, json: S.parsed, scale: scaleValue() || undefined });
+    vscode.postMessage({ type: 'dirty', dirty: S.dirty, valid, json: S.parsed, scale: scaleValue() || undefined, kind: commandKind() });
     // Kept by VS Code with the tab, so that unsaved edits come back after a restart.
-    vscode.setState({ ...(vscode.getState() || {}), pending: S.dirty && valid ? { json: S.parsed, scale: scaleValue() || undefined } : undefined });
+    vscode.setState({ ...(vscode.getState() || {}), pending: S.dirty && valid ? { json: S.parsed, scale: scaleValue() || undefined, kind: commandKind() } : undefined });
     renderStatus();
   }
 
@@ -395,8 +428,11 @@
     vscode.postMessage({ type: 'save' }); // the extension writes the file
   }
 
+  const commandKind = () => (isCommand() ? S.kind : undefined);
   const isCommand = () => S.target && S.target.type === 'command';
-  const scaleValue = () => { const el = $('#scale'); return el && isCommand() && S.kind === 'float' ? el.value.trim() : ''; };
+  /** The compute source of data modify, which has no scale. */
+  const isSource = () => isCommand() && !!(window.CalcCompute.parseLine(S.target.line) || {}).source;
+  const scaleValue = () => { const el = $('#scale'); return el && isCommand() && S.kind === 'float' && !isSource() ? el.value.trim() : ''; };
   const hasMacro = (v) => (C.isObj(v) && typeof v.$macro === 'string') || (typeof v === 'string' && /\$\([A-Za-z0-9_]+\)/.test(v))
     || (Array.isArray(v) ? v.some(hasMacro) : C.isObj(v) ? Object.values(v).some(hasMacro) : false);
 
@@ -406,7 +442,7 @@
     const line = S.target.line;
     const p = Cmp.parseLine(line);
     if (!p || p.providerStart === undefined) return line;
-    return Cmp.buildLine(line, p, json, scaleValue());
+    return Cmp.buildLine(line, p, json, scaleValue(), S.kind);
   }
 
   function renderOutput() {
@@ -434,7 +470,9 @@
 
   function renderStatus() {
     const st = $('#status');
-    st.textContent = S.loadError ? '⚠ ' + S.loadError + (S.dirty && !S.orphan ? ' ' + tr('w.unsaved') : '')
+    $('#lostbar').textContent = S.loadError || '';
+    $('#lostbar').hidden = !S.loadError;
+    st.textContent = S.loadError ? (S.dirty && !S.orphan ? tr('w.unsaved') : '')
       : S.status === 'cantsave' ? tr('w.cantSave')
       : S.status === 'saving' ? tr('w.saving')
       : S.status === 'external' && S.dirty ? tr('w.external')
@@ -444,6 +482,7 @@
     $('#dot').hidden = !S.dirty;
     $('#save').disabled = !S.dirty || !!S.loadError;
     // Like the text component editor: what is written stays, but cannot be changed until the command is back.
+    $('#cmdkind').disabled = !!S.loadError;
     const ed = $('#ed');
     if (ed) ed.contentEditable = S.loadError ? 'false' : 'true';
     document.body.classList.toggle('lost', !!S.loadError);
@@ -456,6 +495,10 @@
    * Generic TextER-style dialog.
    * fields: html; read(form) → value | throws Error(message)
    */
+  /** Texts of the text component editor, so that the dialogs read the same. */
+  const TS = window.STRINGS || {};
+  const TF = TS.fields || {};
+
   function dialog({ title, body, read, editing, onDone, wide, setup }) {
     closePopup();
     const d = dlg();
@@ -465,9 +508,9 @@
       ${body}
       <p class="problem" hidden></p>
       <div class="buttons">
-        ${editing ? '<button type="button" class="secondary remove">Remove</button>' : ''}
-        <button type="button" class="secondary cancel">Cancel</button>
-        <button type="submit" class="primary">${editing ? 'Save' : 'Insert'}</button>
+        ${editing ? `<button type="button" class="secondary remove">${esc(TS.remove || 'Delete')}</button>` : ''}
+        <button type="button" class="secondary cancel">${esc(TS.cancel || 'Cancel')}</button>
+        <button type="submit" class="primary">${esc(editing ? TS.apply || 'Apply' : TS.insert || 'Insert')}</button>
       </div></form>`;
     const form = d.querySelector('form');
     const prob = d.querySelector('.problem');
@@ -592,8 +635,7 @@
       mark();
     };
     input.setAttribute('autocomplete', 'off');
-    input.addEventListener('focus', open);
-    input.addEventListener('click', () => { if (!pop) open(); });
+    input.addEventListener('keydown', (e) => { if (e.key === ' ' && e.ctrlKey) { e.preventDefault(); open(); } });
     input.addEventListener('input', (e) => { if (e.isTrusted) open(); });
     input.addEventListener('blur', () => setTimeout(close, 100));
     input.addEventListener('keydown', (e) => {
@@ -610,17 +652,15 @@
     v = v || {};
     dialog({
       title: 'Storage', editing: !!v.type, onDone: done,
-      body: `<div class="columns">
-          ${field(tr('w.storage'), `<input type="text" name="storage" value="${esc(v.storage || '')}" placeholder="namespace:id">`, '', true)}
-          ${field(tr('w.path'), `<input type="text" name="path" value="${esc(v.path || '')}" placeholder="path.to.value">`, '', true)}
-        </div>` +
+      body: field(TF.storage || tr('w.storage'), `<input type="text" name="storage" value="${esc(v.storage || '')}" placeholder="namespace:name">`, '', true) +
+        field(TF.path || tr('w.path'), `<input type="text" name="path" value="${esc(v.path || '')}" placeholder="Items[0].count">`, '', true) +
         field(tr('w.fallbackStorage'), `<input type="text" name="fallback" value="${esc(v.fallback !== undefined ? E.print(v.fallback) : '')}" placeholder="${tr('w.fallbackPh')}">`),
       setup: (f) => {
         autocomplete(f.storage, () => facts().storages.map((s) => ({ v: s })));
         autocomplete(f.path, () => (facts().storagePaths[f.storage.value.trim()] || []).map((p) => ({ v: p })));
       },
       read: (f) => {
-        const o = { type: C.T('storage'), storage: need(f.storage.value, tr('w.storage')), path: need(f.path.value, tr('w.path')) };
+        const o = { type: C.T('storage'), storage: need(f.storage.value, TF.storage || tr('w.storage')), path: need(f.path.value, TF.path || tr('w.path')) };
         const fb = parseFallback(f.fallback.value);
         if (fb !== undefined) o.fallback = fb;
         return o;
@@ -638,8 +678,8 @@
     dialog({
       title: 'Score', editing: !!v.type, onDone: done,
       body: `<div class="columns">
-          ${field(tr('w.holder'), `<input type="text" name="holder" value="${esc(holder)}" placeholder="this">`, '', true)}
-          ${field(tr('w.objective'), `<input type="text" name="score" value="${esc(v.score || '')}" placeholder="objective">`, '', true)}
+          ${field(TF.holder || tr('w.holder'), `<input type="text" name="holder" value="${esc(holder)}" placeholder="@s">`, '', true)}
+          ${field(TF.objective || tr('w.objective'), `<input type="text" name="score" value="${esc(v.score || '')}">`, '', true)}
         </div>` +
         field(tr('w.fallbackScore'), `<input type="text" name="fallback" value="${esc(v.fallback !== undefined ? E.print(v.fallback) : '')}" placeholder="${tr('w.fallbackPh')}">`) +
         `<p class="note">${tr('w.scoreNote')}${S.kind === 'float' ? tr('w.scoreNoteFloat') : ''}</p>`,
@@ -713,20 +753,22 @@
   }
 
   function conditionDialog(v, done) {
-    const mode = v === undefined ? 'chance' : typeof v === 'string' ? 'predicate' : C.isObj(v) && strip(v.condition) === 'random_chance' && typeof v.chance === 'number' && Object.keys(v).length === 2 ? 'chance' : 'json';
+    const mode = v === undefined ? 'chance' : typeof v === 'string' ? 'predicate' : C.isObj(v) && strip(v.type ?? v.condition) === 'random_chance' && typeof v.chance === 'number' && Object.keys(v).length === 2 ? 'chance' : 'json';
     const preds = [];
+    let then;
     dialog({
-      title: 'Condition', editing: v !== undefined, onDone: done,
-      body: field('Type', `<select name="mode"><option value="chance" ${mode === 'chance' ? 'selected' : ''}>${tr('w.cond.chance')}</option><option value="predicate" ${mode === 'predicate' ? 'selected' : ''}>${tr('w.cond.pred')}</option><option value="json" ${mode === 'json' ? 'selected' : ''}>Loot condition (JSON)</option></select>`) +
+      title: 'Condition', editing: v !== undefined, onDone: (c) => { const go = then; const pill = done(c); if (go && pill) go(pill); },
+      body: `<button type="button" class="secondary predicater" title="${esc(tr('w.editInPredicatERTip'))}">${esc(tr('w.editInPredicatER'))}</button>` +
+        field('Type', `<select name="mode"><option value="chance" ${mode === 'chance' ? 'selected' : ''}>${tr('w.cond.chance')}</option><option value="predicate" ${mode === 'predicate' ? 'selected' : ''}>${tr('w.cond.pred')}</option><option value="json" ${mode === 'json' ? 'selected' : ''}>Loot condition (JSON)</option></select>`) +
         `<div class="m m-chance">${field('Chance (0 ~ 1)', `<input type="text" name="chance" value="${esc(mode === 'chance' && v ? v.chance : 0.5)}">`)}</div>` +
         `<div class="m m-predicate">${field('Predicate ID', `<input type="text" name="pred" value="${esc(mode === 'predicate' ? v : '')}" placeholder="namespace:predicate" list="predlist"><datalist id="predlist">${preds.map((p) => `<option value="${esc(p)}">`).join('')}</datalist>`)}</div>` +
-        `<div class="m m-json">${field('Condition JSON', `<textarea name="json" rows="7" spellcheck="false">${esc(JSON.stringify(mode === 'json' ? v : { condition: 'minecraft:weather_check', raining: true }, null, 2))}</textarea>`)}</div>`,
-      setup: (f) => { const upd = () => f.querySelectorAll('.m').forEach((m) => (m.hidden = !m.classList.contains('m-' + f.mode.value))); f.mode.onchange = upd; upd(); },
+        `<div class="m m-json">${field('Condition JSON', `<textarea name="json" rows="7" spellcheck="false">${esc(JSON.stringify(mode === 'json' ? v : { type: C.T('weather_check'), raining: true }, null, 2))}</textarea>`)}</div>`,
+      setup: (f) => { const upd = () => f.querySelectorAll('.m').forEach((m) => (m.hidden = !m.classList.contains('m-' + f.mode.value))); f.mode.onchange = upd; upd(); f.querySelector('.predicater').onclick = () => { then = editInPredicatER; f.requestSubmit(); then = undefined; }; },
       read: (f) => {
         if (f.mode.value === 'chance') {
           const c = Number(f.chance.value);
           if (!isFinite(c) || c < 0 || c > 1) throw new Error(tr('w.chanceRange'));
-          return { condition: C.T('random_chance'), chance: c };
+          return { type: C.T('random_chance'), chance: c };
         }
         if (f.mode.value === 'predicate') return need(f.pred.value, 'Predicate ID');
         try { return JSON.parse(f.json.value); } catch (e) { throw new Error(tr('p.jsonError', e.message)); }
@@ -820,10 +862,11 @@
         <div class="fnrows">${FUNCTION_GROUPS.map((g) => `<div class="group insert fn"><span class="grouplabel">${esc(tr(g.label))}</span>${g.ops.map((op) => `<button class="tool" data-op="${op}">${esc(TITLE(op))}</button>`).join('')}</div>`).join('')}</div>
       </div>
       <div class="cmdbar" id="cmdbar" hidden>
-        <span class="grouplabel">${tr('w.command')}</span><code id="cmdhead"></code><span class="provslot">${tr('w.provSlot')}</span>
+        <span class="grouplabel">${tr('w.command')}</span><code id="cmdhead"></code><select id="cmdkind" title="${tr('w.kindTip')}" aria-label="${tr('w.kindTip')}"><option value="float">float</option><option value="int">integer</option></select><span class="provslot">${tr('w.provSlot')}</span>
         <label class="scalebox" id="scalebox">scale <input type="text" id="scale" placeholder="1.0" title="${tr('w.scaleTip')}"></label>
         <span class="cmdnote" id="cmdnote"></span>
       </div>
+      <div class="banner" id="lostbar" role="alert" hidden></div>
       <main><div class="page"><div id="ed" contenteditable="true" spellcheck="false" autocorrect="off" autocapitalize="off" data-placeholder="${tr('w.typeExpr')}"></div></div></main>
       <div class="resizer" id="resizer" tabindex="0" title="${tr('w.resize')}"></div>
       <footer>
@@ -879,11 +922,25 @@
     editor.addEventListener('copy', (e) => copyOut(e, false));
     editor.addEventListener('cut', (e) => copyOut(e, true));
     editor.addEventListener('blur', () => { clearTimeout(commitTimer); commit(); });
+    $('#scale').addEventListener('beforeinput', (e) => {
+      if (/^history/.test(e.inputType)) { e.preventDefault(); return; }
+      clearTimeout(editor._snap);
+      if (!editor._typing) { snapshot(); editor._typing = true; }
+      editor._snap = setTimeout(() => (editor._typing = false), 800);
+    });
     $('#scale').addEventListener('input', () => changed(false));
+    $('#cmdkind').addEventListener('change', (e) => { changeKind(e.target.value); editor.focus(); });
     $('#save').addEventListener('click', save);
     document.addEventListener('keydown', (e) => {
       if (dlg().open) return;
       if (X.isPressed('save', e)) { e.preventDefault(); save(); }
+      // Wherever the focus is, but for the fields that have nothing to do with the expression.
+      else if ((X.isPressed('undo', e) || X.isPressed('redo', e)) && !ed().contains(e.target) && (e.target.id === 'scale' || !/^(INPUT|TEXTAREA)$/.test(e.target.tagName))) {
+        e.preventDefault();
+        e.stopPropagation();
+        editor._typing = false;
+        if (X.isPressed('undo', e)) undo(); else redo();
+      }
       else if (X.isPressed('find', e) || X.isPressed('replace', e)) {
         e.preventDefault();
         // Not twice: the widget's own fields take these keys first.
@@ -940,7 +997,9 @@
 
     // resizer between the page and the output
     const rz = $('#resizer');
-    const setH = (h) => { S.outH = Math.max(60, Math.min(window.innerHeight - 220, h)); $('#out').style.height = S.outH + 'px'; };
+    // One line, with the borders above and below it, while no height is chosen.
+    const oneLine = Math.ceil(parseFloat(getComputedStyle($('#out')).lineHeight) || 20) + 16;
+    const setH = (h) => { S.outH = Math.max(oneLine, Math.min(window.innerHeight - 220, h)); $('#out').style.height = S.outH + 'px'; };
     setH(S.outH);
     rz.addEventListener('pointerdown', (e) => {
       rz.setPointerCapture(e.pointerId);
@@ -963,22 +1022,49 @@
 
   function undo() {
     if (S.loadError) return;
-    const cur = serialize();
+    const cur = now();
     let prev = S.history.pop();
-    while (prev === cur && S.history.length) prev = S.history.pop();
-    if (prev === undefined || prev === cur) return;
+    while (sameState(prev, cur) && S.history.length) prev = S.history.pop();
+    if (prev === undefined || sameState(prev, cur)) return;
     S.future.push(cur);
-    renderText(prev);
-    setSel(prev.length);
+    showKind(prev.kind);
+    $('#scale').value = prev.scale;
+    renderText(prev.text);
+    setSel(prev.text.length);
     changed(true);
   }
   function redo() {
     if (S.loadError) return;
     const next = S.future.pop();
     if (next === undefined) return;
-    S.history.push(serialize());
-    renderText(next);
-    setSel(next.length);
+    S.history.push(now());
+    showKind(next.kind);
+    $('#scale').value = next.scale;
+    renderText(next.text);
+    setSel(next.text.length);
+    changed(true);
+  }
+
+  // ───────────────────────── float / integer ─────────────────────────
+  function showKind(kind) {
+    S.kind = kind;
+    $('#kind').textContent = kind === 'float' ? 'Float' : 'Int';
+    $('#cmdkind').value = kind;
+    $('#scalebox').hidden = kind !== 'float' || isSource();
+    updateFunctionButtons();
+  }
+  /** Only for a command: the kind of a file is that of its folder. */
+  function changeKind(kind) {
+    if (S.loadError || !isCommand() || kind === S.kind) return;
+    snapshot();
+    const from = S.kind;
+    const json = S.parsed;
+    showKind(kind);
+    if (json !== undefined) {
+      const next = C.toKind(json, from, kind, S.refs);
+      // Written as it is, unless something has to change.
+      if (!E.same(next, json)) renderText(E.print(next, { pills: true }));
+    }
     changed(true);
   }
 
@@ -1006,10 +1092,13 @@
     const bar = $('#cmdbar');
     bar.hidden = !isCommand();    if (!isCommand()) return;
     const p = window.CalcCompute.parseLine(S.target.line) || {};
-    const head = p.providerStart !== undefined ? S.target.line.slice(0, p.providerStart).trim() : S.target.line.trim();
+    // float or integer is chosen beside it.
+    const head = p.modeStart !== undefined ? S.target.line.slice(0, p.modeStart).trim() : S.target.line.trim();
+    $('#cmdkind').hidden = p.modeStart === undefined;
+    $('#cmdkind').value = S.kind;
     $('#cmdhead').textContent = head;
     $('#cmdhead').title = tr('w.lineOf', S.fileName, S.target.lineNumber);
-    $('#scalebox').hidden = S.kind !== 'float';
+    $('#scalebox').hidden = S.kind !== 'float' || !!p.source;
     $('#scale').value = S.savedScale ?? '';
   }
 
@@ -1034,12 +1123,15 @@
         S.target = m.target || { type: 'json' };
         S.macroNames = (S.target.macroNames || []);
         $('#title').textContent = S.id || S.fileName;
-        $('#kind').textContent = S.kind === 'float' ? 'Float' : 'Int';
         $('#detail').textContent = isCommand() ? `${S.fileName}:${S.target.lineNumber}` : S.fileName;
         S.loadError = m.loadError || null;
         S.orphan = !!m.orphan;
         S.savedScale = m.saved && m.saved.scale;
+        S.savedKind = (m.saved && m.saved.kind) || m.kind;
+        // Unsaved edits may be of the other kind.
+        if (isCommand() && m.pending && m.pending.kind) S.kind = m.pending.kind;
         renderCommandBar();
+        showKind(S.kind);
         showShortcuts();
         place(m);
         S.history = []; S.future = [];
@@ -1069,7 +1161,7 @@
         if (S.loadError) { if (dlg().open) dlg().close(); closePopup(); renderStatus(); break; }
         if (m.line !== undefined) S.target.line = m.line;
         place(m);
-        const same = E.same(m.saved.json, S.root) && (m.saved.scale ?? '') === (S.savedScale ?? '');
+        const same = E.same(m.saved.json, S.root) && (m.saved.scale ?? '') === (S.savedScale ?? '') && (m.saved.kind ?? S.savedKind) === S.savedKind;
         if (same) {
           // Only moved, or put back: what is written stays.
           const keep = scaleValue(); renderCommandBar(); if (isCommand()) $('#scale').value = keep;
@@ -1077,7 +1169,8 @@
           break;
         }
         S.savedScale = m.saved.scale;
-        if (S.dirty && !(S.parsed !== undefined && E.same(m.saved.json, S.parsed))) {
+        S.savedKind = m.saved.kind ?? S.savedKind;
+        if (S.dirty && !(S.parsed !== undefined && E.same(m.saved.json, S.parsed) && (!isCommand() || S.kind === S.savedKind))) {
           // keep the unsaved edits; Ctrl+S would overwrite the new file content
           S.root = m.saved.json;
           S.status = 'external';
@@ -1085,11 +1178,18 @@
           break;
         }
         snapshot();
+        if (isCommand()) S.kind = S.savedKind;
         renderCommandBar();
+        showKind(S.kind);
         loadJson(m.saved.json);
         break;
       }
-      case 'facts': S.facts = m.facts; break;
+      case 'facts': {
+        S.facts = m.facts;
+        // The pills may now know whether their objectives and storages are in the datapack.
+        const t = serialize(); const [a, b] = document.activeElement === ed() ? selOffsets() : [t.length, t.length]; renderText(t); if (document.activeElement === ed()) setSel(a, b);
+        break;
+      }
       case 'refs':
         S.refs = m.refs || {};
         // refresh pill labels (e.g. reference found / not found)
@@ -1097,7 +1197,7 @@
         renderOutput();
         break;
       case 'saved':
-        if (m.saved) { S.root = m.saved.json; S.savedScale = m.saved.scale; }
+        if (m.saved) { S.root = m.saved.json; S.savedScale = m.saved.scale; S.savedKind = m.saved.kind ?? S.savedKind; }
         if (m.line !== undefined) S.target.line = m.line;
         place(m);
         S.status = 'saved';

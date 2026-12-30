@@ -1,6 +1,6 @@
 # Third-party software
 
-This extension includes the following packages. See also definitions/NOTICE.md.
+This extension includes the following packages. See also definitions/NOTICE.md and data/item/NOTICE.md.
 
 ## jsonc-parser 3.3.1 (MIT)
 

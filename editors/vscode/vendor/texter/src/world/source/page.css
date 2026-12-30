@@ -1,0 +1,49 @@
+/* Biome SourcER: the biomes, the map of their climates, and the values of one. */
+@import '../webview/page.css';
+
+#body.source { display: grid; grid-template: auto minmax(0, 1fr) / clamp(150px, 19%, 260px) minmax(0, 1fr) clamp(190px, 24%, 300px); gap: 12px 18px; padding: 12px 16px 14px; overflow: hidden; }
+#body.source.two { grid-template-columns: clamp(240px, 34%, 420px) minmax(0, 1fr); }
+.source-head { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+.source-head h1 { margin: 0; font-size: 1.45em; }
+.source h2 { margin: 0; font-size: 1em; font-weight: 600; text-transform: uppercase; letter-spacing: 0.02em; }
+.source-told { grid-column: 1 / -1; }
+.source .swatch { flex: none; display: inline-block; width: 18px; height: 18px; border: 1px solid rgb(128 128 128 / 0.5); border-radius: 3px; }
+.source .combo, .source-side .field-of input { width: 100%; }
+.source .number { font-variant-numeric: tabular-nums; }
+.source-line { display: flex; align-items: center; gap: 8px; min-height: 26px; }
+.source .icon { flex: none; display: inline-grid; place-items: center; width: 26px; height: 26px; padding: 0; }
+.source-side { display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; padding: 14px 12px; border-radius: 4px; background: rgb(128 128 128 / 0.09); }
+.source-values { overflow: auto; gap: 11px; }
+.source-rows { flex: 0 1 auto; min-height: 0; overflow: auto; margin: 0 -6px; }
+.source-row, .source-plain { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding: 6px 8px; border-radius: 3px; text-align: left; }
+.source-row span, .source-plain span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.source-row:hover { background: var(--hover); }
+.source-row[aria-selected='true'] { background: color-mix(in srgb, var(--link) 28%, transparent); }
+.source-plain .textER { flex: none; }
+.source-add { flex: none; align-self: flex-start; min-height: 30px; }
+/* Its suggestions are over what is below it, and not cut off by the list. */
+.source-adder .popup { min-width: 260px; }
+.source-space { display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; padding-top: 14px; }
+.source-axes { display: flex; flex-wrap: wrap; gap: 8px 26px; }
+.source-axis { display: inline-flex; align-items: center; gap: 8px; }
+.source-axes .secondary { min-height: 30px; }
+.source-map { flex: 1; display: block; width: 100%; min-height: 0; height: 0; outline: none; touch-action: none; }
+.source-slice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; color: var(--muted); }
+.source-slice label { display: inline-flex; align-items: center; gap: 6px; }
+.source-slice .number { width: 58px; }
+.source-slice .bad { outline: 1px solid var(--error); }
+.source-id { display: flex; align-items: center; gap: 8px; }
+.source-id .combo { flex: 1; min-width: 0; }
+.source-values > .textER, .source-biomes > .textER { flex: none; align-self: stretch; min-height: 30px; }
+.source-step .secondary { flex: none; min-width: 28px; }
+.source-range { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 14px; }
+.source-range > span { grid-column: 1 / -1; }
+.source-range input, .source-offset input { min-width: 0; }
+.source-offset { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px; }
+.source-board { flex: 1; min-height: 0; display: grid; grid-template: repeat(8, 1fr) / repeat(8, 1fr); }
+.source-board span { min-width: 0; display: grid; place-items: center; overflow: hidden; font-size: 0.85em; text-align: center; }
+.source-one { flex: 1; min-height: 0; border-radius: 3px; }
+.source .slider { flex: none; }
+.source .slider-head { display: flex; align-items: center; gap: 8px; }
+.source .slider-head .number { width: 92px; }
+.source .slider input[type='range'] { width: 100%; }

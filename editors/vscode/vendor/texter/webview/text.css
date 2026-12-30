@@ -41,12 +41,12 @@ h1 { margin: 0; font-size: 1.25em; font-weight: 600; }
 .tool.strikethrough { text-decoration: line-through; }
 .colors { gap: 4px; }
 .swatch { width: 22px; height: 22px; padding: 0; border: 1px solid var(--vscode-contrastBorder, rgba(128, 128, 128, .5)); border-radius: 3px; }
-.swatch[aria-pressed=true], input[type=color].active { outline: 2px solid var(--vscode-focusBorder); outline-offset: 1px; }
-.swatch.none { background: linear-gradient(to top right, #fff 46%, #e33 46% 54%, #fff 54%); }
+.swatch[aria-pressed=true], .well.active { outline: 2px solid var(--vscode-focusBorder); outline-offset: 1px; }
+.swatch.none { background: #fff; }
 .swatch.default { background: #313338; color: #fff; text-shadow: 2px 2px 0 #000; }
 .swatch.default::before { content: 'A'; font-weight: 700; }
 .opacity {
-  width: 56px; height: 24px; padding: 0 4px; font: inherit; border-radius: 2px;
+  width: 56px; height: 22px; padding: 0 4px; font: inherit; border-radius: 3px;
   color: var(--vscode-input-foreground); background: var(--vscode-input-background); border: 1px solid var(--vscode-input-border, var(--vscode-panel-border, transparent));
 }
 .swatch.gradient { width: 34px; margin-left: 4px; background: linear-gradient(to right, #f55, #fa0, #5f5, #55f, #f5f); }
@@ -54,8 +54,40 @@ h1 { margin: 0; font-size: 1.25em; font-weight: 600; }
 .swatch.shadowgradient::before { content: 'A'; display: block; font-weight: 700; color: #fff; text-shadow: 2px 2px 0 #f55, 3px 3px 0 #55f; }
 .gradientpreview.shadows { color: #fff; }
 .swatch:disabled { opacity: .35; cursor: default; }
-input[type=color]:disabled, .opacity:disabled { opacity: .35; cursor: default; }
-input[type=color] { width: 34px; height: 24px; margin-left: 4px; padding: 0; border: 0; background: none; cursor: pointer; }
+.well:disabled, .opacity:disabled { opacity: .35; cursor: default; }
+.well { width: 34px; height: 22px; margin-left: 4px; padding: 0; border: 1px solid var(--vscode-contrastBorder, rgba(128, 128, 128, .5)); border-radius: 3px; cursor: pointer; }
+
+.colorpicker {
+  position: fixed; z-index: 10; width: 268px; max-height: calc(100vh - 8px); overflow-y: auto; padding: 0 0 12px; border-radius: 5px;
+  color: var(--vscode-foreground); background: var(--vscode-editorWidget-background, #252526);
+  border: 1px solid var(--vscode-widget-border, var(--vscode-contrastBorder, #454545)); box-shadow: 0 2px 8px var(--vscode-widget-shadow, rgba(0, 0, 0, .36));
+}
+.field2d, .hue { position: relative; touch-action: none; cursor: crosshair; }
+/* The hue lies below: to the left goes white, to the bottom black. */
+.field2d { height: 150px; background-image: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent); }
+.hue { flex: 1; height: 14px; margin: 0 8px 0 4px; border-radius: 3px; cursor: ew-resize; background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); }
+.thumb { position: absolute; width: 14px; height: 14px; margin: -7px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px #000; pointer-events: none; }
+.hue .thumb { top: 50%; }
+.colorrow { display: flex; align-items: center; gap: 8px; padding: 12px 12px 0; }
+.pipette { display: grid; place-items: center; width: 28px; padding: 0; }
+.pipette svg { width: 18px; height: 18px; }
+.shown { flex: none; width: 28px; height: 28px; border: 1px solid rgba(128, 128, 128, .6); border-radius: 50%; }
+.colorpicker .numbers { gap: 6px; }
+.colorpicker label { display: flex; flex: 1; flex-direction: column; align-items: center; gap: 4px; min-width: 0; color: var(--vscode-descriptionForeground); }
+.colorpicker label:first-child { flex: 1.9; }
+.colorpicker input {
+  width: 100%; height: 26px; padding: 0 4px; font: inherit; text-align: center; border-radius: 2px; appearance: textfield;
+  color: var(--vscode-input-foreground); background: var(--vscode-input-background); border: 1px solid var(--vscode-input-border, var(--vscode-panel-border, transparent));
+}
+.colorpicker input::-webkit-inner-spin-button { display: none; }
+.colorpicker .hex { font-family: var(--vscode-editor-font-family); }
+.colorpicker input.invalid { border-color: var(--vscode-inputValidation-errorBorder, #be1100); outline-color: var(--vscode-inputValidation-errorBorder, #be1100); }
+.recentlabel { padding: 12px 12px 6px; color: var(--vscode-descriptionForeground); }
+.recentcolors { display: grid; grid-template-columns: repeat(8, 24px); justify-content: space-between; gap: 6px 0; max-height: 114px; overflow-y: auto; padding: 2px 12px; }
+.recentcolors .swatch { width: 24px; height: 24px; }
+.recentgradients .recentlabel { padding: 0 0 6px; }
+.recentgradients .recentcolors { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 6px; padding: 2px; }
+.recentgradients .swatch { width: 48px; }
 
 .banner {
   margin: 10px 16px 0; padding: 8px 10px; border-radius: 2px;
@@ -167,7 +199,7 @@ dialog .problem { margin: 0; color: var(--vscode-errorForeground); }
 dialog:has(.minieditor) { width: min(820px, calc(100vw - 32px)); }
 .toolbar.mini { gap: 6px 14px; margin-bottom: 8px; padding: 0; border: 0; }
 .toolbar.mini .swatch:not(.gradient) { width: 20px; }
-.toolbar.mini .swatch { height: 20px; }
+.toolbar.mini .swatch, .toolbar.mini .well, .toolbar.mini .opacity { height: 20px; }
 .toolbar.mini .tool { height: 25px; }
 .page.mini { flex: none; min-height: 110px; max-height: 30vh; }
 .page.mini .ProseMirror { min-height: 110px; padding: 8px 12px; font-size: 16px; }
@@ -212,7 +244,15 @@ dialog .primary { color: var(--vscode-button-foreground); background: var(--vsco
 dialog .primary:hover { background: var(--vscode-button-hoverBackground); }
 dialog .secondary { color: var(--vscode-button-secondaryForeground); background: var(--vscode-button-secondaryBackground); }
 dialog .secondary:hover { background: var(--vscode-button-secondaryHoverBackground); }
+dialog .to-editor { align-self: start; justify-self: start; height: 28px; margin-top: 6px; padding: 0 12px; border: 1px solid var(--vscode-button-border, transparent); border-radius: 2px; }
 dialog .remove { margin-right: auto; }
+
+/* Turns the pages of a written book. */
+.pagebar { flex: none; display: flex; align-items: center; justify-content: space-between; margin: 4px 16px 0; color: var(--vscode-descriptionForeground); }
+.turn { display: grid; place-items: center; width: 28px; padding: 0; color: var(--vscode-foreground); }
+.turn svg { width: 18px; height: 18px; }
+.deletepage { margin-left: auto; }
+.deletepage:hover { color: var(--vscode-errorForeground); }
 
 /* Lies in the gap between the page and the output. */
 .resizer { flex: none; display: grid; place-items: center; height: 14px; margin: 1px 16px; cursor: ns-resize; touch-action: none; }

@@ -12,9 +12,11 @@ export interface ProjectFacts {
   dialogs: string[];
   /** Translation keys of the pack's own language files. */
   lang: string[];
+  /** The sounds of its resource packs, by the names in their sounds.json. */
+  sounds: string[];
 }
 
-export const NO_FACTS: ProjectFacts = { objectives: [], holders: [], tags: [], teams: [], storages: [], storagePaths: {}, functions: [], dialogs: [], lang: [] };
+export const NO_FACTS: ProjectFacts = { objectives: [], holders: [], tags: [], teams: [], storages: [], storagePaths: {}, functions: [], dialogs: [], lang: [], sounds: [] };
 
 const ID = '[a-z0-9_.-]+:[a-z0-9_./-]*';
 const NAME = '[^\\s@*$][^\\s]*';
@@ -58,7 +60,7 @@ export function idOfFile(path: string): { kind: 'functions' | 'dialogs'; id: str
 }
 
 export function emptyFacts(): ProjectFacts {
-  return { objectives: [], holders: [], tags: [], teams: [], storages: [], storagePaths: {}, functions: [], dialogs: [], lang: [] };
+  return { objectives: [], holders: [], tags: [], teams: [], storages: [], storagePaths: {}, functions: [], dialogs: [], lang: [], sounds: [] };
 }
 
 /** All of them together, each once. */
@@ -82,6 +84,6 @@ export function mergeFacts(all: Iterable<ProjectFacts>): ProjectFacts {
   const list = (key: keyof ProjectFacts) => [...(sets.get(key) ?? [])].sort();
   return {
     objectives: list('objectives'), holders: list('holders'), tags: list('tags'), teams: list('teams'), storages: list('storages'),
-    storagePaths: Object.fromEntries([...paths].map(([k, v]) => [k, [...v]])), functions: list('functions'), dialogs: list('dialogs'), lang: list('lang'),
+    storagePaths: Object.fromEntries([...paths].map(([k, v]) => [k, [...v]])), functions: list('functions'), dialogs: list('dialogs'), lang: list('lang'), sounds: list('sounds'),
   };
 }

@@ -262,9 +262,13 @@ export function activeMarks(state: EditorState): { has(flag: Flag): boolean; col
   return { has: flag => all.has(flag), color: only(colors), shadow: only(shadows), font: only(fonts) };
 }
 
-export const pasteProps: Pick<EditorProps, 'clipboardTextParser' | 'clipboardTextSerializer'> = {
+export const pasteProps: Pick<EditorProps, 'clipboardTextParser' | 'clipboardTextSerializer' | 'transformPastedHTML'> = {
+  // The Windows clipboard wraps what was copied in a page with line breaks around it, which would come in as
+  // spaces of their own. Only the copied part is taken.
+  transformPastedHTML: html => /<!--StartFragment-->([\s\S]*)<!--EndFragment-->/.exec(html)?.[1] ?? html,
   // Keeps leading spaces and turns each pasted line into one line here.
   clipboardTextParser: (text, $context) => new Slice(Fragment.from(
     text.split(/\r\n?|\n/).map(l => schema.node('paragraph', null, l ? [schema.text(l, $context.marks())] : []))), 1, 1),
-  clipboardTextSerializer: slice => slice.content.textBetween(0, slice.content.size, '\n', n => n.textContent),
+  // A chip is copied as the component it stands for, not left out between the spaces around it.
+  clipboardTextSerializer: slice => slice.content.textBetween(0, slice.content.size, '\n', n => (n.type.name === 'atom' ? `{${n.attrs.source}}` : n.textContent)),
 };

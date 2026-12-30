@@ -1,0 +1,16 @@
+{
+    "parent": "example:story/diamonds",
+    "display": {
+        "icon": { "id": "minecraft:dragon_head" },
+        "title": "Dragon Slayer",
+        "description": "Defeat the ender dragon",
+        "frame": "challenge"
+    },
+    "criteria": {
+        "kill": {
+            "trigger": "minecraft:player_killed_entity",
+            "conditions": { "entity": "example:is_dragon" }
+        }
+    },
+    "rewards": { "experience": 500, "function": "example:reward/dragon" }
+}

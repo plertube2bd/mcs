@@ -1,0 +1,11 @@
+{
+    "parent": "example:story/root",
+    "display": {
+        "icon": { "id": "minecraft:apple" },
+        "title": "Snack Time",
+        "description": "Eat something"
+    },
+    "criteria": {
+        "eat": { "trigger": "minecraft:consume_item" }
+    }
+}

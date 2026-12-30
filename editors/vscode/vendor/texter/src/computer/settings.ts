@@ -4,7 +4,7 @@ import * as vscode from 'vscode';
  * The calculator's settings, `mcsTexter.calculator.*`. Someone who set one in Datapack ComputER, which this
  * calculator came from, keeps that value until they set the new one.
  */
-export function calcSetting<T>(name: 'openIn' | 'namespacedTypes' | 'codeLens' | 'samples', fallback: T): T {
+export function calcSetting<T>(name: 'openIn' | 'codeLens' | 'samples', fallback: T): T {
   const config = vscode.workspace.getConfiguration('mcsTexter.calculator');
   const set = config.inspect<T>(name);
   if (set?.workspaceFolderValue !== undefined || set?.workspaceValue !== undefined || set?.globalValue !== undefined) {

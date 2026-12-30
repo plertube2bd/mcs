@@ -1,8 +1,11 @@
 import { el } from './dom.ts';
-import { askImage, askList, DEFAULT_ATLAS, full, imageOf, key, onSprites, spriteList, type Picked } from './sprites.ts';
+import { askImage, askList, DEFAULT_ATLAS, full, imageOf, key, namespaceOf, onSprites, spriteList, type Picked } from './sprites.ts';
 import { S } from './strings.ts';
 
-/** Choosing a sprite of the game from a searchable list. */
+/** Choosing a sprite of the game or of an open resource pack from a searchable list. */
+
+const GAME = 'minecraft';
+const withoutNamespace = (id: string) => id.slice(id.indexOf(':') + 1);
 
 export interface SpritePicker {
   dom: HTMLElement;
@@ -13,11 +16,14 @@ export interface SpritePicker {
 export function spritePicker(initial: Picked, onPick: (picked: Picked, done: boolean) => void, onList: () => void): SpritePicker {
   let picked: Picked = { sprite: full(initial.sprite), atlas: full(initial.atlas || DEFAULT_ATLAS) };
   const search = el('input', { type: 'text', spellcheck: false, placeholder: S.searchSprites, 'aria-label': S.searchSprites, oninput: () => draw(), onkeydown: onSearchKey });
+  /** The game, and each namespace of the resource packs that are open. */
+  const namespace = el('select', { 'aria-label': S.namespace, title: S.namespace, onchange: () => { fillAtlases(); draw(); } });
   const atlas = el('select', { 'aria-label': S.fields.atlas, onchange: () => draw() });
   const grid = el('div', { className: 'sprites', role: 'listbox', 'aria-label': S.fields.sprite });
   const status = el('p', { className: 'note' });
+  const warning = el('p', { className: 'note', hidden: true });
   const chosen = el('p', { className: 'chosen' });
-  const dom = el('div', { className: 'picker' }, el('div', { className: 'spritebar' }, search, atlas), grid, status, chosen);
+  const dom = el('div', { className: 'picker' }, el('div', { className: 'spritebar' }, search, namespace, atlas), grid, status, warning, chosen);
 
   // Pictures are only asked for once they come into view.
   const seen = new IntersectionObserver(entries => {
@@ -65,7 +71,8 @@ export function spritePicker(initial: Picked, onPick: (picked: Picked, done: boo
     for (const { atlas: name, sprites } of list.atlases) {
       if (atlas.value && atlas.value !== name) continue;
       for (const sprite of sprites) {
-        const short = sprite.replace(/^minecraft:/, '');
+        if (namespaceOf(sprite) !== namespace.value) continue;
+        const short = withoutNamespace(sprite);
         if (!words.every(w => short.includes(w))) continue;
         const base = short.split('/').pop()!;
         const query = words.join('_');
@@ -77,28 +84,48 @@ export function spritePicker(initial: Picked, onPick: (picked: Picked, done: boo
     if (words.length) found.sort((a, b) => a.rank - b.rank || a.sprite.length - b.sprite.length || (a.sprite < b.sprite ? -1 : 1));
     // The one chosen comes first when nothing is searched for.
     else if (picked.sprite) found.sort((a, b) => Number(key(b) === key(picked)) - Number(key(a) === key(picked)));
+    // Those of a pack are in the pack; those of the game need the game.
+    const pictures = list.images || namespace.value !== GAME;
     const limit = list.limit === -1 ? found.length : list.limit;
     grid.replaceChildren(...found.slice(0, limit).map(p => {
-      const short = p.sprite.replace(/^minecraft:/, '');
+      const short = withoutNamespace(p.sprite);
       const cell = el('button', {
         type: 'button', className: 'sprite', role: 'option', title: `${p.sprite}\n${p.atlas}`, 'data-key': key(p), 'aria-selected': String(key(p) === key(picked)),
         onclick: () => choose({ sprite: p.sprite, atlas: p.atlas }, false),
         ondblclick: () => choose({ sprite: p.sprite, atlas: p.atlas }, true),
       }, el('span', { className: 'picture' }), el('span', { className: 'name' }, short.split('/').pop()!));
       paint(cell);
-      if (list.images) seen.observe(cell);
+      if (pictures) seen.observe(cell);
       return cell;
     }));
     grid.scrollTop = 0;
-    grid.classList.toggle('names', !list.images);
+    grid.classList.toggle('names', !pictures);
     const count = found.length > limit ? S.spritesMore.replace('{0}', String(limit)).replace('{1}', String(found.length)) : S.spritesFound.replace('{0}', String(found.length));
-    status.textContent = list.images ? count : `${count} ${S.noSpriteImages}`;
+    const unused = namespace.value !== GAME && list.outside[namespace.value];
+    warning.textContent = unused ? S.outsideAtlases.replace('{0}', String(unused)) : '';
+    warning.hidden = !unused;
+    status.textContent = pictures ? count : `${count} ${S.noSpriteImages}`;
   }
 
   function fill() {
     const list = spriteList();
     if (!list) return;
-    atlas.replaceChildren(el('option', { value: '' }, S.allAtlases), ...list.atlases.map(a => el('option', { value: a.atlas }, `${a.atlas.replace('minecraft:', '')} (${a.sprites.length})`)));
+    const packs = new Set(list.atlases.flatMap(a => a.sprites.map(namespaceOf)));
+    for (const n of Object.keys(list.outside)) packs.add(n);
+    packs.delete(GAME);
+    // The list may come again with other packs open.
+    const before = namespace.value || (picked.sprite ? namespaceOf(picked.sprite) : GAME);
+    namespace.replaceChildren(el('option', { value: GAME }, GAME + ':'), ...[...packs].sort().map(n => el('option', { value: n }, n + ':')));
+    namespace.value = packs.has(before) ? before : GAME;
+    fillAtlases();
+  }
+
+  /** Those that have sprites of the namespace. */
+  function fillAtlases() {
+    const before = atlas.value;
+    const counts = (spriteList()?.atlases ?? []).map(a => ({ atlas: a.atlas, count: a.sprites.filter(s => namespaceOf(s) === namespace.value).length })).filter(a => a.count);
+    atlas.replaceChildren(el('option', { value: '' }, S.allAtlases), ...counts.map(a => el('option', { value: a.atlas }, `${a.atlas.replace('minecraft:', '')} (${a.count})`)));
+    atlas.value = counts.some(a => a.atlas === before) ? before : '';
   }
 
   const stop = onSprites(what => {

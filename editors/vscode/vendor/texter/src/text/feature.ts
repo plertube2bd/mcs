@@ -1,12 +1,14 @@
 import * as vscode from 'vscode';
+import { lockActiveGroup } from '../groupLock.ts';
+import { addRecent, readRecent } from './colors.ts';
 import { definitionsFor, onDidChangeVersion, setVersion, versionFor } from './definitions.ts';
-import { detect, fileKind, type Found } from './detect.ts';
+import { componentAt, detectAll, fileKind, type Found } from './detect.ts';
 import { maximizeDelay, type Maximizer } from './maximize.ts';
 import type { ProjectIndex } from './projectIndex.ts';
-import { TextPanel, VIEW_TYPE, type OutputLinesStore, type SpriteSource, type VersionSource } from './panel.ts';
-import type { OutputLines, Place } from './protocol.ts';
+import { TextPanel, VIEW_TYPE, type OutputLinesStore, type RecentColorsStore, type SpriteSource, type VersionSource } from './panel.ts';
+import type { OutputLines } from './protocol.ts';
 import { Sprites } from './sprites.ts';
-import { onDidChangeLanguage, t } from '../l10n.ts';
+import { onDidChangeLanguage, t } from '../lang.ts';
 import { Completer } from './completer.ts';
 import { editorColumn } from '../editorTabs.ts';
 import * as mcs from '../../../../src/mcsView.ts';
@@ -15,6 +17,8 @@ const SELECTOR: vscode.DocumentSelector = [{ language: 'mcfunction' }, { languag
 /** The place a click goes to; its tab is swapped for the editor at once. */
 const SCHEME = 'mcs-texter-text';
 const MAX_LENGTH = 2_000_000;
+/** Edits a string of command storage as a text component; only from the hover on it. */
+const FORCE = 'mcsTexter.editAsTextComponent';
 
 /** What the text editor shares with the calculator. */
 export interface Shared { maximizer: Maximizer; project: ProjectIndex }
@@ -28,9 +32,14 @@ class TextFeature implements vscode.Disposable {
   /** The tabs of the editor window, the one opened last at the end. */
   private panels: TextPanel[] = [];
   private opening: Promise<void> = Promise.resolve();
-  private cache = new WeakMap<vscode.TextDocument, { version: number; found: Found[] }>();
+  private cache = new WeakMap<vscode.TextDocument, { version: number; found: Found[]; loose: Found[] }>();
   private readonly underline = vscode.window.createTextEditorDecorationType({
     textDecoration: 'underline dotted',
+    rangeBehavior: vscode.DecorationRangeBehavior.ClosedClosed,
+  });
+  /** Under what is text only if the user says so. No diagnostic, which would fill the Problems view. */
+  private readonly question = vscode.window.createTextEditorDecorationType({
+    textDecoration: 'underline wavy var(--vscode-editorInfo-foreground, #3794ff)',
     rangeBehavior: vscode.DecorationRangeBehavior.ClosedClosed,
   });
   private readonly subscriptions: vscode.Disposable[] = [];
@@ -52,6 +61,13 @@ class TextFeature implements vscode.Disposable {
       for (const panel of this.panels) panel.outputLinesChanged();
     },
   };
+  private readonly recentColors: RecentColorsStore = {
+    get: () => readRecent(this.memory.get<unknown>('recentColors')),
+    add: color => {
+      void this.memory.update('recentColors', addRecent(this.recentColors.get(), color));
+      for (const panel of this.panels) panel.recentColorsChanged();
+    },
+  };
   private timer?: ReturnType<typeof setTimeout>;
 
   private readonly maximizer: Maximizer;
@@ -62,13 +78,18 @@ class TextFeature implements vscode.Disposable {
     this.completer = new Completer(extensionUri, version => this.sprites.list(version), shared.project);
     this.subscriptions.push(
       this.underline,
+      this.question,
       this.sprites,
+      this.sprites.onDidChange(() => this.spritesChanged()),
       this.completer,
       vscode.commands.registerTextEditorCommand('mcsTexter.editTextComponent', e => this.openAtCursor(e)),
       vscode.commands.registerCommand('mcsTexter.addTextComponent', () => this.pick()),
+      // From the item component editor: a component of the item between start and end.
+      vscode.commands.registerCommand('mcsTexter.editTextComponentAt', (uri: string, start: number, end: number, path: (string | number)[]) => this.openAt(uri, start, end, path)),
+      vscode.commands.registerCommand(FORCE, (uri: string, start: number) => this.openLoose(uri, start)),
       // Pages are written in the language when they load.
       onDidChangeLanguage(() => { for (const panel of this.panels) panel.relocalize(); }),
-      vscode.window.registerWebviewPanelSerializer(VIEW_TYPE, { deserializeWebviewPanel: (panel, state) => this.restore(panel, state) }),
+      closeRestoredTabs(),
       vscode.languages.registerDefinitionProvider(SELECTOR, { provideDefinition: (d, p) => this.definitionAsked(d, p) }),
       vscode.workspace.registerTextDocumentContentProvider(SCHEME, { provideTextDocumentContent: uri => this.preview(uri) }),
       vscode.window.tabGroups.onDidChangeTabs(e => { for (const tab of e.opened) void this.clicked(tab); }),
@@ -98,19 +119,33 @@ class TextFeature implements vscode.Disposable {
     for (const panel of this.panels) void panel.sendSprites();
   }
 
-  private find(doc: vscode.TextDocument): Found[] {
+  private find(doc: vscode.TextDocument): Found[] { return this.search(doc).found; }
+
+  /** For what the user said is text: once it is written as a component, it is found as any other. */
+  private everything(doc: vscode.TextDocument): Found[] {
+    const { found, loose } = this.search(doc);
+    return [...found, ...loose];
+  }
+
+  /** What to ask about; not what is being edited already. */
+  private questions(doc: vscode.TextDocument): Found[] {
+    return this.search(doc).loose.filter(f => f.loose === 'outer' && f.runs && !this.panels.some(p => p.isShowing(doc, f)));
+  }
+
+  private search(doc: vscode.TextDocument): { found: Found[]; loose: Found[] } {
     const cached = this.cache.get(doc);
-    if (cached?.version === doc.version) return cached.found;
-    const found = this.detect(doc);
-    this.cache.set(doc, { version: doc.version, found });
-    return found;
+    if (cached?.version === doc.version) return cached;
+    const all = this.detect(doc);
+    const result = { version: doc.version, found: all.filter(f => !f.loose), loose: all.filter(f => f.loose) };
+    this.cache.set(doc, result);
+    return result;
   }
 
   private detect(doc: vscode.TextDocument): Found[] {
     if (!supported(doc)) return [];
     const schema = definitionsFor(this.extensionUri, doc.uri);
     const kind = fileKind(doc.uri.path, schema);
-    return kind ? detect(mcs.text(doc), kind, schema) : [];
+    return kind ? detectAll(mcs.text(doc), kind, schema) : [];
   }
 
   private at(doc: vscode.TextDocument, offset: number): Found | undefined {
@@ -153,7 +188,7 @@ class TextFeature implements vscode.Disposable {
     if (!place) return '';
     const doc = await vscode.workspace.openTextDocument(vscode.Uri.parse(place.u));
     const found = this.find(doc).find(f => f.start === place.s);
-    return `${preview(found ?? { label: place.l } as Found) || place.l}\n${t('Click to edit this text like a document.')}\n`;
+    return `${preview(found ?? { label: place.l } as Found) || place.l}\n${t('text.clickToEditThisText')}\n`;
   }
 
   private async clicked(tab: vscode.Tab) {
@@ -169,49 +204,47 @@ class TextFeature implements vscode.Disposable {
 
   // ---------- other ways in ----------
 
+  private async openAt(uri: string, start: number, end: number, path: (string | number)[]) {
+    const doc = await vscode.workspace.openTextDocument(vscode.Uri.parse(uri));
+    const found = componentAt(this.find(doc), start, end, path);
+    if (found) await this.open(doc, found, vscode.window.visibleTextEditors.find(e => e.document === doc));
+    else void vscode.window.showInformationMessage(t('text.thereIsNoTextComponent'));
+  }
+
+  /** What the user says is a text component. */
+  private async openLoose(uri: string, start: number) {
+    const doc = await vscode.workspace.openTextDocument(vscode.Uri.parse(uri));
+    const found = this.search(doc).loose.find(f => f.start === start);
+    if (found) await this.open(doc, found, vscode.window.visibleTextEditors.find(e => e.document === doc));
+    else void vscode.window.showInformationMessage(t('text.thereIsNoTextComponent'));
+  }
+
   private async openAtCursor(editor: vscode.TextEditor) {
     const doc = editor.document;
     const offset = mcs.offAt(doc, editor.selection.active);
     const found = this.at(doc, offset) ?? this.find(doc).find(f => f.lineStart <= offset && offset <= f.lineEnd);
     if (found) await this.open(doc, found, editor);
-    else void vscode.window.showInformationMessage(t('There is no text component on this line.'));
+    else void vscode.window.showInformationMessage(t('text.thereIsNoTextComponent'));
   }
 
   private hover(doc: vscode.TextDocument, position: vscode.Position): vscode.Hover | undefined {
-    const found = this.at(doc, mcs.offAt(doc, position));
-    if (!found) return undefined;
+    const offset = mcs.offAt(doc, position);
+    const found = this.at(doc, offset);
+    if (!found) return this.ask(doc, offset);
     const text = found.runs
-      ? t('Ctrl+click or Ctrl+Alt+click to edit this text like a document.')
-      : t('This text component has a syntax error, so it cannot be opened in the editor.');
+      ? t('text.ctrlClickOrCtrlAlt')
+      : t('text.thisTextComponentHasA');
     return new vscode.Hover(text, new vscode.Range(mcs.posAt(doc, found.start), mcs.posAt(doc, found.end)));
   }
 
-  /** Brings back a tab that was open when VS Code was closed; one whose component is gone is closed. */
-  private async restore(panel: vscode.WebviewPanel, state: unknown) {
-    const place = state as Partial<Place> | undefined;
-    try {
-      if (!place || typeof place.uri !== 'string' || typeof place.start !== 'number') throw new Error('nothing kept');
-      const doc = await vscode.workspace.openTextDocument(vscode.Uri.parse(place.uri));
-      // The file may have changed while VS Code was closed.
-      const content = mcs.text(doc);
-      const all = this.find(doc).filter(f => f.runs && f.label === place.label);
-      const nearest = (list: Found[]) => list.sort((a, b) => Math.abs(a.start - place.start!) - Math.abs(b.start - place.start!))[0];
-      // Known by its text; tabs of older versions kept only the spot.
-      const same = typeof place.text === 'string'
-        ? nearest(all.filter(f => content.slice(f.start, f.end) === place.text))
-        : all.find(f => f.start === place.start);
-      const draft = typeof place.draft === 'string' ? place.draft : undefined;
-      const found = same ?? all.find(f => f.start === place.start) ?? nearest(all);
-      if (!found) throw new Error('component gone');
-      const text = new TextPanel(this.extensionUri, d => this.find(d), this.versions, this.outputLines, this.spriteSource, this.completer, panel.viewColumn ?? vscode.ViewColumn.Active, panel);
-      this.panels.push(text);
-      text.onDidDispose(() => { this.panels = this.panels.filter(p => p !== text); });
-      // Unsaved changes are never put on a component that may be another one.
-      text.open(doc, found, draft, !same && draft !== undefined);
-    } catch (e) {
-      console.error(e);
-      panel.dispose();
-    }
+  /** Offers to edit what may be text as a text component. */
+  private ask(doc: vscode.TextDocument, offset: number): vscode.Hover | undefined {
+    const found = this.questions(doc).find(f => f.start <= offset && offset <= f.end);
+    if (!found) return undefined;
+    const args = encodeURIComponent(JSON.stringify([doc.uri.toString(), found.start]));
+    const text = new vscode.MarkdownString(`${t('text.treatAsTextComponent')}\n\n[${t('text.editInTextER')}](command:${FORCE}?${args})`);
+    text.isTrusted = { enabledCommands: [FORCE] };
+    return new vscode.Hover(text, new vscode.Range(mcs.posAt(doc, found.start), mcs.posAt(doc, found.end)));
   }
 
   /** One after the other, so that the second already finds the window of the first. */
@@ -223,7 +256,7 @@ class TextFeature implements vscode.Disposable {
 
   private async openNow(doc: vscode.TextDocument, found: Found, editor?: vscode.TextEditor) {
     if (!found.runs) {
-      void vscode.window.showWarningMessage(t('This text component has a syntax error, so it cannot be opened in the editor.'));
+      void vscode.window.showWarningMessage(t('text.thisTextComponentHasA'));
       return;
     }
     // Moves the cursor off the clicked spot: clicking where the cursor already is
@@ -235,15 +268,17 @@ class TextFeature implements vscode.Disposable {
     const where = vscode.workspace.getConfiguration('mcsTexter').get<string>('textEditor.openIn', 'window');
     const showing = this.panels.find(p => p.isShowing(doc, found));
     if (showing) {
+      showing.turnTo(found);
       showing.reveal();
       if (where === 'window') this.maximizer.maximize(showing.title);
       return;
     }
     const column = editorColumn();
-    const panel = new TextPanel(this.extensionUri, d => this.find(d), this.versions, this.outputLines, this.spriteSource, this.completer, column ?? vscode.ViewColumn.Active);
+    const panel = new TextPanel(this.extensionUri, d => (found.loose ? this.everything(d) : this.find(d)), this.versions, this.outputLines, this.recentColors, this.spriteSource, this.completer, column ?? vscode.ViewColumn.Active);
     this.panels.push(panel);
-    panel.onDidDispose(() => { this.panels = this.panels.filter(p => p !== panel); });
+    panel.onDidDispose(() => { this.panels = this.panels.filter(p => p !== panel); this.decorateSoon(); });
     panel.open(doc, found);
+    this.decorateSoon();
     if (column !== undefined) {
       // Another tab beside the ones already open.
       panel.reveal();
@@ -254,7 +289,7 @@ class TextFeature implements vscode.Disposable {
       this.maximizer.windowOpening(maximizeDelay());
       await vscode.commands.executeCommand('workbench.action.moveEditorToNewWindow');
       // Keeps files opened meanwhile in the main window.
-      await vscode.commands.executeCommand('workbench.action.lockEditorGroup');
+      await lockActiveGroup();
       this.maximizer.maximize(panel.title);
     } else {
       await vscode.commands.executeCommand('workbench.action.moveEditorToRightGroup');
@@ -280,12 +315,12 @@ class TextFeature implements vscode.Disposable {
       }
     }
     if (!items.length) {
-      void vscode.window.showInformationMessage(t('There are no text components in the open files.'));
+      void vscode.window.showInformationMessage(t('text.thereAreNoTextComponents'));
       return;
     }
     const version = new Map(items.flatMap(i => (i.doc ? [[i.doc, i.doc.version] as const] : [])));
     const item = await vscode.window.showQuickPick(items, {
-      placeHolder: t('Choose a text component to open in a new tab'), matchOnDescription: true, matchOnDetail: true,
+      placeHolder: t('text.chooseATextComponentTo'), matchOnDescription: true, matchOnDetail: true,
     });
     if (!item?.doc || !item.found) return;
     // The file may have changed while the list was open.
@@ -302,10 +337,12 @@ class TextFeature implements vscode.Disposable {
       for (const editor of vscode.window.visibleTextEditors) {
         const doc = editor.document;
         if (!supported(doc)) continue;
-        const found = this.find(doc);
-        if (found.length && vscode.workspace.getConfiguration('mcsTexter').get('textEditor.openIn', 'window') === 'window') this.maximizer.warm();
+        const { found, loose } = this.search(doc);
+        if ((found.length || loose.length) && vscode.workspace.getConfiguration('mcsTexter').get('textEditor.openIn', 'window') === 'window') this.maximizer.warm();
         editor.setDecorations(this.underline, found
           .filter(f => f.runs && f.end > f.start)
+          .flatMap(f => lineRanges(doc, f)));
+        editor.setDecorations(this.question, this.questions(doc)
           .flatMap(f => lineRanges(doc, f)));
       }
     }, 100);
@@ -318,7 +355,7 @@ async function openDocuments(): Promise<vscode.TextDocument[]> {
     ...vscode.window.visibleTextEditors.map(e => e.document.uri),
     ...vscode.window.tabGroups.all.flatMap(g => g.tabs).flatMap(t => (t.input instanceof vscode.TabInputText ? [t.input.uri] : [])),
   ];
-  const unique = [...new Map(uris.map(u => [u.toString(), u])).values()].filter(u => /\.(mcfunction|json|mcmeta)$/.test(u.path));
+  const unique = [...new Map(uris.map(u => [u.toString(), u])).values()].filter(u => /\.(mcfunction|mcs|json|mcmeta)$/.test(u.path));
   const documents = await Promise.all(unique.map(async u => {
     try { return await vscode.workspace.openTextDocument(u); } catch { return undefined; }
   }));
@@ -347,3 +384,13 @@ function lineRanges(doc: vscode.TextDocument, found: Found): vscode.Range[] {
   }
   return ranges;
 }
+
+/**
+ * Tabs of the editor do not come back after a restart. VS Code keeps a webview tab only while something
+ * can bring it back; without that, the window the tab was in would come back empty. So it is brought back
+ * and closed at once, and its window goes with it.
+ */
+function closeRestoredTabs(): vscode.Disposable {
+  return vscode.window.registerWebviewPanelSerializer(VIEW_TYPE, { deserializeWebviewPanel: async panel => panel.dispose() });
+}
+

@@ -1,0 +1,15 @@
+/* Tabs at the left, and the attributes of dimension types and biomes. */
+.tabs-side { display: flex; flex-direction: column; gap: 6px; overflow: auto; }
+.tabs-side button { display: flex; align-items: center; gap: 9px; flex: none; min-height: 42px; padding: 6px 12px; border-radius: 8px; text-align: left; font-size: 1.05em; }
+.tabs-side button:hover { background: var(--hover); }
+.tabs-side button[aria-selected='true'] { color: var(--link); background: color-mix(in srgb, var(--link) 20%, transparent); }
+.tabs-side small { margin-left: auto; color: var(--muted); }
+.tabs-side .has-error:not([aria-selected='true']) { color: var(--error); }
+
+.attributes { flex: 1; min-height: 0; display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 14px; }
+.attribute-list { min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+.attribute-list input.pill { width: 100%; flex: none; }
+.attribute-cards { min-height: 0; overflow: auto; padding: 0 6px 20px 0; }
+.card { border-radius: 8px; }
+
+@media (max-width: 1100px) { .attributes { grid-template: minmax(0, 2fr) minmax(0, 3fr) / 1fr; } }

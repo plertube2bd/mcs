@@ -1,0 +1,14 @@
+{
+    "parent": "example:story/root",
+    "display": {
+        "icon": { "id": "minecraft:oak_log" },
+        "title": "Getting Wood",
+        "description": "Pick up any log"
+    },
+    "criteria": {
+        "log": {
+            "trigger": "minecraft:inventory_changed",
+            "conditions": { "items": [ { "items": "#minecraft:logs" } ] }
+        }
+    }
+}

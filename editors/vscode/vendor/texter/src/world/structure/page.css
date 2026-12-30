@@ -1,0 +1,86 @@
+/* StructurER and TemplatER: the values of a structure, of a set, of a pool or of processors at the left, and what comes of them at the right. */
+@import '../feature/page.css';
+
+.stack { display: grid; gap: 6px; min-width: 0; }
+.stack > .textER, .stack > button.textER { justify-self: end; }
+.stack .combo, .stack select, .stack > input { width: 100%; }
+.with-tool { display: flex; align-items: center; gap: 6px; }
+.with-tool > .combo, .with-tool > input { flex: 1; min-width: 0; }
+.unit { color: var(--muted); margin-left: -4px; }
+.structure .slider-head .number:not(:hover, :focus, .invalid) { padding-right: 0; }
+.structure .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.structure .chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 4px 2px 9px; border: 1px solid var(--border); border-radius: 13px; }
+.set-entry, .mob { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.set-entry .textER { flex: none; }
+.mob .combo { flex: 1; }
+.mob .group-field { flex: none; width: 66px; }
+.alias-group { display: flex; flex-direction: column; gap: 8px; }
+
+/* The entries of a pool, of which the one that is chosen has its values below it. */
+.element-name { position: relative; width: 100%; display: grid; gap: 1px; padding-left: 19px; text-align: left; min-height: 34px; align-content: center; }
+.element-name .icon-svg { position: absolute; left: 0; top: calc(50% - 6px); width: 12px; height: 12px; color: var(--muted); transition: transform 0.12s; }
+.element-name[aria-expanded='true'] .icon-svg { transform: rotate(90deg); }
+.element-name strong { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.element-name small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.element-name:hover strong { color: var(--link); }
+.entry.chosen { background: rgb(128 128 128 / 0.09); box-shadow: inset 2px 0 var(--link); margin-left: -10px; padding-left: 10px; }
+.structure .feature-card > h2 { display: flex; align-items: center; }
+.compact-mode { display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0; margin: -6px 0; }
+.compact-mode[aria-pressed='true'] { background: var(--btn2); color: var(--fg); }
+.compact .entries { gap: 0; }
+.compact .entry { padding-top: 0; padding-bottom: 0; border-bottom: 0; border-radius: 4px; }
+.compact .entry:not(.chosen):hover { background: var(--hover); }
+.compact .entry > .weight-bar { display: none; }
+.compact .element-name { display: flex; align-items: baseline; gap: 10px; padding: 5px 0 5px 19px; min-height: 28px; }
+.compact .element-name strong { flex: none; max-width: 100%; }
+.compact .entry-head .weight { height: 26px; }
+.compact .entry-head .weight:not(:hover, :focus, .invalid) { border-color: transparent; background: none; }
+.compact .share-bar { margin: 8px 0; }
+.linked-pool { display: flex; align-items: center; gap: 9px; min-height: 32px; }
+.linked-pool .grow { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.linked-pool small { color: var(--muted); }
+.element-values { display: flex; flex-direction: column; gap: 12px; padding: 10px 0 12px; }
+
+.structure .noise-view h2 { justify-content: space-between; }
+.structure .noise-view h2 small { font-weight: 400; font-size: 0.85em; color: var(--muted); }
+.box-toggle { position: absolute; left: 12px; top: 10px; padding: 3px 9px; border-radius: 4px; color: #c8d2d8; background: rgb(20 24 28 / 0.6); font-size: 0.95em; }
+.box-toggle:hover { color: #fff; }
+.box-toggle[aria-pressed='false'] { opacity: 0.7; }
+.noise-canvas.plan { border-radius: 3px; }
+.map-tip { position: absolute; display: grid; gap: 2px; max-width: 240px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 4px; background: var(--vscode-editorHoverWidget-background, #202020); pointer-events: none; }
+.map-tip small { color: var(--muted); }
+.map-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.map-legend[hidden], .structure .noise-modes[hidden], .map-tip[hidden] { display: none; }
+.map-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.facts.big { gap: 10px 34px; }
+.facts.big > div { display: grid; gap: 2px; align-content: start; }
+.facts.big strong { font-size: 1.35em; }
+.facts.big .note { font-size: 0.95em; }
+.structure .noise-view > .hint { margin: 0; }
+.structure .noise-view > .hint:empty { display: none; }
+.depth-field input[type='range'] { width: 130px !important; }
+.depth-number { min-width: 44px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sample-field { display: flex; flex: 1; align-items: center; gap: 6px; min-width: 240px; }
+.sample-field .combo { flex: 1; }
+.noise-tools .sample-field input { width: 100%; }
+
+.joint-tree { height: 100%; overflow: auto; padding: 2px 4px 8px 0; }
+.tree-inner { margin-left: 11px; padding-left: 10px; border-left: 1px solid var(--border); }
+.tree-row { display: flex; align-items: center; gap: 6px; min-height: 27px; }
+.tree-row .fold { flex: none; width: 20px; }
+.tree-row .fold .icon-svg { width: 11px; height: 11px; transform: rotate(90deg); transition: transform 0.12s; }
+.tree-row .fold.shut .icon-svg { transform: none; }
+.tree-name { display: inline-flex; align-items: center; gap: 8px; min-width: 0; padding: 2px 8px; border-radius: 4px; white-space: nowrap; }
+.tree-name:hover { background: var(--hover); }
+.tree-name.chosen { background: color-mix(in srgb, var(--link) 25%, transparent); }
+.tree-name small, .tree-pool { color: var(--muted); }
+.tree-pool { margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.joint { padding: 9px 12px; margin-bottom: 8px; border: 1px solid var(--border); border-radius: 6px; }
+.joint-head { display: flex; align-items: center; gap: 8px; }
+.joint .capsule { padding: 1px 9px; border-radius: 10px; background: rgb(128 128 128 / 0.18); color: var(--muted); }
+.joint dl { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 4px 10px; margin: 8px 0 0; }
+.joint dt { color: var(--muted); }
+.joint dd { display: flex; align-items: center; gap: 8px; margin: 0; }
+.joint dd .textER { margin-left: auto; }
+.stat.change { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 70px; }
+.stat.change > span:nth-child(2) { text-align: left; }

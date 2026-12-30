@@ -88,7 +88,7 @@ public static void Main()
 
 ## 개발
 
-`python3 tests/run.py`는 시뮬레이터에서 테스트를 실행하고, `--real`을 붙이면 실제 서버에서도 확인합니다. `python3 editors/vscode/install.py`는 VS Code 확장(문법 강조, 입력 중 오류 표시)을 설치합니다.
+`python3 tests/run.py`는 시뮬레이터에서 테스트를 실행하고, `--real`을 붙이면 실제 서버에서도 확인합니다. `python3 editors/vscode/install.py`는 VS Code 확장(자동 완성, API 찾기, 테스트, asm 변환, 입력 중 오류 표시)을 설치합니다.
 
 **추천하는 도구:**
 

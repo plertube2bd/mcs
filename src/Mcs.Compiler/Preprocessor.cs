@@ -14,7 +14,7 @@ namespace Mcs.Compiler;
 ///   top-level asm ...                 -> static void __topasm_N() => __asm(...);  (run on load)
 ///   top-level methods and fields      -> wrapped in a static partial class __Global
 /// </summary>
-public static class Preprocessor
+public sealed class Preprocessor
 {
     public const string GlobalClass = "__Global";
     /// Comments left after the operator token of `#/` (C# division) and `~/` (Minecraft division).
@@ -25,23 +25,45 @@ public static class Preprocessor
     public const string MountFieldPrefix = "__mount_";
     public const string TopAsmPrefix = "__topasm_";
 
+    /// In the editor the code is unfinished most of the time: a string ends at the end of its line at the latest, and an asm block without
+    /// its closing brace is no error.
+    readonly bool editing;
+    readonly List<AsmSource> asms = [];
+    Preprocessor(bool editing) => this.editing = editing;
+
     /// file: the number of the file in the compilation. All files share one global class, so the names of top-level asm and mounts need it.
-    public static string Process(string src, int file = 0)
+    public static string Process(string src, int file = 0) => new Preprocessor(false).Run(src, file).Text;
+
+    /// The same for the language server: unfinished code is fine, and positions can be converted in both directions.
+    public static MappedSource Map(string src, int file = 0) => new Preprocessor(true).Run(src, file);
+
+    MappedSource Run(string src, int file)
     {
-        src = src.Replace("\r\n", "\n");
-        src = RewriteAsm(src);
-        src = RewriteDivisionOps(src);
-        src = RewriteTokens(src, file);
-        src = WrapTopLevel(src);
-        return src;
+        var steps = new List<MappedText>();
+        string Step(MappedText t) { steps.Add(t); return t.ToString(); }
+        string s = Step(UnixLines(src));
+        s = Step(RewriteAsm(s));
+        s = Step(RewriteDivisionOps(s));
+        s = Step(RewriteTokens(s, file));
+        // string.join -> string.Join (lowercase alias; also applies inside interpolation holes). The length stays the same.
+        s = System.Text.RegularExpressions.Regex.Replace(s, @"\bstring(\s*\.\s*)join\b", "string${1}Join");
+        return new MappedSource(Step(WrapTopLevel(s)), steps, asms);
+    }
+
+    static MappedText UnixLines(string s)
+    {
+        var to = new MappedText();
+        int at = 0;
+        for (int e; (e = s.IndexOf("\r\n", at, StringComparison.Ordinal)) >= 0; at = e + 1) to.Append(s, at, e - at);
+        return to.Append(s, at, s.Length - at);
     }
 
     // ---------------------------------------------------------------- asm
     static bool IsIdent(char c) => char.IsLetterOrDigit(c) || c == '_';
 
-    static string RewriteAsm(string s)
+    MappedText RewriteAsm(string s)
     {
-        var sb = new StringBuilder();
+        var sb = new MappedText();
         int i = 0;
         while (i < s.Length)
         {
@@ -62,16 +84,18 @@ public static class Preprocessor
                     int end = MatchAsmBrace(s, j);
                     string body = s.Substring(j + 1, end - j - 1);
                     var cmds = body.Split('\n').Select(l => WithoutComment(l).Trim()).Where(l => l.Length > 0).ToList();
-                    string consumed = s.Substring(i, end + 1 - i);
+                    string consumed = s.Substring(i, Math.Min(end + 1, s.Length) - i);
+                    asms.Add(new(i, i + consumed.Length, sb.Length, j + 1, body, true));
                     sb.Append("__asm(").Append(Quote(string.Join("\n", cmds))).Append(");");
                     sb.Append('\n', consumed.Count(ch => ch == '\n'));
-                    i = end + 1;
+                    i = Math.Min(end + 1, s.Length);
                     continue;
                 }
                 else if (j + 1 < s.Length && s[j] == '$' && (s[j + 1] == '"' || s[j + 1] == '@'))
                 {
                     // asm $"... {expr} ..."  ->  __asmf($"...")  (runtime values go through a macro)
                     int e = SkipLiteral(s, j);
+                    asms.Add(new(i, e, sb.Length, j, s[j..e], false, true));
                     sb.Append("__asmf(").Append(s, j, e - j).Append(')');
                     int k2 = e;
                     while (k2 < s.Length && (s[k2] == ' ' || s[k2] == '\t')) k2++;
@@ -94,16 +118,17 @@ public static class Preprocessor
                         else if (ch == ';' && depth == 0) break;
                     }
                     string cmd = s.Substring(j, e - j).TrimEnd();
+                    asms.Add(new(i, j + cmd.Length, sb.Length, j, cmd, false));
                     sb.Append("__asm(").Append(Quote(cmd)).Append(')');
                     if (e >= s.Length || s[e] is '\n' or '/') sb.Append(';');
                     i = e;
                     continue;
                 }
             }
-            sb.Append(c);
+            sb.Append(s, i, 1);
             i++;
         }
-        return sb.ToString();
+        return sb;
     }
 
     static string Quote(string raw) => "\"" + raw.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\n", "\\n") + "\"";
@@ -125,7 +150,7 @@ public static class Preprocessor
     }
 
     /// A line of an asm block without its // comment.
-    static string WithoutComment(string line)
+    internal static string WithoutComment(string line)
     {
         for (int k = 0; k < line.Length; k++)
         {
@@ -136,7 +161,7 @@ public static class Preprocessor
     }
 
     /// Finds the closing brace of an asm block. Braces inside comments and command JSON/NBT strings are ignored.
-    static int MatchAsmBrace(string s, int open)
+    int MatchAsmBrace(string s, int open)
     {
         int depth = 0;
         for (int k = open; k < s.Length; k++)
@@ -147,18 +172,24 @@ public static class Preprocessor
             if (c == '{') depth++;
             else if (c == '}' && --depth == 0) return k;
         }
-        throw new CompileException("asm block has no closing '}'.");
+        if (!editing) throw new CompileException("asm block has no closing '}'.");
+        for (int k = open + 1; k < s.Length; k++) if (s[k] == '}' && s[k - 1] == '\n') return k;   // probably the end of the method
+        return s.Length;
     }
 
     /// Skips a C# string/char literal (including interpolated strings with nested holes) and returns the index after it.
-    static int SkipLiteral(string s, int i)
+    int SkipLiteral(string s, int i)
     {
         bool verbatim = false, interp = false;
         while (s[i] == '@' || s[i] == '$') { if (s[i] == '@') verbatim = true; else interp = true; i++; }
-        char q = s[i]; i++;
+        if (i >= s.Length) return s.Length;
+        char q = s[i];
+        bool lines = verbatim || !editing || At(s, i + 1) == q && At(s, i + 2) == q;      // can it have more than one line?
+        i++;
         while (i < s.Length)
         {
             char c = s[i];
+            if (c == '\n' && !lines) return i;
             if (!verbatim && c == '\\') { i += 2; continue; }
             if (c == q)
             {
@@ -175,12 +206,13 @@ public static class Preprocessor
         return i;
     }
 
-    static int SkipHole(string s, int i)
+    int SkipHole(string s, int i)
     {
         int depth = 1;
         while (i < s.Length)
         {
             char c = s[i];
+            if (c == '\n' && editing) return i;
             if (c == '"' || c == '\'' || (c == '@' || c == '$') && i + 1 < s.Length && (s[i + 1] == '"' || s[i + 1] == '@' || s[i + 1] == '$'))
             { i = SkipLiteral(s, i); continue; }
             if (c == '{') depth++;
@@ -194,21 +226,22 @@ public static class Preprocessor
     /// `a #/ b`  ->  `a / /*mcs:c*/ b`,  `a ~/ b`  ->  `a / /*mcs:f*/ b`  (also `#/=` and `~/=`). The marker is a comment right
     /// after the operator, so precedence and line numbers stay as they are. Comments, strings and chars are left alone;
     /// the holes of interpolated strings are rewritten.
-    static string RewriteDivisionOps(string s)
+    MappedText RewriteDivisionOps(string s)
     {
-        var sb = new StringBuilder();
+        var sb = new MappedText();
         ScanDivision(s, 0, sb, false);
-        return sb.ToString();
+        return sb;
     }
 
     static char At(string s, int i) => i >= 0 && i < s.Length ? s[i] : '\0';
 
-    static int ScanDivision(string s, int i, StringBuilder sb, bool hole)
+    int ScanDivision(string s, int i, MappedText sb, bool hole)
     {
         int depth = 0;
         while (i < s.Length)
         {
             char c = s[i];
+            if (hole && editing && c == '\n') return i;
             if (c == '/' && At(s, i + 1) == '/') { int e = s.IndexOf('\n', i); e = e < 0 ? s.Length : e; sb.Append(s, i, e - i); i = e; continue; }
             if (c == '/' && At(s, i + 1) == '*') { int e = s.IndexOf("*/", i + 2); e = e < 0 ? s.Length : e + 2; sb.Append(s, i, e - i); i = e; continue; }
             if (c == '"' || c == '\'' || (c == '@' || c == '$') && At(s, i + 1) is '"' or '@' or '$') { i = CopyLiteral(s, i, sb); continue; }
@@ -225,27 +258,30 @@ public static class Preprocessor
                 sb.Append(' ').Append(c == '#' ? CSharpDivMarker : FloorDivMarker);
                 continue;
             }
-            sb.Append(c);
+            sb.Append(s, i, 1);
             i++;
         }
         return i;
     }
 
-    static int CopyLiteral(string s, int i, StringBuilder sb)
+    int CopyLiteral(string s, int i, MappedText sb)
     {
         bool verbatim = false, interp = false;
-        while (s[i] == '@' || s[i] == '$') { if (s[i] == '@') verbatim = true; else interp = true; sb.Append(s[i]); i++; }
+        while (s[i] == '@' || s[i] == '$') { if (s[i] == '@') verbatim = true; else interp = true; sb.Append(s, i, 1); i++; }
+        if (i >= s.Length) return i;
         char q = s[i];
-        sb.Append(q);
+        bool lines = verbatim || !editing || At(s, i + 1) == q && At(s, i + 2) == q;
+        sb.Append(s, i, 1);
         i++;
         while (i < s.Length)
         {
             char c = s[i];
+            if (c == '\n' && !lines) return i;
             if (!verbatim && c == '\\') { int n = Math.Min(2, s.Length - i); sb.Append(s, i, n); i += n; continue; }
             if (c == q)
             {
                 if (verbatim && At(s, i + 1) == q) { sb.Append(q).Append(q); i += 2; continue; }
-                sb.Append(c);
+                sb.Append(s, i, 1);
                 return i + 1;
             }
             if (interp && c == '{')
@@ -253,21 +289,22 @@ public static class Preprocessor
                 if (At(s, i + 1) == '{') { sb.Append("{{"); i += 2; continue; }
                 sb.Append('{');
                 i = ScanDivision(s, i + 1, sb, true);
-                if (i < s.Length) { sb.Append('}'); i++; }
+                if (i < s.Length && s[i] == '}') { sb.Append(s, i, 1); i++; }
                 continue;
             }
-            sb.Append(c);
+            sb.Append(s, i, 1);
             i++;
         }
         return i;
     }
 
     // ---------------------------------------------------------------- token rewrites
-    static string RewriteTokens(string s, int file)
+    static MappedText RewriteTokens(string s, int file)
     {
         int topLevel = 0;
         var toks = SyntaxFactory.ParseTokens(s).Where(t => !t.IsKind(SyntaxKind.EndOfFileToken)).ToList();
         var edits = new List<(int start, int len, string text)>();
+        var spawns = new Dictionary<int, (string type, SyntaxToken kind, SyntaxToken name)>();      // edits that copy two names
         int depth = 0;
         for (int k = 0; k < toks.Count; k++)
         {
@@ -317,15 +354,24 @@ public static class Preprocessor
                 edits.Add((start, end - start, type == "Block"
                     ? $"{kind} {name} = new {kind}();"
                     : $"{type} {name} = new {type}({type}Type.{kind});"));
+                if (type != "Block") spawns[start] = (type, toks[k + 3], toks[k + 4]);
                 k += 5;
                 continue;
             }
 
         }
-        var sb = new StringBuilder(s);
-        foreach (var e in edits.OrderByDescending(e => e.start)) sb.Remove(e.start, e.len).Insert(e.start, e.text);
-        // string.join -> string.Join (lowercase alias; also applies inside interpolation holes)
-        return System.Text.RegularExpressions.Regex.Replace(sb.ToString(), @"\bstring(\s*\.\s*)join\b", "string${1}Join");
+        var sb = new MappedText();
+        int at = 0;
+        foreach (var x in edits.OrderBy(x => x.start))
+        {
+            sb.Append(s, at, x.start - at);
+            if (spawns.TryGetValue(x.start, out var n))
+                sb.Append(n.type).Append(' ').Append(s, n.name.SpanStart, n.name.Span.Length).Append($" = new {n.type}({n.type}Type.").Append(s, n.kind.SpanStart, n.kind.Span.Length).Append(");");
+            else sb.Append(x.text);
+            at = x.start + x.len;
+        }
+        sb.Append(s, at, s.Length - at);
+        return sb;
     }
 
     // ---------------------------------------------------------------- top-level wrapping
@@ -345,10 +391,10 @@ public static class Preprocessor
         return end;
     }
 
-    static string WrapTopLevel(string s)
+    static MappedText WrapTopLevel(string s)
     {
         var toks = SyntaxFactory.ParseTokens(s).Where(t => !t.IsKind(SyntaxKind.EndOfFileToken)).ToList();
-        if (toks.Any(t => t.IsKind(SyntaxKind.NamespaceKeyword))) return s; // explicit namespaces: leave as-is
+        if (toks.Any(t => t.IsKind(SyntaxKind.NamespaceKeyword))) return new MappedText().Append(s, 0, s.Length);   // explicit namespaces: leave as-is
 
         // Insert the wrapper header after the leading using directives
         int insertAt = 0, k = 0;
@@ -365,11 +411,14 @@ public static class Preprocessor
             }
             else break;
         }
+        var o = new MappedText();
+        string head = $"public static partial class {GlobalClass} {{";
         if (insertAt == 0 && AfterDefines(toks) is var p and > 0)   // #define must stay before the first token
-            return s[..p] + $"public static partial class {GlobalClass} {{\n#line {s[..p].Count(c => c == '\n') + 1}\n" + s[p..] + "\n}\n";
-        if (insertAt == 0)   // no usings: the header gets its own line, and #line keeps user line/column numbers exact
-            return $"public static partial class {GlobalClass} {{\n#line 1\n" + s + "\n}\n";
-        return s[..insertAt] + $" public static partial class {GlobalClass} {{" + s[insertAt..] + "\n}\n";
+            o.Append(s, 0, p).Append($"{head}\n#line {s[..p].Count(c => c == '\n') + 1}\n").Append(s, p, s.Length - p);
+        else if (insertAt == 0)   // no usings: the header gets its own line, and #line keeps user line/column numbers exact
+            o.Append($"{head}\n#line 1\n").Append(s, 0, s.Length);
+        else o.Append(s, 0, insertAt).Append(" " + head).Append(s, insertAt, s.Length - insertAt);
+        return o.Append("\n}\n");
     }
 }
 

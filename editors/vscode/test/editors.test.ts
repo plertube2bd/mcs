@@ -3,9 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { buildView, escapeAt, realOffset } from '../src/mcsViewCore.ts';
-import { detect } from '../vendor/texter/src/text/detect.ts';
+import { detectAll as detect } from '../vendor/texter/src/text/detect.ts';
 import { Schema } from '../vendor/texter/src/text/schema.ts';
-import { locateFunction, writeComponents } from '../vendor/componenter/src/core/locate.ts';
+import { locateFunction, writeComponents } from '../vendor/texter/src/item/core/locate.ts';
 
 const source = `use ItemLib;
 use TuiLib;

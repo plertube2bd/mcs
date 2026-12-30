@@ -16,6 +16,7 @@ Kinds of tests
   tests/errors/<name>.mcs   must fail to compile; every `// @error <text>` line must appear in the errors.
   examples/*.mcs            must compile.
   docs/(ko/)tutorial/examples/<name>.mcs   tutorial programs: like tests/cases (the tutorial shows <name>.out).
+  tests/lsp.py              the language server (`mcs lsp`), asked like an editor does; tests/asm_convert.py: its asm converter.
   docs/api.md               must equal `mcs --api-docs` (-u regenerates it).
 
 Directives (comment lines anywhere in a case):
@@ -37,12 +38,15 @@ import struct
 import subprocess
 import sys
 import tempfile
+import traceback
 import zlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import mcsim  # noqa: E402
 import mcreal  # noqa: E402
+import asm_convert  # noqa: E402
+import lsp  # noqa: E402
 import gen_grammar  # noqa: E402
 
 DLL = os.path.join(ROOT, 'src', 'Mcs.Compiler', 'bin', 'Release', 'net8.0', 'mcs.dll')
@@ -143,6 +147,16 @@ CLI_ERRORS = [
     ('run hello.mcs --ticks x', 'needs a whole number'),
     ('run hello.mcs --do x', 'write a tick and an action'),
 ]
+
+
+def run_lsp(tmp):
+    d = os.path.join(tmp, 'lsp')
+    os.makedirs(d)
+    try:
+        lsp.run(['dotnet', DLL], ENV, d)
+        asm_convert.run(['dotnet', DLL], ENV, d)
+    except Exception:
+        return traceback.format_exc()
 
 
 def run_cli(tmp):
@@ -261,6 +275,15 @@ use TimeLib;
     mcs('test other/none.mcs', 1, 'there are no [Test] methods')
     mcs('test other/bad.mcs', 1, 'ok   Fine', 'bad.mcs(6): Assert.Equal(2f, a) — expected 2, got 1.5', 'Assert.Equal("xz", s, "text") — expected xz, got xy',
         'bad.mcs(7): Assert.False(a > 1)', 'Assert.NotEqual(1, 1) — both are 1 [tick 3]', '[t0] hello', 'no Assert ran', 'still waiting after', '1 passed, 3 failed')
+    r = subprocess.run(['dotnet', DLL, 'test', 'other/bad.mcs', '--json', '--only', 'Wrong,Fine'], env=ENV, capture_output=True, text=True, encoding='utf-8', cwd=d)
+    try:
+        fine, wrong = map(json.loads, r.stdout.splitlines())
+        first = wrong['runs'][0]['problems'][0]
+        if r.returncode != 1 or not fine['ok'] or wrong['ok'] or (first['line'], first['want'], first['got']) != (6, '2', '1.5') or 'hello' not in str(wrong['runs'][0]['output']):
+            raise ValueError
+    except (ValueError, KeyError, IndexError):
+        bad.append(f'mcs test --json: exit {r.returncode}\n{r.stdout[:1500]}{r.stderr[:500]}')
+    mcs('test --only capped', 1, 'no test is called capped')
     mcs('build --check', 0)
     mcs('build -o out', 0)
     built = [os.path.join(folder, n) for folder, _, names in os.walk(os.path.join(d, 'out')) for n in names]
@@ -536,6 +559,8 @@ def main():
         jobs += [(p, 'error', pool.submit(run_error, p, tmp)) for p in errors]
         if not args or pick('cli'):
             jobs.append((os.path.join(ROOT, 'tests', 'command line errors'), 'cli', pool.submit(run_cli, tmp)))
+        if not args or pick('lsp'):
+            jobs.append((os.path.join(ROOT, 'tests', 'language server'), 'lsp', pool.submit(run_lsp, tmp)))
         jobs += [(p, 'example', pool.submit(lambda p=p: None if compile_mcs(p, os.path.join(tmp, 'ex_' + os.path.basename(p)))[0] else 'does not compile', p)) for p in examples]
         for path, kind, fut in jobs:
             rel = os.path.relpath(path, ROOT)
@@ -562,7 +587,7 @@ def main():
             else:
                 print(f'{GREEN}ok{RESET}   {rel}')
 
-        total = len(cases) + len(errors) + len(examples) + (2 if not args or pick('api.md') else 0) + (1 if not args or pick('cli') else 0)
+        total = len(cases) + len(errors) + len(examples) + (2 if not args or pick('api.md') else 0) + (1 if not args or pick('cli') else 0) + (1 if not args or pick('lsp') else 0)
         print(f'\n{total - len(failed)}/{total} passed' + (f' — {RED}{len(failed)} failed{RESET}' if failed else ''))
 
         if '--real' in sys.argv:

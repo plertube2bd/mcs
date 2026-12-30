@@ -1,4 +1,4 @@
-/* Datapack ComputER — same look as Datapack TextER */
+/* Datapack ComputER — same look as Datapack EditER */
 * { box-sizing: border-box; }
 html, body, #app { height: 100%; }
 body {
@@ -49,6 +49,8 @@ header .tool { align-self: center; }
 .cmdbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 10px 16px 0; }
 .cmdbar code { font-family: var(--vscode-editor-font-family); font-size: var(--vscode-editor-font-size); background: var(--vscode-textCodeBlock-background); padding: 2px 8px; border-radius: 3px; overflow-wrap: anywhere; }
 .provslot { color: var(--vscode-descriptionForeground); font-style: italic; }
+#cmdkind { height: 24px; padding: 0 4px; font: inherit; font-family: var(--vscode-editor-font-family); border-radius: 2px; color: var(--vscode-dropdown-foreground); background: var(--vscode-dropdown-background); border: 1px solid var(--vscode-dropdown-border, transparent); }
+#cmdkind:disabled { opacity: .5; }
 .scalebox { display: flex; align-items: center; gap: 6px; color: var(--vscode-descriptionForeground); }
 .scalebox input { width: 90px; height: 24px; padding: 2px 6px; font: inherit; font-family: var(--vscode-editor-font-family); color: var(--vscode-input-foreground); background: var(--vscode-input-background); border: 1px solid var(--vscode-input-border, var(--vscode-panel-border, transparent)); border-radius: 2px; }
 .cmdnote { color: var(--vscode-editorWarning-foreground, #cca700); }
@@ -116,7 +118,7 @@ footer { flex: none; padding: 0 16px 14px; }
 .copy:hover { background: var(--vscode-toolbar-hoverBackground); }
 output {
   display: block;
-  height: 180px;
+  height: calc(1lh + 16px);
   overflow: auto;
   padding: 0 10px;
   border: 0 solid transparent;
@@ -147,7 +149,7 @@ dialog label b { color: var(--vscode-errorForeground); font-weight: 400; }
 
 /* ── dialogs ── */
 dialog { width: min(520px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 16px 18px; border-radius: 5px; color: var(--vscode-foreground); background: var(--vscode-editorWidget-background); border: 1px solid var(--vscode-widget-border, var(--vscode-contrastBorder, transparent)); }
-dialog.wide { width: min(680px, calc(100vw - 32px)); }
+dialog.wide, dialog:has(.columns) { width: min(680px, calc(100vw - 32px)); }
 dialog::backdrop { background: rgba(0, 0, 0, .45); }
 dialog form { display: flex; flex-direction: column; gap: 10px; }
 dialog h2 { margin: 0; font-size: 1.15em; font-weight: 600; }
@@ -164,6 +166,7 @@ dialog .buttons button { height: 28px; padding: 0 14px; border: 1px solid var(--
 dialog .primary { color: var(--vscode-button-foreground); background: var(--vscode-button-background); }
 dialog .primary:hover { background: var(--vscode-button-hoverBackground); }
 dialog .secondary { color: var(--vscode-button-secondaryForeground); background: var(--vscode-button-secondaryBackground); }
+dialog .predicater { align-self: flex-start; justify-self: start; height: 26px; padding: 0 10px; border: 1px solid var(--vscode-button-border, transparent); border-radius: 2px; }
 dialog .secondary:hover { background: var(--vscode-button-secondaryHoverBackground); }
 dialog .remove { margin-right: auto; }
 .modes { display: flex; gap: 4px; }
@@ -174,3 +177,13 @@ dialog .remove { margin-right: auto; }
 
 /* Like the text component editor: what is written stays, read-only, until the command is back. */
 .lost main .page { opacity: .5; }
+.banner {
+  margin: 10px 16px 0; padding: 8px 10px; border-radius: 2px;
+  background: var(--vscode-inputValidation-warningBackground); border: 1px solid var(--vscode-inputValidation-warningBorder);
+  color: var(--vscode-inputValidation-warningForeground, inherit);
+}
+.banner[hidden] { display: none; }
+
+/* As in the text component editor: Minecraft refuses it, and the whole provider or function with it. */
+.atom.invalid { border-color: #8b0000; background: #8b0000; color: #fff; box-shadow: 0 0 0 1px #ff4d4d; }
+.atom.invalid.chosen { background: var(--vscode-editor-selectionBackground, rgba(38, 79, 120, .9)); }

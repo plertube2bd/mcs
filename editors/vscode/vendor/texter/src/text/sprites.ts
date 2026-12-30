@@ -3,39 +3,77 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { Jar } from './jar.ts';
+import { outside, packAtlases, type PackAtlas, type SpriteFile } from './packSprites.ts';
+import { ResourcePacks } from './resourcePacks.ts';
 import type { SpriteImage, SpriteList } from './protocol.ts';
 import { supports } from './versions.ts';
 
-/** definitions/sprites/<version>.json: for each atlas, [texture folder or null, start of the name, names]. */
-type SpriteFile = Record<string, [string | null, string, string[]][]>;
+/** Milliseconds to wait for the resource packs. */
+const PATIENCE = 700;
 
-/** The sprites of the game. Their names come with the extension, the pictures from the installed game. */
+/**
+ * The sprites of the game and of the resource packs that are open. The names of the game's come with the
+ * extension (definitions/sprites/<version>.json), the pictures from the installed game.
+ */
 export class Sprites {
   private readonly lists = new Map<string, SpriteFile | undefined>();
   private jar?: { path: string; opened: Promise<Jar | undefined> };
+
+  private readonly packs = new ResourcePacks();
+  private readonly changed = new vscode.EventEmitter<void>();
+  readonly onDidChange = this.changed.event;
+  private readonly watching = this.packs.onDidChange(() => this.changed.fire());
+  private merged?: { version: string; revision: number; atlases: Promise<Map<string, PackAtlas>>; outside: Promise<Record<string, number>> };
 
   constructor(private readonly extensionUri: vscode.Uri) {}
 
   async list(version: string): Promise<SpriteList> {
     const file = this.load(version);
+    const revision = this.packs.revision;
+    const reading = this.fromPacks(version);
+    // The game's own do not wait for a long search of the folders; the packs follow when they are read.
+    const packs = await Promise.race([reading, new Promise<undefined>(done => setTimeout(done, PATIENCE))]) ?? new Map<string, PackAtlas>();
+    const ready = packs === await Promise.race([reading, undefined]);
+    if (!ready) void reading.then(() => { if (this.packs.revision === revision) this.changed.fire(); });
     return {
       version,
-      atlases: Object.entries(file ?? {}).sort(([a], [b]) => rank(a) - rank(b)).map(([atlas, groups]) => ({
-        atlas: 'minecraft:' + atlas,
-        sprites: groups.flatMap(([, start, names]) => names.map(n => 'minecraft:' + start + n)),
-      })),
+      revision: revision * 2 + Number(ready),
+      outside: ready ? await this.merged!.outside : {},
+      atlases: Object.entries(file ?? {}).sort(([a], [b]) => rank(a) - rank(b)).map(([atlas, groups]) => {
+        const pack = packs.get(atlas);
+        const own = groups.flatMap(([, start, names]) => names.map(n => 'minecraft:' + start + n)).filter(s => !pack?.removed(s));
+        return { atlas: 'minecraft:' + atlas, sprites: [...new Set([...own, ...pack?.sprites.keys() ?? []])] };
+      }),
       images: (await this.open(version)) !== undefined,
-      limit: limit(),
+      limit: spriteLimit(),
     };
+  }
+
+  private fromPacks(version: string): Promise<Map<string, PackAtlas>> {
+    const { revision } = this.packs;
+    if (this.merged?.version !== version || this.merged.revision !== revision) {
+      const files = this.packs.files();
+      const atlases = files.then(({ textures, sources }) => packAtlases(this.load(version) ?? {}, textures, sources));
+      this.merged = { version, revision, atlases, outside: Promise.all([files, atlases]).then(([{ textures }, merged]) => outside(textures, merged)) };
+    }
+    return this.merged.atlases;
   }
 
   /** Pictures by "atlas sprite"; null where there is none. */
   async images(version: string, keys: string[]): Promise<Record<string, SpriteImage | null>> {
     const jar = await this.open(version);
     const textures = this.textures(version);
+    const packs = await this.fromPacks(version);
     const entries = await Promise.all(keys.map(async key => {
       try {
-        const texture = textures.get(key);
+        const [atlas, sprite] = key.split(' ');
+        // A picture of a pack takes the place of the game's.
+        const picture = packs.get(atlas.replace(/^minecraft:/, ''))?.sprites.get(sprite);
+        if (picture && 'file' in picture) {
+          const read = await this.packs.picture(picture.file);
+          return [key, read ? { uri: 'data:image/png;base64,' + Buffer.from(read.png).toString('base64'), animated: read.animated } : null] as const;
+        }
+        const texture = picture?.jar ?? textures.get(key);
         const png = texture && await jar?.read(texture);
         if (!png) return [key, null] as const;
         const meta = await jar!.read(texture + '.mcmeta');
@@ -49,6 +87,9 @@ export class Sprites {
   }
 
   dispose() {
+    this.watching.dispose();
+    this.changed.dispose();
+    this.packs.dispose();
     void this.jar?.opened.then(j => j?.close());
   }
 
@@ -91,7 +132,8 @@ export class Sprites {
   }
 }
 
-function limit(): number {
+/** How many sprites a list shows at once (mcsTexter.spriteLimit); -1 for all. */
+export function spriteLimit(): number {
   const value = vscode.workspace.getConfiguration('mcsTexter').get<unknown>('spriteLimit');
   // settings.json is written by hand, so it may hold anything.
   return typeof value === 'number' && Number.isInteger(value) && (value === -1 || value >= 1) ? value : 800;
@@ -103,7 +145,7 @@ function rank(atlas: string): number {
   return at < 0 ? 3 : at;
 }
 
-function gameFolder(): string {
+export function gameFolder(): string {
   const set = vscode.workspace.getConfiguration('mcsTexter').get<unknown>('minecraftFolder');
   if (typeof set === 'string' && set.trim()) return set.trim();
   switch (process.platform) {

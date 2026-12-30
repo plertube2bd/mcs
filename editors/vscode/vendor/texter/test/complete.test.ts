@@ -56,12 +56,15 @@ test('commands', () => {
   assert.deepEqual(labels(command, '/time set |', dataFor('1.21.4')), ['day', 'midnight', 'night', 'noon']);
   assert.equal(put(command, '/time s|', 'set'), '/time set');
   assert.deepEqual(labels(command, 'gamemode |').slice(0, 2), ['survival', 'creative']);
-  assert.ok(labels(command, 'give @s diamond_sw|').includes('diamond_sword'));
-  assert.ok(labels(command, 'summon pi|').includes('pig'));
+  // IDs of the game are put in as mcsTexter.namespacedIds says, and found either way.
+  assert.ok(labels(command, 'give @s diamond_sw|').includes('minecraft:diamond_sword'));
+  assert.ok(labels(command, 'give @s diamond_sw|', { ...data, namespaced: false }).includes('diamond_sword'));
+  assert.ok(!labels(command, 'give @s diamond_sw|').includes('diamond_sword'));
+  assert.ok(labels(command, 'summon pi|').includes('minecraft:pig'));
   assert.ok(labels(command, 'effect give @s minecraft:spe|').includes('minecraft:speed'));
   assert.deepEqual(labels(command, 'tellraw @|').slice(0, 6), ['@s', '@a', '@e', '@p', '@r', '@n']);
   assert.ok(labels(command, 'execute as @e[ty|').includes('type'));
-  assert.ok(labels(command, 'execute as @e[type=pi|').includes('pig'));
+  assert.ok(labels(command, 'execute as @e[type=pi|').includes('minecraft:pig'));
   assert.ok(labels(command, 'execute as @a at @s run sc|').includes('scoreboard'));
   assert.deepEqual(labels(command, 'scoreboard players set @s dd|'), ['dda.pvp.ability']);
   assert.deepEqual(labels(command, 'scoreboard players set gam|'), ['gambler.drawMax']);
@@ -104,15 +107,18 @@ test('NBT paths', () => {
 });
 
 test('IDs and written-out values', () => {
-  assert.ok(labels({ type: 'ids', list: 'item' }, 'diamond_sw|').includes('diamond_sword'));
-  assert.ok(labels({ type: 'ids', list: 'entity_type' }, 'pi|').includes('pig'));
+  assert.ok(labels({ type: 'ids', list: 'item' }, 'diamond_sw|').includes('minecraft:diamond_sword'));
+  assert.ok(labels({ type: 'ids', list: 'item' }, 'minecraft:diamond_sw|').includes('minecraft:diamond_sword'));
+  assert.ok(labels({ type: 'ids', list: 'item' }, 'minecraft:diamond_sw|', { ...data, namespaced: false }).includes('diamond_sword'));
+  assert.ok(labels({ type: 'ids', list: 'entity_type' }, 'pi|').includes('minecraft:pig'));
   assert.deepEqual(labels({ type: 'ids', list: 'dialog' }, 'dda|'), ['dda:menu']);
   assert.ok(labels({ type: 'ids', list: 'dialog' }, 'server|').includes('minecraft:server_links'));
   assert.deepEqual(labels({ type: 'ids', list: 'storage' }, '|'), ['dda:main']);
   assert.deepEqual(labels({ type: 'ids', list: 'translation' }, 'sto|'), ['block.minecraft.stone']);
   assert.deepEqual(labels({ type: 'ids', list: 'translation' }, 'dda|'), ['dda.hello']);
   assert.deepEqual(labels({ type: 'sprite', atlas: 'items' }, 'app|'), ['minecraft:item/apple']);
-  assert.deepEqual(labels({ type: 'ids', list: 'atlas' }, '|'), ['items', 'minecraft:items']);
+  assert.deepEqual(labels({ type: 'ids', list: 'atlas' }, '|'), ['minecraft:items']);
+  assert.deepEqual(labels({ type: 'ids', list: 'atlas' }, '|', { ...data, namespaced: false }), ['items']);
   const components: Context = { type: 'components' };
   assert.ok(labels(components, '{|').includes('custom_name'));
   assert.ok(labels(components, '{"cus|').includes('custom_name'));
@@ -123,4 +129,14 @@ test('IDs and written-out values', () => {
   assert.ok(labels({ type: 'component' }, '{"text":"a","color":"r|').includes('red'));
   assert.ok(labels({ type: 'component' }, '{"text":"a","cl|').includes('click_event'));
   assert.ok(labels({ type: 'component' }, '{"cl|', dataFor('1.21.4')).includes('clickEvent'));
+});
+
+test('the files of the data packs are among the IDs of commands', () => {
+  const d = { ...data, ids: { ...data.ids, loot_table: ['example:chest'], predicate: ['example:near'], structure: ['example:house/one'], 'worldgen/biome': ['example:glade', ...data.ids['worldgen/biome']], dimension: ['example:sky'] } }, has = (text: string, id: string) => assert.ok(labels({ type: 'command' }, text, d).includes(id), text);
+  has('/loot give @s loot example:|', 'example:chest');
+  has('/execute if predicate example:|', 'example:near');
+  has('/place template example:|', 'example:house/one');
+  has('/locate biome example:|', 'example:glade');
+  has('/execute in example:|', 'example:sky');
+  has('/kill @e[predicate=example:|', 'example:near');
 });

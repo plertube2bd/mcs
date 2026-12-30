@@ -2,7 +2,7 @@ import * as vscode from 'vscode';
 import fs from 'node:fs';
 import path from 'node:path';
 import * as jsonc from 'jsonc-parser';
-import { t } from '../l10n.ts';
+import { t } from '../lang.ts';
 import { Schema } from './schema.ts';
 import { AUTO, LATEST, packVersion } from './versions.ts';
 import * as mcs from '../../../../src/mcsView.ts';
@@ -63,7 +63,7 @@ function load(extensionUri: vscode.Uri, version: string): Schema | undefined {
       if (version === LATEST) throw e;
     }
   }
-  void vscode.window.showWarningMessage(t('The definitions for Minecraft {0} could not be loaded.', version));
+  void vscode.window.showWarningMessage(t('text.theDefinitionsForMinecraftCould', version));
   loaded.set(version, load(extensionUri, LATEST)!); // say it once
   return loaded.get(version);
 }

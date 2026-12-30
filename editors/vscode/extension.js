@@ -1,5 +1,4 @@
 // MC# live diagnostics: runs the compiler with --check on the current buffer and shows its errors.
-// Plain JavaScript on purpose: no npm install, no build step.
 'use strict';
 const vscode = require('vscode');
 const cp = require('child_process');
@@ -13,8 +12,10 @@ const timers = new Map();      // document uri → pending timeout
 const running = new Map();     // run key → child process
 const owned = new Map();       // run key → uris that got diagnostics from that run
 let warnedMissing = false;
+let extensionRoot = __dirname;
 
 function activate(context) {
+    extensionRoot = context.extensionPath;
     collection = vscode.languages.createDiagnosticCollection('mcs');
     output = vscode.window.createOutputChannel('MC#');
     statusItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 0);
@@ -65,21 +66,35 @@ function projectFile(doc) {
     }
 }
 
-/** [command, ...args] that start the compiler. */
-function compilerCommand(doc) {
+/** The compiler inside the extension, in the packages for one platform (install.py --runtime): it brings its own .NET. */
+function bundledCompiler() {
+    const exe = path.join(extensionRoot, 'runtime', 'mcs', process.platform === 'win32' ? 'mcs.exe' : 'mcs');
+    return fs.existsSync(exe) ? exe : undefined;
+}
+
+/** The environment for the compiler. The .NET inside the extension must not need libicu, which a small Linux does not have. */
+function compilerEnv() {
+    const env = { ...process.env, DOTNET_CLI_TELEMETRY_OPTOUT: '1', DOTNET_NOLOGO: '1' };
+    if (bundledCompiler()) env.DOTNET_SYSTEM_GLOBALIZATION_INVARIANT = '1';
+    return env;
+}
+
+/** [command, ...args] that start the compiler for a file (or for the open folders). */
+function compilerCommand(file) {
     const configured = (setting('compiler', '') || '').trim();
     if (configured) return configured.match(/"[^"]*"|\S+/g).map(s => s.replace(/^"|"$/g, ''));
     const dotnetHome = path.join(os.homedir(), '.dotnet', process.platform === 'win32' ? 'dotnet.exe' : 'dotnet');
     const dotnet = fs.existsSync(dotnetHome) ? dotnetHome : 'dotnet';
     // A compiler built inside the workspace (this repository)
     const folders = (vscode.workspace.workspaceFolders || []).map(f => f.uri.fsPath);
-    const start = path.dirname(doc.uri.fsPath);
-    for (let dir = start; ; dir = path.dirname(dir)) { folders.push(dir); if (path.dirname(dir) === dir) break; }
+    if (file) for (let dir = path.dirname(file); ; dir = path.dirname(dir)) { folders.push(dir); if (path.dirname(dir) === dir) break; }
     for (const root of folders)
         for (const cfg of ['Release', 'Debug']) {
             const dll = path.join(root, 'src', 'Mcs.Compiler', 'bin', cfg, 'net8.0', 'mcs.dll');
             if (fs.existsSync(dll)) return [dotnet, dll];
         }
+    const bundled = bundledCompiler();
+    if (bundled) return [bundled];
     const installed = installedCompiler();
     return installed ? [dotnet, installed] : ['mcs'];
 }
@@ -103,7 +118,7 @@ function check(doc) {
     const proj = projectFile(doc);
     const cwd = proj ? path.dirname(proj) : path.dirname(doc.uri.fsPath);
     const key = proj || doc.uri.fsPath;
-    const [cmd, ...pre] = compilerCommand(doc);
+    const [cmd, ...pre] = compilerCommand(doc.uri.fsPath);
     const args = proj ? [...pre, 'build', proj, '--check', '--stdin', doc.uri.fsPath]
                       : [...pre, doc.uri.fsPath, '--check', '--stdin', doc.uri.fsPath];
 
@@ -111,7 +126,7 @@ function check(doc) {
     if (previous) previous.kill();
     let child;
     try {
-        child = cp.spawn(cmd, args, { cwd, env: { ...process.env, DOTNET_CLI_TELEMETRY_OPTOUT: '1', DOTNET_NOLOGO: '1' } });
+        child = cp.spawn(cmd, args, { cwd, env: compilerEnv() });
     } catch (e) {
         return missing(cmd, e);
     }
@@ -202,4 +217,4 @@ function deactivate() {
     for (const c of running.values()) c.kill();
 }
 
-module.exports = { activate, deactivate };
+module.exports = { activate, deactivate, compilerCommand, compilerEnv, projectFile };

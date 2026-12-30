@@ -1,21 +1,22 @@
 import * as vscode from 'vscode';
 import path from 'node:path';
 import * as jsonc from 'jsonc-parser';
-import { CalculatorEditorProvider, VIEW_TYPE, commandUri, loadModules, type Value } from './calculatorEditor.ts';
+import { CalculatorEditorProvider, VIEW_TYPE, commandUri, partUri, loadModules, type Value } from './calculatorEditor.ts';
 import { ProviderIndex, ProviderTree } from './providerIndex.ts';
 import { PROVIDER_SELECTOR, type ProviderKind, detectKind, isProviderDoc, providerId } from './detect.ts';
 import { applyLanguage, tr } from './i18n.ts';
 import { affectsCalculator, calcSetting } from './settings.ts';
-import { onDidChangeLanguage, t } from '../l10n.ts';
+import { affectsNamespacedIds, namespacedIds } from '../namespacedIds.ts';
+import { onDidChangeLanguage, t } from '../lang.ts';
 import type { Shared } from '../text/feature.ts';
 
 /*
  * The calculator for context_float_provider / context_int_provider files and /compute commands.
- * It came from the extension Datapack ComputER and is now part of Datapack TextER.
+ * It came from the extension Datapack ComputER and is now part of Datapack EditER.
  */
 
 /** Virtual-document scheme used as the "definition" target of Ctrl(+Alt)+Click. */
-const SCHEME = 'datapack-texter-calc';
+const SCHEME = 'mcs-texter-calc';
 const MCFUNCTION: vscode.DocumentSelector = [{ pattern: '**/*.mcfunction' }, { language: 'mcfunction' }];
 
 type Path = (string | number)[];
@@ -73,14 +74,14 @@ export function registerCalculator(ctx: vscode.ExtensionContext, shared: Shared)
   Core = require(path.join(ctx.extensionPath, 'media', 'computer', 'core.js'));
   applyLanguage(ctx.extensionPath);
   ({ Compute } = loadModules(ctx.extensionPath));
-  const applyPrefix = () => Core.setTypePrefix(calcSetting('namespacedTypes', true) ? 'minecraft:' : '');
+  const applyPrefix = () => Core.setTypePrefix(namespacedIds() ? 'minecraft:' : '');
   applyPrefix();
 
   const index = new ProviderIndex();
   ctx.subscriptions.push(index);
   index.scan();
 
-  // ── The calculator (opened like Datapack TextER: its own window, locked group, ask to save on close) ──
+  // ── The calculator (opened like Datapack EditER: its own window, locked group, ask to save on close) ──
   const calc = new CalculatorEditorProvider(ctx, index, shared.maximizer);
   const quiet = closeCalculatorsWithTheirWindow(ctx, calc);
   calc.beforeOpen = quiet; // opening into a new window also moves tabs between groups — not a window close
@@ -173,6 +174,8 @@ export function registerCalculator(ctx: vscode.ExtensionContext, shared: Shared)
     vscode.commands.registerCommand('mcsTexter.openCalculator', open('default')),
     vscode.commands.registerCommand('mcsTexter.openCalculatorBeside', open('beside')),
     vscode.commands.registerCommand('mcsTexter.openCalculatorWindow', open('window')),
+    // From the forms of other editors: a provider at a path of a JSON file.
+    vscode.commands.registerCommand('mcsTexter.editProviderAt', (file: string, at: Path, kind: 'float' | 'int') => calc.open(partUri(vscode.Uri.parse(file), at, kind))),
     vscode.commands.registerCommand('mcsTexter.refreshProviders', () => index.scan()),
     vscode.commands.registerCommand('mcsTexter.newProvider', () => newProvider(calc, index)),
   );
@@ -346,7 +349,7 @@ export function registerCalculator(ctx: vscode.ExtensionContext, shared: Shared)
     }),
     vscode.workspace.onDidChangeConfiguration((e) => {
       if (e.affectsConfiguration('mcsTexter.shortcuts')) calc.shortcutsChanged();
-      if (!affectsCalculator(e)) return;
+      if (!affectsCalculator(e) && !affectsNamespacedIds(e)) return;
       applyPrefix();
       lensEmitter.fire();
       calc.reinitAll();
@@ -360,9 +363,9 @@ function askToRemoveComputer() {
   const ID = 'ddavid050a.datapack-computer';
   const check = async () => {
     if (!vscode.extensions.getExtension(ID)) return;
-    const uninstall: vscode.MessageItem = { title: t('Uninstall Datapack ComputER') };
+    const uninstall: vscode.MessageItem = { title: t('computer.uninstallDatapackComputER') };
     const answer = await vscode.window.showInformationMessage(
-      t('The calculator of Datapack ComputER is now part of Datapack TextER. Uninstall Datapack ComputER so that the two do not do everything twice?'),
+      t('computer.theCalculatorOfDatapackComputER'),
       uninstall);
     if (answer === uninstall) await vscode.commands.executeCommand('workbench.extensions.uninstallExtension', ID).then(undefined, console.error);
   };
@@ -371,7 +374,7 @@ function askToRemoveComputer() {
 
 /**
  * When the floating window that holds a calculator is closed, VS Code moves its editors back into the
- * main window. We want the calculator to close instead (the group is also locked, as Datapack TextER does):
+ * main window. We want the calculator to close instead (the group is also locked, as Datapack EditER does):
  * a calculator tab that was just moved out of a tab group that no longer exists gets closed, and an unsaved
  * one then asks "Save the changes?" — Don't Save just closes it.
  */

@@ -1,0 +1,38 @@
+/* Dimension TypER: fields between the tabs and the picture of the dimension. */
+@import '../webview/page.css';
+@import '../webview/tabs.css';
+
+#body.dimension { display: grid; grid-template: auto minmax(0, 1fr) / 168px minmax(0, 1fr) minmax(300px, 380px); gap: 12px 18px; padding: 14px 16px 0; overflow: hidden; }
+.values { min-height: 0; overflow: auto; padding: 0 6px 24px 2px; }
+.values h2 { margin: 2px 0 14px; font-size: 1.25em; }
+.values:not(.wide) > * { max-width: 640px; }
+.dim-field { margin-bottom: 14px; }
+.dim-label { display: flex; align-items: baseline; gap: 8px; margin-bottom: 5px; cursor: default; }
+.dim-label code { margin-right: auto; padding: 0; background: none; color: var(--muted); font-size: 0.85em; }
+.dim-field.missing .dim-label > span { color: var(--error); }
+.dim-field > select, .dim-field .row-inline > input, .dim-field .combo { width: 100%; }
+/* A value alone is its field: the arrow keys change a number, and its range is said under the mouse. */
+.dim-field > .row-inline > :is(.icon, .hint) { display: none; }
+.dim-field > .row-inline > input.number { flex: 1; }
+.dim-field .union-wrap { gap: 8px; }
+.dim-field .union-wrap > select.union { justify-self: stretch; font-size: 1em; color: var(--fg); }
+.unset { width: 100%; height: 30px; border: 1px dashed var(--border); border-radius: 2px; color: var(--muted); }
+.unset:hover { background: var(--hover); color: var(--fg); }
+.picture-side { min-height: 0; overflow: auto; padding-bottom: 14px; }
+.picture-box h3 { margin: 4px 0 6px; font-weight: 400; font-size: 1em; text-transform: uppercase; }
+.picture-box p { margin: 4px 0; }
+.picture { display: block; width: 100%; max-height: calc(100vh - 290px); min-height: 220px; }
+.picture text { fill: var(--fg); font-size: 14px; }
+.picture .axis { fill: none; stroke: var(--fg); stroke-width: 1.4; opacity: 0.8; }
+.picture .limit { fill: none; stroke: #f0ad4e; stroke-width: 2.4; stroke-dasharray: 8 5; }
+.picture .limit-text { fill: #f0ad4e; }
+body.vscode-light .picture .limit-text { fill: #a56200; }
+.blocks, .center { text-align: center; }
+.blocks { font-size: 1.15em; }
+
+.values.wide { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 0; }
+@media (max-width: 760px) {
+  #body.dimension { grid-template: auto auto auto auto / 1fr; overflow: auto; }
+  .tabs-side { flex-flow: row wrap; }
+  .values { overflow: visible; }
+}

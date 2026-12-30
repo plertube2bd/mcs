@@ -46,14 +46,20 @@ export class Jar {
     return this.entries.has(name);
   }
 
-  async read(name: string): Promise<Buffer | undefined> {
+  /** The names of the files whose names start so. */
+  names(prefix: string): string[] {
+    return [...this.entries.keys()].filter(n => n.startsWith(prefix));
+  }
+
+  /** `most`: files larger than that are left alone. */
+  async read(name: string, most = MAX_ENTRY): Promise<Buffer | undefined> {
     const entry = this.entries.get(name);
-    if (!entry || entry.size > MAX_ENTRY) return undefined;
+    if (!entry || entry.size > most) return undefined;
     const header = await read(this.file, this.size, entry.offset, 30);
     const start = entry.offset + 30 + header.readUInt16LE(26) + header.readUInt16LE(28);
-    const data = await read(this.file, this.size, start, entry.size, MAX_ENTRY);
+    const data = await read(this.file, this.size, start, entry.size, most);
     if (entry.method === 0) return data;
-    return entry.method === 8 ? inflate(data, { maxOutputLength: MAX_ENTRY }) : undefined;
+    return entry.method === 8 ? inflate(data, { maxOutputLength: most }) : undefined;
   }
 
   close(): Promise<void> {

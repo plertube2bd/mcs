@@ -1,16 +1,23 @@
 import * as vscode from 'vscode';
 
+/** The editors, by the last part of their view types. */
+export const EDITORS = ['text', 'calculator', 'items', 'recipes', 'advancements', 'enchantments', 'predicates', 'modifiers', 'filters', 'dialogs', 'loots', 'tags', 'dimensionTypes', 'noises', 'densities', 'noiseSettings', 'dimensions', 'biomes', 'features', 'carvers', 'structures', 'presets', 'timelines', 'seeds', 'worldPredicates'] as const;
+export type Editor = (typeof EDITORS)[number];
+
 /**
- * The text component editor and the calculator share one window: whichever opens first makes it,
+ * The editors (text components, the calculator, items and recipes) share one window: whichever opens first makes it,
  * and the other opens its tabs beside.
  */
 
-const VIEW_TYPES = ['mcsTexter.text', 'mcsTexter.calculator'];
-
-export function isEditorTab(tab: vscode.Tab): boolean {
+/** The editor of a tab. */
+export function editorKind(tab: vscode.Tab): Editor | undefined {
   // VS Code puts a prefix of its own before the type.
-  return tab.input instanceof vscode.TabInputWebview && VIEW_TYPES.some(type => (tab.input as vscode.TabInputWebview).viewType.endsWith(type));
+  const input = tab.input;
+  // Biome SourcER is a part of DimensionER.
+  if (input instanceof vscode.TabInputWebview && input.viewType.endsWith('mcsTexter.biomeSources')) return 'dimensions';
+  return input instanceof vscode.TabInputWebview ? EDITORS.find(e => input.viewType.endsWith('mcsTexter.' + e)) : undefined;
 }
+export const isEditorTab = (tab: vscode.Tab) => editorKind(tab) !== undefined;
 
 /** Where the tabs of the editors are, if there are any. */
 export function editorColumn(): vscode.ViewColumn | undefined {

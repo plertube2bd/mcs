@@ -273,10 +273,15 @@
   // ───────────────────────────── formula ─────────────────────────────
   // A formula is { path, kind, cls, parts: (string | formula | {sup: formula} | {pred, path})[] }
 
+  /** What a condition is: told by `type`, as providers came with 26.3; by `condition` where it was written the older way. */
+  const condName = (c) => (isObj(c) ? stripNs(c.type ?? c.condition) : undefined);
+  /** Written the older way, which the game refuses in a provider. */
+  const isOldCond = (c) => (Array.isArray(c) ? c.some(isOldCond) : isObj(c) && ((c.type === undefined && c.condition !== undefined) || isOldCond(c.term) || isOldCond(c.terms)));
+
   function predText(c) {
     if (typeof c === 'string') return shortId(c);
     if (isObj(c)) {
-      const t = shortId(c.condition || '?');
+      const t = shortId(c.type || c.condition || '?');
       if (t === 'random_chance' && typeof c.chance === 'number') return `${Math.round(c.chance * 1000) / 10}%`;
       return t;
     }
@@ -420,12 +425,12 @@
   }
 
   function isRandomChance(c) {
-    return isObj(c) && stripNs(c.condition) === 'random_chance' && typeof c.chance === 'number';
+    return condName(c) === 'random_chance' && typeof c.chance === 'number';
   }
 
   function testPred(c, env) {
     if (isRandomChance(c)) return env.rng() < c.chance;
-    if (isObj(c) && stripNs(c.condition) === 'inverted') return !testPred(c.term, env);
+    if (condName(c) === 'inverted') return !testPred(c.term, env);
     if (Array.isArray(c)) return c.every((x) => testPred(x, env));
     const v = env.vars[varKey('pred', null, c)];
     return v === undefined ? true : !!v;
@@ -613,7 +618,7 @@
     const add = (key, v) => { if (!out.has(key)) out.set(key, Object.assign({ key }, v)); };
     const predWalk = (c) => {
       if (isRandomChance(c)) return;
-      if (isObj(c) && stripNs(c.condition) === 'inverted') return predWalk(c.term);
+      if (condName(c) === 'inverted') return predWalk(c.term);
       if (Array.isArray(c)) return c.forEach(predWalk);
       if (c === undefined) return;
       add(varKey('pred', null, c), { type: 'bool', label: tr('var.cond', predText(c)), def: true });
@@ -647,7 +652,7 @@
   }
 
   // ───────────────────────────── editing ─────────────────────────────
-  function defaultPred() { return { condition: T('random_chance'), chance: 0.5 }; }
+  function defaultPred() { return { type: T('random_chance'), chance: 0.5 }; }
 
   function convertSeed(slotKind, node, nodeKind) {
     if (node === undefined) return 0;
@@ -758,7 +763,117 @@
 
   function opsFor(kind) { return OPS[kind]; }
 
+  // ───────────────────────────── problems of pills ─────────────────────────────
+  // As the text component editor does: what Minecraft refuses (and with it the whole provider or function),
+  // and what it takes but that may give nothing, so that the fallback is used.
+
+  const RL = /^(?:[a-z0-9_.-]+:)?[a-z0-9_./-]+$/;
+  const MACRO = /\$\([A-Za-z0-9_]+\)/;
+  /** Whether an NBT path is written as the game reads it: names, quoted names, [index], [{…}], {…}, joined by dots. */
+  function nbtPathOk(p) {
+    if (typeof p !== 'string' || !p.length) return false;
+    let i = 0;
+    const s = p;
+    const skipString = () => { const q = s[i++]; while (i < s.length && s[i] !== q) { if (s[i] === '\\') i++; i++; } if (s[i] !== q) return false; i++; return true; };
+    const skipCompound = () => { let depth = 0; while (i < s.length) { const c = s[i]; if (c === '"' || c === "'") { if (!skipString()) return false; continue; } if (c === '{') depth++; if (c === '}') { depth--; if (!depth) { i++; return true; } } i++; } return false; };
+    let first = true;
+    while (i < s.length) {
+      if (!first) { if (s[i] !== '.') { if (s[i] !== '[' && s[i] !== '{') return false; } else { i++; if (i >= s.length) return false; } }
+      first = false;
+      const start = i;
+      if (s[i] === '"' || s[i] === "'") { if (!skipString()) return false; }
+      else while (i < s.length && !/[\s.[\]{}"']/.test(s[i])) i++;
+      if (s[i] === '{') { if (!skipCompound()) return false; }
+      while (s[i] === '[') {
+        i++;
+        if (s[i] === '{') { if (!skipCompound()) return false; }
+        else while (i < s.length && /[-0-9]/.test(s[i])) i++;
+        if (s[i] !== ']') return false;
+        i++;
+      }
+      if (i === start) return false;
+      if (i < s.length && s[i] !== '.' && s[i] !== '[' && s[i] !== '{') return false;
+    }
+    return true;
+  }
+
+  /**
+   * The problems of a pill: `invalid` lists what makes Minecraft refuse it; `warn` says why it may give nothing.
+   * facts: the objectives and storages of the datapack, when known; refs: the providers of the workspace.
+   */
+  function pillProblems(v, cond, { refs, facts } = {}) {
+    const invalid = [];
+    let warn;
+    const known = (list, x) => !facts || !Array.isArray(list) || !list.length || list.includes(x);
+    if (cond) {
+      if (isOldCond(v)) invalid.push(tr('pp.oldCondition'));
+      else if (typeof v === 'string' && !MACRO.test(v) && !RL.test(v)) invalid.push(tr('pp.badId', v));
+      return { invalid, warn };
+    }
+    if (typeof v === 'string') {
+      if (MACRO.test(v)) return { invalid, warn };
+      const tag = v.startsWith('#');
+      if (!RL.test(tag ? v.slice(1) : v)) invalid.push(tr('pp.badId', v));
+      else if (refs && !refs[normId(v)] && !tag) warn = tr('pp.refMissing');
+      return { invalid, warn };
+    }
+    switch (typeName(v)) {
+      case 'storage': {
+        if (typeof v.storage !== 'string' || !RL.test(v.storage)) { if (!MACRO.test(v.storage ?? '')) invalid.push(tr('pp.badStorage', v.storage ?? '')); }
+        if (typeof v.path !== 'string' || (!MACRO.test(v.path) && !nbtPathOk(v.path))) invalid.push(tr('pp.badPath', v.path ?? ''));
+        if (!invalid.length && !MACRO.test(v.storage) && facts && !known((facts.storages || []).map(normId), normId(v.storage))) warn = tr('pp.storageUnknown');
+        break;
+      }
+      case 'score': {
+        const t = v.target;
+        if (typeof t === 'string' ? !ENTITY_TARGETS.includes(stripNs(t)) && !MACRO.test(t) : isObj(t) ? (stripNs(t.type) === 'fixed' ? typeof t.name !== 'string' || !t.name.length : stripNs(t.type) === 'context' ? !ENTITY_TARGETS.includes(stripNs(t.target)) : false) : true) invalid.push(tr('pp.badHolder'));
+        if (typeof v.score !== 'string' || (!MACRO.test(v.score) && !/^[A-Za-z0-9_.+-]+$/.test(v.score))) invalid.push(tr('pp.badObjective', v.score ?? ''));
+        if (!invalid.length && !MACRO.test(v.score) && facts && !known(facts.objectives, v.score)) warn = tr('pp.objectiveUnknown');
+        break;
+      }
+      case 'environment_attribute': {
+        if (typeof v.attribute !== 'string' || !RL.test(v.attribute)) invalid.push(tr('pp.badId', v.attribute ?? ''));
+        else if (!FLOAT_ATTRS.includes(stripNs(v.attribute))) warn = tr('pp.attrUnknown');
+        break;
+      }
+    }
+    return { invalid, warn };
+  }
+
+  /**
+   * A provider of one kind as one of the other, for a command that changes between float and integer.
+   * What both have is kept; what only the old kind has goes into from_float / from_int, and what was
+   * converted from the new kind no longer is.
+   */
+  function toKind(node, from, to, refs) {
+    if (from === to || node === undefined) return node;
+    const wrapped = () => ({ type: T('from_' + from), input: clone(node) });
+    // An integer would cut off each decimal by itself: computed as it is, only the result is cut.
+    if (to === 'int' && !Array.isArray(node) && slotList(node, from).some((e) => e.kind === from && (typeof e.node === 'number' ? !Number.isInteger(e.node) : isObj(e.node) && typeName(e.node) === 'constant' && !Number.isInteger(e.node.value ?? 0)))) {
+      if (!(isObj(node) && typeName(node) === 'from_' + to)) return wrapped();
+    }
+    if (Array.isArray(node)) return node.map((n) => toKind(n, from, to, refs));
+    if (typeof node === 'string') {
+      const ref = refs && refs[normId(node)];
+      return ref && ref.kind === from ? wrapped() : node;
+    }
+    if (!isObj(node) || typeof node.type !== 'string') return clone(node);
+    const name = typeName(node);
+    if (name === 'from_' + to && node.input !== undefined) return clone(node.input);
+    if (!OPS[from][name]) return clone(node);
+    // Fields of another kind (the chance of binomial) are the same in both.
+    if (!OPS[to][name]) return wrapped();
+    // The attributes there are belong to one kind.
+    if (name === 'environment_attribute' && ATTRS[from].includes(stripNs(String(node.attribute))) && !ATTRS[to].includes(stripNs(String(node.attribute)))) return wrapped();
+    let out = clone(node);
+    for (const s of childSlots(node, from)) {
+      if (s.kind === from && !s.missing) out = setAt(out, s.rel, toKind(getAt(node, s.rel), from, to, refs));
+    }
+    return out;
+  }
+
   return {
+    toKind,
     OPS, FLOAT_OPS, INT_OPS, ATTRS, FLOAT_ATTRS, ENTITY_TARGETS, LBV_TYPES, CAT_NAMES,
     applyLang, setTypePrefix, T, stripNs, typeName, opOf, opsFor, normId, shortId, isObj, fieldKind,
     clone, getAt, setAt, deleteAt, samePath, isPrefix, fmtNum,
@@ -766,5 +881,6 @@
     formula, formulaText, predText, lbvText, scoreTargetText,
     simulate, collectVars, varKey, lbvEval, EvalError,
     fresh, wrap, morph, unwrap, defaultPred, convertSeed,
+    pillProblems, nbtPathOk,
   };
 });

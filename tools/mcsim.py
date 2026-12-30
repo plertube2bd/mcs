@@ -1904,6 +1904,11 @@ TEST_MARK, TEST_SEP = chr(0xE0F1), chr(0xE0F2)   # Codegen.Test.cs
 MAX_TEST_TICKS = 12000                           # a test that still waits after 10 minutes of game time fails
 
 
+class Problem(str):
+    """What a test complains about, with the place of the assertion and its values for editors (mcs test --json)."""
+    file = line = want = got = None
+
+
 def run_test(pack, info, test):
     """One [Test] method in a new world. Returns (problems, output lines after the start)."""
     lines, problems = [], []
@@ -1931,6 +1936,10 @@ def run_test(pack, info, test):
             said += f' ({a["message"]})'
         if sim.tick:
             said += f' [tick {sim.tick}]'
+        said = Problem(said)
+        said.file, said.line = a['file'], a['line']
+        if len(values) == 2 and not a['not']:
+            said.want, said.got = values
         problems.append(said)
     sim.error, sim.emit = error, emit
     sim.load()
@@ -1955,8 +1964,8 @@ def run_test(pack, info, test):
     return problems, lines[start:]
 
 
-def run_tests(pack_dir, manifest, formats=None, names=None, only=None, out=print):
-    """All tests on every layer of the pack. Returns the exit code."""
+def run_tests(pack_dir, manifest, formats=None, names=None, only=None, out=print, exactly=None, as_json=False):
+    """All tests on every layer of the pack. Returns the exit code. as_json: one line of JSON per test."""
     layers = []
     for fmt in formats or Pack(pack_dir).formats:
         pack = Pack(pack_dir, fmt)
@@ -1965,7 +1974,7 @@ def run_tests(pack_dir, manifest, formats=None, names=None, only=None, out=print
     order, results = [], {}                      # results: test name → [(problems, output, [pack formats])]
     for fmt, pack, info in layers:
         for test in info['tests']:
-            if only and only.lower() not in test['name'].lower():
+            if only and only.lower() not in test['name'].lower() or exactly and test['name'] not in exactly:
                 continue
             if test['name'] not in results:
                 order.append(test)
@@ -1982,12 +1991,19 @@ def run_tests(pack_dir, manifest, formats=None, names=None, only=None, out=print
             else:
                 results[test['name']].append((problems, lines, [fmt]))
     if not order:
-        out(f'error: no test has "{only}" in its name' if only else 'error: there are no [Test] methods (use TestLib;)')
+        out(f'error: no test has "{only}" in its name' if only else f'error: no test is called {" or ".join(exactly)}' if exactly else 'error: there are no [Test] methods (use TestLib;)')
         return 1
     failed = 0
     for test in order:
         bad = [r for r in results[test['name']] if r[0]]
         failed += bool(bad)
+        if as_json:
+            out(json.dumps({'test': test['name'], 'file': test['file'], 'line': test['line'], 'ok': not bad, 'layers': len(layers), 'runs': [
+                {'versions': [(names or {}).get(f, f'pack format {f}') for f in fmts], 'output': lines[:200],
+                 'problems': [{'text': str(p), 'file': getattr(p, 'file', None), 'line': getattr(p, 'line', None),
+                               'want': getattr(p, 'want', None), 'got': getattr(p, 'got', None)} for p in problems[:20]]}
+                for problems, lines, fmts in (bad or results[test['name']])]}))
+            continue
         out(f'{"FAIL" if bad else "ok  "} {test["name"]}' + (f'  {test["file"]}({test["line"]})' if bad else ''))
         for problems, lines, fmts in bad:
             if len(fmts) < len(layers):
@@ -1998,6 +2014,8 @@ def run_tests(pack_dir, manifest, formats=None, names=None, only=None, out=print
                 out('     output:')
                 for line in lines[:20] + ([f'… and {len(lines) - 20} more lines'] if len(lines) > 20 else []):
                     out('       ' + line)
+    if as_json:
+        return 1 if failed else 0
     out(f'\n{len(order) - failed} passed, {failed} failed' + (f' (each on {len(layers)} version layers)' if len(layers) > 1 else ''))
     return 1 if failed else 0
 
@@ -2012,11 +2030,14 @@ def main():
     ap.add_argument('--runtime', action='store_true', help='simulate a server with the MC# runtime mod (mcs.jar) installed')
     ap.add_argument('--test', metavar='MANIFEST', help='run the [Test] methods listed in data/<MANIFEST> (mcs test)')
     ap.add_argument('--filter', help='with --test: only tests whose name contains this')
+    ap.add_argument('--only', help='with --test: only the tests with these names (A,B,…)')
+    ap.add_argument('--json', action='store_true', help='with --test: one line of JSON per test')
     ap.add_argument('--names', default='', help='with --test: FORMAT=NAME,… for the messages')
     a = ap.parse_args()
     if a.test:
         names = {int(k): v for k, _, v in (n.partition('=') for n in a.names.split(',') if n)}
-        sys.exit(run_tests(a.pack, a.test, [a.format] if a.format is not None else None, names, a.filter))
+        sys.exit(run_tests(a.pack, a.test, [a.format] if a.format is not None else None, names, a.filter,
+                           exactly=a.only.split(',') if a.only else None, as_json=a.json))
     if a.formats:
         print(' '.join(map(str, Pack(a.pack).formats)))
         return

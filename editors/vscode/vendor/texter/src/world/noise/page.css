@@ -1,0 +1,63 @@
+/* NoisER: sliders at the left, the picture of the noise at the right. */
+@import '../webview/page.css';
+@import '../webview/preview.css';
+
+#body.noise { display: grid; grid-template: auto minmax(0, 1fr) / clamp(280px, var(--left, 380px), calc(100% - 300px)) 8px minmax(0, 1fr); gap: 12px 8px; padding: 14px 16px 0; overflow: hidden; }
+.noise-values { min-height: 0; overflow: auto; padding: 0 10px 20px 0; }
+.noise-values h2 { margin: 2px 0 10px; font-size: 1.15em; }
+.noise-values hr { height: 1px; margin: 14px 0; border: 0; background: var(--border); }
+.slider { margin-bottom: 12px; }
+.slider-head, .line, .section-head { display: flex; align-items: center; gap: 6px; }
+.slider-head { min-height: 28px; }
+.slider-head .number { flex: none; width: 92px; height: 26px; }
+.section-head { margin-bottom: 6px; }
+.section-head h2 { margin: 0; }
+.line select { width: 160px; }
+/* As in LootER. */
+.slider input[type='range'] { width: 100%; margin: 6px 0 0; }
+.shapes { display: flex; flex-wrap: wrap; gap: 6px; }
+.convert { margin-bottom: 14px; padding: 8px 10px; border: 1px solid var(--vscode-inputValidation-warningBorder, #b89500); border-radius: 2px; }
+.convert p { margin: 0 0 6px; }
+
+.noise-canvas.map { cursor: crosshair; }
+.octave-box { height: 100%; overflow: auto; }
+.octave-wave.off { opacity: 0.35; }
+.octave-wave { margin-bottom: 14px; }
+.octave-wave > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.octave-wave strong { font-weight: 500; }
+.octave-wave svg { display: block; width: 100%; height: 108px; }
+.octave-wave path { fill: none; vector-effect: non-scaling-stroke; }
+.octave-wave .axis { stroke: var(--border); stroke-width: 1.5; }
+.octave-wave .wave { stroke: var(--link); stroke-width: 2.5; }
+.octave-wave .band { fill: var(--link); fill-opacity: 0.35; stroke-width: 1; }
+.legend-bar { display: flex; height: 9px; }
+.legend-bar i { flex: 1; }
+.legend-text { display: flex; justify-content: space-between; gap: 10px; min-height: 20px; color: var(--muted); }
+.legend-text .hint { font-family: var(--mono); white-space: pre; }
+
+.slider-head .icon { display: inline-grid; place-items: center; width: 26px; height: 26px; padding: 0; font-weight: 600; }
+.slider-head .icon[aria-pressed='true'] { color: var(--fg); background: var(--btn2); }
+.slider.off > input, .slider.off .slider-head > .grow { opacity: 0.4; }
+.noise-tools input[type='range'][type='range'] { width: 220px; }
+/* A cross at the mouse. */
+.cross { position: absolute; inset: 0; pointer-events: none; }
+.cross::before { content: ''; position: absolute; left: var(--x); top: var(--y); width: 9px; height: 9px; margin: -4.5px; border-radius: 50%; background: #fff; }
+.cross i { position: absolute; border: 0 dashed rgb(255 255 255 / 0.7); }
+.cross i:first-child { left: 0; right: 0; top: var(--y); border-top-width: 1px; }
+.cross i:last-child { top: 0; bottom: 0; left: var(--x); border-left-width: 1px; }
+.spread { display: flex; flex-direction: column; gap: 10px; height: 100%; }
+.histogram { flex: 1; min-height: 160px; width: 100%; }
+.histogram text { fill: var(--muted); font-size: 13px; }
+.histogram .bar { fill: var(--link); }
+.histogram .bar.pass { fill: #7fb96f; }
+.histogram .bar:hover { filter: brightness(1.25); }
+.histogram .near { fill: var(--fg); opacity: 0.06; }
+.histogram .axis { stroke: var(--muted); fill: none; }
+.histogram .mean { stroke: var(--fg); stroke-dasharray: 5 4; opacity: 0.7; }
+.histogram .limit { stroke: #f0ad4e; stroke-width: 2; stroke-dasharray: 6 4; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px; }
+.facts > div { display: grid; gap: 2px; min-width: 120px; padding: 7px 12px; border: 1px solid var(--border); border-radius: 4px; }
+.facts strong { font: 600 1.15em var(--mono); }
+.spread p { margin: 0; }
+
+@media (max-width: 760px) { #body.noise { grid-template: auto auto 70vh / 1fr; overflow: auto; } .noise-values { overflow: visible; } .divider { display: none; } }

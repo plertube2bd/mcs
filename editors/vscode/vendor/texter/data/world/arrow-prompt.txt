@@ -1,0 +1,94 @@
+READ THE DIRECTIONS OF BLOCKS IN A MINECRAFT SCREENSHOT
+(for Coordinate ResolvER of Datapack EditER)
+
+How to use: give this file and a screenshot to an AI that can run Python (such as ChatGPT), and send both.
+Then copy its answer and paste it into the box of Coordinate ResolvER.
+The ground should be flat and near, without a resource pack that changes the block. Aim at a block, so that its black outline is seen.
+
+======== For the AI ========
+
+The screenshot shows ground made of one kind of block (often grass). Each block's texture is turned by 0, 90, 180 or 270 degrees. Find how each one is turned.
+Do NOT judge the directions by eye and do NOT guess: they cannot be seen that way. Run the Python program below, which compares each block with the original texture. If you cannot run Python, say so and stop.
+
+1. Open the screenshot at its full size and find the four corners of the top of ONE block that nothing covers, in pixels of the image file. Best is the block with the thin black outline. Else take a near one, in the middle of the ground. Crop and enlarge that part to read the corners well; up to a tenth of the block off is fine.
+2. Set at the top of the program:
+   IMAGE    the path of the screenshot
+   BLOCK    the block, one of the names in TEXTURES (grass_block, dirt, sand, stone, netherrack, ...)
+   CORNERS  the four corners, in this order: far left, far right, near right, near left (far = higher in the image)
+   TOP      where the camera looks: 'north', 'east', 'south' or 'west', if the user told it or the F3 text shows "Facing: ..."; else 'unknown'
+3. Run it, unchanged otherwise. It needs numpy and Pillow. If it says that the first block does not fit, read the corners again or take another block, up to five times.
+4. Answer with what it prints from the line "Coordinate ResolvER" on, unchanged, in one code block. "?" is a block that could not be read; never fill it in. Write one sentence at most beside it, in the language of the user. If there are fewer than 12 arrows, say that a nearer or flatter screenshot would help.
+
+======== Program ========
+
+IMAGE = 'screenshot.png'
+BLOCK = 'grass_block'
+CORNERS = [(0, 0), (0, 0), (0, 0), (0, 0)]
+TOP = 'unknown'
+TEXTURES = {TEXTURES}
+
+import sys, io, base64, numpy as np
+from PIL import Image
+
+img = np.asarray(Image.open(IMAGE).convert('L'), float)
+tex = np.asarray(Image.open(io.BytesIO(base64.b64decode(TEXTURES[BLOCK]))).convert('RGB').convert('L'), float)[:16, :16]
+KINDS = [0, 2, 4, 6] if BLOCK in ('stone', 'deepslate', 'bedrock', 'sculk') else [0, 1, 2, 3]
+SIGNS = '↑→↓←⇡⇢⇣⇠'
+norm = lambda a: (a - a.mean((-1, -2), keepdims=True)) / (a.std((-1, -2), keepdims=True) + 1e-6)
+LOOKS = norm(np.stack([np.rot90(np.fliplr(tex) if k > 3 else tex, -(k % 4)) for k in KINDS]))
+N = 3
+gx, gy = np.meshgrid(*[(np.arange(16 * N) + .5) / (16 * N)] * 2)
+
+def homography(src, dst):
+    a = []
+    for (x, y), (u, v) in zip(src, dst): a += [[x, y, 1, 0, 0, 0, -u * x, -u * y, -u], [0, 0, 0, x, y, 1, -v * x, -v * y, -v]]
+    h = np.linalg.svd(np.array(a, float))[2][-1].reshape(3, 3)
+    return h / h[2, 2]
+
+def scores(H, cells):
+    """How well each block (column, row) fits each look, from -1 to 1."""
+    c = np.array(cells, float); x = gx + c[:, 0, None, None]; y = gy + c[:, 1, None, None]
+    w = H[2, 0] * x + H[2, 1] * y + H[2, 2]; w = np.where(np.abs(w) < 1e-9, 1e-9, w)
+    u = (H[0, 0] * x + H[0, 1] * y + H[0, 2]) / w; v = (H[1, 0] * x + H[1, 1] * y + H[1, 2]) / w
+    high, wide = img.shape; ok = ((u > 1) & (u < wide - 2) & (v > 1) & (v < high - 2) & (w > 0)).all((1, 2))
+    u = np.clip(u, 0, wide - 2); v = np.clip(v, 0, high - 2); a, b = u.astype(int), v.astype(int); fx, fy = u - a, v - b
+    p = img[b, a] * (1 - fx) * (1 - fy) + img[b, a + 1] * fx * (1 - fy) + img[b + 1, a] * (1 - fx) * fy + img[b + 1, a + 1] * fx * fy
+    p = p.reshape(len(c), 16, N, 16, N).mean((2, 4))
+    return np.einsum('nij,kij->nk', norm(p), LOOKS) / 256 * ok[:, None]
+
+def refine(H, cells, step):
+    """Moves the corners of the area a little as long as the blocks fit better."""
+    c = np.array(cells); (x0, y0), (x1, y1) = c.min(0), c.max(0) + 1; k = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+    P = np.array([H @ (x, y, 1) for x, y in k]); P = P[:, :2] / P[:, 2:]; best = scores(H, cells).max(1).mean()
+    while step > .1:
+        better = False
+        for i in range(8):
+            for d in (step, -step):
+                Q = P.copy(); Q[i // 2, i % 2] += d; G = homography(k, Q); s = scores(G, cells).max(1).mean()
+                if s > best: best, P, H, better = s, Q, G, True
+        if not better: step /= 2
+    return H, best
+
+def first(corners):
+    """The corners were read by eye: many places near them are tried."""
+    P = np.array(corners, float); size = np.linalg.norm(P[1] - P[3]); rng = np.random.default_rng(1); tries = []
+    for i in range(4000):
+        Q = P + (rng.normal(0, .035 * size, 2) + rng.normal(0, .03 * size, (4, 2))) * (i > 0); H = homography(SQUARE, Q); tries.append((scores(H, [(0, 0)]).max(), i, H))
+    return max((refine(H, [(0, 0)], .02 * size) for _, _, H in sorted(tries, key=lambda t: -t[0])[:12]), key=lambda t: t[1])
+
+SQUARE = [(0, 0), (1, 0), (1, 1), (0, 1)]
+H, fit = first(CORNERS)
+print('first block fits', round(fit, 2))
+if fit < .6: sys.exit('The first block does not fit: read CORNERS again, or take another block that nothing covers.')
+known = [(0, 0)]
+for _ in range(25):
+    near = sorted({(x + a, y + b) for x, y in known for a in (-1, 0, 1) for b in (-1, 0, 1)}); s = np.sort(scores(H, near), 1)
+    new = [c for c, r in zip(near, s) if r[-1] > .45 and r[-1] - r[-2] > .3] or [(0, 0)]
+    H, _ = refine(H, new, 2)
+    if set(new) == set(known): break
+    known = new
+look = {c: SIGNS[KINDS[r.argmax()]] for c, r in zip(known, scores(H, known))}
+xs, ys = [c[0] for c in known], [c[1] for c in known]
+print(len(known), 'blocks\n')
+print('Coordinate ResolvER\nblock: minecraft:' + BLOCK + '\nside: up\ntop: ' + TOP + '\nbase: %d %d' % (-min(xs), -min(ys)))
+for y in range(min(ys), max(ys) + 1): print(''.join(look.get((x, y), '?') for x in range(min(xs), max(xs) + 1)))

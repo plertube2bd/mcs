@@ -104,14 +104,15 @@ function createFind(editor: CalcEditor) {
     highlights.set('texter-find-scope', new Highlight(...(scope ? [domRange(list, scope.from, scope.to)] : [])));
   }
 
-  function matchesIn(text: string, options: Parameters<FindEngine['matches']>[0]): Match[] | undefined {
-    const hits = findIn(text.split('\n'), options);
+  function matchesIn(text: string, options: Parameters<FindEngine['matches']>[0], all = false): Match[] | undefined {
+    const within = scope;
+    const keep = within ? (start: number, end: number) => start >= within.from && end <= within.to : undefined;
     // Lines joined by line breaks are the text itself.
-    return hits?.map(h => ({ ...h, from: h.start, to: h.end })).filter(m => !scope || (m.from >= scope.from && m.to <= scope.to));
+    return findIn(text.split('\n'), options, { keep, all })?.map(h => ({ ...h, from: h.start, to: h.end }));
   }
 
   const engine: FindEngine = {
-    matches: options => matchesIn(pieces(editor.root()).text, options),
+    matches: (options, all) => matchesIn(pieces(editor.root()).text, options, all),
     selection() {
       const { list } = pieces(editor.root());
       const [a, b] = written();

@@ -1,0 +1,22 @@
+body { padding: 8px 12px; color: var(--vscode-foreground); font: var(--vscode-font-weight) var(--vscode-font-size) var(--vscode-font-family); }
+input { box-sizing: border-box; position: sticky; top: 8px; z-index: 1; width: 100%; padding: 4px 6px; border: 1px solid var(--vscode-input-border, transparent); border-radius: 2px; background: var(--vscode-input-background); color: var(--vscode-input-foreground); font: inherit; }
+input::placeholder { color: var(--vscode-input-placeholderForeground); }
+:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: -1px; }
+.status { margin: 8px 0; color: var(--vscode-descriptionForeground); }
+.status:empty { display: none; }
+ul { margin: 8px -12px 0; padding: 0; list-style: none; }
+.entry { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; width: 100%; padding: 3px 12px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.entry:hover { background: var(--vscode-list-hoverBackground); }
+.entry[aria-expanded=true] { background: var(--vscode-list-inactiveSelectionBackground); }
+.name { max-width: 100%; overflow-wrap: anywhere; font-family: var(--vscode-editor-font-family); }
+.owner, .library, .facts { color: var(--vscode-descriptionForeground); }
+.library { flex: none; }
+.details { padding: 6px 12px 12px; }
+pre { margin: 0 0 6px; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--vscode-editor-font-family); }
+.doc, .facts { margin: 0 0 6px; line-height: 1.45; overflow-wrap: anywhere; }
+code { font-family: var(--vscode-editor-font-family); color: var(--vscode-textPreformat-foreground); }
+.actions { display: flex; gap: 6px; }
+.action { padding: 3px 10px; border: 1px solid var(--vscode-button-border, transparent); border-radius: 2px; background: var(--vscode-button-background); color: var(--vscode-button-foreground); font: inherit; cursor: pointer; }
+.action:hover { background: var(--vscode-button-hoverBackground); }
+.plain { background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); }
+.status .action { margin-top: 6px; }

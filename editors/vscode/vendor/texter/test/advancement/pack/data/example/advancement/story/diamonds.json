@@ -1,0 +1,21 @@
+{
+    "parent": "example:story/get_wood",
+    "display": {
+        "icon": { "id": "minecraft:diamond" },
+        "title": { "text": "Shiny!", "color": "aqua" },
+        "description": "Find a diamond or an emerald",
+        "frame": "goal"
+    },
+    "criteria": {
+        "diamond": {
+            "trigger": "minecraft:inventory_changed",
+            "conditions": { "items": [ { "items": "minecraft:diamond" } ] }
+        },
+        "emerald": {
+            "trigger": "minecraft:inventory_changed",
+            "conditions": { "items": [ { "items": "minecraft:emerald" } ] }
+        }
+    },
+    "requirements": [ [ "diamond", "emerald" ] ],
+    "rewards": { "experience": 50 }
+}

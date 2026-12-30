@@ -6,18 +6,19 @@ import { EditorState, Plugin, Selection, type Transaction } from 'prosemirror-st
 import { EditorView } from 'prosemirror-view';
 import { fromLines } from '../src/text/component.ts';
 import { layOut, type Layout } from '../src/text/format.ts';
-import { AUTO_OUTPUT_LINES, MAX_OUTPUT_LINES, type OutputLines, type Place, type ToTextWebview } from '../src/text/protocol.ts';
+import { AUTO_OUTPUT_LINES, MAX_OUTPUT_LINES, type OutputLines, type PageState, type Place, type ToTextWebview } from '../src/text/protocol.ts';
 import type { VersionChoice } from '../src/text/definitions.ts';
 import { AUTO, VERSIONS } from '../src/text/versions.ts';
 import { macroProblem } from '../src/text/macros.ts';
 import { followCaret } from './caret.ts';
 import { nodeViews } from './chip.ts';
+import { closeColorPicker, setRecentColors } from './colorPicker.ts';
 import { closeDialogs, isDialogOpen, submitDialog } from './dialog.ts';
 import { lineRuns, toDoc, writeText } from './document.ts';
 import { el } from './dom.ts';
 import { formatting, keepFocus } from './formatting.ts';
 import { vscode } from './host.ts';
-import { checkIcon, clipboardIcon } from './icons.ts';
+import { arrowIcon, checkIcon, clipboardIcon, closeIcon } from './icons.ts';
 import { resizer } from './resizer.ts';
 import { isPressed, setShortcuts, withShortcut } from './shortcuts.ts';
 import { receiveSprites } from './sprites.ts';
@@ -94,15 +95,45 @@ let copyTimer: number | undefined;
 const output = el('output', { tabIndex: 0, 'aria-label': S.output });
 const saveButton = el('button', { type: 'button', className: 'tool save', onmousedown: keepFocus, onclick: () => tools.run(save) }, S.save);
 function refreshSave() {
-  const dirty = !lost && content() !== saved;
+  const dirty = (!lost && content() !== saved) || !!pages?.unsaved;
   saveButton.disabled = !dirty;
   saveButton.title = withShortcut(S.save, 'save');
   dot.hidden = !dirty;
 }
 
+// ---------- pages of a written book ----------
+
+let pages: PageState | undefined;
+function turn(action: 'previous' | 'next' | 'delete') {
+  tools.commit();
+  // What was typed on this page is kept until all are saved.
+  flush();
+  vscode.postMessage({ type: 'page', revision, action });
+}
+const pageButton = (action: 'previous' | 'next' | 'delete', icon: SVGSVGElement) =>
+  el('button', { type: 'button', className: 'tool turn', onmousedown: keepFocus, onclick: () => turn(action) }, icon);
+const previousButton = pageButton('previous', arrowIcon('left'));
+const nextButton = pageButton('next', arrowIcon('right'));
+const deleteButton = pageButton('delete', closeIcon());
+deleteButton.classList.add('deletepage');
+deleteButton.title = S.deletePage;
+deleteButton.setAttribute('aria-label', S.deletePage);
+const pageNumber = el('span', { className: 'pagenumber', role: 'status' });
+const pageBar = el('nav', { className: 'pagebar', hidden: true }, previousButton, pageNumber, nextButton);
+function showPages(now: PageState | undefined) {
+  pages = now;
+  pageBar.hidden = deleteButton.hidden = !now;
+  if (!now) return;
+  pageNumber.textContent = `(${now.index + 1}/${now.count})`;
+  previousButton.title = now.index === 0 ? S.addPageBefore : S.previousPage;
+  nextButton.title = now.index === now.count - 1 ? S.addPageAfter : S.nextPage;
+  for (const b of [previousButton, nextButton]) b.setAttribute('aria-label', b.title);
+}
+showPages(undefined);
+
 const toolbar = el('div', { className: 'toolbar', role: 'toolbar', 'aria-label': S.formatting },
   el('div', { className: 'group' }, saveButton),
-  ...tools.groups);
+  ...tools.groups, deleteButton);
 
 let outputLines: OutputLines = {};
 const outputKind = () => (shown.inline ? 'inline' : 'json');
@@ -117,7 +148,7 @@ function sizeOutput(lines = outputLines) {
 
 document.getElementById('app')!.append(
   el('header', {}, title, dot, detail, el('label', { className: 'versionlabel' }, el('span', {}, 'Minecraft'), versionSelect)), toolbar, banner, macroBanner, el('div', { className: 'pagebox' }, page, tools.find.dom),
-  outputResizer.dom,
+  pageBar, outputResizer.dom,
   el('footer', {}, el('div', { className: 'label' }, S.output, linesHint, copyStatus, copyButton), output));
 
 function content(): string {
@@ -223,6 +254,10 @@ function show(message: ToTextWebview) {
     setListsShown(message.showLists);
     return;
   }
+  if (message.type === 'recentColors') {
+    setRecentColors(message.recentColors);
+    return;
+  }
   if (message.type === 'shortcuts') {
     setShortcuts(message.shortcuts);
     refresh();
@@ -242,6 +277,13 @@ function show(message: ToTextWebview) {
     }, 1500);
     return;
   }
+  if (message.type === 'pages') {
+    showPages(message.pages);
+    // All was saved, and the file is as shown.
+    if (!message.pages.unsaved) setBanner('');
+    refresh();
+    return;
+  }
   if (message.type === 'conflict') {
     setBanner(S.conflict);
     return;
@@ -258,14 +300,17 @@ function show(message: ToTextWebview) {
   clearTimeout(timer);
   timer = undefined;
   // Its position may no longer be right.
+  closeColorPicker(false);
   closeDialogs();
   if (message.type === 'lost') {
     lost = true;
+    showPages(message.pages);
   } else {
     const { state } = message;
     revision = state.revision;
     orphan = !!state.orphan;
     lost = orphan;
+    showPages(state.pages);
     title.textContent = state.title;
     detail.textContent = state.detail;
     outputLines = state.outputLines;
@@ -279,6 +324,7 @@ function show(message: ToTextWebview) {
     macro = state.macro;
     place = state.place;
     setListsShown(state.showLists);
+    setRecentColors(state.recentColors);
     setShortcuts(state.shortcuts);
     linesHint.hidden = !asLines;
     saved = write(toDoc(state.runs));
@@ -320,14 +366,18 @@ document.addEventListener('keydown', e => {
   if (!e.defaultPrevented) onKey(e);
   if (e.defaultPrevented) e.stopPropagation();
 });
+/** Whether an element has a text of its own that is being written. */
+const writes = (el: EventTarget | null) => el instanceof HTMLElement && (el.isContentEditable || el.matches('textarea, input:not([type=checkbox], [type=radio], [type=range], [type=color])'));
 /** Wherever the focus is. */
 function onKey(e: KeyboardEvent) {
   if (isPressed('save', e)) {
+    closeColorPicker(true);
     // In a dialog, saving confirms it; what it changes is then saved by the next one.
     if (!submitDialog()) save();
   } else if (isDialogOpen()) return;
   else if (isPressed('find', e)) tools.find.open(false);
   else if (isPressed('replace', e)) tools.find.open(true);
+  else if (!writes(e.target) && tools.undo(e)) view.focus();
   else return;
   e.preventDefault();
 }

@@ -18,7 +18,7 @@ export const SINCE = {
 export type Feature = keyof typeof SINCE;
 
 /** The newest version; used where none is given. */
-export const LATEST = '26.3';
+export const LATEST = '26.4';
 
 export function compareVersions(a: string, b: string): number {
   const x = a.split('.').map(Number), y = b.split('.').map(Number);
@@ -31,7 +31,7 @@ export const AUTO = 'Auto';
 
 /** The data pack format of each release, newest first. Of those that share one, the newest is meant. */
 export const FORMATS: Record<string, number> = {
-  '26.3': 121, '26.2': 107, '26.1.2': 101, '26.1.1': 101, '26.1': 101, '1.21.11': 94, '1.21.10': 88, '1.21.9': 88, '1.21.8': 81, '1.21.7': 81,
+  '26.4': 129, '26.3': 121, '26.2': 107, '26.1.2': 101, '26.1.1': 101, '26.1': 101, '1.21.11': 94, '1.21.10': 88, '1.21.9': 88, '1.21.8': 81, '1.21.7': 81,
   '1.21.6': 80, '1.21.5': 71, '1.21.4': 61, '1.21.3': 57, '1.21.2': 57, '1.21.1': 48, '1.21': 48, '1.20.6': 41, '1.20.5': 41,
 };
 export const VERSIONS = Object.keys(FORMATS).sort((a, b) => compareVersions(b, a));

@@ -1,5 +1,7 @@
 import { eventChoices, eventCommandFor } from '../src/text/completions.ts';
 import { actionsOf, checkEvent, EVENTS, readEvent, writeEvent, type EventKind, type EventValues } from '../src/text/events.ts';
+import { isId } from '../src/erLinks.ts';
+import { vscode } from './host.ts';
 import { openDialog, reject } from './dialog.ts';
 import { el } from './dom.ts';
 import type { Environment } from './formatting.ts';
@@ -82,7 +84,13 @@ export function openEventDialog(request: EventRequest) {
       const around = () => eventCommandFor(fieldAction, field.name);
       const choices = eventChoices(fieldAction, field.name);
       if (around() || choices.length) suggests.push(suggest(input, { around, always: () => choices }));
-      return el('label', {}, heading, input);
+      const line = el('label', {}, heading, input);
+      if (field.label !== 'dialog') return line;
+      // One that is written out here has no file.
+      const open = el('button', { type: 'button', className: 'secondary to-editor', onclick: () => { const id = input.value.trim(); vscode.postMessage({ type: 'editDialog', id: id.includes(':') ? id : 'minecraft:' + id }); } }, S.editInDialogER), seen = () => { open.hidden = !isId(input.value.trim()); };
+      input.addEventListener('input', seen);
+      seen();
+      return el('div', { className: 'field' }, line, open);
     }), ...suggests.map(s => s.popup));
   }
   build();

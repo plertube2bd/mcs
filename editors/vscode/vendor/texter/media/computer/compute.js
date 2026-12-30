@@ -6,6 +6,9 @@
  *   <context> = default | block <x y z> | entity <target>
  *   <provider> = registry id (namespace:path) or an inline definition (SNBT)
  *
+ * The same, without a scale, is a source of /data modify:
+ *   data modify (block <pos>|entity <target>|storage <id>) <path> (set|append|merge|prepend|insert <index>) compute …
+ *
  * Macro lines: `$compute …` / `$execute … run compute …` may contain $(name) anywhere.
  * A $(name) on a line that does not start with $ is an error, as is a bad macro name.
  */
@@ -32,11 +35,15 @@
     const trimmed = line.trimStart();
     if (!trimmed || trimmed.startsWith('#')) return null;
     const m = /(^\s*\$?\s*|\brun\s+)compute(?=\s|$)/.exec(line);
-    if (!m) return null;
+    // or the compute source of data modify, which has no scale
+    const d = m ? null : dataModifySource(line);
+    if (!m && !d) return null;
     const macroLine = trimmed.startsWith('$');
-    const res = { macroLine, commandStart: m.index + m[1].length, mode: null, kind: null };
+    const res = m
+      ? { macroLine, commandStart: m.index + m[1].length, mode: null, kind: null }
+      : { macroLine, commandStart: d.start, mode: null, kind: null, source: true };
     try {
-      Object.assign(res, parseFrom(line, m.index + m[0].length, macroLine));
+      Object.assign(res, parseFrom(line, m ? m.index + m[0].length : d.end, macroLine, !!d));
       res.ok = true;
     } catch (e) {
       res.ok = false;
@@ -46,7 +53,47 @@
     return res;
   }
 
-  function parseFrom(src, i, macroLine) {
+  /** A whitespace-separated word from i; [..], {..} and quotes may contain spaces (selectors, NBT paths). */
+  function wordAt(src, i) {
+    while (i < src.length && /\s/.test(src[i])) i++;
+    const s0 = i;
+    let depth = 0, q = null;
+    while (i < src.length) {
+      const c = src[i];
+      if (q) { if (c === '\\') i++; else if (c === q) q = null; }
+      else if (c === '"' || c === "'") q = c;
+      else if (c === '[' || c === '{') depth++;
+      else if (c === ']' || c === '}') depth--;
+      else if (/\s/.test(c) && depth <= 0) break;
+      i++;
+    }
+    return { text: src.slice(s0, i), start: s0, end: i };
+  }
+
+  /**
+   * The compute source of a data modify command:
+   * data modify (block <x y z>|entity <target>|storage <id>) <path> (set|append|merge|prepend|insert <index>) compute
+   * Returns where `compute` starts and ends, or null. Words are read as the game does, so a `set compute`
+   * inside an NBT path or a string is not taken for one.
+   */
+  function dataModifySource(line) {
+    const m = /(^\s*\$?\s*|\brun\s+)data\s+modify(?=\s)/.exec(line);
+    if (!m) return null;
+    let i = m.index + m[0].length;
+    const next = () => { const w = wordAt(line, i); i = w.end; return w; };
+    const kind = next().text;
+    const targetWords = kind === 'block' ? 3 : kind === 'entity' || kind === 'storage' ? 1 : 0;
+    if (!targetWords) return null;
+    for (let k = 0; k < targetWords; k++) if (!next().text) return null;
+    if (!next().text) return null; // <targetPath>
+    const op = next().text;
+    if (op === 'insert') { if (!next().text) return null; }
+    else if (!['set', 'append', 'merge', 'prepend'].includes(op)) return null;
+    const c = next();
+    return c.text === 'compute' ? { start: c.start, end: c.end } : null;
+  }
+
+  function parseFrom(src, i, macroLine, source) {
     const out = {};
     const ws = () => { while (i < src.length && /\s/.test(src[i])) i++; };
     // a whitespace-separated word; [..], {..} and quotes may contain spaces (selectors)
@@ -95,6 +142,8 @@
     else if (mode.text === 'integer') out.kind = 'int';
     else fail(mode.text ? tr('c.badMode', mode.text) : tr('c.needMode'), mode.start);
     out.mode = mode.text;
+    out.modeStart = mode.start;
+    out.modeEnd = mode.end;
 
     // <provider>
     ws();
@@ -119,6 +168,7 @@
     // [<scale>] (float only)
     const sc = word();
     if (sc.text) {
+      if (source) fail(tr('c.sourceScale'), sc.start);
       if (out.kind === 'int') fail(tr('c.intScale'), sc.start);
       if (!NUM.test(sc.text)) fail(tr('c.scaleNum', sc.text), sc.start);
       out.scale = sc.text;
@@ -137,13 +187,16 @@
   }
 
   /**
-   * Rebuild a compute line with a new provider / scale, keeping everything before the provider.
+   * Rebuild a compute line with a new provider / scale, keeping everything before the provider
+   * but float / integer, when another `kind` is given.
    * The leading $ is added when a macro is used, and removed when none is left
    * (Minecraft rejects macro lines without variables).
    */
-  function buildLine(line, parsed, provider, scale) {
-    let out = line.slice(0, parsed.providerStart) + providerText(provider);
-    if (parsed.kind === 'float' && scale !== undefined && scale !== null && String(scale).trim() !== '') out += ' ' + String(scale).trim();
+  function buildLine(line, parsed, provider, scale, kind = parsed.kind) {
+    const head = kind === parsed.kind ? line.slice(0, parsed.providerStart)
+      : line.slice(0, parsed.modeStart) + (kind === 'int' ? 'integer' : 'float') + line.slice(parsed.modeEnd, parsed.providerStart);
+    let out = head + providerText(provider);
+    if (kind === 'float' && !parsed.source && scale !== undefined && scale !== null && String(scale).trim() !== '') out += ' ' + String(scale).trim();
     const body = out.replace(/^(\s*)\$/, '$1');
     const needsMacro = /\$\([A-Za-z0-9_]+\)/.test(body);
     const lead = /^\s*/.exec(body)[0];

@@ -1,0 +1,28 @@
+/* CarvER: as FeaturER, with a picture as tall as one likes. */
+@import '../feature/page.css';
+
+.carver .noise-view > h2 { margin: 0; }
+.over-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.over-canvas[hidden], .noise-canvas[hidden] { display: none; }
+.noise-canvas.chart { cursor: default; border-radius: 3px; background: #1a1d21; }
+.carve-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; min-height: 20px; color: var(--muted); }
+.carve-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.carve-legend .swatch { width: 18px; height: 12px; border-radius: 2px; }
+.carver .noise-view > .warn { margin: 0; }
+.carver .noise-view > .warn:empty { display: none; }
+.comparing label { display: inline-flex; align-items: center; gap: 6px; }
+.carver .was { color: #ff9a8d; font-weight: 400; }
+.carve-stats { height: 100%; overflow: auto; padding: 4px 6px 12px 2px; display: flex; flex-direction: column; gap: 2px; }
+.carve-stats[hidden] { display: none; }
+.carve-stats progress { margin: auto; width: 240px; }
+.stat-boxes { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.stat-box { display: grid; gap: 3px; padding: 11px 14px; border: 1px solid var(--border); border-radius: 4px; background: rgb(128 128 128 / 0.07); }
+.stat-box strong { font-size: 1.45em; font-variant-numeric: tabular-nums; }
+.cave-row { flex: none; display: grid; grid-template-columns: 34px minmax(90px, 1.6fr) 1fr 0.8fr 0.8fr 1.1fr; align-items: center; gap: 10px; padding: 4px 8px; border-radius: 3px; text-align: left; font-variant-numeric: tabular-nums; }
+.cave-row.head { color: var(--muted); }
+button.cave-row:hover { background: var(--hover); }
+.cave-row .size { position: relative; }
+.cave-row .stat-bar { position: absolute; left: 0; top: 1px; bottom: 1px; height: auto; border-radius: 2px; background: color-mix(in srgb, #4f9ee3 40%, transparent); }
+.cave-row .size span { position: relative; padding-left: 6px; }
+.carve-legend .chosen { gap: 8px; padding: 2px 4px 2px 10px; color: var(--fg); }
+.carve-legend .chosen button { min-width: 0; height: 24px; padding: 0 9px; }

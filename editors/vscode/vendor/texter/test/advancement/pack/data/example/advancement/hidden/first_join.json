@@ -1,0 +1,7 @@
+{
+    "parent": "minecraft:story/root",
+    "criteria": {
+        "join": { "trigger": "minecraft:tick" }
+    },
+    "rewards": { "function": "example:welcome" }
+}

@@ -18,7 +18,7 @@
     {
       "type": "minecraft:conditional",
       "condition": {
-        "condition": "minecraft:random_chance",
+        "type": "minecraft:random_chance",
         "chance": 0.25
       },
       "on_true": 4,

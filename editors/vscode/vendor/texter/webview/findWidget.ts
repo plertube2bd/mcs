@@ -15,7 +15,7 @@ export interface Range { from: number; to: number }
 
 export interface FindEngine {
   /** In the scope, if there is one; undefined when the regular expression is not written correctly. */
-  matches(options: FindOptions): Match[] | undefined;
+  matches(options: FindOptions, all?: boolean): Match[] | undefined;
   selection(): Range;
   /** Selects the match and shows it, or just draws the matches anew. */
   select(match: Match | undefined): void;
@@ -132,7 +132,8 @@ export function findWidget(engine: FindEngine): FindWidget {
     engine.replaceOne(match, replacementFor(replacement.value, match, on), options());
   }
   function replaceAll() {
-    const found = matches();
+    // Every one, not only as many as are shown.
+    const found = (shown ? engine.matches(options(), true) : []) ?? [];
     if (engine.locked() || !found.length) return;
     engine.replaceAll(found.map(match => ({ match, text: replacementFor(replacement.value, match, on) })));
   }

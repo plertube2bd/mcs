@@ -292,7 +292,7 @@ test('shortcuts', () => {
   // What the settings accept is what works.
   const settings = JSON.parse(fs.readFileSync('package.json', 'utf8')).contributes.configuration.properties;
   for (const a of ACTIONS) {
-    const { pattern, default: value } = settings['datapackTexter.shortcuts.' + a];
+    const { pattern, default: value } = settings['mcsTexter.shortcuts.' + a];
     assert.equal(value, DEFAULT_SHORTCUTS[a]);
     for (const s of ['', value, 'Ctrl+B', 'shift+ctrl+b', 'Ctrl+B | F3', 'Ctrl++', 'b', 'Shift+B', 'Enter', 'Shift+Enter', 'Ctrl+', 'Ctrl+Foo', 'F25', 'Esc', 'Alt+Left', 'Ctrl+B |']) {
       assert.equal(new RegExp(pattern, 'u').test(s), parseShortcut(a, s) !== undefined, a + ': ' + s);
@@ -402,7 +402,7 @@ test('the version of a pack', () => {
   assert.deepEqual(['old', 'obj', 'new', 'bad', 'data', undefined].map(f => of({ pack_format: 88 }, f, overlays)), ['1.21.1', '1.21.4', '26.1.2', '1.21.10', '1.21.10', '1.21.10']);
   const files = fs.readdirSync('definitions').filter(f => f.endsWith('.json')).map(f => f.slice(0, -5)).sort();
   assert.deepEqual(Object.keys(FORMATS).sort(), files);
-  const setting = JSON.parse(fs.readFileSync('package.json', 'utf8')).contributes.configuration.properties['datapackTexter.minecraftVersion'];
+  const setting = JSON.parse(fs.readFileSync('package.json', 'utf8')).contributes.configuration.properties['mcsTexter.minecraftVersion'];
   assert.deepEqual(setting.enum, ['Auto', ...VERSIONS]);
 });
 

@@ -282,7 +282,7 @@ dotnet bin/Release/net8.0/mcs.dll ../../examples/hello.mcs -o ../../out/hello
 
 ## 9. 테스트와 시뮬레이터
 
-**내 프로젝트:** `mcs test`가 `mcs.json`(또는 `mcs test file.mcs`)의 [`[Test]` 메서드](libraries.md#testlib)를 시뮬레이터에서 모든 버전 층마다 실행합니다. 이 절의 나머지는 MC# 자체의 테스트에 대한 설명입니다.
+**내 프로젝트:** `mcs test`가 `mcs.json`(또는 `mcs test file.mcs`)의 [`[Test]` 메서드](libraries.md#testlib)를 시뮬레이터에서 모든 버전 층마다 실행합니다. `--only 이름,다른이름`은 그 테스트만 실행하고, `--json`은 테스트마다 JSON 한 줄을 출력합니다(편집기용). 이 절의 나머지는 MC# 자체의 테스트에 대한 설명입니다.
 
 ```sh
 python3 tests/run.py              # 전체 실행 (컴파일러를 먼저 빌드)
@@ -332,6 +332,10 @@ python3 tests/run.py --real --servers=2 arrays           # 서버 2개씩 동시
 ```sh
 python3 editors/vscode/install.py              # .vsix를 만들고 `code`로 설치
 ```
+
+내 코드와 MC# API의 **자동 완성, 설명 표시, 정의로 이동, 모든 참조 찾기**와, 사이드바의 **API 찾기**(이름, 마인크래프트 명령어, 설명으로 검색)를 제공합니다. 언어 서버 `mcs lsp`(표준 입출력을 쓰는 LSP)를 사용하며, 다른 편집기에서도 실행할 수 있습니다.
+
+테스트 패널에서 `[Test]`를 실행하면 실패한 줄에 이유가 표시됩니다. 파일을 시뮬레이터에서 **실행**하는 버튼과 프로젝트를 월드에 **배포**하는 버튼도 있습니다. **asm 변환기**(*MC#: asm을 MC#으로 변환*)는 단순한 명령을 API 코드로 바꿉니다. 전후를 나란히 보여 주고, 프로젝트의 모든 버전에서 같은 명령으로 컴파일되는 것만 변환합니다. 텍스트, 아이템, 조합법, 전리품 표 등 데이터팩 파일의 **편집기**도 들어 있습니다(ddavid050a의 Datapack EditER, 사용 통계 전송은 제거).
 
 **입력하는 동안 에러 표시**(확장이 저장하지 않은 내용으로 컴파일러를 `--check` 실행. `mcs.json`이 있으면 프로젝트 전체 검사), C# + MC# 문법 강조(`asm` 내용은 mcfunction으로), 스니펫, `mcs.json` 검증, 빌드 작업용 `$mcs` 문제 매처를 제공합니다. [editors/vscode](../../editors/vscode/README.md) 참고.
 

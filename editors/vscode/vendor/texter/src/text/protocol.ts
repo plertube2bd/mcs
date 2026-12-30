@@ -1,4 +1,5 @@
 import type { Run } from './component.ts';
+import type { Recent } from './colors.ts';
 import type { Completions, Question } from './completions.ts';
 import type { VersionChoice } from './definitions.ts';
 import type { Layout } from './format.ts';
@@ -10,12 +11,16 @@ import type { ShortcutSettings } from './shortcuts.ts';
 export interface OutputLines { inline?: number; json?: number }
 export const MAX_OUTPUT_LINES = 8;
 /** How far it grows with its content while no height is chosen. */
-export const AUTO_OUTPUT_LINES: Required<OutputLines> = { inline: 4, json: 6 };
+export const AUTO_OUTPUT_LINES: Required<OutputLines> = { inline: 1, json: 1 };
 
 export interface SpriteList {
   version: string;
+  /** Changes when the resource packs that are open do. */
+  revision: number;
+  /** Textures of the packs that are in no atlas, by namespace. */
+  outside: Record<string, number>;
   atlases: { atlas: string; sprites: string[] }[];
-  /** Whether pictures can be had: they come from the installed game. */
+  /** Whether the game's pictures can be had: they come from the installed game. */
   images: boolean;
   /** How many to show at once; -1 for all. */
   limit: number;
@@ -30,6 +35,14 @@ export interface Place {
   /** The component as it is in the file, to know it again after a restart. */
   text?: string;
   draft?: string | null;
+}
+
+/** Which page of a written book is shown. */
+export interface PageState {
+  index: number;
+  count: number;
+  /** Other pages, or their number, have changes that are not saved. */
+  unsaved: boolean;
 }
 
 export interface TextState {
@@ -54,8 +67,11 @@ export interface TextState {
   macro?: { others: boolean };
   /** Whether forms show lists below their fields. */
   showLists: boolean;
+  recentColors: Recent;
   /** The component as it is in the file, not indented as a whole. */
   source: string;
+  /** For a written book. */
+  pages?: PageState;
   /** Where the component is, kept by the page so that a restarted VS Code can bring the tab back. */
   place: Place;
   /** Unsaved content to show instead, when the page is reloaded. */
@@ -80,6 +96,7 @@ export type ToTextWebview =
   | { type: 'outputLines'; outputLines: OutputLines }
   | { type: 'shortcuts'; shortcuts: ShortcutSettings }
   | { type: 'showLists'; showLists: boolean }
+  | { type: 'recentColors'; recentColors: Recent }
   | { type: 'sprites'; list: SpriteList }
   /** By "atlas sprite". */
   | { type: 'spriteImages'; images: Record<string, SpriteImage | null> }
@@ -88,17 +105,24 @@ export type ToTextWebview =
   | { type: 'copied' }
   | { type: 'conflict' }
   /** The component is gone from the file or no longer readable. */
-  | { type: 'lost' };
+  | { type: 'lost'; pages?: PageState }
+  | { type: 'pages'; pages: PageState };
 
 export type FromTextWebview =
   | { type: 'ready' }
   /** The page's content, on one line; null when it is the same as in the file. */
   | { type: 'draft'; revision: number; source: string | null }
   | { type: 'save'; revision: number; source: string | null }
+  /** Turns a page of a book, which adds one past either end, or deletes the one shown. */
+  | { type: 'page'; revision: number; action: 'previous' | 'next' | 'delete' }
   | { type: 'version'; version: string }
   | { type: 'complete'; id: number; question: Question }
   | { type: 'sprites' }
   | { type: 'spriteImages'; sprites: string[] }
   | { type: 'copy'; text: string }
+  /** A color was chosen in the color picker, or a gradient applied. */
+  | { type: 'usedColor'; color: string }
   | { type: 'outputLines'; outputLines: OutputLines }
+  /** Opens the dialog that a click event shows. */
+  | { type: 'editDialog'; id: string }
   | { type: 'showSource' };

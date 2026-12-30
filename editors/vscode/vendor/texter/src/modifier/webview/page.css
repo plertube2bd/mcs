@@ -1,0 +1,22 @@
+/* The item modifier editor: the list of functions beside their cards, as in the item component editor. */
+@import '../../enchantment/webview/page.css';
+
+#top { border-bottom: 1px solid var(--border); }
+#top .title-block { min-width: 160px; }
+.issue-list button.link { font-family: var(--mono); padding: 0; }
+.banner { flex: none; }
+
+#body { display: flex; padding: 0; overflow: hidden; }
+#side { height: 100%; }
+/* The functions are applied from the top down. */
+.order { flex: none; min-width: 22px; text-align: center; font-size: 0.92em; color: var(--muted); }
+.card.effect > .card-head { cursor: grab; }
+.card.dragged { opacity: 0.45; }
+.card.drop-before { box-shadow: 0 -2px 0 var(--focus); }
+.card.drop-after { box-shadow: 0 2px 0 var(--focus); }
+.card.whole { border-style: dashed; }
+.card.whole > .card-head { cursor: default; }
+.card-foot .chip { justify-self: start; }
+.whole-add { margin-bottom: 10px; }
+
+@media (max-width: 560px) { #side { width: 170px; } }

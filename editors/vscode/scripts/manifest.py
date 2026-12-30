@@ -1,15 +1,12 @@
 #!/usr/bin/env python3
-"""Merges what the vendored editors contribute into package.json / package.nls*.json.
-Run after updating vendor/. MC#'s own entries (everything not prefixed mcsTexter / mcsItems) are kept."""
+"""Merges what the vendored editor contributes into package.json / package.nls*.json.
+Run after updating vendor/. MC#'s own entries (everything not prefixed mcsTexter) are kept."""
 import json
 import os
 import re
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SOURCES = {  # vendor folder: (original prefix, our prefix, nls prefix, category)
-    'texter': ('datapackTexter', 'mcsTexter', 'texter.', 'MC# Text'),
-    'componenter': ('itemComponenter', 'mcsItems', 'items.', 'MC# Item'),
-}
+SOURCES = {'texter': ('texter.', 'MC# Editor')}  # vendor folder: (prefix of its texts, category)
 
 
 def load(*p):
@@ -36,19 +33,19 @@ def main():
         value = value if isinstance(value, list) else [value]
         con[key] = [v for v in value if mine(v)]
     con['menus'] = {k: [v for v in items if mine(v)] for k, items in con.get('menus', {}).items()}
-    con['views'] = {}
+    con['views'] = {k: kept for k, items in con.get('views', {}).items() if (kept := [v for v in items if mine(v)])}
     con['languages'] = [l for l in con['languages'] if l['id'] == 'mcs']
     events = ['onLanguage:mcs', 'workspaceContains:**/mcs.json']
-    nls = {'': {}, '.ko': {}}
+    nls = {lang: {k: v for k, v in load(f'package.nls{lang}.json').items() if k.startswith('mcs.')} for lang in ('', '.ko', '.es', '.ja', '.zh-cn')}
 
-    for folder, (old, new, prefix, category) in SOURCES.items():
+    for folder, (prefix, category) in SOURCES.items():
         src = load('vendor', folder, 'package.json')
-        text = json.dumps(src).replace(old, new)
-        text = re.sub(r'"%([\w.]+)%"', lambda m: f'"%{prefix}{m[1]}%"', text)
+        text = json.dumps(src)
+        text = re.sub(r'"%([\w.-]+)%"', lambda m: f'"%{prefix}{m[1]}%"', text)
         src = json.loads(text)
         for lang in nls:
             for k, v in load('vendor', folder, f'package.nls{lang}.json').items():
-                nls[lang][prefix + k] = v.replace(old, new) if isinstance(v, str) else v
+                nls[lang][prefix + k] = v
         c = src['contributes']
         for cmd in c.get('commands', []):
             cmd['category'] = category

@@ -58,6 +58,16 @@ export interface TextSpot {
   lines?: boolean;
   /** The component is in a string, or each line of it is. */
   quoted?: boolean;
+  /** It is a page of a written book. */
+  page?: { list: Value; index: number };
+}
+
+/** The pages of a written book, and which one is meant. */
+export interface PageRange { start: number; end: number; items: [number, number][]; index: number }
+
+export function pageRange({ page }: TextSpot): PageRange | undefined {
+  if (page?.list.t !== 'list') return undefined;
+  return { start: page.list.at![0], end: page.list.at![1], items: page.list.items.map(i => i.at!), index: page.index };
 }
 
 type Obj = Extract<Value, { t: 'object' }>;
@@ -95,6 +105,7 @@ export class Schema {
   find(value: Value, type: Type, key?: string): TextSpot[] {
     const spots = new Map<Value, TextSpot>();
     const seen = new Map<Value, Set<string>>();
+    const books = new Set<Extract<Value, { t: 'list' }>>();
 
     const walk = (v: Value, t: Type, ctx: Context, path: string): void => {
       if (t === 0 || t === 's' || t === 'n') return;
@@ -131,6 +142,7 @@ export class Schema {
         const inner: Context = { around: [v, ...ctx.around] };
         const fields = this.fields(t, inner);
         for (const [key, child] of v.entries) {
+          if (key === 'pages' && child.t === 'list' && strip(ctx.key ?? '') === 'written_book_content') books.add(child);
           const named = fields.filter(f => f[0] === key);
           const matching = named.length ? named : fields.filter(f => f[0] === null);
           for (const f of matching) walk(child, f[1], { ...inner, key }, path ? `${path}.${strip(key)}` : strip(key));
@@ -138,6 +150,14 @@ export class Schema {
       }
     };
     walk(value, type, { around: [], key }, '');
+    for (const list of books) {
+      list.items.forEach((item, index) => {
+        // Either the text, or an object with it and a filtered one.
+        const raw = item.t === 'object' ? item.entries.find(e => e[0] === 'raw')?.[1] : undefined;
+        const spot = spots.get(item) ?? (raw && spots.get(raw));
+        if (spot) spot.page = { list, index };
+      });
+    }
     return [...spots.values()];
   }
 

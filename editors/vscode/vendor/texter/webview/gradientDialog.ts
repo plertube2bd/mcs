@@ -1,4 +1,5 @@
 import { characters, colorAt, gradient, sortStops, spread, type Stop } from '../src/text/gradient.ts';
+import { colorWell, recentRow, useGradient } from './colorPicker.ts';
 import { openDialog } from './dialog.ts';
 import { el } from './dom.ts';
 import { S } from './strings.ts';
@@ -39,7 +40,7 @@ export function openGradientDialog({ text, of, alpha = 255, onDone, onClose }: G
   const preview = el('div', { className: 'gradientpreview' + (of === 'shadow' ? ' shadows' : '') });
   const sample = characters(text.replace(/\s+/g, ' ').trim()).slice(0, 80);
   const track = el('div', { className: 'track', onpointerdown: start, onpointermove: move, onpointerup: end, onpointercancel: end });
-  const color = el('input', { type: 'color', title: S.color, 'aria-label': S.color, oninput: () => { selected.color = color.value; draw(); } });
+  const color = colorWell({ label: S.color, value: selected.color, onInput: c => { selected.color = c; draw(); } });
   const place = el('input', { type: 'number', className: 'opacity', min: '0', max: '100', title: S.position, 'aria-label': S.position, oninput: () => {
     if (place.value === '') return;
     selected.at = limit(Number(place.value) / 100);
@@ -54,7 +55,7 @@ export function openGradientDialog({ text, of, alpha = 255, onDone, onClose }: G
     const widest = gaps.indexOf(Math.max(...gaps));
     add(limit(places[widest] + gaps[widest] / 2));
   });
-  const controls = el('div', { className: 'stops' }, color, place, el('span', {}, '%'), removeButton, el('span', { className: 'space' }), addButton,
+  const controls = el('div', { className: 'stops' }, color.dom, place, el('span', {}, '%'), removeButton, el('span', { className: 'space' }), addButton,
     small(S.spread, '⇹', () => {
       const even = spread(stops);
       sortStops(stops).forEach((stop, i) => { stop.at = even[i].at; });
@@ -123,11 +124,7 @@ export function openGradientDialog({ text, of, alpha = 255, onDone, onClose }: G
   }
   /** Opens the color picker of the selected color. */
   function pick() {
-    try {
-      color.showPicker();
-    } catch {
-      color.click();
-    }
+    color.open();
   }
   function onKey(e: KeyboardEvent, stop: Stop) {
     const by = ({ ArrowLeft: -1, ArrowRight: 1 } as Record<string, number>)[e.key];
@@ -183,13 +180,19 @@ export function openGradientDialog({ text, of, alpha = 255, onDone, onClose }: G
     if (focused) handles.get(selected)!.focus();
   }
   build();
+  const used = recentRow({ gradients: chosen => {
+    stops = chosen.map(s => ({ ...s }));
+    selected = stops[0];
+    build();
+  } });
   openDialog({
     title: of === 'shadow' ? S.shadowGradient : S.gradient,
-    body: [el('div', { className: 'trackbox' }, track), controls, el('p', { className: 'note' }, S.gradientHint), preview],
+    body: [el('div', { className: 'trackbox' }, track), controls, ...(used.length ? [el('div', { className: 'recentgradients' }, ...used)] : []), el('p', { className: 'note' }, S.gradientHint), preview],
     submitLabel: S.apply,
     onClose,
     onSubmit: () => {
       last[of] = sortStops(stops).map(s => ({ ...s }));
+      useGradient(last[of]);
       onDone(last[of]);
       return true;
     },

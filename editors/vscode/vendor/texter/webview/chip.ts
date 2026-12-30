@@ -5,7 +5,7 @@ import { isSingleTarget } from '../src/text/selectors.ts';
 import { problemsOf } from '../src/text/validity.ts';
 import { cssColor } from './document.ts';
 import { el } from './dom.ts';
-import { askImage, askList, DEFAULT_ATLAS, full, imageOf, key, knows, onSprites, spriteList } from './sprites.ts';
+import { askImage, askList, DEFAULT_ATLAS, full, imageOf, key, knows, namespaceOf, onSprites, spriteList } from './sprites.ts';
 import { S } from './strings.ts';
 import { currentVersion, entityTypes, keybindsOf, onVersion } from './version.ts';
 
@@ -39,7 +39,7 @@ export function chip(node: PMNode): NodeView {
       bad = !invalid.length && knows(sprite) === false;
       const image = imageOf(key(sprite));
       if (image) ({ uri, animated } = image);
-      else if (!bad && spriteList()?.images) askImage(key(sprite));
+      else if (!bad && (spriteList()?.images || namespaceOf(sprite.sprite) !== 'minecraft')) askImage(key(sprite));
     } else {
       stop?.();
       stop = undefined;

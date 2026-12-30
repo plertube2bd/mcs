@@ -1,0 +1,87 @@
+/* The dialog editor: the parts at the left, the screen of the game in the middle, properties at the right. */
+@import '../../enchantment/webview/page.css';
+
+#top { border-bottom: 1px solid var(--border); }
+#top .title-block { min-width: 160px; }
+.issue-list button.link { font-family: var(--mono); padding: 0; }
+.banner { flex: none; }
+
+#body { display: flex; padding: 0; overflow: hidden; }
+#side { width: 220px; height: 100%; }
+.pane-title { padding: 10px 12px 6px; font-size: 0.85em; font-weight: 600; color: var(--muted); }
+.parts { flex: 1; overflow: auto; padding-bottom: 8px; }
+.parts h3 { margin: 10px 12px 2px; font-size: 0.92em; font-weight: 600; }
+.part { display: flex; gap: 8px; align-items: baseline; width: 100%; padding: 4px 12px; text-align: left; border-radius: 0; border: 0; border-left: 2px solid transparent; }
+.part.inner { padding-left: 22px; }
+.part:hover { background: var(--hover); }
+.part[aria-current='true'] { background: var(--vscode-list-activeSelectionBackground, #04395e); color: var(--vscode-list-activeSelectionForeground, #fff); }
+.part.has-warning { border-left-color: var(--warning); }
+.part.has-error { border-left-color: var(--error); }
+.part-name { flex: none; }
+.part-about { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 0.92em; }
+.part[aria-current='true'] .part-about { color: inherit; opacity: 0.8; }
+.part.drop-before { box-shadow: 0 -2px 0 var(--focus); }
+.part.drop-after { box-shadow: 0 2px 0 var(--focus); }
+.adder { position: relative; flex: none; padding: 8px 12px; border-top: 1px solid var(--border); }
+.add-button { width: 100%; padding: 6px; }
+.add-menu { position: absolute; left: 12px; right: 12px; bottom: calc(100% - 4px); z-index: 20; max-height: 60vh; overflow: auto; padding: 4px 0; background: var(--vscode-editorSuggestWidget-background, #202020); border: 1px solid var(--vscode-editorSuggestWidget-border, #454545); box-shadow: 0 4px 12px rgb(0 0 0 / 0.35); }
+.add-menu h4 { margin: 6px 10px 2px; font-size: 0.85em; color: var(--muted); }
+.add-menu .option { width: 100%; padding: 4px 10px 4px 20px; border-radius: 0; text-align: left; }
+
+#stage { flex: 1; min-width: 0; overflow: auto; padding: 0 14px 14px; }
+.stage-tools { display: flex; align-items: center; gap: 8px; padding: 6px 0; flex-wrap: wrap; }
+.stage-tools .pane-title { padding: 4px 0; }
+.modes { display: flex; border: 1px solid var(--border); border-radius: 3px; }
+.modes button { border-radius: 2px; color: var(--muted); }
+.modes button[aria-checked='true'] { background: var(--btn2); color: var(--btn2-fg); }
+.screen { position: relative; overflow: hidden; border: 1px solid var(--border); border-radius: 3px; max-width: 1280px; }
+.screen-canvas { display: block; width: 100%; }
+.typed, .typed:focus { position: absolute; color: #e0e0e0; background: #000; border: 1px solid #fff; border-radius: 0; outline: 0; resize: none; font-family: sans-serif; }
+.said { min-height: 1.45em; padding: 8px 0; overflow-wrap: anywhere; }
+.said code { padding: 1px 6px; border-radius: 3px; background: var(--btn2); color: var(--btn2-fg); }
+.samples { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px 12px; }
+.samples > div { grid-column: 1 / -1; }
+.samples label { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.samples input { flex: 1; width: 0; }
+.sample-error { color: var(--warning); }
+.types { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.type { display: flex; flex-direction: column; gap: 4px; padding: 14px; text-align: left; border: 1px solid var(--border); border-radius: 4px; background: var(--panel); }
+.type:hover { border-color: var(--focus); }
+
+#props { width: 290px; flex: none; overflow: auto; padding: 0 14px 20px; background: var(--panel); border-left: 1px solid var(--border); }
+#props .pane-title { padding: 10px 0 6px; }
+.prop-head { display: flex; align-items: center; gap: 4px; min-height: 24px; margin-bottom: 8px; }
+.prop-head strong { flex: 1; }
+.prop { display: grid; gap: 5px; margin-bottom: 14px; }
+.prop > * { min-width: 0; }
+.issue-list button.secondary { margin-left: 8px; }
+.field-issues.rest { margin-bottom: 12px; }
+.prop-name { color: var(--muted); }
+.prop .required { color: var(--error); }
+.prop > input[type='text'], .prop > select, .prop > textarea { width: 100%; padding: 5px 8px; }
+.prop textarea { font-family: inherit; }
+.prop .row-inline { display: flex; align-items: center; gap: 4px; }
+.prop .row-inline input.number { flex: 1; width: 0; padding: 5px 8px; }
+.prop.inline { grid-template-columns: 1fr auto; align-items: center; }
+.prop.inline > .field-issues { grid-column: 1 / -1; }
+.prop > .textER { justify-self: start; }
+.macro-name { display: inline-flex; align-items: center; gap: 2px; font-family: var(--mono); }
+.macro-name input { width: 110px; font-family: inherit; }
+.styled { padding: 5px 8px; border: 1px dashed var(--border); border-radius: 2px; overflow-wrap: anywhere; }
+.option-row { display: grid; grid-template-columns: auto 1fr 1fr; gap: 2px 6px; align-items: end; padding: 6px; border: 1px solid var(--border); border-radius: 3px; }
+.option-row label { display: grid; min-width: 0; }
+.option-row input[type='text'] { width: 100%; }
+.option-row input[type='radio'] { margin-bottom: 6px; }
+.option-tools { grid-column: 1 / -1; display: flex; justify-content: flex-end; }
+.option-row .field-issues { grid-column: 1 / -1; }
+#props > .secondary.small { margin: -6px 0 14px; }
+
+footer { flex: none; border-top: 1px solid var(--border); padding-bottom: 6px; }
+.resizer { display: grid; place-items: center; height: 12px; cursor: ns-resize; touch-action: none; }
+.resizer::before { content: ''; width: 44px; height: 3px; border-radius: 2px; background: var(--muted); opacity: 0.45; }
+.resizer:hover::before, .resizer:focus-visible::before, .resizer.dragging::before { width: 100%; background: var(--vscode-sash-hoverBorder, var(--focus)); opacity: 1; }
+.dialog-output { margin: 0; padding: 0 14px; line-height: 1.45; max-height: calc(var(--max, 1) * 1lh); overflow: auto; font-family: var(--mono); font-size: 0.92em; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+.dialog-output.sized { height: calc(var(--lines) * 1lh); }
+
+@media (max-width: 820px) { #side { width: 160px; } #props { width: 230px; } }
+@media (max-width: 560px) { #body { flex-direction: column; overflow: auto; } #side, #props { width: auto; height: auto; border: 0; } #stage { flex: none; } }
