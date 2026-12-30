@@ -1,0 +1,13 @@
+// @mc 26.2
+use InventoryLib;
+use PlayerLib;
+static InvItem key = new InvItem("key") { Icon = "icons/none.png" };
+static VirtualInventory bag = new VirtualInventory("bag").Hotbar(12);
+static VirtualInventory chest = new VirtualInventory("chest").Hotbar(3);     // icons are read for this one
+public static void Main() {
+    VirtualInventory local = new VirtualInventory("local").Hotbar(2);
+    bag.Enable(Player.All);
+}
+// @error Icon not found
+// @error a constant from 1 to 9
+// @error described in a static field

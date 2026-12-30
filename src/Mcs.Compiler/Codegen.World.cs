@@ -89,6 +89,7 @@ public sealed partial class Codegen
             case "ex" or "interaction": result = EmitInteraction(name, inv); return true;
             case "ia": result = EmitIa(name, inv); return true;
             case "zone": result = EmitZone(name, inv); return true;
+            case "inv": result = EmitInventory(name, inv); return true;
             case "dlg": result = EmitDialog(name, inv); return true;
             case "rcp" or "loot" or "adv": result = EmitDataObject(name, inv); return true;
             case "assert" or "sim": result = EmitTestLib(name, inv); return true;
@@ -549,6 +550,7 @@ public sealed partial class Codegen
             }
             case "ex.exists": return StoreT("success", $"if entity {AnySel(ma!.Expression)}");
             case var n when n != null && n.StartsWith("ia."): return IaProp(n, ma);
+            case var n when n != null && n.StartsWith("inv."): return InvProp(n, ma!.Expression);
             case var n when n != null && n.StartsWith("ray."): return RayProp(n, ma!.Expression);
             case "tween.value" or "tween.progress": return TweenProp(Intrinsic(p)!);
             case "rt.available": return RuntimeAvailable();

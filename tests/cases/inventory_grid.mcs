@@ -1,0 +1,79 @@
+// InventoryLib: the grid, moving items, key combinations, movement keys, messages, the left button
+// @mc 1.21.5-26.4.1
+// @ticks 80
+// @do 1 join Ann
+// @do 6 keys Ann jump
+// @do 8 keys Ann
+// @do 9 keys Ann sneak
+// @do 10 offhand Ann 0
+// @do 11 keys Ann
+// @do 12 offhand Ann 0
+// @do 14 click Ann
+// @do 16 hold Ann 3
+// @do 22 click Ann
+// @do 24 keys Ann sneak
+// @do 26 hold Ann 4
+// @do 28 hold Ann 3
+// @do 30 click Ann
+// @do 32 keys Ann
+// @do 34 hold Ann 2
+// @do 40 click Ann
+// @do 42 hold Ann 3
+// @do 48 click Ann
+// @do 52 leftclick Ann
+// @do 54 offhand Ann 3
+// @do 60 click Ann
+// @do 62 leftclick Ann
+use InventoryLib;
+use PlayerLib;
+
+static InvItem Lamp = new InvItem("lamp", "Lamp") { Icon = "inventory_lamp.png", OnUse = OnLamp };
+static InvItem Coal = new InvItem("coal", "Coal") { Icon = "inventory_lamp.png", MaxStack = 8 };
+
+static VirtualInventory bag = new VirtualInventory("bag")
+    .Style("inventory_grid.css")
+    .Hotbar(3)
+    .Grid("pack", columns: 3, rows: 2)
+    .ShowNames()
+    .On(Key.F, OnBag)
+    .On(Key.F, OnShiftF, with: Key.Shift)
+    .On(Key.Space, OnJump)
+    .On(Key.Shift, OnShift, when: InvState.Closed)
+#if MC_1_21_11_OR_GREATER
+    .On(Key.LeftClick, OnLeft)
+    .On(Key.LeftClick, OnLeftOpen, when: InvState.Open)
+#endif
+    ;
+
+static int time;
+
+static void OnLamp(Player p) { p.SendMessage("lamp"); }
+static void OnBag(Player p) { bag.Toggle(p); bool open = bag[p].IsOpen; p.SendMessage($"F: open {open}"); }
+static void OnShiftF(Player p) { p.SendMessage("Shift+F"); bag.Message(p, "두 손 Hi", 12); }
+static void OnJump(Player p, int slot) { p.SendMessage($"jump at {slot}"); }
+static void OnShift(Player p) { p.SendMessage("sneak"); }
+#if MC_1_21_11_OR_GREATER
+static void OnLeft(Player p, int slot) { p.SendMessage($"left at {slot}"); }
+static void OnLeftOpen(Player p) { p.SendMessage("left, open"); }
+#endif
+
+// the contents, read from the scores: item number and count of every slot
+[Inline] static void Dump(string when) {
+    foreach (int i in Unroll.Range(0, 9)) {
+        int t = m.Result($"scoreboard players get Ann inventory_grid.inv.bag.t{i}"), n = m.Result($"scoreboard players get Ann inventory_grid.inv.bag.n{i}");
+        if (t > 0) m.Console.WriteLine($"{when}: slot {i} has {n} of {t}");
+    }
+}
+
+[Tick] static void Step() {
+    time++;
+    Player p = Player.Named("Ann");
+    if (time == 2) { bag.Enable(p); bag[p].Add(Lamp); bag[p].Add(Coal, 13); }
+    if (time == 5) Dump("start");
+    if (time == 24) Dump("lamp in the grid");
+    if (time == 32) { Dump("after Shift+click"); int s = bag[p].SelectedSlot; m.Console.WriteLine($"at {s}"); }
+    if (time == 50) { Dump("merged"); int s = bag[p].SelectedSlot; m.Console.WriteLine($"at {s}"); }
+    if (time == 56) { int s = bag[p].SelectedSlot; bool open = bag[p].IsOpen; m.Console.WriteLine($"at {s}, open {open}"); }
+    if (time == 70) { bag.Open(p); bag[p].MoveSelected(); }
+    if (time == 72) { Dump("moved"); bag.Close(p); bag.Disable(p); }
+}

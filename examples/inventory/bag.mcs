@@ -1,0 +1,69 @@
+// An inventory of its own: six slots, and 18 more to unfold. The game's inventory is put away while it is on.
+//   wheel, 1-9: select    right click: use    F: flashlight    Q: throw away    Shift + F: open or close
+//   open: right click takes an item and puts it down, Shift + right click moves it to the other part, Shift + wheel: up and down
+//   left click: look at the item (Minecraft 1.21.11+, after the world was opened again)
+//   /trigger bag set 1: on    set 2: off (your items come back)    set 3: get the items
+use InventoryLib;
+use PlayerLib;
+use SoundLib;
+
+static InvItem Flashlight = new InvItem("flashlight", "Flashlight") { Icon = "icons/flashlight.png", OnUse = ToggleLight };
+static InvItem Battery = new InvItem("battery", "Battery") { Icon = "icons/battery.png", MaxStack = 16, OnUse = Charge };
+
+static VirtualInventory bag = new VirtualInventory("bag")
+    .Style("bag.css")
+    .Hotbar(6)
+    .Grid("pack", columns: 6, rows: 3)
+    .ShowNames()
+#if MC_1_21_11_OR_GREATER
+    .On(Key.LeftClick, LookAt)
+#endif
+    .On(Key.F, OpenOrClose, with: Key.Shift)
+    .On(Key.F, ToggleLight)
+    .On(Key.Q, ThrowAway)
+    .On(Key.ScrollUp, Click)
+    .On(Key.ScrollDown, Click);
+
+[Entity("minecraft:player")] public partial class Explorer : Player {
+    [Score] public int Light;      // 1: on
+    [Score] public int Power;      // 0 to 100
+
+    public void Toggle() {
+        if (!bag[this].Has(Flashlight)) { SendMessage("You have no flashlight."); return; }
+        if (Light == 0 && Power == 0) { SendMessage("The flashlight is dead. Use a battery."); return; }
+        Light = 1 - Light;
+        Sound.PlayTo(this, "block.lever.click", 0.5f, 1.6f);
+        if (Light == 1) Effect("night_vision", 100000, 0, true); else ClearEffect("night_vision");
+    }
+
+    public void Recharge() {
+        if (Power == 100) { SendMessage("Already full."); return; }
+        if (!bag[this].TakeSelected()) return;
+        Power = 100;
+        Sound.PlayTo(this, "block.beacon.activate", 0.5f, 2);
+        SendMessage($"Power: {Power}%, batteries left: {bag[this].Count(Battery)}");
+    }
+}
+
+static void OpenOrClose(Player p) { bag.Toggle(p); }
+
+static void LookAt(Player p) {
+    if (bag[p].IsSelected(Flashlight)) bag.Message(p, "Shines for as long as it has power.");
+    if (bag[p].IsSelected(Battery)) bag.Message(p, "Right click: charges the flashlight.");
+}
+
+static void ToggleLight() { Entities.Self<Explorer>().Toggle(); }
+static void Charge() { Entities.Self<Explorer>().Recharge(); }
+
+static void ThrowAway(Player p, int slot) {
+    if (bag[p].TakeSelected()) p.SendMessage($"Threw one away from slot {slot + 1}.");
+    if (!bag[p].Has(Flashlight)) p.ClearEffect("night_vision");
+}
+
+static void Click(Player p) { Sound.PlayTo(p, "item.armor.equip_leather", 0.25f, 1.6f); }
+
+[OnTrigger("bag")] static void Command(Player p, int value) {
+    if (value == 1) bag.Enable(p);
+    if (value == 2) bag.Disable(p);
+    if (value == 3 && !(bag[p].Add(Flashlight) && bag[p].Add(Battery, 20))) p.SendMessage("The bag is full.");
+}

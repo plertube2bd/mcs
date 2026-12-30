@@ -1,0 +1,6 @@
+// @mc 1.21.4
+use InventoryLib;
+static InvItem key = new InvItem("key") { Icon = "minecraft:item/stick" };
+static VirtualInventory bag = new VirtualInventory("bag").Hotbar(6);
+public static void Main() { bag.Enable(PlayerLib.Player.All); }
+// @error 1.21.5

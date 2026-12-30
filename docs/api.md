@@ -32,6 +32,7 @@ are in the [specification](ko/spec.md).
 - [InteractLib](#interactlib)
 - [TuiLib](#tuilib)
 - [DialogLib](#dialoglib)
+- [InventoryLib](#inventorylib)
 - [RenderLib](#renderlib)
 - [MPostLib](#mpostlib)
 - [CutsceneLib](#cutscenelib)
@@ -1213,6 +1214,107 @@ public sealed class Dialog
     public void Show(PlayerLib.Player to);   // since 1.21.6
     /// Closes the dialog the players have open (any dialog).
     public static void Close(PlayerLib.Player players);   // since 1.21.6
+}
+```
+
+## InventoryLib
+
+Load with `use InventoryLib;`.
+
+### Key
+
+```csharp
+/// ScrollUp / ScrollDown: the mouse wheel or a number key (the game does not tell them apart).
+/// Space, Shift, Ctrl, W, A, S, D: whatever key the player uses for jumping, sneaking, sprinting and walking; those still work.
+/// LeftClick: Minecraft 1.21.11+, after the world is opened again (not after /reload).
+public enum Key { RightClick, LeftClick, F, Q, ScrollUp, ScrollDown, Space, Shift, Ctrl, W, A, S, D }
+```
+
+### InvState
+
+```csharp
+/// Open: while the grid is shown.
+public enum InvState { Any, Closed, Open }
+```
+
+### InvItem
+
+```csharp
+/// Something a VirtualInventory can hold. Describe it in a static field.
+public sealed class InvItem
+{
+    public InvItem(const string id, const string name = null);
+    /// A PNG next to the source file ("icons/key.png"), or a texture of the game ("minecraft:item/redstone").
+    public string Icon { set; }
+    /// How many fit into one slot: 1 (without it) to 99.
+    public int MaxStack { set; }
+    /// A static method, run as the player who right-clicks with the item selected (unless Key.RightClick has a handler).
+    public System.Delegate OnUse { set; }
+}
+```
+
+### VirtualInventory
+
+```csharp
+/// An inventory of its own (1.21.5+): drawn on the screen from a style sheet, with keys wired to methods. While it is
+/// enabled the player's own items are put away. Describe it in a static field. Needs the project's resource pack.
+public sealed class VirtualInventory
+{
+    public VirtualInventory(const string id);
+    /// A CSS file next to the source file.
+    public VirtualInventory Style(const string file);
+    /// 1 to 9 slots. showFor: ticks after a key or a change until it is hidden (0: always shown).
+    public VirtualInventory Hotbar(const int slots, const int showFor = 0);
+    /// More slots, shown after Open(player). id: its name in the style sheet (#id). Up to 9 columns and 6 rows.
+    public VirtualInventory Grid(const string id, const int columns, const int rows);
+    /// Shows the name of an item above the inventory when it is selected with the wheel.
+    public VirtualInventory ShowNames();
+    /// handler: a static method, run as the player when the key goes down. It can take a Player and an int (the selected slot, from 0).
+    /// with: only while this key is held (Shift, Ctrl, Space, W, A, S, D); the handlers without it do not run then.
+    public VirtualInventory On(Key key, System.Delegate handler, Key? with = null, InvState when = InvState.Any);
+    /// Puts the players' items away and turns the inventory on. Nothing happens to players who use it already.
+    public void Enable(PlayerLib.Player players);
+    /// Gives the players their own items back. The contents of this inventory are kept.
+    public void Disable(PlayerLib.Player players);
+    /// Shows the grid. The player can still walk and look around. Unless Key.RightClick has a handler, a right click takes an
+    /// item and puts it down in another slot, and with Shift it moves the item between hotbar and grid.
+    public void Open(PlayerLib.Player players);
+    public void Close(PlayerLib.Player players);
+    public void Toggle(PlayerLib.Player players);
+    /// A short constant text above the inventory (the action bar itself is taken). Its colour: #message in the style sheet.
+    public void Message(PlayerLib.Player players, const string text, int ticks = 60);
+    /// The contents of one player: bag[player].Add(…).
+    public PlayerInventory this[PlayerLib.Player player] { get; }
+}
+```
+
+### PlayerInventory
+
+```csharp
+/// What one player has in a VirtualInventory (also while it is disabled).
+public sealed class PlayerInventory
+{
+    /// False, and nothing changes, if not all of them fit.
+    public bool Add(InvItem item, int count = 1);
+    /// False, and nothing changes, if there are fewer.
+    public bool Take(InvItem item, int count = 1);
+    /// Takes from the selected slot. False, and nothing changes, if there are fewer.
+    public bool TakeSelected(int count = 1);
+    public int Count(InvItem item);
+    public bool Has(InvItem item);
+    /// Is this item in the selected slot?
+    public bool IsSelected(InvItem item);
+    public void Clear();
+    /// Takes the selected item; the second time, puts it into the slot that is selected then (or swaps the two).
+    public void Grab();
+    /// Moves the selected item from the hotbar to the grid or back, as far as it fits.
+    public void MoveSelected();
+    /// Shows the hotbar again (for showFor ticks).
+    public void Show();
+    /// The selected slot, from 0.
+    public int SelectedSlot { get; }
+    public bool IsEnabled { get; }
+    public bool IsOpen { get; }
 }
 ```
 

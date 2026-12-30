@@ -1,0 +1,25 @@
+// @mc 1.21.5
+use InventoryLib;
+use PlayerLib;
+static InvItem key = new InvItem("key") { Icon = "../cases/inventory_lamp.png" };
+static void OnKey(Player p) { }
+static VirtualInventory a = new VirtualInventory("a").Hotbar(3).On(Key.F, OnKey, with: Key.Q);
+static VirtualInventory b = new VirtualInventory("b").Hotbar(3).On(Key.LeftClick, OnKey);
+static VirtualInventory c = new VirtualInventory("c").Hotbar(3).On(Key.F, OnKey, when: InvState.Open);
+static VirtualInventory d = new VirtualInventory("d").Hotbar(3);
+static VirtualInventory e = new VirtualInventory("e").Hotbar(3).Grid("pack", columns: 12, rows: 2);
+static VirtualInventory f = new VirtualInventory("f").Hotbar(3).Grid("hotbar", columns: 3, rows: 2);
+public static void Main() {
+    d.Open(Player.All);
+    d.Message(Player.All, "ก");
+    int n = 1;
+    d.Message(Player.All, $"{n}");
+}
+// @error Key.Q cannot be held
+// @error Key.LeftClick needs Minecraft 1.21.11+
+// @error an inventory without .Grid(…) cannot be opened
+// @error The number of columns must be a constant from 1 to 9
+// @error 'hotbar' is taken
+// @error has nothing to open
+// @error is not known, so this text cannot be centred
+// @error The text must be constant

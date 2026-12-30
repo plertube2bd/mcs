@@ -12,6 +12,9 @@ Players only exist when a script adds them. An action runs at the start of its t
   reload (runs #load again) · join NAME · leave NAME · die NAME · respawn NAME · kill NAME (NAME killed something)
   use NAME ITEM (used / right-clicked an item) · stat NAME CRITERION [N] · trigger NAME OBJECTIVE [set|add N]
   click NAME (right-click with the held item) · hold NAME SLOT (select an inventory slot) · offhand NAME SLOT (swap into the off hand)
+  drop NAME (throw the held item away)
+  keys NAME [jump sneak sprint forward backward left right] (the keys that are held from now on)
+  leftclick NAME (left button, for InventoryLib)
   interact NAME TAG / attack NAME TAG (right-click / hit the interaction entities with this tag)
   move NAME X Y Z (put the player there; feet position) · look NAME YAW PITCH (turn the player: yaw 0 = south, 90 = west; pitch -90 = up)
 Players have an inventory: /give fills it (NBT and item-component syntax), and `if items` / `nbt={SelectedItem:…}` read it.
@@ -359,6 +362,19 @@ class Pack:
 
 
 # ---------------------------------------------------------------------------------------------- simulator
+def to_nbt(it, slot=None):
+    d = {'id': it['id'], 'Count': it['count'], 'tag': it['custom'], 'components': {'minecraft:custom_data': it['custom']}}
+    if slot is not None:
+        d['Slot'] = slot
+    return d
+
+
+def from_nbt(d):
+    if not d or d.get('id') in (None, 'minecraft:air'):
+        return None
+    return {'id': d['id'], 'count': d.get('Count', d.get('count', 1)), 'custom': d.get('components', {}).get('minecraft:custom_data', {})}
+
+
 class Entity:
     ids = itertools.count(1)     # shared by simulations running in parallel threads: next() is atomic, `+= 1` is not
 
@@ -369,25 +385,49 @@ class Entity:
         self.inv = {}                # slot → {"id", "count", "custom"}; -106 = off hand
         self.data = {}               # other entity NBT (summon NBT, data modify / store result entity)
         self.selected = 0
+        self.keys_down = set()       # players only: movement keys that are held (jump, sneak, …)
         self.advancements = set()    # players only: the advancements they have
 
     @property
     def is_player(self):
         return self.type == 'minecraft:player'
 
+    def slot_key(self, slot):
+        if slot.startswith('container.') and slot[10:].isdigit():
+            return int(slot[10:])
+        return {'weapon.mainhand': self.selected, 'weapon': self.selected, 'weapon.offhand': -106}.get(slot, -1)
+
     def slot_item(self, slot):
-        return self.inv.get({'weapon.mainhand': self.selected, 'weapon': self.selected, 'weapon.offhand': -106}.get(slot, -1))
+        if not self.is_player and slot in ('contents', 'container.0'):      # item displays and dropped items
+            return from_nbt(self.data.get('item') or self.data.get('Item'))
+        return self.inv.get(self.slot_key(slot))
+
+    def slot_items(self, slot):
+        if slot in ('container.*', 'hotbar.*'):
+            return [it for k, it in sorted(self.inv.items()) if 0 <= k < (9 if slot == 'hotbar.*' else 36)]
+        return [self.slot_item(slot)]
+
+    def set_slot(self, slot, item):
+        if not self.is_player:
+            key = 'Item' if self.type == 'minecraft:item' else 'item'
+            if item is None:
+                self.data.pop(key, None)
+            else:
+                self.data[key] = to_nbt(item)
+        elif item is None:
+            self.inv.pop(self.slot_key(slot), None)
+        else:
+            self.inv[self.slot_key(slot)] = dict(item)
 
     def nbt(self):
-        def item(it, slot=None):
-            d = {'id': it['id'], 'Count': it['count'], 'tag': it['custom'], 'components': {'minecraft:custom_data': it['custom']}}
-            if slot is not None:
-                d['Slot'] = slot
-            return d
         out = dict(self.data)
-        out.update({'Tags': list(self.tags), 'Inventory': [item(it, s) for s, it in sorted(self.inv.items())]})
+        out.update({'Tags': list(self.tags), 'Inventory': [to_nbt(it, s) for s, it in sorted(self.inv.items())]})
+        if self.is_player:
+            out['SelectedItemSlot'] = self.selected
         if self.selected in self.inv:
-            out['SelectedItem'] = item(self.inv[self.selected])
+            out['SelectedItem'] = to_nbt(self.inv[self.selected])
+        if -106 in self.inv:
+            out['equipment'] = {'offhand': to_nbt(self.inv[-106])}
         return out
 
     @property
@@ -417,6 +457,7 @@ class Sim:
         self.daylight = True           # the game rule doDaylightCycle / advance_time
         self.in_schedule = False       # running the scheduled functions of a tick
         self.chain = 0
+        self.fn = ''                   # the function that is running
 
     # ---- output
     def emit(self, text):
@@ -430,6 +471,13 @@ class Sim:
 
     # ---- running
     def run_function(self, rl, ctx, args=None):
+        outer, self.fn = self.fn, rl
+        try:
+            return self._run_function(rl, ctx, args)
+        finally:
+            self.fn = outer
+
+    def _run_function(self, rl, ctx, args):
         try:
             lines = self.pack.function(rl)
         except CommandError as e:
@@ -615,8 +663,44 @@ class Sim:
                 pl.inv[slot] = dict(item)
             self.log(cmd)
             return len(players)
+        if head == 'item' and t[1:3] == ['replace', 'entity']:
+            return self.item_replace(t, cmd, ctx)
+        if head == 'clear' and 'custom_data~' in cmd:
+            sel, rest = split_selector(cmd[6:])
+            r = rest.split()
+            most = int(r[1]) if len(r) > 1 else None
+            found = [(e, k) for e in self.select(sel, ctx) if e.is_player for k in list(e.inv) if item_matches(e.inv[k], r[0])]
+            n = sum(e.inv[k]['count'] for e, k in found)
+            if most != 0:
+                for e, k in found:
+                    del e.inv[k]
+                if 'mcs_inv' not in cmd:
+                    self.log(cmd)
+            return n
         self.log(cmd)
         return 1
+
+    def item_replace(self, t, cmd, ctx):
+        """item replace entity <targets> <slot> with <item> [count] | from entity <source> <slot>"""
+        sel, j = selector_at(t, 3)
+        slot, how = t[j], t[j + 1]
+        if how == 'with':
+            stack = cmd.split(' ', j + 2)[j + 2]
+            stack, count = stack.rsplit(' ', 1) if re.search(r' \d+$', stack) else (stack, 1)
+            item = dict(parse_item(stack), count=int(count))
+            item = None if item['id'] == 'minecraft:air' else item
+        else:
+            src, k = selector_at(t, j + 3)
+            ents = self.select(src, ctx)
+            if not ents:
+                raise CommandError('No entity was found')
+            item = ents[0].slot_item(t[k])
+        targets = self.select(sel, ctx)
+        for e in targets:
+            e.set_slot(slot, item)
+        if ':__inv/' not in self.fn or not (slot.startswith('container.') or 'mcs_inv' in cmd or 'inv_tmp' in cmd):   # InventoryLib's own: no trace
+            self.log(cmd)
+        return len(targets)
 
     def advancement_cmd(self, t, cmd, ctx):
         """grant / revoke <players> only <id>. Conditions are not simulated: only commands give an advancement."""
@@ -892,6 +976,14 @@ class Sim:
                 if not (0 <= a <= b <= n):
                     raise CommandError(f'Invalid substring indices: {a} to {b} (length {n})')
                 value = text[a:b]
+            elif src == 'from' and t[j + 1] == 'entity' and '_inv ' in cmd:       # InventoryLib puts the player's items away
+                sel, k = selector_at(t, j + 2)
+                value = next((nbt_get(e.nbt(), t[k]) for e in self.select(sel, ctx)), None)
+                if value is None:
+                    raise CommandError(f'Found no elements matching {t[k]}')
+                if t[k] == 'Inventory':
+                    value = [it for it in value if it['Slot'] >= 0]
+                value = json.loads(json.dumps(value))
             else:
                 self.log(cmd)
                 return 1
@@ -938,13 +1030,21 @@ class Sim:
                 v = nbt_get(ents[0].nbt(), t[i]) if len(t) > i else ents[0].nbt()
                 if v is None:
                     raise CommandError(f'Found no elements matching {t[i]}')
-                self.log(cmd)
+                if t[i:] != ['SelectedItemSlot']:       # read every tick by InventoryLib: no trace
+                    self.log(cmd)
                 scale = float(t[i + 1]) if len(t) > i + 1 else 1.0
                 return int(math.floor(v * scale)) if isinstance(v, (int, float)) else len(v)
             if t[i + 1] == 'set' and t[i + 2] == 'value':
                 value = Snbt.parse(cmd.split(' value ', 1)[1])
                 for e in ents:
                     nbt_set(e.data, t[i], json.loads(json.dumps(value)))
+            if t[i + 1:i + 4] == ['set', 'from', 'storage'] and '_inv ' in cmd:
+                value = nbt_get(self.storage.get(t[i + 4], {}), t[i + 5])
+                if value is None:
+                    raise CommandError(f'Found no elements matching {t[i + 5]}')
+                for e in ents:
+                    nbt_set(e.data, t[i], json.loads(json.dumps(value)))
+                return 1
             self.log(cmd)
             return 1
         if t[1] == 'remove' and t[2] == 'storage':
@@ -1221,8 +1321,16 @@ class Sim:
                 elif kind == 'items' and t[i + 2] == 'entity':
                     sel, j = selector_at(t, i + 3)
                     slot, pred = t[j], t[j + 1]
-                    test = lambda c, p, sel=sel, slot=slot, pred=pred: any(item_matches(e.slot_item(slot), pred) for e in self.select_at(sel, c, p))
+                    if j + 2 >= len(t):                 # last subcommand: the result is how many items match
+                        n = sum(it['count'] for c, p in ctxs for e in self.select_at(sel, c, p) for it in e.slot_items(slot) if item_matches(it, pred))
+                        r = n if want else (1 if n == 0 else 0)
+                        return self.finish_stores(stores, r, r > 0)
+                    test = lambda c, p, sel=sel, slot=slot, pred=pred: any(item_matches(it, pred) for e in self.select_at(sel, c, p) for it in e.slot_items(slot))
                     i = j + 2
+                elif kind == 'predicate' and '"input":{' in t[i + 2]:       # is a key down? (inline, as InventoryLib writes it)
+                    want_keys = json.loads(t[i + 2][t[i + 2].index('"input":') + 8:].split('}')[0] + '}')
+                    test = lambda c, p, keys=want_keys: c is not None and c.is_player and all((k in c.keys_down) == v for k, v in keys.items())
+                    i += 3
                 elif kind == 'dimension':                # only the overworld exists in the simulator
                     test = lambda c, p, d=t[i + 2]: d in ('overworld', 'minecraft:overworld')
                     i += 3
@@ -1527,6 +1635,18 @@ class Sim:
             p.data['Rotation'] = [float(w[2]), float(w[3])]
         elif verb == 'hold':
             p.selected = int(w[2])
+        elif verb == 'keys':                  # the movement keys that are down from now on: "keys Ann sneak jump"
+            p.keys_down = set(w[2:])
+        elif verb == 'leftclick':             # left button in the air: a piercing weapon runs the enchantment of the pack
+            if p.inv.get(p.selected, {}).get('custom', {}).get('mcs_inv', {}).get('c'):
+                self.run_function(p.inv[p.selected]['custom']['mcs_inv']['ns'] + ':__inv/left', p)
+        elif verb == 'drop':                  # Q: the held item leaves the inventory
+            it = p.inv.pop(p.selected, None)
+            if it:
+                e = Entity('minecraft:item', [])
+                e.data = {'Item': to_nbt(it), 'Pos': list(p.data['Pos'])}
+                self.entities.append(e)
+                self.stat(p, 'minecraft.custom:minecraft.drop', it['count'])
         elif verb == 'offhand':
             k = int(w[2])
             p.inv[k], p.inv[-106] = p.inv.get(-106), p.inv.get(k)

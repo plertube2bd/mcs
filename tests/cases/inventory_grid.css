@@ -1,0 +1,6 @@
+#hotbar { bottom: 30px; gap: 2px; }
+#pack { gap: 1px; padding: 3px; background: #101018c0; border-radius: 4px; }
+#pack .slot { width: 17px; height: 17px; border-color: #334; }
+.slot:selected { border-color: gold; }
+.slot:grabbed { background: #ffcc4460; }
+#message { color: #ffeeaa; }

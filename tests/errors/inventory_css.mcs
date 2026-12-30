@@ -1,0 +1,7 @@
+// @mc 26.2
+use InventoryLib;
+static InvItem key = new InvItem("key") { Icon = "minecraft:item/stick" };
+static VirtualInventory bag = new VirtualInventory("bag").Style("inventory.css").Hotbar(6);
+public static void Main() { bag.Enable(PlayerLib.Player.All); }
+// @error inventory.css(2
+// @error heigth is not supported. Did you mean height?

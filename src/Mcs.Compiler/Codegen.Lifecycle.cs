@@ -69,6 +69,7 @@ public sealed partial class Codegen
         var all = pack.Functions.Values.SelectMany(f => f).ToList();
         var cmds = new List<string>();
         foreach (var h in uninstallHooks) cmds.Add($"function {h.Path}");
+        foreach (var d in invDefs.Values) cmds.Add($"execute as @a[tag={InvTag(d)}] at @s run function {InvFn(d, "disable")}");   // the players get their items back
         if (usesCamera) cmds.Add($"execute as @a[scores={{{CamObj()}=1..}}] at @s run function {CamFn("reset")}");
         if (mpostUsed) cmds.Add($"execute as @a[tag={MpTag}] run function {MpFn("stop")}");
         foreach (var f in all.Select(l => Scheduled.Match(l)).Where(m => m.Success).Select(m => m.Groups[1].Value).Distinct().OrderBy(s => s, StringComparer.Ordinal))
@@ -93,7 +94,7 @@ public sealed partial class Codegen
         // storage: every top-level entry the pack writes in its own namespace
         var storage = new Regex($@"\bstorage ({Regex.Escape(ns)}:[a-z0-9_./\-]+) ([A-Za-z0-9_\-]+)");
         foreach (var (id, root) in all.SelectMany(l => storage.Matches(l).Select(m => (m.Groups[1].Value, m.Groups[2].Value))).Distinct().OrderBy(x => x))
-            cmds.Add($"data remove storage {id} {root}");
+            if (id != InvStore || root != "stash") cmds.Add($"data remove storage {id} {root}");   // items of players who are offline
 
         // objectives the pack creates itself (mounted ones belong to someone else)
         foreach (var o in load.Select(l => ObjectiveAdd.Match(l)).Where(m => m.Success).Select(m => m.Groups[1].Value).Distinct())

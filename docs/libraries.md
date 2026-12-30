@@ -28,6 +28,7 @@ MC# ships with built-in libraries. All of them compile into the datapack itself,
 | **InteractLib** | `use InteractLib;` | `Interactable` (look rays, hover / unhover / press handlers, remembers who pressed), `Player.Id`, `Player.ById` |
 | **ZoneLib** | `use ZoneLib;` | `Zone.Box` (named box zones with enter / leave handlers), `Contains`, `Count`, `Players` |
 | **DialogLib** | `use DialogLib;` | `Dialog` (windows with buttons, check boxes, sliders, choices and text fields wired to MC# methods; Minecraft 1.21.6+) |
+| **InventoryLib** | `use InventoryLib;` | `VirtualInventory`: a hotbar of your own, drawn from a CSS file, with the right button, F, Q and the wheel wired to MC# methods; Minecraft 1.21.5+ |
 | **RayLib** | `use RayLib;` | `Ray.Cast` / `Ray.Block`: the first block or entity on a line of sight, with its position |
 | **TimeLib** | `use TimeLib;` | `Timer.After` / `Every` / `Cancel`, `Cooldown` (per-player countdowns), `Tween` (a number over time) |
 | **RecipeLib** | `use RecipeLib;` | `Recipe`: crafting, cooking, stonecutting and smithing recipes in code |
@@ -1131,6 +1132,56 @@ static void OnSave(Player p, int volume, Mode mode, bool music) {
 - The chat line "Triggered […]" appears for each button; `/gamerule sendCommandFeedback false` (`send_command_feedback` on newer versions) hides it.
 
 ---
+
+## InventoryLib
+
+A hotbar of your own instead of the game's (**Minecraft 1.21.5+**, needs the project's resource pack). It is drawn from a CSS file, its keys call MC# methods, and players walk, jump and look around as usual.
+
+```csharp
+use InventoryLib;
+use PlayerLib;
+
+static InvItem Battery = new InvItem("battery", "Battery") { Icon = "icons/battery.png", MaxStack = 16, OnUse = Charge };
+static VirtualInventory bag = new VirtualInventory("bag").Style("bag.css").Hotbar(6, showFor: 60).On(Key.F, OnF);
+
+static void Charge(Player p) { if (bag[p].TakeSelected()) p.SendMessage("Charged."); }
+static void OnF(Player p, int slot) { p.SendMessage($"F at slot {slot}"); }
+
+[OnFirstJoin] static void Join(Player p) { bag.Enable(p); bag[p].Add(Battery, 3); }
+```
+
+```css
+:root          { --edge: #282624; }
+#hotbar        { bottom: 40px; gap: 2px; }
+.slot          { width: 18px; height: 18px; background: #050404a5; border: 1px solid var(--edge); border-radius: 3px; }
+.slot:selected { border-color: gold; }
+.slot:empty    { opacity: 0.6; }
+.count         { color: white; }
+```
+
+| Member | |
+|---|---|
+| `.Style(file)`, `.Hotbar(slots, showFor)` | 1 to 9 slots; `showFor`: ticks until it is hidden (0: always shown) |
+| `.Grid(id, columns, rows)` | more slots, shown while the inventory is open; `#id` in the style sheet |
+| `.ShowNames()` | shows an item's name above the inventory when the wheel selects it |
+| `.On(key, handler, with, when)` | `Key.RightClick`, `LeftClick`, `F`, `Q`, `ScrollUp`, `ScrollDown`, `Space`, `Shift`, `Ctrl`, `W`, `A`, `S`, `D`; the handler can take a `Player` and an `int` (the slot). `with: Key.Shift`: only while that key is held, and then instead of the plain handlers. `when: InvState.Open` / `Closed` |
+| `Open(players)`, `Close`, `Toggle`, `bag[p].IsOpen` | unfold the grid; the player can still walk |
+| `Message(players, text, ticks)` | a constant text above the hotbar |
+| `bag[p].Grab()`, `bag[p].MoveSelected()` | what the right button does in the open inventory, for other keys |
+| `Enable(players)`, `Disable(players)` | put the players' own items away, give them back |
+| `bag[p].Add`, `Take`, `TakeSelected`, `Clear` | `Add` and `Take` change nothing and return `false` if not all fit or are there |
+| `bag[p].Count`, `Has`, `IsSelected`, `SelectedSlot`, `IsEnabled`, `Show` | |
+
+- **Open inventory:** the wheel goes through all slots, with Shift from row to row. A right click takes an item (`.slot:grabbed`), a second one puts it down, adds it to the same kind or swaps; Shift + right click moves it between hotbar and grid. Handlers for these keys replace that.
+- **CSS:** `#hotbar` and the grid take `bottom` (the grid also `auto`: above the hotbar), `gap` and `padding`, `.slot` takes `width` and `height`, both take `background`, `border`, `border-radius` and `opacity`, and `.count` and `#message` take `color`. `#pack .slot` styles the slots of one part. Anything else is a compile error with its line.
+- **While it is on**, the slots of the game hold invisible key items. Items picked up fall out again; armour stays. The action bar belongs to the inventory, and the game's hotbar is hidden for everyone who uses the resource pack.
+- **Keys:** the wheel and the number keys look the same to a datapack. Holding the right button counts as one click, and so do clicks less than 6 ticks apart. E and Esc cannot be detected. Space, Shift, Ctrl and W/A/S/D mean the player's keys for jumping, sneaking, sprinting and walking, which still work as usual.
+- **Left button:** Minecraft 1.21.11+. It needs an enchantment, and the game reads those only when the world is opened or the server started, not on `/reload`. Until then everything else works. Singleplayer shows its warning about experimental settings when such a world is opened. Players with the inventory on cannot hit or mine.
+- **Messages** are always 63 to 72 pixels above the edge of the screen: a hotbar that ends just below them (`bottom: 40px`) fits best. The game draws the armour bar at 40 to 49 pixels, so it is covered there while a player wears armour. Messages keep the game's normal letters, also with the option "Force Unicode Font".
+- **Icons of the game** (`"minecraft:item/…"`) cannot be drawn more than 65 pixels above the edge; PNGs of your own can.
+- **Add new `InvItem`s at the end:** worlds save an item as its number in the order of declaration.
+
+Example: `examples/inventory`.
 
 ## RayLib
 

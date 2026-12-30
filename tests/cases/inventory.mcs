@@ -1,0 +1,67 @@
+// InventoryLib: contents, keys, and the player's own items put away and given back
+// @mc 1.21.5-26.4.1
+// @ticks 60
+// @do 1 join Ann
+// @do 5 hold Ann 2
+// @do 7 click Ann
+// @do 8 click Ann
+// @do 20 offhand Ann 2
+// @do 22 hold Ann 8
+// @do 24 hold Ann 0
+// @do 26 click Ann
+// @do 34 drop Ann
+// @do 40 leave Ann
+// @do 42 join Ann
+// @do 44 offhand Ann 0
+use InventoryLib;
+use PlayerLib;
+
+static InvItem lamp = new InvItem("lamp", "Lamp") { Icon = "inventory_lamp.png", OnUse = Lamp };
+static InvItem coal = new InvItem("coal", "Coal") { Icon = "inventory_lamp.png", MaxStack = 8, OnUse = Burn };
+
+static VirtualInventory bag = new VirtualInventory("bag")
+    .Style("inventory.css")
+    .Hotbar(4, showFor: 15)
+    .On(Key.F, OnF)
+    .On(Key.Q, OnQ)
+    .On(Key.ScrollDown, Down).On(Key.ScrollUp, Up);
+
+static int time;
+
+static void Lamp(Player p) { p.SendMessage("lamp"); }
+static void Burn(Player p) { if (bag[p].TakeSelected()) p.SendMessage($"burnt, left: {bag[p].Count(coal)}"); }
+static void OnF(Player p, int slot) { p.SendMessage($"F at {slot}"); }
+static void OnQ(Player p) { bool gone = bag[p].TakeSelected(2); p.SendMessage($"Q: {gone}, coal {bag[p].Count(coal)}"); }
+static void Down(int slot) { m.Console.WriteLine($"down {slot}"); }
+static void Up(int slot) { m.Console.WriteLine($"up {slot}"); }
+
+[Tick] static void Step() {
+    time++;
+    Player p = Player.Named("Ann");
+    if (time == 2) {
+        p.Give("diamond", 5);
+        p.Give("stick[custom_data={mine:1b}]");
+        p.SetSlot(Slot.Offhand, "shield");
+        bag.Enable(p);
+        bag.Enable(p);
+        bool enabled = bag[p].IsEnabled;
+        bool diamonds = m.Check("items entity Ann container.* minecraft:diamond");
+        m.Console.WriteLine($"enabled {enabled}, own diamonds in the slots: {diamonds}");
+    }
+    if (time == 3) {
+        bool a = bag[p].Add(lamp), b = bag[p].Add(coal, 13), c = bag[p].Add(coal, 12), d = bag[p].Add(coal, 11);
+        m.Console.WriteLine($"{a} {b} {c} {d}: lamp {bag[p].Count(lamp)}, coal {bag[p].Count(coal)}");
+        bool has = bag[p].Has(coal), e = bag[p].Take(coal, 30), f = bag[p].Take(coal, 9), g = bag[p].Add(coal, 0);
+        m.Console.WriteLine($"{has} {e} {f} {g}: coal {bag[p].Count(coal)}, slot {bag[p].SelectedSlot}, lamp selected {bag[p].IsSelected(lamp)}");
+    }
+    if (time == 50) {
+        bag.Disable(p);
+        bag.Disable(p);
+        bool enabled = bag[p].IsEnabled;
+        m.Console.WriteLine($"enabled {enabled}, coal {bag[p].Count(coal)}");
+        bool stick = m.Check("items entity Ann container.1 *[custom_data~{mine:1b}]"), shield = m.Check("items entity Ann weapon.offhand minecraft:shield");
+        int all = m.Result("execute if items entity Ann container.* *"), keys = m.Result("execute if items entity Ann container.* *[custom_data~{mcs_inv:{}}]");
+        m.Console.WriteLine($"stick {stick}, shield {shield}, {all} items, {keys} key items");
+    }
+    if (time == 52) { bag[p].Clear(); m.Console.WriteLine($"cleared: {bag[p].Count(coal)}"); }
+}

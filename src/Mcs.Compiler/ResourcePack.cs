@@ -547,6 +547,15 @@ public sealed class Vanilla : IDisposable
         return r.ReadToEnd();
     }
 
+    public byte[]? ReadBytes(string path)
+    {
+        if (zip.GetEntry(path) is not { } e) return null;
+        using var s = e.Open();
+        var ms = new MemoryStream();
+        s.CopyTo(ms);
+        return ms.ToArray();
+    }
+
     public IEnumerable<string> List(string prefix) => zip.Entries.Select(e => e.FullName).Where(n => n.StartsWith(prefix) && !n.EndsWith('/')).Order();
 
     public void Dispose() => zip.Dispose();

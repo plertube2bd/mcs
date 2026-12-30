@@ -1,0 +1,6 @@
+/* what tests/cases/inventory.mcs looks like */
+:root { --edge: rgb(40, 38, 36); }
+#hotbar { bottom: 22px; gap: 2px; padding: 3px; background: rgba(0, 0, 0, 50%); border-radius: 4px; }
+.slot { width: 18px; height: 18px; background: #050404a5; border: 1px solid var(--edge); }
+.slot:selected { border-color: gold; }
+.slot:selected .count { color: #ff8; }

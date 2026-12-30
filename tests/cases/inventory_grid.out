@@ -1,0 +1,436 @@
+=== format 71 ===
+[t1] * join Ann
+[t2] > item replace entity @s weapon.offhand with minecraft:air
+[t3] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t5] start: slot 0 has 1 of 1
+[t5] start: slot 1 has 8 of 2
+[t5] start: slot 2 has 5 of 2
+[t6] * keys Ann jump
+[t6] to Ann: jump at 0
+[t8] * keys Ann
+[t9] * keys Ann sneak
+[t9] to Ann: sneak
+[t10] * offhand Ann 0
+[t10] to Ann: Shift+F
+[t10] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0},{"text":"두 손 Hi","font":"inventory_grid:mcs_inv/text","color":"#ffeeaa"},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0}]
+[t11] * keys Ann
+[t12] * offhand Ann 0
+[t12] to Ann: F: open True
+[t12] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0},{"text":"두 손 Hi","font":"inventory_grid:mcs_inv/text","color":"#ffeeaa"},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0}]
+[t14] * click Ann
+[t15] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0},{"text":"두 손 Hi","font":"inventory_grid:mcs_inv/text","color":"#ffeeaa"},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0}]
+[t16] * hold Ann 3
+[t16] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t22] * click Ann
+[t23] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t24] * keys Ann sneak
+[t24] lamp in the grid: slot 1 has 8 of 2
+[t24] lamp in the grid: slot 2 has 5 of 2
+[t24] lamp in the grid: slot 3 has 1 of 1
+[t26] * hold Ann 4
+[t26] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t28] * hold Ann 3
+[t28] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0},{"text":"Lamp","font":"inventory_grid:mcs_inv/text","color":"#ffeeaa"},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0}]
+[t30] * click Ann
+[t31] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0},{"text":"Lamp","font":"inventory_grid:mcs_inv/text","color":"#ffeeaa"},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0}]
+[t32] * keys Ann
+[t32] after Shift+click: slot 0 has 1 of 1
+[t32] after Shift+click: slot 1 has 8 of 2
+[t32] after Shift+click: slot 2 has 5 of 2
+[t32] at 3
+[t34] * hold Ann 2
+[t34] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0},{"text":"Coal","font":"inventory_grid:mcs_inv/text","color":"#ffeeaa"},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0}]
+[t40] * click Ann
+[t41] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0},{"text":"Coal","font":"inventory_grid:mcs_inv/text","color":"#ffeeaa"},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0}]
+[t42] * hold Ann 3
+[t42] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t48] * click Ann
+[t49] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t50] merged: slot 0 has 1 of 1
+[t50] merged: slot 1 has 8 of 2
+[t50] merged: slot 3 has 5 of 2
+[t50] at 3
+[t52] * leftclick Ann
+[t54] * offhand Ann 3
+[t54] to Ann: F: open False
+[t54] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t56] at 0, open False
+[t60] * click Ann
+[t60] to Ann: lamp
+[t61] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t62] * leftclick Ann
+[t71] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t72] moved: slot 1 has 8 of 2
+[t72] moved: slot 3 has 5 of 2
+[t72] moved: slot 4 has 1 of 1
+[t72] > title @s actionbar ""
+[t72] > summon minecraft:item_display ~ ~ ~ {Tags:["mcs.inventory_grid.inv_tmp"]}
+[t72] > kill @e[type=minecraft:item_display,tag=mcs.inventory_grid.inv_tmp]
+=== format 88 ===
+[t0] > forceload add ~ ~
+[t1] * join Ann
+[t2] > item replace entity @s weapon.offhand with minecraft:air
+[t3] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t5] start: slot 0 has 1 of 1
+[t5] start: slot 1 has 8 of 2
+[t5] start: slot 2 has 5 of 2
+[t6] * keys Ann jump
+[t6] to Ann: jump at 0
+[t8] * keys Ann
+[t9] * keys Ann sneak
+[t9] to Ann: sneak
+[t10] * offhand Ann 0
+[t10] to Ann: Shift+F
+[t10] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0},{"text":"두 손 Hi","font":"inventory_grid:mcs_inv/text","color":"#ffeeaa"},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0}]
+[t11] * keys Ann
+[t12] * offhand Ann 0
+[t12] to Ann: F: open True
+[t12] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0},{"text":"두 손 Hi","font":"inventory_grid:mcs_inv/text","color":"#ffeeaa"},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0}]
+[t14] * click Ann
+[t15] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0},{"text":"두 손 Hi","font":"inventory_grid:mcs_inv/text","color":"#ffeeaa"},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0}]
+[t16] * hold Ann 3
+[t16] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t22] * click Ann
+[t23] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t24] * keys Ann sneak
+[t24] lamp in the grid: slot 1 has 8 of 2
+[t24] lamp in the grid: slot 2 has 5 of 2
+[t24] lamp in the grid: slot 3 has 1 of 1
+[t26] * hold Ann 4
+[t26] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t28] * hold Ann 3
+[t28] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0},{"text":"Lamp","font":"inventory_grid:mcs_inv/text","color":"#ffeeaa"},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0}]
+[t30] * click Ann
+[t31] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0},{"text":"Lamp","font":"inventory_grid:mcs_inv/text","color":"#ffeeaa"},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0}]
+[t32] * keys Ann
+[t32] after Shift+click: slot 0 has 1 of 1
+[t32] after Shift+click: slot 1 has 8 of 2
+[t32] after Shift+click: slot 2 has 5 of 2
+[t32] at 3
+[t34] * hold Ann 2
+[t34] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0},{"text":"Coal","font":"inventory_grid:mcs_inv/text","color":"#ffeeaa"},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0}]
+[t40] * click Ann
+[t41] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0},{"text":"Coal","font":"inventory_grid:mcs_inv/text","color":"#ffeeaa"},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0}]
+[t42] * hold Ann 3
+[t42] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t48] * click Ann
+[t49] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t50] merged: slot 0 has 1 of 1
+[t50] merged: slot 1 has 8 of 2
+[t50] merged: slot 3 has 5 of 2
+[t50] at 3
+[t52] * leftclick Ann
+[t54] * offhand Ann 3
+[t54] to Ann: F: open False
+[t54] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t56] at 0, open False
+[t60] * click Ann
+[t60] to Ann: lamp
+[t61] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t62] * leftclick Ann
+[t71] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t72] moved: slot 1 has 8 of 2
+[t72] moved: slot 3 has 5 of 2
+[t72] moved: slot 4 has 1 of 1
+[t72] > title @s actionbar ""
+[t72] > summon minecraft:item_display ~ ~ ~ {Tags:["mcs.inventory_grid.inv_tmp"]}
+[t72] > kill @e[type=minecraft:item_display,tag=mcs.inventory_grid.inv_tmp]
+=== format 94 ===
+[t0] > forceload add ~ ~
+[t1] * join Ann
+[t2] > item replace entity @s weapon.offhand with minecraft:air
+[t3] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t5] start: slot 0 has 1 of 1
+[t5] start: slot 1 has 8 of 2
+[t5] start: slot 2 has 5 of 2
+[t6] * keys Ann jump
+[t6] to Ann: jump at 0
+[t8] * keys Ann
+[t9] * keys Ann sneak
+[t9] to Ann: sneak
+[t10] * offhand Ann 0
+[t10] to Ann: Shift+F
+[t10] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0},{"text":"두 손 Hi","font":"inventory_grid:mcs_inv/text","color":"#ffeeaa"},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0}]
+[t11] * keys Ann
+[t12] * offhand Ann 0
+[t12] to Ann: F: open True
+[t12] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0},{"text":"두 손 Hi","font":"inventory_grid:mcs_inv/text","color":"#ffeeaa"},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0}]
+[t14] * click Ann
+[t15] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0},{"text":"두 손 Hi","font":"inventory_grid:mcs_inv/text","color":"#ffeeaa"},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0}]
+[t16] * hold Ann 3
+[t16] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t22] * click Ann
+[t23] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t24] * keys Ann sneak
+[t24] lamp in the grid: slot 1 has 8 of 2
+[t24] lamp in the grid: slot 2 has 5 of 2
+[t24] lamp in the grid: slot 3 has 1 of 1
+[t26] * hold Ann 4
+[t26] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t28] * hold Ann 3
+[t28] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0},{"text":"Lamp","font":"inventory_grid:mcs_inv/text","color":"#ffeeaa"},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0}]
+[t30] * click Ann
+[t31] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0},{"text":"Lamp","font":"inventory_grid:mcs_inv/text","color":"#ffeeaa"},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0}]
+[t32] * keys Ann
+[t32] after Shift+click: slot 0 has 1 of 1
+[t32] after Shift+click: slot 1 has 8 of 2
+[t32] after Shift+click: slot 2 has 5 of 2
+[t32] at 3
+[t34] * hold Ann 2
+[t34] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0},{"text":"Coal","font":"inventory_grid:mcs_inv/text","color":"#ffeeaa"},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0}]
+[t40] * click Ann
+[t41] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0},{"text":"Coal","font":"inventory_grid:mcs_inv/text","color":"#ffeeaa"},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0}]
+[t42] * hold Ann 3
+[t42] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t48] * click Ann
+[t49] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t50] merged: slot 0 has 1 of 1
+[t50] merged: slot 1 has 8 of 2
+[t50] merged: slot 3 has 5 of 2
+[t50] at 3
+[t52] * leftclick Ann
+[t52] to Ann: left at 3
+[t52] to Ann: left, open
+[t52] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t54] * offhand Ann 3
+[t54] to Ann: F: open False
+[t54] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t56] at 0, open False
+[t60] * click Ann
+[t60] to Ann: lamp
+[t61] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t62] * leftclick Ann
+[t62] to Ann: left at 0
+[t62] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t71] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t72] moved: slot 1 has 8 of 2
+[t72] moved: slot 3 has 5 of 2
+[t72] moved: slot 4 has 1 of 1
+[t72] > title @s actionbar ""
+[t72] > summon minecraft:item_display ~ ~ ~ {Tags:["mcs.inventory_grid.inv_tmp"]}
+[t72] > kill @e[type=minecraft:item_display,tag=mcs.inventory_grid.inv_tmp]
+=== format 101 ===
+[t0] > forceload add ~ ~
+[t1] * join Ann
+[t2] > item replace entity @s weapon.offhand with minecraft:air
+[t3] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t5] start: slot 0 has 1 of 1
+[t5] start: slot 1 has 8 of 2
+[t5] start: slot 2 has 5 of 2
+[t6] * keys Ann jump
+[t6] to Ann: jump at 0
+[t8] * keys Ann
+[t9] * keys Ann sneak
+[t9] to Ann: sneak
+[t10] * offhand Ann 0
+[t10] to Ann: Shift+F
+[t10] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0},{"text":"두 손 Hi","font":"inventory_grid:mcs_inv/text","color":"#ffeeaa"},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0}]
+[t11] * keys Ann
+[t12] * offhand Ann 0
+[t12] to Ann: F: open True
+[t12] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0},{"text":"두 손 Hi","font":"inventory_grid:mcs_inv/text","color":"#ffeeaa"},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0}]
+[t14] * click Ann
+[t15] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0},{"text":"두 손 Hi","font":"inventory_grid:mcs_inv/text","color":"#ffeeaa"},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0}]
+[t16] * hold Ann 3
+[t16] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t20] [mcsRuntimeServices] Warn: There is not MC# Runtime Server Mod. Performance may be reduced, but there are no issues with the datapack.
+[t22] * click Ann
+[t23] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t24] * keys Ann sneak
+[t24] lamp in the grid: slot 1 has 8 of 2
+[t24] lamp in the grid: slot 2 has 5 of 2
+[t24] lamp in the grid: slot 3 has 1 of 1
+[t26] * hold Ann 4
+[t26] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t28] * hold Ann 3
+[t28] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0},{"text":"Lamp","font":"inventory_grid:mcs_inv/text","color":"#ffeeaa"},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0}]
+[t30] * click Ann
+[t31] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0},{"text":"Lamp","font":"inventory_grid:mcs_inv/text","color":"#ffeeaa"},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0}]
+[t32] * keys Ann
+[t32] after Shift+click: slot 0 has 1 of 1
+[t32] after Shift+click: slot 1 has 8 of 2
+[t32] after Shift+click: slot 2 has 5 of 2
+[t32] at 3
+[t34] * hold Ann 2
+[t34] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0},{"text":"Coal","font":"inventory_grid:mcs_inv/text","color":"#ffeeaa"},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0}]
+[t40] * click Ann
+[t41] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0},{"text":"Coal","font":"inventory_grid:mcs_inv/text","color":"#ffeeaa"},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0}]
+[t42] * hold Ann 3
+[t42] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t48] * click Ann
+[t49] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t50] merged: slot 0 has 1 of 1
+[t50] merged: slot 1 has 8 of 2
+[t50] merged: slot 3 has 5 of 2
+[t50] at 3
+[t52] * leftclick Ann
+[t52] to Ann: left at 3
+[t52] to Ann: left, open
+[t52] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t54] * offhand Ann 3
+[t54] to Ann: F: open False
+[t54] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t56] at 0, open False
+[t60] * click Ann
+[t60] to Ann: lamp
+[t61] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t62] * leftclick Ann
+[t62] to Ann: left at 0
+[t62] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t71] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t72] moved: slot 1 has 8 of 2
+[t72] moved: slot 3 has 5 of 2
+[t72] moved: slot 4 has 1 of 1
+[t72] > title @s actionbar ""
+[t72] > summon minecraft:item_display ~ ~ ~ {Tags:["mcs.inventory_grid.inv_tmp"]}
+[t72] > kill @e[type=minecraft:item_display,tag=mcs.inventory_grid.inv_tmp]
+=== format 107 ===
+[t0] > forceload add ~ ~
+[t1] * join Ann
+[t2] > item replace entity @s weapon.offhand with minecraft:air
+[t3] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t5] start: slot 0 has 1 of 1
+[t5] start: slot 1 has 8 of 2
+[t5] start: slot 2 has 5 of 2
+[t6] * keys Ann jump
+[t6] to Ann: jump at 0
+[t8] * keys Ann
+[t9] * keys Ann sneak
+[t9] to Ann: sneak
+[t10] * offhand Ann 0
+[t10] to Ann: Shift+F
+[t10] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0},{"text":"두 손 Hi","font":"inventory_grid:mcs_inv/text","color":"#ffeeaa"},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0}]
+[t11] * keys Ann
+[t12] * offhand Ann 0
+[t12] to Ann: F: open True
+[t12] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0},{"text":"두 손 Hi","font":"inventory_grid:mcs_inv/text","color":"#ffeeaa"},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0}]
+[t14] * click Ann
+[t15] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0},{"text":"두 손 Hi","font":"inventory_grid:mcs_inv/text","color":"#ffeeaa"},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0}]
+[t16] * hold Ann 3
+[t16] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t20] [mcsRuntimeServices] Warn: There is not MC# Runtime Server Mod. Performance may be reduced, but there are no issues with the datapack.
+[t22] * click Ann
+[t23] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t24] * keys Ann sneak
+[t24] lamp in the grid: slot 1 has 8 of 2
+[t24] lamp in the grid: slot 2 has 5 of 2
+[t24] lamp in the grid: slot 3 has 1 of 1
+[t26] * hold Ann 4
+[t26] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t28] * hold Ann 3
+[t28] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0},{"text":"Lamp","font":"inventory_grid:mcs_inv/text","color":"#ffeeaa"},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0}]
+[t30] * click Ann
+[t31] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0},{"text":"Lamp","font":"inventory_grid:mcs_inv/text","color":"#ffeeaa"},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0}]
+[t32] * keys Ann
+[t32] after Shift+click: slot 0 has 1 of 1
+[t32] after Shift+click: slot 1 has 8 of 2
+[t32] after Shift+click: slot 2 has 5 of 2
+[t32] at 3
+[t34] * hold Ann 2
+[t34] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0},{"text":"Coal","font":"inventory_grid:mcs_inv/text","color":"#ffeeaa"},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0}]
+[t40] * click Ann
+[t41] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0},{"text":"Coal","font":"inventory_grid:mcs_inv/text","color":"#ffeeaa"},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0}]
+[t42] * hold Ann 3
+[t42] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t48] * click Ann
+[t49] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t50] merged: slot 0 has 1 of 1
+[t50] merged: slot 1 has 8 of 2
+[t50] merged: slot 3 has 5 of 2
+[t50] at 3
+[t52] * leftclick Ann
+[t52] to Ann: left at 3
+[t52] to Ann: left, open
+[t52] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t54] * offhand Ann 3
+[t54] to Ann: F: open False
+[t54] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t56] at 0, open False
+[t60] * click Ann
+[t60] to Ann: lamp
+[t61] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t62] * leftclick Ann
+[t62] to Ann: left at 0
+[t62] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t71] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t72] moved: slot 1 has 8 of 2
+[t72] moved: slot 3 has 5 of 2
+[t72] moved: slot 4 has 1 of 1
+[t72] > title @s actionbar ""
+[t72] > summon minecraft:item_display ~ ~ ~ {Tags:["mcs.inventory_grid.inv_tmp"]}
+[t72] > kill @e[type=minecraft:item_display,tag=mcs.inventory_grid.inv_tmp]
+=== format 121 ===
+[t0] > forceload add ~ ~
+[t1] * join Ann
+[t2] > item replace entity @s weapon.offhand with minecraft:air
+[t3] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t5] start: slot 0 has 1 of 1
+[t5] start: slot 1 has 8 of 2
+[t5] start: slot 2 has 5 of 2
+[t6] * keys Ann jump
+[t6] to Ann: jump at 0
+[t8] * keys Ann
+[t9] * keys Ann sneak
+[t9] to Ann: sneak
+[t10] * offhand Ann 0
+[t10] to Ann: Shift+F
+[t10] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0},{"text":"두 손 Hi","font":"inventory_grid:mcs_inv/text","color":"#ffeeaa"},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0}]
+[t11] * keys Ann
+[t12] * offhand Ann 0
+[t12] to Ann: F: open True
+[t12] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0},{"text":"두 손 Hi","font":"inventory_grid:mcs_inv/text","color":"#ffeeaa"},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0}]
+[t14] * click Ann
+[t15] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0},{"text":"두 손 Hi","font":"inventory_grid:mcs_inv/text","color":"#ffeeaa"},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0}]
+[t16] * hold Ann 3
+[t16] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t20] [mcsRuntimeServices] Warn: There is not MC# Runtime Server Mod. Performance may be reduced, but there are no issues with the datapack.
+[t22] * click Ann
+[t23] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t24] * keys Ann sneak
+[t24] lamp in the grid: slot 1 has 8 of 2
+[t24] lamp in the grid: slot 2 has 5 of 2
+[t24] lamp in the grid: slot 3 has 1 of 1
+[t26] * hold Ann 4
+[t26] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t28] * hold Ann 3
+[t28] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0},{"text":"Lamp","font":"inventory_grid:mcs_inv/text","color":"#ffeeaa"},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0}]
+[t30] * click Ann
+[t31] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0},{"text":"Lamp","font":"inventory_grid:mcs_inv/text","color":"#ffeeaa"},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0}]
+[t32] * keys Ann
+[t32] after Shift+click: slot 0 has 1 of 1
+[t32] after Shift+click: slot 1 has 8 of 2
+[t32] after Shift+click: slot 2 has 5 of 2
+[t32] at 3
+[t34] * hold Ann 2
+[t34] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0},{"text":"Coal","font":"inventory_grid:mcs_inv/text","color":"#ffeeaa"},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0}]
+[t40] * click Ann
+[t41] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0},{"text":"Coal","font":"inventory_grid:mcs_inv/text","color":"#ffeeaa"},{"text":"","font":"inventory_grid:mcs_inv/bag","shadow_color":0}]
+[t42] * hold Ann 3
+[t42] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t48] * click Ann
+[t49] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t50] merged: slot 0 has 1 of 1
+[t50] merged: slot 1 has 8 of 2
+[t50] merged: slot 3 has 5 of 2
+[t50] at 3
+[t52] * leftclick Ann
+[t52] to Ann: left at 3
+[t52] to Ann: left, open
+[t52] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t54] * offhand Ann 3
+[t54] to Ann: F: open False
+[t54] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t56] at 0, open False
+[t60] * click Ann
+[t60] to Ann: lamp
+[t61] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t62] * leftclick Ann
+[t62] to Ann: left at 0
+[t62] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t71] > title @s actionbar ["",{"text":"","font":"inventory_grid:mcs_inv/bag/row1","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag/row2","color":"white","shadow_color":0},{"text":"","font":"inventory_grid:mcs_inv/bag","color":"white","shadow_color":0} ]
+[t72] moved: slot 1 has 8 of 2
+[t72] moved: slot 3 has 5 of 2
+[t72] moved: slot 4 has 1 of 1
+[t72] > title @s actionbar ""
+[t72] > summon minecraft:item_display ~ ~ ~ {Tags:["mcs.inventory_grid.inv_tmp"]}
+[t72] > kill @e[type=minecraft:item_display,tag=mcs.inventory_grid.inv_tmp]

@@ -262,6 +262,7 @@ public sealed partial class Codegen
         FinishObjects(load);
         FinishDialogs(load);
         FinishRays(load);
+        FinishInventories(load);
         FinishInteract(load);
         FinishZones(load);
         FinishTime(load);
@@ -345,6 +346,7 @@ public sealed partial class Codegen
             else dlgStatics[f] = new DlgVar(v.Initializer.Value);
             return;
         }
+        if (IsInvType(f.Type, "InvItem") || IsInvType(f.Type, "VirtualInventory")) { DeclareInventory(model, f, v); return; }
         if (k == VK.Gui) { DeclareGuiStatic(model, f, v); return; }
         if (k == VK.Item) { DeclareItemStatic(model, f, v); return; }
         if (k == VK.Array) { DeclareArrayField(model, f, v); return; }
@@ -693,6 +695,8 @@ public sealed partial class Codegen
     {
         var k = Kind(sym.Type);
         if (DataTypeOf(sym.Type) is { } data) throw new UnsupportedException(at, $"{An(data)} is described in a static field, not in a method: {DataExample(data)}");
+        if (IsInvType(sym.Type, "InvItem") || IsInvType(sym.Type, "VirtualInventory") || IsInvType(sym.Type, "PlayerInventory"))
+            throw new UnsupportedException(at, sym.Type.Name == "PlayerInventory" ? "Use the inventory of a player directly: bag[player].Add(…)." : $"{sym.Type.Name} is described in a static field, not in a method.");
         if (IsRayType(sym.Type))
         {
             cur.Locals[sym] = RayOf(init ?? throw new UnsupportedException(at, $"{sym.Name} needs a value: Ray.Cast(player, 20)"));

@@ -1,0 +1,8 @@
+{
+  "language": "3.9",
+  "namespace": "inventory",
+  "sources": ["bag.mcs"],
+  "output": "../../out/inventory",
+  "resourcepackZip": true,
+  "minecraft": "1.21.5-26.4.1"
+}

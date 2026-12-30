@@ -28,6 +28,7 @@ MC#에는 여러 내장 라이브러리가 있습니다. 모두 데이터팩 안
 | **InteractLib** | `use InteractLib;` | `Interactable` (시선 레이, hover / unhover / press 핸들러, 누른 사람 기억), `Player.Id`, `Player.ById` |
 | **ZoneLib** | `use ZoneLib;` | `Zone.Box`(들어옴/나감 핸들러가 있는 이름 붙은 상자 구역), `Contains`, `Count`, `Players` |
 | **DialogLib** | `use DialogLib;` | `Dialog`(버튼, 체크 상자, 슬라이더, 선택지, 글 입력칸을 MC# 메서드에 연결한 창, Minecraft 1.21.6+) |
+| **InventoryLib** | `use InventoryLib;` | `VirtualInventory`: CSS 파일로 꾸미고 우클릭, F, Q, 휠을 MC# 메서드에 연결하는 나만의 핫바, Minecraft 1.21.5+ |
 | **RayLib** | `use RayLib;` | `Ray.Cast` / `Ray.Block`: 시선에 처음 닿는 블록이나 엔티티와 그 위치 |
 | **TimeLib** | `use TimeLib;` | `Timer.After` / `Every` / `Cancel`, `Cooldown`(플레이어별 카운트다운), `Tween`(시간에 따라 변하는 숫자) |
 | **RecipeLib** | `use RecipeLib;` | `Recipe`: 조합, 굽기, 석재 절단, 대장장이 작업대 레시피 |
@@ -1131,6 +1132,56 @@ static void OnSave(Player p, int volume, Mode mode, bool music) {
 - 버튼을 누를 때마다 채팅에 "Triggered […]" 줄이 나옵니다. `/gamerule sendCommandFeedback false`(새 버전은 `send_command_feedback`)로 숨길 수 있습니다.
 
 ---
+
+## InventoryLib
+
+게임의 핫바 대신 쓰는 나만의 핫바입니다(**Minecraft 1.21.5+**, 프로젝트의 리소스팩 필요). CSS 파일로 모양을 정하고 키에 MC# 메서드를 연결합니다. 켜 둔 채로 평소처럼 걷고 뛰고 둘러볼 수 있습니다.
+
+```csharp
+use InventoryLib;
+use PlayerLib;
+
+static InvItem Battery = new InvItem("battery", "Battery") { Icon = "icons/battery.png", MaxStack = 16, OnUse = Charge };
+static VirtualInventory bag = new VirtualInventory("bag").Style("bag.css").Hotbar(6, showFor: 60).On(Key.F, OnF);
+
+static void Charge(Player p) { if (bag[p].TakeSelected()) p.SendMessage("Charged."); }
+static void OnF(Player p, int slot) { p.SendMessage($"F at slot {slot}"); }
+
+[OnFirstJoin] static void Join(Player p) { bag.Enable(p); bag[p].Add(Battery, 3); }
+```
+
+```css
+:root          { --edge: #282624; }
+#hotbar        { bottom: 40px; gap: 2px; }
+.slot          { width: 18px; height: 18px; background: #050404a5; border: 1px solid var(--edge); border-radius: 3px; }
+.slot:selected { border-color: gold; }
+.slot:empty    { opacity: 0.6; }
+.count         { color: white; }
+```
+
+| 멤버 | |
+|---|---|
+| `.Style(file)`, `.Hotbar(slots, showFor)` | 1~9칸, `showFor`: 숨길 때까지의 틱(0이면 항상 표시) |
+| `.Grid(id, columns, rows)` | 인벤토리를 펼친 동안 보이는 칸, 스타일시트에서는 `#id` |
+| `.ShowNames()` | 휠로 고른 아이템의 이름을 인벤토리 위에 표시 |
+| `.On(key, handler, with, when)` | `Key.RightClick`, `LeftClick`, `F`, `Q`, `ScrollUp`, `ScrollDown`, `Space`, `Shift`, `Ctrl`, `W`, `A`, `S`, `D`. 핸들러는 `Player`와 `int`(칸 번호)를 받을 수 있음. `with: Key.Shift`는 그 키를 누르고 있을 때만, 일반 핸들러 대신 실행. `when: InvState.Open` / `Closed` |
+| `Open(players)`, `Close`, `Toggle`, `bag[p].IsOpen` | 칸을 펼치고 접음. 펼친 채로 걸을 수 있음 |
+| `Message(players, text, ticks)` | 핫바 위에 상수 문구 표시 |
+| `bag[p].Grab()`, `bag[p].MoveSelected()` | 펼쳤을 때 우클릭이 하는 일을 다른 키에 연결할 때 |
+| `Enable(players)`, `Disable(players)` | 플레이어의 원래 아이템을 보관, 돌려줌 |
+| `bag[p].Add`, `Take`, `TakeSelected`, `Clear` | `Add`와 `Take`는 전부 들어가지 않거나 모자라면 아무것도 바꾸지 않고 `false` |
+| `bag[p].Count`, `Has`, `IsSelected`, `SelectedSlot`, `IsEnabled`, `Show` | |
+
+- **펼친 인벤토리:** 휠은 모든 칸을 차례로 고르고, Shift를 누르면 한 줄씩 움직입니다. 우클릭하면 아이템을 집고(`.slot:grabbed`), 다시 우클릭하면 놓거나 같은 종류에 합치거나 서로 바꿉니다. Shift+우클릭은 핫바와 펼친 칸 사이로 옮깁니다. 이 키에 핸들러를 연결하면 핸들러가 대신합니다.
+- **CSS:** `#hotbar`와 펼친 칸은 `bottom`(펼친 칸은 `auto`도 가능, 핫바 위), `gap`, `padding`을, `.slot`은 `width`, `height`를, 둘 다 `background`, `border`, `border-radius`, `opacity`를, `.count`와 `#message`는 `color`를 받습니다. `#pack .slot`처럼 한쪽 칸만 꾸밀 수도 있습니다. 그 밖의 것은 줄 번호와 함께 컴파일 오류가 됩니다.
+- **켜져 있는 동안** 게임의 칸에는 보이지 않는 키 아이템이 들어 있습니다. 주운 아이템은 다시 떨어지고, 갑옷은 그대로입니다. 액션바는 인벤토리가 쓰고, 게임의 핫바는 리소스팩을 쓰는 모든 플레이어에게 숨겨집니다.
+- **키:** 휠과 숫자 키는 데이터팩에서 구분되지 않습니다. 오른쪽 버튼을 누르고 있으면 한 번으로 치며, 6틱보다 촘촘한 클릭도 한 번이 됩니다. E와 Esc는 감지할 수 없습니다. Space, Shift, Ctrl, W/A/S/D는 플레이어가 점프, 웅크리기, 달리기, 걷기에 쓰는 키를 뜻하며, 원래 동작도 그대로 됩니다.
+- **왼쪽 버튼:** Minecraft 1.21.11+. 인챈트가 필요한데, 게임은 인챈트를 `/reload`가 아니라 월드를 열거나 서버를 켤 때만 읽습니다. 그 전에도 나머지 기능은 됩니다. 싱글플레이에서는 이런 월드를 열 때 실험적 설정 경고가 나옵니다. 인벤토리를 켠 플레이어는 때리거나 캘 수 없습니다.
+- **문구**는 항상 화면 아래에서 63~72픽셀 높이에 나옵니다. 바로 그 아래에서 끝나는 핫바(`bottom: 40px`)가 가장 잘 맞습니다. 게임의 방어구 줄은 40~49픽셀 높이에 나오므로, 방어구를 입으면 이 위치의 핫바에 가려집니다. "유니코드 글꼴 강제 사용" 옵션을 켜도 문구는 게임의 기본 글꼴로 나옵니다.
+- **게임의 아이콘**(`"minecraft:item/…"`)은 화면 아래에서 65픽셀보다 높이 그릴 수 없습니다. 직접 만든 PNG는 됩니다.
+- **새 `InvItem`은 맨 뒤에 추가하세요.** 월드에는 아이템이 선언 순서의 번호로 저장됩니다.
+
+예제: `examples/inventory`.
 
 ## RayLib
 

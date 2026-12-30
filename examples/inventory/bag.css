@@ -1,0 +1,33 @@
+:root {
+  --edge: #282624;
+  --accent: #6e1a14;
+}
+
+#hotbar {
+  bottom: 40px;
+  gap: 2px;
+}
+
+#pack {
+  gap: 2px;
+  padding: 4px;
+  background: #0a0908b0;
+  border-radius: 4px;
+}
+
+.slot {
+  width: 18px;
+  height: 18px;
+  background: #050404a5;
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+}
+
+.slot:empty    { opacity: 0.6; }
+.slot:selected { border-color: var(--accent); background: #2a0c08c0; opacity: 1; }
+
+.slot:grabbed  { background: #b8862c70; }
+
+#message         { color: #d8d0c0; }
+.count           { color: #b8b1a5; }
+.slot:selected .count { color: white; }

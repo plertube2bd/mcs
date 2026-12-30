@@ -120,6 +120,7 @@ Methods and fields can be written at the top level without a class. They are wra
 | `use InteractLib;` | `Interactable.Spawn(pos, reach, radius, onHover, onUnhover, onPress)`: objects you look at and right-click, one look ray per player per tick |
 | `use ZoneLib;` | `Zone.Box(name, a, b, onEnter, onLeave)`, `Contains`, `Count`, `Players`: 3 commands per zone per tick, 0 with no zone |
 | `use DialogLib;` | `Dialog`: windows with buttons, check boxes, sliders and choices; the values arrive as parameters of your method (Minecraft 1.21.6+) |
+| `use InventoryLib;` | `VirtualInventory`: a hotbar of your own, styled with CSS, with its keys wired to your methods (Minecraft 1.21.5+) |
 | `use RayLib;` | `Ray.Cast(player, 40)`: the first block or entity on a line of sight, with its position |
 | `use TimeLib;` | `Timer.After` / `Every` / `Cancel`, per-player `Cooldown`, `Tween` with easing; lambdas remember the locals they read |
 

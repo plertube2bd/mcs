@@ -1,0 +1,132 @@
+=== format 71 ===
+[t1] * join Ann
+[t2] > give @a[name=Ann] minecraft:diamond 5
+[t2] > give @a[name=Ann] minecraft:stick[custom_data={mine:1b}] 1
+[t2] > item replace entity @a[name=Ann] weapon.offhand with minecraft:shield 1
+[t2] > item replace entity @s weapon.offhand with minecraft:air
+[t2] enabled True, own diamonds in the slots: False
+[t3] > title @s actionbar {"text":"","font":"inventory:mcs_inv/bag","color":"white","shadow_color":0}
+[t3] True True False True: lamp 1, coal 24
+[t3] True False True False: coal 15, slot 0, lamp selected True
+[t4] > title @s actionbar {"text":"","font":"inventory:mcs_inv/bag","color":"white","shadow_color":0}
+[t5] * hold Ann 2
+[t5] down 2
+[t5] > title @s actionbar {"text":"","font":"inventory:mcs_inv/bag","color":"white","shadow_color":0}
+[t7] * click Ann
+[t7] to Ann: burnt, left: 14
+[t8] * click Ann
+[t8] > title @s actionbar {"text":"","font":"inventory:mcs_inv/bag","color":"white","shadow_color":0}
+[t20] * offhand Ann 2
+[t20] to Ann: F at 2
+[t22] * hold Ann 8
+[t22] up 3
+[t22] > title @s actionbar {"text":"","font":"inventory:mcs_inv/bag","color":"white","shadow_color":0}
+[t24] * hold Ann 0
+[t24] down 0
+[t24] > title @s actionbar {"text":"","font":"inventory:mcs_inv/bag","color":"white","shadow_color":0}
+[t26] * click Ann
+[t26] to Ann: lamp
+[t27] > title @s actionbar {"text":"","font":"inventory:mcs_inv/bag","color":"white","shadow_color":0}
+[t34] * drop Ann
+[t34] > kill @e[type=minecraft:item,distance=..16,nbt={Item:{components:{"minecraft:custom_data":{mcs_inv:{ns:"inventory"}}}}}]
+[t34] to Ann: Q: False, coal 14
+[t35] > title @s actionbar {"text":"","font":"inventory:mcs_inv/bag","color":"white","shadow_color":0}
+[t40] * leave Ann
+[t42] * join Ann
+[t44] * offhand Ann 0
+[t44] to Ann: F at 0
+[t50] > title @s actionbar ""
+[t50] > summon minecraft:item_display ~ ~ ~ {Tags:["mcs.inventory.inv_tmp"]}
+[t50] > kill @e[type=minecraft:item_display,tag=mcs.inventory.inv_tmp]
+[t50] enabled False, coal 14
+[t50] stick True, shield True, 6 items, 0 key items
+[t52] cleared: 0
+=== format 88 ===
+[t0] > forceload add ~ ~
+[t1] * join Ann
+[t2] > give @a[name=Ann] minecraft:diamond 5
+[t2] > give @a[name=Ann] minecraft:stick[custom_data={mine:1b}] 1
+[t2] > item replace entity @a[name=Ann] weapon.offhand with minecraft:shield 1
+[t2] > item replace entity @s weapon.offhand with minecraft:air
+[t2] enabled True, own diamonds in the slots: False
+[t3] > title @s actionbar {"text":"","font":"inventory:mcs_inv/bag","color":"white","shadow_color":0}
+[t3] True True False True: lamp 1, coal 24
+[t3] True False True False: coal 15, slot 0, lamp selected True
+[t4] > title @s actionbar {"text":"","font":"inventory:mcs_inv/bag","color":"white","shadow_color":0}
+[t5] * hold Ann 2
+[t5] down 2
+[t5] > title @s actionbar {"text":"","font":"inventory:mcs_inv/bag","color":"white","shadow_color":0}
+[t7] * click Ann
+[t7] to Ann: burnt, left: 14
+[t8] * click Ann
+[t8] > title @s actionbar {"text":"","font":"inventory:mcs_inv/bag","color":"white","shadow_color":0}
+[t20] * offhand Ann 2
+[t20] to Ann: F at 2
+[t22] * hold Ann 8
+[t22] up 3
+[t22] > title @s actionbar {"text":"","font":"inventory:mcs_inv/bag","color":"white","shadow_color":0}
+[t24] * hold Ann 0
+[t24] down 0
+[t24] > title @s actionbar {"text":"","font":"inventory:mcs_inv/bag","color":"white","shadow_color":0}
+[t26] * click Ann
+[t26] to Ann: lamp
+[t27] > title @s actionbar {"text":"","font":"inventory:mcs_inv/bag","color":"white","shadow_color":0}
+[t34] * drop Ann
+[t34] > kill @e[type=minecraft:item,distance=..16,nbt={Item:{components:{"minecraft:custom_data":{mcs_inv:{ns:"inventory"}}}}}]
+[t34] to Ann: Q: False, coal 14
+[t35] > title @s actionbar {"text":"","font":"inventory:mcs_inv/bag","color":"white","shadow_color":0}
+[t40] * leave Ann
+[t42] * join Ann
+[t44] * offhand Ann 0
+[t44] to Ann: F at 0
+[t50] > title @s actionbar ""
+[t50] > summon minecraft:item_display ~ ~ ~ {Tags:["mcs.inventory.inv_tmp"]}
+[t50] > kill @e[type=minecraft:item_display,tag=mcs.inventory.inv_tmp]
+[t50] enabled False, coal 14
+[t50] stick True, shield True, 6 items, 0 key items
+[t52] cleared: 0
+=== format 101 ===
+[t0] > forceload add ~ ~
+[t1] * join Ann
+[t2] > give @a[name=Ann] minecraft:diamond 5
+[t2] > give @a[name=Ann] minecraft:stick[custom_data={mine:1b}] 1
+[t2] > item replace entity @a[name=Ann] weapon.offhand with minecraft:shield 1
+[t2] > item replace entity @s weapon.offhand with minecraft:air
+[t2] enabled True, own diamonds in the slots: False
+[t3] > title @s actionbar {"text":"","font":"inventory:mcs_inv/bag","color":"white","shadow_color":0}
+[t3] True True False True: lamp 1, coal 24
+[t3] True False True False: coal 15, slot 0, lamp selected True
+[t4] > title @s actionbar {"text":"","font":"inventory:mcs_inv/bag","color":"white","shadow_color":0}
+[t5] * hold Ann 2
+[t5] down 2
+[t5] > title @s actionbar {"text":"","font":"inventory:mcs_inv/bag","color":"white","shadow_color":0}
+[t7] * click Ann
+[t7] to Ann: burnt, left: 14
+[t8] * click Ann
+[t8] > title @s actionbar {"text":"","font":"inventory:mcs_inv/bag","color":"white","shadow_color":0}
+[t20] * offhand Ann 2
+[t20] to Ann: F at 2
+[t20] [mcsRuntimeServices] Warn: There is not MC# Runtime Server Mod. Performance may be reduced, but there are no issues with the datapack.
+[t22] * hold Ann 8
+[t22] up 3
+[t22] > title @s actionbar {"text":"","font":"inventory:mcs_inv/bag","color":"white","shadow_color":0}
+[t24] * hold Ann 0
+[t24] down 0
+[t24] > title @s actionbar {"text":"","font":"inventory:mcs_inv/bag","color":"white","shadow_color":0}
+[t26] * click Ann
+[t26] to Ann: lamp
+[t27] > title @s actionbar {"text":"","font":"inventory:mcs_inv/bag","color":"white","shadow_color":0}
+[t34] * drop Ann
+[t34] > kill @e[type=minecraft:item,distance=..16,nbt={Item:{components:{"minecraft:custom_data":{mcs_inv:{ns:"inventory"}}}}}]
+[t34] to Ann: Q: False, coal 14
+[t35] > title @s actionbar {"text":"","font":"inventory:mcs_inv/bag","color":"white","shadow_color":0}
+[t40] * leave Ann
+[t42] * join Ann
+[t44] * offhand Ann 0
+[t44] to Ann: F at 0
+[t50] > title @s actionbar ""
+[t50] > summon minecraft:item_display ~ ~ ~ {Tags:["mcs.inventory.inv_tmp"]}
+[t50] > kill @e[type=minecraft:item_display,tag=mcs.inventory.inv_tmp]
+[t50] enabled False, coal 14
+[t50] stick True, shield True, 6 items, 0 key items
+[t52] cleared: 0

@@ -1044,6 +1044,86 @@ public static class Prelude
             }
         }
 
+        namespace InventoryLib
+        {
+            /// ScrollUp / ScrollDown: the mouse wheel or a number key (the game does not tell them apart).
+            /// Space, Shift, Ctrl, W, A, S, D: whatever key the player uses for jumping, sneaking, sprinting and walking; those still work.
+            /// LeftClick: Minecraft 1.21.11+, after the world is opened again (not after /reload).
+            public enum Key { RightClick, LeftClick, F, Q, ScrollUp, ScrollDown, Space, Shift, Ctrl, W, A, S, D }
+
+            /// Open: while the grid is shown.
+            public enum InvState { Any, Closed, Open }
+
+            /// Something a VirtualInventory can hold. Describe it in a static field.
+            public sealed class InvItem
+            {
+                [MCS.Intrinsic("inv.item")] public InvItem([MCS.Const] string id, [MCS.Const] string name = null) { }
+                /// A PNG next to the source file ("icons/key.png"), or a texture of the game ("minecraft:item/redstone").
+                public string Icon { set { } }
+                /// How many fit into one slot: 1 (without it) to 99.
+                public int MaxStack { set { } }
+                /// A static method, run as the player who right-clicks with the item selected (unless Key.RightClick has a handler).
+                public System.Delegate OnUse { set { } }
+            }
+
+            /// An inventory of its own (1.21.5+): drawn on the screen from a style sheet, with keys wired to methods. While it is
+            /// enabled the player's own items are put away. Describe it in a static field. Needs the project's resource pack.
+            public sealed class VirtualInventory
+            {
+                [MCS.Intrinsic("inv.new")] public VirtualInventory([MCS.Const] string id) { }
+                /// A CSS file next to the source file.
+                [MCS.Intrinsic("inv.style")] public VirtualInventory Style([MCS.Const] string file) => this;
+                /// 1 to 9 slots. showFor: ticks after a key or a change until it is hidden (0: always shown).
+                [MCS.Intrinsic("inv.hotbar")] public VirtualInventory Hotbar([MCS.Const] int slots, [MCS.Const] int showFor = 0) => this;
+                /// More slots, shown after Open(player). id: its name in the style sheet (#id). Up to 9 columns and 6 rows.
+                [MCS.Intrinsic("inv.grid")] public VirtualInventory Grid([MCS.Const] string id, [MCS.Const] int columns, [MCS.Const] int rows) => this;
+                /// Shows the name of an item above the inventory when it is selected with the wheel.
+                [MCS.Intrinsic("inv.names")] public VirtualInventory ShowNames() => this;
+                /// handler: a static method, run as the player when the key goes down. It can take a Player and an int (the selected slot, from 0).
+                /// with: only while this key is held (Shift, Ctrl, Space, W, A, S, D); the handlers without it do not run then.
+                [MCS.Intrinsic("inv.on")] public VirtualInventory On(Key key, System.Delegate handler, Key? with = null, InvState when = InvState.Any) => this;
+                /// Puts the players' items away and turns the inventory on. Nothing happens to players who use it already.
+                [MCS.Intrinsic("inv.enable")] public void Enable(PlayerLib.Player players) { }
+                /// Gives the players their own items back. The contents of this inventory are kept.
+                [MCS.Intrinsic("inv.disable")] public void Disable(PlayerLib.Player players) { }
+                /// Shows the grid. The player can still walk and look around. Unless Key.RightClick has a handler, a right click takes an
+                /// item and puts it down in another slot, and with Shift it moves the item between hotbar and grid.
+                [MCS.Intrinsic("inv.open")] public void Open(PlayerLib.Player players) { }
+                [MCS.Intrinsic("inv.close")] public void Close(PlayerLib.Player players) { }
+                [MCS.Intrinsic("inv.toggle")] public void Toggle(PlayerLib.Player players) { }
+                /// A short constant text above the inventory (the action bar itself is taken). Its colour: #message in the style sheet.
+                [MCS.Intrinsic("inv.message")] public void Message(PlayerLib.Player players, [MCS.Const] string text, int ticks = 60) { }
+                /// The contents of one player: bag[player].Add(…).
+                [MCS.Intrinsic("inv.of")] public PlayerInventory this[PlayerLib.Player player] => null;
+            }
+
+            /// What one player has in a VirtualInventory (also while it is disabled).
+            public sealed class PlayerInventory
+            {
+                /// False, and nothing changes, if not all of them fit.
+                [MCS.Intrinsic("inv.add")] public bool Add(InvItem item, int count = 1) => false;
+                /// False, and nothing changes, if there are fewer.
+                [MCS.Intrinsic("inv.take")] public bool Take(InvItem item, int count = 1) => false;
+                /// Takes from the selected slot. False, and nothing changes, if there are fewer.
+                [MCS.Intrinsic("inv.takesel")] public bool TakeSelected(int count = 1) => false;
+                [MCS.Intrinsic("inv.count")] public int Count(InvItem item) => 0;
+                [MCS.Intrinsic("inv.has")] public bool Has(InvItem item) => false;
+                /// Is this item in the selected slot?
+                [MCS.Intrinsic("inv.selected")] public bool IsSelected(InvItem item) => false;
+                [MCS.Intrinsic("inv.clear")] public void Clear() { }
+                /// Takes the selected item; the second time, puts it into the slot that is selected then (or swaps the two).
+                [MCS.Intrinsic("inv.grab")] public void Grab() { }
+                /// Moves the selected item from the hotbar to the grid or back, as far as it fits.
+                [MCS.Intrinsic("inv.move")] public void MoveSelected() { }
+                /// Shows the hotbar again (for showFor ticks).
+                [MCS.Intrinsic("inv.show")] public void Show() { }
+                /// The selected slot, from 0.
+                [MCS.Intrinsic("inv.slot")] public int SelectedSlot => 0;
+                [MCS.Intrinsic("inv.enabled")] public bool IsEnabled => false;
+                [MCS.Intrinsic("inv.isopen")] public bool IsOpen => false;
+            }
+        }
+
         namespace RenderLib
         {
             /// A post-processing effect (26.3+): the method is run at compile time and becomes

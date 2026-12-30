@@ -150,13 +150,13 @@ public static class ModelBake
     }
 
     // ---------------------------------------------------------------- PNG
-    sealed record Image(int W, int H, byte[] Rgba);
+    internal sealed record Image(int W, int H, byte[] Rgba);
 
-    static Image? DecodePng(byte[] d)
+    internal static Image? DecodePng(byte[] d)
     {
         if (d.Length < 33 || d[0] != 0x89 || d[1] != 'P') return null;
         int w = 0, h = 0, depth = 0, type = 0, interlace = 0;
-        var idat = new MemoryStream(); byte[]? plte = null;
+        var idat = new MemoryStream(); byte[]? plte = null, trns = null;
         for (int at = 8; at + 8 <= d.Length;)
         {
             int len = (d[at] << 24) | (d[at + 1] << 16) | (d[at + 2] << 8) | d[at + 3];
@@ -164,17 +164,19 @@ public static class ModelBake
             int body = at + 8;
             if (name == "IHDR") { w = (d[body] << 24) | (d[body + 1] << 16) | (d[body + 2] << 8) | d[body + 3]; h = (d[body + 4] << 24) | (d[body + 5] << 16) | (d[body + 6] << 8) | d[body + 7]; depth = d[body + 8]; type = d[body + 9]; interlace = d[body + 12]; }
             else if (name == "PLTE") plte = d.AsSpan(body, len).ToArray();
+            else if (name == "tRNS") trns = d.AsSpan(body, len).ToArray();
             else if (name == "IDAT") idat.Write(d, body, len);
             else if (name == "IEND") break;
             at = body + len + 4;
         }
-        if (depth != 8 || interlace != 0 || w <= 0 || h <= 0 || w > 8192 || h > 8192) return null;
+        bool packed = depth is 1 or 2 or 4 && type is 0 or 3;   // several pixels in a byte
+        if (depth != 8 && !packed || interlace != 0 || w <= 0 || h <= 0 || w > 8192 || h > 8192) return null;
         int chans = type switch { 0 => 1, 2 => 3, 3 => 1, 4 => 2, 6 => 4, _ => 0 };
         if (chans == 0) return null;
         idat.Position = 0;
-        var raw = new byte[h * (1 + w * chans)];
+        int stride = packed ? (w * depth + 7) / 8 : w * chans;
+        var raw = new byte[h * (1 + stride)];
         using (var z = new ZLibStream(idat, CompressionMode.Decompress)) z.ReadExactly(raw);
-        int stride = w * chans;
         var px = new byte[h * stride];
         for (int y = 0; y < h; y++)
         {
@@ -192,6 +194,18 @@ public static class ModelBake
                 px[dst + x] = (byte)v;
             }
         }
+        if (packed)
+        {
+            var one = new byte[w * h];
+            int most = (1 << depth) - 1;
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    int v = px[y * stride + x * depth / 8] >> (8 - depth - x * depth % 8) & most;
+                    one[y * w + x] = (byte)(type == 0 ? v * 255 / most : v);
+                }
+            px = one;
+        }
         var rgba = new byte[w * h * 4];
         for (int i = 0; i < w * h; i++)
         {
@@ -200,7 +214,7 @@ public static class ModelBake
             {
                 case 0: r = g = b = px[i]; break;
                 case 2: r = px[i * 3]; g = px[i * 3 + 1]; b = px[i * 3 + 2]; break;
-                case 3: { int k = px[i] * 3; if (plte == null || k + 2 >= plte.Length) return null; r = plte[k]; g = plte[k + 1]; b = plte[k + 2]; break; }
+                case 3: { int k = px[i] * 3; if (plte == null || k + 2 >= plte.Length) return null; r = plte[k]; g = plte[k + 1]; b = plte[k + 2]; if (trns != null && px[i] < trns.Length) al = trns[px[i]]; break; }
                 case 4: r = g = b = px[i * 2]; al = px[i * 2 + 1]; break;
                 default: r = px[i * 4]; g = px[i * 4 + 1]; b = px[i * 4 + 2]; al = px[i * 4 + 3]; break;
             }
