@@ -9,6 +9,7 @@ namespace Mcs.Compiler;
 ///
 /// The installers (install.sh / install.zsh / install.cmd) write install.info next to mcs.dll:
 ///   commit=&lt;sha the compiler was built from&gt;
+///   release=v3.9.0                           (a ready-made release: compared with the latest release instead of main)
 ///   update=&lt;what to type to update&gt;
 ///   auto=1                                   (the user allowed the daily check)
 /// The automatic check runs for such installed copies only, at most once a day, after a build in a terminal.
@@ -19,7 +20,7 @@ static class UpdateCheck
     const string Page = "https://github.com/plertube2bd/mcs";
 
     enum State { Offline, UpToDate, Newer, Unknown }
-    readonly record struct Result(State State, int Commits = 0, string[]? Critical = null);
+    readonly record struct Result(State State, int Commits = 0, string[]? Critical = null, string? Release = null);
 
     /// Critical problems of the running version, listed in ADVISORIES.json on main:
     ///   { "advisories": [ { "id": "...", "fixed_in": "<sha of the fixing commit>", "message": "..." } ] }
@@ -66,13 +67,23 @@ static class UpdateCheck
         return null;
     }
 
-    static Result Ask(string commit, TimeSpan timeout)
+    static Result Ask(string commit, string? release, TimeSpan timeout)
     {
         try
         {
             using var http = new HttpClient { Timeout = timeout };
             using var cancel = new CancellationTokenSource(timeout);          // for both requests together
             http.DefaultRequestHeaders.UserAgent.ParseAdd("mcs");
+
+            if (release != null)
+            {
+                using var latest = http.Send(new HttpRequestMessage(HttpMethod.Get, $"{Api}/releases/latest"), cancel.Token);
+                if (!latest.IsSuccessStatusCode) return new(State.Offline);
+                using var reply = JsonDocument.Parse(latest.Content.ReadAsStringAsync(cancel.Token).GetAwaiter().GetResult());
+                string tag = reply.RootElement.GetProperty("tag_name").GetString() ?? "";
+                if (!Version.TryParse(tag.TrimStart('v'), out var there) || !Version.TryParse(release.TrimStart('v'), out var here)) return new(State.Unknown);
+                return there > here ? new(State.Newer, 0, Advisories(http, cancel.Token, commit), tag) : new(State.UpToDate, Release: release);
+            }
 
             using var head = new HttpRequestMessage(HttpMethod.Get, $"{Api}/commits/main");
             head.Headers.Accept.ParseAdd("application/vnd.github.sha");
@@ -128,7 +139,8 @@ static class UpdateCheck
         $"\n!! Update now: {(info.TryGetValue("update", out var how) && how.Length > 0 ? how : $"git pull, or download {Page}")}";
 
     static string Notice(Result r, Dictionary<string, string> info) =>
-        $"A newer MC# is on GitHub ({r.Commits} new commit{(r.Commits == 1 ? "" : "s")} on main).\n" +
+        (r.Release != null ? $"MC# {r.Release.TrimStart('v')} is out (this is {info.GetValueOrDefault("release", "").TrimStart('v')}).\n"
+            : $"A newer MC# is on GitHub ({r.Commits} new commit{(r.Commits == 1 ? "" : "s")} on main).\n") +
         $"  update: {(info.TryGetValue("update", out var how) && how.Length > 0 ? how : $"git pull, or download {Page}")}";
 
     /// mcs update-check
@@ -141,10 +153,11 @@ static class UpdateCheck
             Console.WriteLine($"Cannot tell which version of the source this mcs was built from. Latest: {Page}");
             return 0;
         }
-        var r = Ask(commit, TimeSpan.FromSeconds(8));
+        var r = Ask(commit, info.GetValueOrDefault("release"), TimeSpan.FromSeconds(8));
         Console.WriteLine(r.State switch
         {
             State.Newer => Notice(r, info) + (r.Critical is { Length: > 0 } ? "\n" + Critical(r, info) + "\n" + Critical(r, info) : ""),
+            State.UpToDate when r.Release != null => $"MC# {r.Release.TrimStart('v')} is the latest release.",
             State.UpToDate => $"MC# is up to date with GitHub main (built from {commit[..7]}).",
             State.Unknown => $"This mcs was built from {commit[..7]}, which is not on GitHub (local changes?). Nothing to compare.",
             _ => "Update check skipped: GitHub could not be reached.",
@@ -174,7 +187,7 @@ static class UpdateCheck
             }
             else commit = CheckoutCommit();
             if (commit == null) return;
-            var r = Ask(commit, TimeSpan.FromSeconds(2));
+            var r = Ask(commit, info.GetValueOrDefault("release"), TimeSpan.FromSeconds(2));
             if (r.State != State.Newer) return;
             started = r; startedInfo = info;
             if (r.Critical is { Length: > 0 }) Console.Error.WriteLine(Critical(r, info) + "\n");

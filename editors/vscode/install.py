@@ -37,13 +37,14 @@ def build():
     subprocess.run([npm, 'run', 'build'], cwd=HERE, check=True)
 
 RUNTIMES = {'linux-x64': 'linux-x64', 'win32-x64': 'win-x64'}      # VS Code's names of the platforms, and .NET's
+RELEASES = RUNTIMES | {'linux-arm64': 'linux-arm64', 'darwin-x64': 'osx-x64', 'darwin-arm64': 'osx-arm64'}      # also built by tools/package.py
 
 
 def option(name):
     return sys.argv[sys.argv.index(name) + 1] if name in sys.argv else None
 
 
-def publish(target, out):
+def publish(target, out, *more):
     """The compiler with its own .NET. A folder and not a single file: the compiler reads the .NET assemblies next to it."""
     dotnet = option('--dotnet') or 'dotnet'
     sdks = subprocess.run([dotnet, '--list-sdks'], capture_output=True, text=True, check=True).stdout
@@ -51,7 +52,7 @@ def publish(target, out):
         sys.exit('--runtime needs the .NET 10 SDK (--dotnet FILE). Found:\n' + sdks)
     project = os.path.join(HERE, '..', '..', 'src', 'Mcs.Compiler', 'Mcs.Compiler.csproj')
     with tempfile.TemporaryDirectory(prefix='mcs-publish-') as tmp:
-        subprocess.run([dotnet, 'publish', project, '-c', 'Release', '-r', RUNTIMES[target], '--self-contained', '-p:McsFramework=net10.0', '-p:PublishReadyToRun=true',
+        subprocess.run([dotnet, 'publish', project, '-c', 'Release', '-r', RELEASES[target], '--self-contained', *more, '-p:McsFramework=net10.0', '-p:PublishReadyToRun=true',
                         '-p:DebugType=none', '-p:SatelliteResourceLanguages=en', '--artifacts-path', tmp, '-o', out, '-v', 'q', '-nologo'], check=True,
                        env=dict(os.environ, DOTNET_CLI_TELEMETRY_OPTOUT='1', DOTNET_GENERATE_ASPNET_CERTIFICATE='false'))
     # the licences of what was copied
@@ -79,6 +80,9 @@ PYTHON_RELEASE = '20261215'
 PYTHONS = {
     'linux-x64': ('cpython-3.12.16+20261215-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz', '482ab7e324d42b0701f9ae88a8a86e9591b84a9a89d69e91d760796474609aad'),
     'win32-x64': ('cpython-3.12.16+20261215-x86_64-pc-windows-msvc-install_only_stripped.tar.gz', '51ce1061f62891598a63d3adefd55d4e6381ac82f2d2dbc7fe352511789831da'),
+    'linux-arm64': ('cpython-3.12.16+20261215-aarch64-unknown-linux-gnu-install_only_stripped.tar.gz', '377068f63325422b75679c9c1b3f9a73d5630ea545b289cfe4bc6b969dfd1c20'),
+    'darwin-x64': ('cpython-3.12.16+20261215-x86_64-apple-darwin-install_only_stripped.tar.gz', 'c6383b7e07bfda82bde259e716b1a66b57e794601bc883c4a60a14d5685fa995'),
+    'darwin-arm64': ('cpython-3.12.16+20261215-aarch64-apple-darwin-install_only_stripped.tar.gz', '608715a9847420a9928bdf8d2fb8138b85fdd688880a5f957c25513160597255'),
 }
 # parts of the standard library that the simulator does not need
 PYTHON_LEFT_OUT = {'test', 'idlelib', 'ensurepip', 'site-packages', 'turtledemo', 'lib2to3', 'tkinter', '__pycache__', 'include', 'share', 'tcl', 'Scripts', 'libs', 'pkgconfig'}

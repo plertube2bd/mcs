@@ -28,13 +28,13 @@ public static void Main()
 
 ## 설치
 
-| 운영체제 | 저장소를 받은 경우 | 받지 않고 바로 |
-|---|---|---|
-| Linux | `./install.sh` | `curl -fsSL https://raw.githubusercontent.com/plertube2bd/mcs/main/install.sh \| bash` |
-| macOS | `./install.zsh` | `curl -fsSL https://raw.githubusercontent.com/plertube2bd/mcs/main/install.zsh \| zsh` |
-| Windows | `install.cmd` (더블 클릭 가능) | `install.cmd`를 내려받아 실행 |
+| 운영체제 | |
+|---|---|
+| Linux | `curl -fsSL https://raw.githubusercontent.com/plertube2bd/mcs/main/install.sh \| bash` |
+| macOS | `curl -fsSL https://raw.githubusercontent.com/plertube2bd/mcs/main/install.zsh \| zsh` |
+| Windows | [install.cmd](https://github.com/plertube2bd/mcs/releases/latest/download/install.cmd)를 내려받아 더블 클릭 |
 
-설치 도구가 필요한 프로그램을 확인하고 `mcs`를 빌드한 뒤 `PATH`를 설정합니다. [옵션과 업데이트 확인](docs/ko/compiling.md#3-컴파일)
+미리 빌드된 릴리스(약 60 MB)를 묻지 않고 설치하고 `PATH`를 설정합니다. .NET과 Python이 들어 있어 따로 설치할 것이 없습니다. git 저장소 안에서 `./install.sh`, `./install.zsh`, `install.cmd`를 실행하면 그 소스를 빌드합니다(.NET 8 SDK 필요). [옵션과 업데이트 확인](docs/ko/compiling.md#3-컴파일)
 
 ## 문서
 

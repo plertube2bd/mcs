@@ -4,21 +4,19 @@
 
 | Need | Note |
 |---|---|
-| .NET SDK 8 or later | installed in `~/.dotnet`, it needs no further setup |
-| Python 3 | for `mcs run` (the simulator); not needed just to build |
 | Minecraft Java 1.20.1 – 26.4.1 | to check in the real game |
 
 Install the compiler as the command `mcs`:
 
-```sh
-./install.sh              # Linux
-./install.zsh             # macOS
-install.cmd               # Windows
-```
+| System | |
+|---|---|
+| Linux | `curl -fsSL https://raw.githubusercontent.com/plertube2bd/mcs/main/install.sh \| bash` |
+| macOS | `curl -fsSL https://raw.githubusercontent.com/plertube2bd/mcs/main/install.zsh \| zsh` |
+| Windows | download [install.cmd](https://github.com/plertube2bd/mcs/releases/latest/download/install.cmd) and double-click it |
 
-The installer explains each step, offers to install .NET if it is missing and sets up `PATH` ([all options](../compiling.md#3-compiling)). Open a new terminal afterwards.
+Nothing else is needed: .NET and Python (for `mcs run`, the simulator) are included, and `PATH` is set up ([all options](../compiling.md#3-compiling)). Open a new terminal afterwards.
 
-Without installing, `./mcs` in the repository works the same.
+In a checkout of the repository, `./mcs` works the same without installing. It needs the .NET 8 SDK, and Python 3 for `mcs run`.
 
 ## The first program
 

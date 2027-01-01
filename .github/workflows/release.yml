@@ -1,0 +1,106 @@
+# Builds the ready-made MC# that the installers download, and publishes it as a GitHub release.
+#
+#   git tag v3.9.0 && git push origin v3.9.0     the tag must match <Version> in Mcs.Compiler.csproj
+#
+# Started by hand (Actions -> Release -> Run workflow) it builds and tests everything without publishing.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    strategy:
+      matrix:
+        include:
+          - { target: linux-x64, os: ubuntu-latest }
+          - { target: linux-arm64, os: ubuntu-24.04-arm }
+          - { target: darwin-arm64, os: macos-15 }
+          - { target: darwin-x64, os: macos-15-intel }
+          - { target: win32-x64, os: windows-latest }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - run: python tools/package.py ${{ matrix.target }} --out out/release
+
+      # the real installer on the real system, with the package that was just built
+      - name: Try the installer (Linux, macOS)
+        if: runner.os != 'Windows'
+        run: |
+          export MCS_RELEASE_URL="file://$PWD/out/release"
+          ./install.${{ runner.os == 'macOS' && 'zsh' || 'sh' }} --prebuilt --prefix "$RUNNER_TEMP/mcs test" --no-path --no-vscode
+          test -f "$RUNNER_TEMP/mcs test/share/mcs/build.info"
+          grep -q '^release=' "$RUNNER_TEMP/mcs test/share/mcs/install.info"
+          "$RUNNER_TEMP/mcs test/bin/mcs" run examples/hello.mcs -o "$RUNNER_TEMP/hello"
+          ./install.${{ runner.os == 'macOS' && 'zsh' || 'sh' }} --uninstall --yes --prefix "$RUNNER_TEMP/mcs test"
+          test ! -e "$RUNNER_TEMP/mcs test/bin/mcs"
+      - name: Try the installer (Windows)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          set "MCS_RELEASE_URL=file:///%CD:\=/%/out/release"
+          call install.cmd --prebuilt --prefix "%RUNNER_TEMP%\mcs test" --no-path --no-vscode || exit /b 1
+          findstr /b "release=" "%RUNNER_TEMP%\mcs test\lib\install.info" || exit /b 1
+          call "%RUNNER_TEMP%\mcs test\bin\mcs.cmd" run examples/hello.mcs -o "%RUNNER_TEMP%\hello" || exit /b 1
+          call install.cmd --uninstall --yes --no-path --prefix "%RUNNER_TEMP%\mcs test" || exit /b 1
+          if exist "%RUNNER_TEMP%\mcs test\bin\mcs.cmd" exit /b 1
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mcs-${{ matrix.target }}
+          path: out/release/mcs-*
+          if-no-files-found: error
+
+  publish:
+    needs: package
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: The tag must match the version of the compiler
+        run: test "$GITHUB_REF_NAME" = "v$(python3 tools/package.py --version)"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v8
+        with:
+          path: release
+          merge-multiple: true
+      - run: python3 editors/vscode/install.py --package --out release/mcs-language.vsix
+      - name: Checksums
+        run: |
+          cp install.sh install.zsh install.cmd release/
+          cd release
+          ls mcs-linux-x64.tar.gz mcs-linux-arm64.tar.gz mcs-darwin-arm64.tar.gz mcs-darwin-x64.tar.gz mcs-win32-x64.zip
+          sha256sum * > "$RUNNER_TEMP/SHA256SUMS"
+          mv "$RUNNER_TEMP/SHA256SUMS" .
+          cat SHA256SUMS
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > "$RUNNER_TEMP/notes.md" <<'EOF'
+          Nothing else is needed: .NET and Python are included.
+
+          - **Windows:** download `install.cmd` below and double-click it.
+          - **macOS:** `curl -fsSL https://raw.githubusercontent.com/plertube2bd/mcs/main/install.zsh | zsh`
+          - **Linux:** `curl -fsSL https://raw.githubusercontent.com/plertube2bd/mcs/main/install.sh | bash`
+
+          Running the installer again updates MC#.
+          EOF
+          # a draft until every file is there: the installers use the latest published release
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "MC# ${GITHUB_REF_NAME#v}" --notes-file "$RUNNER_TEMP/notes.md" release/*
+          gh release edit "$GITHUB_REF_NAME" --draft=false --latest

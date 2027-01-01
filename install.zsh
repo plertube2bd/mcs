@@ -1,7 +1,8 @@
 #!/bin/zsh
 # MC# installer for macOS (zsh, the macOS default shell).
 #
-#   ./install.zsh                 install (or update) the `mcs` command
+#   ./install.zsh                 install (or update) the `mcs` command: the ready-made release, or in a git checkout
+#                                 a build of its source
 #   ./install.zsh --uninstall     remove it
 #   ./install.zsh --help          all options
 #
@@ -9,6 +10,7 @@
 
 typeset -r REPO_URL="https://github.com/plertube2bd/mcs"
 typeset -r API_URL="https://api.github.com/repos/plertube2bd/mcs"
+typeset -r RELEASE_URL=${MCS_RELEASE_URL:-$REPO_URL/releases/latest/download}      # MCS_RELEASE_URL: a mirror, or file:///… to try a package
 typeset -r MARKER="# added by the MC# installer"
 typeset -g TMP=""
 # at the top level, so they also run when a function calls `exit`
@@ -43,6 +45,7 @@ ask() {
     local def=$3 hint="[y/N]" reply=""
     [[ $def == y ]] && hint="[Y/n]"
     (( ASSUME_YES )) && return 0
+    if (( QUICK )); then [[ $def == y ]]; return; fi             # a release installs without questions
     { : </dev/tty } 2>/dev/null || return 1                       # nobody to ask: change nothing
     print -rn -- "  ${B}?${N} $(t $1 $2) $hint " >/dev/tty
     IFS= read -r reply </dev/tty || reply=""
@@ -50,7 +53,7 @@ ask() {
 }
 
 fetch() {   # fetch URL FILE [Accept header]
-    curl -fsSL --connect-timeout 10 -A mcs-installer -H "Accept: ${3:-*/*}" -o $2 $1
+    curl $FETCH_SHOW -fL --connect-timeout 10 -A mcs-installer -H "Accept: ${3:-*/*}" -o $2 $1
 }
 
 # On a Mac without developer tools, /usr/bin/git and /usr/bin/python3 are placeholders that open a dialog.
@@ -73,7 +76,9 @@ usage() {
   --no-path             셸 설정 파일(PATH)을 건드리지 않음
   --no-vscode           VS Code 확장을 설치하지 않음
   --no-update-check     하루 한 번 업데이트 확인을 끔
-  --from-github         이 폴더의 소스 대신 GitHub main을 내려받아 설치
+  --prebuilt            git 저장소 안에서도 미리 빌드된 릴리스를 설치
+  --build               릴리스 대신 소스에서 빌드 (.NET 8 SDK 필요)
+  --from-github         GitHub main의 소스를 내려받아 빌드
   -h, --help            이 도움말"
     else
         print -r -- "MC# installer (macOS)
@@ -86,7 +91,9 @@ usage() {
   --no-path             do not touch shell configuration (PATH)
   --no-vscode           do not install the VS Code extension
   --no-update-check     turn off the once-a-day update check
-  --from-github         install GitHub main instead of the source next to this script
+  --prebuilt            install the ready-made release, also inside a git checkout
+  --build               build from source instead (needs the .NET 8 SDK)
+  --from-github         download the source of GitHub main and build it
   -h, --help            this help"
     fi
 }
@@ -131,24 +138,65 @@ check_python() {
     say "later: xcode-select --install   (or: brew install python)" "나중에 설치: xcode-select --install   (또는 brew install python)"
 }
 
+# ------------------------------------------------------------------ release (ready-made, with its own .NET and Python)
+
+# release_asset NAME → $TMP/NAME, checked against SHA256SUMS. 1 = could not be downloaded.
+release_asset() {
+    local want got
+    if [[ ! -f $TMP/SHA256SUMS ]]; then fetch $RELEASE_URL/SHA256SUMS $TMP/SHA256SUMS 2>/dev/null || { rm -f $TMP/SHA256SUMS; return 1 }; fi
+    want=$(awk -v n=$1 '$2 == n { print $1 }' $TMP/SHA256SUMS)
+    [[ -n $want ]] || return 1
+    [[ -t 2 ]] && FETCH_SHOW=(--progress-bar)
+    fetch $RELEASE_URL/$1 $TMP/$1 || { FETCH_SHOW=(-sS); return 1 }
+    FETCH_SHOW=(-sS)
+    got=$(shasum -a 256 $TMP/$1)
+    if [[ ${got%% *} != $want ]]; then
+        die "$1 does not match its checksum, so nothing of it was installed. Try again in a few minutes." "$1 의 체크섬이 맞지 않아 설치하지 않았습니다. 몇 분 뒤 다시 시도해 주세요."
+    fi
+}
+
+# Unpacks the release to $TMP/publish and sets COMMIT, RELEASE and UPDATE_HINT. 1 = not available here: build instead.
+get_release() {
+    local target=darwin-x64
+    # uname says x86_64 in a terminal that runs under Rosetta
+    if [[ $(uname -m) == arm64 || $(sysctl -n hw.optional.arm64 2>/dev/null) == 1 ]]; then target=darwin-arm64; fi
+    say "Downloading MC# for $target (about 60 MB; .NET and Python are included)…" "$target 용 MC#을 내려받는 중 (약 60 MB, .NET과 Python 포함)…"
+    if ! release_asset mcs-$target.tar.gz; then warn "The release could not be downloaded." "릴리스를 내려받지 못했습니다."; return 1; fi
+    mkdir $TMP/unpacked
+    tar -xzf $TMP/mcs-$target.tar.gz -C $TMP/unpacked || die "The downloaded archive could not be unpacked." "내려받은 압축 파일을 풀 수 없습니다."
+    if ! MCS_NO_UPDATE_CHECK=1 $TMP/unpacked/mcs/mcs --version >/dev/null 2>&1; then
+        warn "The ready-made MC# does not run on this system." "미리 빌드된 MC#이 이 시스템에서 실행되지 않습니다."; return 1
+    fi
+    mv $TMP/unpacked/mcs $TMP/publish
+    COMMIT=$(sed -n 's/^commit=//p' $TMP/publish/build.info)
+    RELEASE=$(sed -n 's/^release=//p' $TMP/publish/build.info)
+    UPDATE_HINT="curl -fsSL https://raw.githubusercontent.com/plertube2bd/mcs/main/install.zsh | zsh"
+    ok "Downloaded and checked: MC# ${RELEASE#v}" "내려받기와 확인 완료: MC# ${RELEASE#v}"
+}
+
 # ------------------------------------------------------------------ source
 
-typeset -g SRC="" COMMIT="" UPDATE_HINT=""
-find_source() {
+typeset -g SRC="" COMMIT="" UPDATE_HINT="" HERE=""
+# Sets HERE to the source folder this script is in (empty when there is none).
+find_here() {
     local here=""
     [[ -f $SCRIPT ]] && here=${SCRIPT:h}
     if [[ -n $here && ! -f $here/src/Mcs.Compiler/Mcs.Compiler.csproj && -f ${here:h}/src/Mcs.Compiler/Mcs.Compiler.csproj ]]; then
         here=${here:h}
     fi
 
-    if (( ! FROM_GITHUB )) && [[ -n $here && -f $here/src/Mcs.Compiler/Mcs.Compiler.csproj ]]; then
-        SRC=$here
+    if [[ -n $here && -f $here/src/Mcs.Compiler/Mcs.Compiler.csproj ]]; then HERE=$here; fi
+}
+
+find_source() {
+    if (( ! FROM_GITHUB )) && [[ -n $HERE ]]; then
+        SRC=$HERE
         if [[ -e $SRC/.git ]] && usable git; then
             COMMIT=$(git -C $SRC rev-parse HEAD 2>/dev/null) || COMMIT=""
-            UPDATE_HINT="git -C ${(qq)SRC} pull && ${(qq)SRC}/install.zsh"
+            UPDATE_HINT="git -C ${(qq)SRC} pull && ${(qq)SRC}/install.zsh --build"
         else
             [[ -f $SRC/VERSION_COMMIT ]] && COMMIT=$(head -n1 $SRC/VERSION_COMMIT)
-            UPDATE_HINT="download $REPO_URL again and run install.zsh"
+            UPDATE_HINT="download $REPO_URL again and run install.zsh --build"
         fi
         ok "Source: $SRC" "소스: $SRC"
     else
@@ -160,7 +208,7 @@ find_source() {
         mkdir $TMP/src
         tar -xzf $TMP/mcs.tar.gz -C $TMP/src --strip-components 1 || die "The downloaded archive could not be unpacked." "내려받은 압축 파일을 풀 수 없습니다."
         SRC=$TMP/src
-        UPDATE_HINT="curl -fsSL https://raw.githubusercontent.com/plertube2bd/mcs/main/install.zsh | zsh"
+        UPDATE_HINT="curl -fsSL https://raw.githubusercontent.com/plertube2bd/mcs/main/install.zsh | zsh -s -- --from-github"
         ok "Downloaded${COMMIT:+ (${COMMIT[1,7]})}" "내려받기 완료${COMMIT:+ (${COMMIT[1,7]})}"
     fi
     [[ $COMMIT == *[^0-9a-f]* ]] && COMMIT=""                    # an unfilled VERSION_COMMIT
@@ -193,14 +241,20 @@ vscode_extension() {
     if (( NO_VSCODE )); then say "Skipped (--no-vscode)." "건너뜀 (--no-vscode)."; return 0; fi
     find_editors
     if (( ! $#EDITORS_FOUND )); then say "VS Code was not found: skipped." "VS Code가 없어 건너뜁니다."; return 0; fi
-    if ! usable python3 || ! usable npm; then
+    if [[ -z $RELEASE ]] && { ! usable python3 || ! usable npm }; then
         warn "Building the extension needs Python 3 and Node.js (npm): skipped." "확장을 빌드하려면 Python 3과 Node.js(npm)가 필요해 건너뜁니다."
         say "later: install them and run this installer again" "나중에: 설치한 뒤 이 설치 도구를 다시 실행하세요"
         return 0
     fi
     for editor in $EDITORS_FOUND; do
         ask "Install the MC# extension (errors as you type, highlighting, text and item editors) into $editor?" "MC# 확장(입력 중 오류 표시, 문법 강조, 텍스트·아이템 편집기)을 $editor 에 설치할까요?" y || { community_extension $editor; continue }
-        if [[ ! -f $vsix ]]; then
+        if [[ -n $RELEASE && ! -f $vsix ]]; then
+            if ! release_asset mcs-language.vsix; then
+                warn "The extension could not be downloaded: skipped. MC# itself is installed." "확장을 내려받지 못해 건너뜁니다. MC# 자체는 설치되었습니다."
+                return 0
+            fi
+            mv $TMP/mcs-language.vsix $vsix
+        elif [[ ! -f $vsix ]]; then
             say "Building the extension (about a minute the first time)…" "확장 빌드 중 (처음에는 1분 정도)…"
             if ! python3 $SRC/editors/vscode/install.py --package --out $vsix >$log 2>&1 </dev/null; then
                 tail -n 10 $log >&2
@@ -244,14 +298,19 @@ remove_extension() {
 
 # ------------------------------------------------------------------ install
 
-build_and_install() {
-    export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
+# before anything is downloaded
+check_target() {
     mkdir -p $PREFIX/share $BINDIR || die "Cannot write to $PREFIX. Choose another folder with --prefix." "$PREFIX 에 쓸 수 없습니다. --prefix 로 다른 폴더를 지정해 주세요."
     if [[ -e $LIB && ! -f $LIB/mcs.dll ]]; then
         die "$LIB exists but is not an MC# installation; it was left alone. Use --prefix." "$LIB 폴더가 있지만 MC# 설치본이 아니라서 건드리지 않았습니다. --prefix 를 사용해 주세요."
     fi
+}
+
+# Builds $SRC to $TMP/publish.
+build() {
+    export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
     say "This takes about a minute the first time (NuGet packages are downloaded)." "처음에는 1분 정도 걸립니다 (NuGet 패키지를 내려받습니다)."
-    rm -rf $LIB.new
+    rm -rf $TMP/publish
     if ! $DOTNET publish $SRC/src/Mcs.Compiler -c Release -o $TMP/publish -v q -nologo >$TMP/build.log 2>&1; then
         tail -n 15 $TMP/build.log >&2
         if grep -Eq 'NU1301|Unable to load the service index' $TMP/build.log; then
@@ -259,17 +318,20 @@ build_and_install() {
         fi
         die "The build failed (messages above). Your previous installation is unchanged." "빌드에 실패했습니다 (위 메시지 참고). 기존 설치본은 그대로입니다."
     fi
+}
+
+# Moves $TMP/publish into place and writes the launcher.
+place() {
+    rm -rf $LIB.new
     mv $TMP/publish $LIB.new
-    print -rl -- "commit=$COMMIT" "update=$UPDATE_HINT" "auto=$AUTO_CHECK" >$LIB.new/install.info
+    print -rl -- "commit=$COMMIT" ${RELEASE:+"release=$RELEASE"} "update=$UPDATE_HINT" "auto=$AUTO_CHECK" >$LIB.new/install.info
     if [[ -f $LIB/vscode.txt ]]; then cp $LIB/vscode.txt $LIB.new/; fi
     rm -rf $LIB
     mv $LIB.new $LIB
 
-    print -rl -- '#!/bin/zsh' \
-        '# MC# compiler launcher (written by install.zsh)' \
-        "DOTNET=${(qq)DOTNET}" \
-        '[[ -x $DOTNET ]] || DOTNET=dotnet' \
-        "DOTNET_CLI_TELEMETRY_OPTOUT=1 exec \$DOTNET ${(qq)LIB}/mcs.dll \"\$@\"" >$BINDIR/mcs.new
+    local -a run=("DOTNET=${(qq)DOTNET}" '[[ -x $DOTNET ]] || DOTNET=dotnet' "DOTNET_CLI_TELEMETRY_OPTOUT=1 exec \$DOTNET ${(qq)LIB}/mcs.dll \"\$@\"")
+    [[ -n $RELEASE ]] && run=("exec ${(qq)LIB}/mcs \"\$@\"")
+    print -rl -- '#!/bin/zsh' '# MC# compiler launcher (written by install.zsh)' $run >$BINDIR/mcs.new
     chmod +x $BINDIR/mcs.new
     mv -f $BINDIR/mcs.new $BINDIR/mcs
     ok "Installed: $BINDIR/mcs" "설치 완료: $BINDIR/mcs"
@@ -333,7 +395,7 @@ uninstall() {
     step 1/1 "Removing MC#" "MC# 제거"
     local found=0 rc
     if [[ -f $LIB/mcs.dll ]]; then remove_extension; rm -rf $LIB; found=1; ok "removed $LIB" "$LIB 삭제"; fi
-    if [[ -f $BINDIR/mcs ]] && grep -q 'mcs.dll' $BINDIR/mcs; then rm -f $BINDIR/mcs; found=1; ok "removed $BINDIR/mcs" "$BINDIR/mcs 삭제"; fi
+    if [[ -f $BINDIR/mcs ]] && grep -qE 'mcs\.dll|written by install\.zsh' $BINDIR/mcs; then rm -f $BINDIR/mcs; found=1; ok "removed $BINDIR/mcs" "$BINDIR/mcs 삭제"; fi
     rm -f "$HOME/Library/Application Support/mcs-update-check"
     for rc in ${ZDOTDIR:-$HOME}/.zprofile $HOME/.bash_profile; do
         if (( ! NO_PATH )) && [[ -f $rc ]] && grep -F -- $MARKER $rc | grep -qF -- ${(qq)BINDIR}; then
@@ -353,7 +415,8 @@ main() {
     emulate -L zsh
     setopt err_exit pipe_fail no_unset
     local mode=install
-    typeset -g ASSUME_YES=0 NO_PATH=0 NO_VSCODE=0 FROM_GITHUB=0 AUTO_CHECK=""
+    typeset -g ASSUME_YES=0 NO_PATH=0 NO_VSCODE=0 FROM_GITHUB=0 AUTO_CHECK="" WAY="" QUICK=0 RELEASE=""
+    typeset -ga FETCH_SHOW=(-sS)
     typeset -g PREFIX=${PREFIX:-$HOME/.local} LIB BINDIR
     detect_language
     while (( $# )); do
@@ -365,7 +428,9 @@ main() {
             --no-path) NO_PATH=1 ;;
             --no-vscode) NO_VSCODE=1 ;;
             --no-update-check) AUTO_CHECK=0 ;;
-            --from-github) FROM_GITHUB=1 ;;
+            --prebuilt) WAY=release ;;
+            --build) WAY=build ;;
+            --from-github) FROM_GITHUB=1 WAY=build ;;
             -h|--help) usage; return 0 ;;
             *) usage >&2; die "Unknown option: $1" "알 수 없는 옵션: $1" ;;
         esac
@@ -387,39 +452,72 @@ install_steps() {
     fi
     say "Install folder: $PREFIX   (no password needed)" "설치 위치: $PREFIX   (암호가 필요 없습니다)"
 
-    step 1/6 "Checking requirements" "필요한 프로그램 확인"
-    ensure_dotnet
-    check_python
-
-    step 2/6 "Getting the source" "소스 준비"
-    find_source
-
-    step 3/6 "Update check" "업데이트 확인 설정"
-    if [[ -z $COMMIT ]]; then
-        AUTO_CHECK=0
-        warn "The version of this source is unknown, so updates cannot be checked." "이 소스의 버전을 알 수 없어 업데이트를 확인할 수 없습니다."
-    elif [[ -z $AUTO_CHECK ]]; then
-        say "mcs can look once a day whether GitHub main has changed (only the commit ID is sent; skipped offline)." "mcs가 하루 한 번 GitHub main 변경 여부를 확인할 수 있습니다 (커밋 ID만 전송, 오프라인이면 건너뜀)."
-        if ask "Turn the daily check on?" "하루 한 번 확인을 켤까요?" y; then AUTO_CHECK=1; else AUTO_CHECK=0; fi
+    check_target
+    find_here
+    # a git checkout is for working on MC#: build it. Everyone else gets the release.
+    if [[ -z $WAY ]]; then if [[ -n $HERE && -e $HERE/.git ]]; then WAY=build; else WAY=release; fi; fi
+    if [[ $WAY == release ]]; then
+        step 1/4 "Downloading MC#" "MC# 내려받기"
+        if get_release; then
+            QUICK=1
+            # no question, so no daily request to GitHub unless an earlier installation (or --yes) allowed it
+            if [[ -z $AUTO_CHECK ]]; then
+                if [[ -f $LIB/install.info ]]; then AUTO_CHECK=$(sed -n 's/^auto=//p' $LIB/install.info); fi
+                if (( ASSUME_YES )); then AUTO_CHECK=1; fi
+            fi
+            if [[ $AUTO_CHECK != 1 ]]; then AUTO_CHECK=0; fi
+            step 2/4 "Installing" "설치"
+            place
+            verify
+            say "Updates: \`mcs update-check\` looks for a newer release; running this installer again installs it." "업데이트: \`mcs update-check\`로 새 릴리스를 확인하고, 이 설치 도구를 다시 실행하면 설치됩니다."
+            step 3/4 "PATH" "PATH 설정"
+            setup_path
+            step 4/4 "VS Code extension" "VS Code 확장"
+            vscode_extension
+        else
+            RELEASE=""
+            warn "Building from source instead." "대신 소스에서 빌드합니다."
+            WAY=build
+        fi
     fi
-    if [[ $AUTO_CHECK == 1 ]]; then ok "Daily update check: on" "매일 업데이트 확인: 켬"; else ok "Daily update check: off (\`mcs update-check\` checks by hand)" "매일 업데이트 확인: 끔 (\`mcs update-check\`로 직접 확인)"; fi
+    if [[ $WAY == build ]]; then
+        step 1/6 "Checking requirements" "필요한 프로그램 확인"
+        ensure_dotnet
+        check_python
 
-    step 4/6 "Building and installing" "빌드와 설치"
-    build_and_install
-    verify
+        step 2/6 "Getting the source" "소스 준비"
+        find_source
 
-    step 5/6 "PATH" "PATH 설정"
-    setup_path
+        step 3/6 "Update check" "업데이트 확인 설정"
+        if [[ -z $COMMIT ]]; then
+            AUTO_CHECK=0
+            warn "The version of this source is unknown, so updates cannot be checked." "이 소스의 버전을 알 수 없어 업데이트를 확인할 수 없습니다."
+        elif [[ -z $AUTO_CHECK ]]; then
+            say "mcs can look once a day whether GitHub main has changed (only the commit ID is sent; skipped offline)." "mcs가 하루 한 번 GitHub main 변경 여부를 확인할 수 있습니다 (커밋 ID만 전송, 오프라인이면 건너뜀)."
+            if ask "Turn the daily check on?" "하루 한 번 확인을 켤까요?" y; then AUTO_CHECK=1; else AUTO_CHECK=0; fi
+        fi
+        if [[ $AUTO_CHECK == 1 ]]; then ok "Daily update check: on" "매일 업데이트 확인: 켬"; else ok "Daily update check: off (\`mcs update-check\` checks by hand)" "매일 업데이트 확인: 끔 (\`mcs update-check\`로 직접 확인)"; fi
 
-    step 6/6 "VS Code extension" "VS Code 확장"
-    vscode_extension
+        step 4/6 "Building and installing" "빌드와 설치"
+        build
+        place
+        verify
+
+        step 5/6 "PATH" "PATH 설정"
+        setup_path
+
+        step 6/6 "VS Code extension" "VS Code 확장"
+        vscode_extension
+    fi
 
     print -r -- $'\n'"${G}${B}$(t 'Done!' '설치가 끝났습니다!')${N}"
     say "Try it:" "이렇게 써 보세요:"
     say "  echo 'public static void Main() { m.Console.WriteLine(\"hi\"); }' > hello.mcs" "  echo 'public static void Main() { m.Console.WriteLine(\"안녕\"); }' > hello.mcs"
     say "  mcs run hello.mcs" "  mcs run hello.mcs"
     say "Tutorial: $REPO_URL/blob/main/docs/tutorial/README.md" "튜토리얼: $REPO_URL/blob/main/docs/ko/tutorial/README.md"
-    say "Remove: ./install.zsh --uninstall" "제거: ./install.zsh --uninstall"
+    local remove="./install.zsh --uninstall"
+    if [[ -z $HERE ]]; then remove="curl -fsSL https://raw.githubusercontent.com/plertube2bd/mcs/main/install.zsh | zsh -s -- --uninstall"; fi
+    say "Remove: $remove" "제거: $remove"
     if [[ -n $COMMIT && $AUTO_CHECK == 1 ]]; then
         print
         $BINDIR/mcs update-check || true

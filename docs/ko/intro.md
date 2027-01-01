@@ -84,7 +84,7 @@ tellraw @a ["",{"text":"Spawned "},{"selector":"@e[tag=mcs.zombie.main.z,limit=1
 
 ## 3단계로 시작하기
 
-1. 설치합니다: `./install.sh`(Linux), `./install.zsh`(macOS), `install.cmd`(Windows).
+1. 설치합니다: `curl -fsSL https://raw.githubusercontent.com/plertube2bd/mcs/main/install.sh | bash`(Linux), 같은 명령에 `install.zsh | zsh`(macOS), 또는 [install.cmd](https://github.com/plertube2bd/mcs/releases/latest/download/install.cmd)를 내려받아 더블 클릭(Windows).
 2. `hello.mcs` 파일에 위 예제를 붙여 넣고 컴파일합니다.
    ```sh
    mcs hello.mcs -o out/hello

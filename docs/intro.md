@@ -48,12 +48,12 @@ Written as raw datapack commands, the same takes three files and about 25 lines.
 
 | Who | Needs |
 |---|---|
-| the author | .NET SDK 8 or later, Minecraft Java Edition 1.20.1 – 26.4.1 |
+| the author | MC# (the installer brings everything it needs), Minecraft Java Edition 1.20.1 – 26.4.1 |
 | players | Minecraft Java Edition 1.20.1 – 26.4.1 **only** |
 
 ## Start in three steps
 
-1. Install: `./install.sh` (Linux), `./install.zsh` (macOS) or `install.cmd` (Windows).
+1. Install: `curl -fsSL https://raw.githubusercontent.com/plertube2bd/mcs/main/install.sh | bash` (Linux), the same with `install.zsh | zsh` (macOS), or download [install.cmd](https://github.com/plertube2bd/mcs/releases/latest/download/install.cmd) and double-click it (Windows).
 2. Paste the example into `hello.mcs` and compile it: `mcs hello.mcs -o out/hello`
 3. Copy `out/hello` into `<world>/datapacks/` and type `/reload`.
 

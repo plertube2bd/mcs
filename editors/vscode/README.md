@@ -29,7 +29,7 @@ Commands: **MC#: Search the API**, **MC#: Convert asm to MC#**, **MC#: Run in th
 
 ## Install
 
-The MC# installers (`install.sh`, `install.zsh`, `install.cmd`) offer to install this extension, and then the community extension [MC# Library Support](https://marketplace.visualstudio.com/items?itemName=commandberry.mcsharpsupport) by commandberry (Core API completion and hover; see [compiling.md](../../docs/compiling.md#10-editor-support-vs-code) about using both). By hand:
+The MC# installers (`install.sh`, `install.zsh`, `install.cmd`) install this extension when VS Code is there. A build from source asks first, and then also offers the community extension [MC# Library Support](https://marketplace.visualstudio.com/items?itemName=commandberry.mcsharpsupport) by commandberry (Core API completion and hover; see [compiling.md](../../docs/compiling.md#10-editor-support-vs-code) about using both). By hand:
 
 ```sh
 python3 editors/vscode/install.py              # packages a .vsix and runs `code --install-extension`

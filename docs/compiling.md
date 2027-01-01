@@ -6,7 +6,8 @@ This guide covers turning an MC# source file (`.mcs`) into a Minecraft datapack 
 
 | Item | Version | Notes |
 |---|---|---|
-| .NET SDK | 8.0 or later | Install it under your home directory with `dotnet-install.sh --channel 8.0 --install-dir ~/.dotnet` |
+| MC# | | [Install it](#3-compiling); nothing else is needed |
+| .NET SDK | 8.0 or later | Only for `./mcs` in a checkout and for building the compiler. Install it under your home directory with `dotnet-install.sh --channel 8.0 --install-dir ~/.dotnet` |
 | Minecraft | Java Edition **1.20.1 – 26.4.1** | Works on servers and in single player. Other versions are a build error. |
 
 The `./mcs` script looks in `~/.dotnet` automatically, so you don't need to change `PATH`.
@@ -233,13 +234,17 @@ dotnet build -c Release
 dotnet bin/Release/net8.0/mcs.dll ../../examples/hello.mcs -o ../../out/hello
 ```
 
-**Install as the `mcs` command.** The installers check what is needed (and offer to install the .NET 8 SDK), build the compiler, test it and set up `PATH`. They ask before changing anything.
+**Install as the `mcs` command.** The installers download the ready-made release (about 60 MB, checked against its SHA-256 checksum), test it, set up `PATH` and add the VS Code extension if VS Code is there. They ask nothing and need nothing: .NET and Python are included. Ready-made are Linux (x64, ARM64; glibc), macOS (Apple silicon, Intel) and Windows (x64, also used on ARM). Elsewhere, or when the download fails, the installer builds from source.
 
-| System | In a checkout of this repository | Without downloading it first |
-|---|---|---|
-| Linux | `./install.sh` | `curl -fsSL https://raw.githubusercontent.com/plertube2bd/mcs/main/install.sh \| bash` |
-| macOS | `./install.zsh` | `curl -fsSL https://raw.githubusercontent.com/plertube2bd/mcs/main/install.zsh \| zsh` |
-| Windows | `install.cmd` (or double-click it) | download `install.cmd` and run it |
+Windows may warn about a downloaded script: choose "More info", then "Run anyway".
+
+**Build from source instead:** run `./install.sh`, `./install.zsh` or `install.cmd` in a git checkout, or use `--build`. This needs the .NET 8 SDK (the installer offers to install it) and asks before changing anything.
+
+| System | |
+|---|---|
+| Linux | `curl -fsSL https://raw.githubusercontent.com/plertube2bd/mcs/main/install.sh \| bash` |
+| macOS | `curl -fsSL https://raw.githubusercontent.com/plertube2bd/mcs/main/install.zsh \| zsh` |
+| Windows | download [install.cmd](https://github.com/plertube2bd/mcs/releases/latest/download/install.cmd) and double-click it |
 
 | Option | Meaning |
 |---|---|
@@ -249,11 +254,13 @@ dotnet bin/Release/net8.0/mcs.dll ../../examples/hello.mcs -o ../../out/hello
 | `--no-path` | leave `PATH` and shell files alone |
 | `--no-vscode` | do not install the VS Code extension |
 | `--no-update-check` | no daily update check |
-| `--from-github` | install GitHub `main` instead of the local source |
+| `--prebuilt` | install the release, also inside a git checkout |
+| `--build` | build from source |
+| `--from-github` | download the source of GitHub `main` and build it |
 
-**VS Code extension:** if VS Code (or Insiders, VSCodium) is found, the installer offers to build and install the [extension](../editors/vscode/README.md). Building needs Python 3 and Node.js; without them, or without VS Code, the step is skipped.
+**VS Code extension:** if VS Code (or Insiders, VSCodium) is found, the installer adds the [extension](../editors/vscode/README.md). A build from source asks first and builds the extension too, which needs Python 3 and Node.js.
 
-Run the installer again to update. **Update check:** `mcs update-check` says whether GitHub `main` has commits your build lacks. If you allow it during installation, the installed `mcs` also looks once a day after a build in a terminal. Only the commit ID is sent; without internet it does nothing. It never runs for `--check` (editors), redirected output or CI, and `MCS_NO_UPDATE_CHECK=1` turns it off.
+Run the installer again to update. **Update check:** `mcs update-check` says whether there is a newer release or, for a build from source, whether GitHub `main` has commits your build lacks. If you allow it (the question of a build from source, or `--yes`), the installed `mcs` also looks once a day after a build in a terminal. Only the commit ID is sent; without internet it does nothing. It never runs for `--check` (editors), redirected output or CI, and `MCS_NO_UPDATE_CHECK=1` turns it off.
 
 | File | Role |
 |---|---|

@@ -30,13 +30,13 @@ A C#-like language that compiles to a Minecraft datapack (`.mcfunction`). Curren
 
 ## Install
 
-| System | In a checkout of this repository | Without downloading it first |
-|---|---|---|
-| Linux | `./install.sh` | `curl -fsSL https://raw.githubusercontent.com/plertube2bd/mcs/main/install.sh \| bash` |
-| macOS | `./install.zsh` | `curl -fsSL https://raw.githubusercontent.com/plertube2bd/mcs/main/install.zsh \| zsh` |
-| Windows | `install.cmd` (or double-click it) | download `install.cmd` and run it |
+| System | |
+|---|---|
+| Linux | `curl -fsSL https://raw.githubusercontent.com/plertube2bd/mcs/main/install.sh \| bash` |
+| macOS | `curl -fsSL https://raw.githubusercontent.com/plertube2bd/mcs/main/install.zsh \| zsh` |
+| Windows | download [install.cmd](https://github.com/plertube2bd/mcs/releases/latest/download/install.cmd) and double-click it |
 
-The installer checks requirements, builds `mcs` and sets up `PATH`; [options and update check](docs/compiling.md#3-compiling).
+This installs the ready-made release (about 60 MB) without questions and sets up `PATH`. Nothing else is needed: .NET and Python are included. In a git checkout, `./install.sh`, `./install.zsh` or `install.cmd` builds its source instead (.NET 8 SDK). [Options and update check](docs/compiling.md#3-compiling)
 
 ## Usage
 

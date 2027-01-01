@@ -341,8 +341,12 @@ public static class Program
     static string[]? FindPython()
     {
         // the VS Code extension brings a Python in the folder next to the compiler's
-        string bundled = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "python", OperatingSystem.IsWindows() ? "python.exe" : "bin/python3"));
-        if (File.Exists(bundled)) return [bundled];
+        // and a release (tools/package.py) in a folder inside it
+        foreach (var folder in new[] { "python", "../python" })
+        {
+            string bundled = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, folder, OperatingSystem.IsWindows() ? "python.exe" : "bin/python3"));
+            if (File.Exists(bundled)) return [bundled];
+        }
         string[][] candidates = OperatingSystem.IsWindows()
             ? [["py", "-3"], ["python"], ["python3"]]
             : [["python3"], ["python"]];

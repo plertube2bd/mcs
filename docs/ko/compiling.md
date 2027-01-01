@@ -6,7 +6,8 @@ MC# 소스 파일(`.mcs`)을 마인크래프트 데이터팩으로 컴파일하�
 
 | 항목 | 버전 | 비고 |
 |---|---|---|
-| .NET SDK | 8.0 이상 | `dotnet-install.sh --channel 8.0 --install-dir ~/.dotnet`으로 홈 디렉터리에 설치할 수 있습니다 |
+| MC# | | [설치](#3-컴파일)하면 따로 준비할 것이 없습니다 |
+| .NET SDK | 8.0 이상 | 저장소의 `./mcs`를 쓰거나 컴파일러를 직접 빌드할 때만 필요합니다. `dotnet-install.sh --channel 8.0 --install-dir ~/.dotnet`으로 홈 디렉터리에 설치할 수 있습니다 |
 | 마인크래프트 | Java Edition **1.20.1 – 26.4.1** | 서버와 싱글플레이 모두 지원합니다. 그 밖의 버전은 빌드 오류입니다. |
 
 `./mcs` 스크립트는 `~/.dotnet`을 자동으로 찾으므로 `PATH`를 바꿀 필요가 없습니다.
@@ -233,13 +234,17 @@ dotnet build -c Release
 dotnet bin/Release/net8.0/mcs.dll ../../examples/hello.mcs -o ../../out/hello
 ```
 
-**`mcs` 명령으로 설치.** 설치 도구가 필요한 프로그램을 확인하고(.NET 8 SDK가 없으면 설치를 제안), 컴파일러를 빌드해 시험한 뒤 `PATH`를 설정합니다. 무언가를 바꾸기 전에는 먼저 묻습니다.
+**`mcs` 명령으로 설치.** 설치 도구가 미리 빌드된 릴리스(약 60 MB, SHA-256 체크섬으로 확인)를 내려받아 시험하고, `PATH`를 설정하고, VS Code가 있으면 확장도 설치합니다. 묻는 것도, 미리 준비할 것도 없습니다. .NET과 Python이 들어 있습니다. Linux(x64, ARM64, glibc), macOS(Apple 실리콘, Intel), Windows(x64, ARM에서도 사용)용이 있습니다. 그 밖의 환경이거나 내려받지 못하면 소스에서 빌드합니다.
 
-| 운영체제 | 저장소를 받은 경우 | 받지 않고 바로 |
-|---|---|---|
-| Linux | `./install.sh` | `curl -fsSL https://raw.githubusercontent.com/plertube2bd/mcs/main/install.sh \| bash` |
-| macOS | `./install.zsh` | `curl -fsSL https://raw.githubusercontent.com/plertube2bd/mcs/main/install.zsh \| zsh` |
-| Windows | `install.cmd` (더블 클릭 가능) | `install.cmd`를 내려받아 실행 |
+내려받은 스크립트라서 Windows가 경고할 수 있습니다. "추가 정보"를 누르고 "실행"을 선택하세요.
+
+**소스에서 빌드하려면** git 저장소 안에서 `./install.sh`, `./install.zsh`, `install.cmd`를 실행하거나 `--build`를 붙입니다. .NET 8 SDK가 필요하고(없으면 설치를 제안), 무언가를 바꾸기 전에 먼저 묻습니다.
+
+| 운영체제 | |
+|---|---|
+| Linux | `curl -fsSL https://raw.githubusercontent.com/plertube2bd/mcs/main/install.sh \| bash` |
+| macOS | `curl -fsSL https://raw.githubusercontent.com/plertube2bd/mcs/main/install.zsh \| zsh` |
+| Windows | [install.cmd](https://github.com/plertube2bd/mcs/releases/latest/download/install.cmd)를 내려받아 더블 클릭 |
 
 | 옵션 | 뜻 |
 |---|---|
@@ -249,11 +254,13 @@ dotnet bin/Release/net8.0/mcs.dll ../../examples/hello.mcs -o ../../out/hello
 | `--no-path` | `PATH`와 셸 설정 파일을 건드리지 않음 |
 | `--no-vscode` | VS Code 확장을 설치하지 않음 |
 | `--no-update-check` | 하루 한 번 업데이트 확인을 끔 |
-| `--from-github` | 로컬 소스 대신 GitHub `main`을 설치 |
+| `--prebuilt` | git 저장소 안에서도 릴리스를 설치 |
+| `--build` | 소스에서 빌드 |
+| `--from-github` | GitHub `main`의 소스를 내려받아 빌드 |
 
-**VS Code 확장:** VS Code(Insiders, VSCodium 포함)가 있으면 설치 도구가 [확장](../../editors/vscode/README.md)의 빌드와 설치를 제안합니다. 빌드에는 Python 3과 Node.js가 필요합니다. 이것들이나 VS Code가 없으면 이 단계는 건너뜁니다.
+**VS Code 확장:** VS Code(Insiders, VSCodium 포함)가 있으면 설치 도구가 [확장](../../editors/vscode/README.md)도 설치합니다. 소스에서 빌드할 때는 먼저 묻고 확장도 빌드하며, 여기에는 Python 3과 Node.js가 필요합니다.
 
-업데이트하려면 설치 도구를 다시 실행합니다. **업데이트 확인:** `mcs update-check`는 GitHub `main`에 내 빌드에 없는 커밋이 있는지 알려 줍니다. 설치할 때 허용하면, 설치된 `mcs`가 터미널에서 빌드한 뒤 하루 한 번 스스로 확인합니다. 커밋 ID만 전송하며, 인터넷이 없으면 아무것도 하지 않습니다. `--check`(편집기), 출력을 넘겨받는 경우, CI에서는 실행되지 않고, `MCS_NO_UPDATE_CHECK=1`로 끌 수 있습니다.
+업데이트하려면 설치 도구를 다시 실행합니다. **업데이트 확인:** `mcs update-check`는 새 릴리스가 있는지, 소스에서 빌드했다면 GitHub `main`에 내 빌드에 없는 커밋이 있는지 알려 줍니다. 허용하면(소스 빌드 때의 질문 또는 `--yes`), 설치된 `mcs`가 터미널에서 빌드한 뒤 하루 한 번 스스로 확인합니다. 커밋 ID만 전송하며, 인터넷이 없으면 아무것도 하지 않습니다. `--check`(편집기), 출력을 넘겨받는 경우, CI에서는 실행되지 않고, `MCS_NO_UPDATE_CHECK=1`로 끌 수 있습니다.
 
 | 파일 | 역할 |
 |---|---|

@@ -29,8 +29,8 @@ const en = {
       ['r10_camera', '[OnTrigger("intro")]', 10, 'Cutscene camera', 'The camera follows a walking character. Wait pauses the scene, not the server, and Reset gives the player their view back.', 'The camera moves around a character who walks to a gate, then a title appears.'],
       ['r11_hitscan', '[OnRightClick(', 11, 'Raycasts and weapons', 'One Ray.Cast tells you what the player is aiming at and exactly where it was hit. The rest is damage, particles and a cooldown.', 'First-person view: the player shoots a row of husks one by one.'],
     ],
-    installTitle: 'Install and run', installNote: 'The installer builds MC# from source and sets up the .NET 8 SDK if it is missing. Python 3 is only needed for mcs run.',
-    install: [['Linux', 'git clone https://github.com/plertube2bd/mcs && cd mcs && ./install.sh'], ['macOS', 'git clone https://github.com/plertube2bd/mcs && cd mcs && ./install.zsh'], ['Windows', 'git clone https://github.com/plertube2bd/mcs && cd mcs && install.cmd']],
+    installTitle: 'Install and run', installNote: 'About 60 MB, no questions, nothing else to install: .NET and Python are included. Open a new terminal afterwards.',
+    install: [['Linux', 'curl -fsSL https://raw.githubusercontent.com/plertube2bd/mcs/main/install.sh | bash'], ['macOS', 'curl -fsSL https://raw.githubusercontent.com/plertube2bd/mcs/main/install.zsh | zsh'], ['Windows', 'Download install.cmd and double-click it', 'https://github.com/plertube2bd/mcs/releases/latest/download/install.cmd']],
     firstRun: 'echo \'public static void Main() { m.Console.WriteLine("hi"); }\' > hello.mcs && mcs run hello.mcs',
     newsTitle: 'New in MC# 3.9', news: [
       ['libraries.md', 'recipelib-lootlib-advancementlib', 'Recipes, loot tables and advancements in code', 'Describe them in static fields. The compiler writes the JSON for each version and checks every ID.'],
@@ -74,8 +74,8 @@ const ko = {
       ['r10_camera', '[OnTrigger("intro")]', 10, '컷신 카메라', '걸어가는 캐릭터를 카메라가 따라갑니다. Wait는 서버가 아니라 장면만 멈추고, Reset은 플레이어의 원래 시점을 돌려줍니다.', '문으로 걸어가는 캐릭터 주위를 카메라가 돌고, 이어서 제목이 나타납니다.'],
       ['r11_hitscan', '[OnRightClick(', 11, '레이캐스트와 무기', 'Ray.Cast 한 번이면 플레이어가 무엇을 겨누는지, 정확히 어디에 맞았는지 알 수 있습니다. 나머지는 피해, 파티클, 쿨다운입니다.', '1인칭 시점에서 줄지어 선 허스크를 하나씩 쏩니다.'],
     ],
-    installTitle: '설치하고 실행하기', installNote: '설치 스크립트가 소스에서 MC#을 빌드하고, .NET 8 SDK가 없으면 함께 설치합니다. Python 3은 mcs run에만 필요합니다.',
-    install: [['Linux', 'git clone https://github.com/plertube2bd/mcs && cd mcs && ./install.sh'], ['macOS', 'git clone https://github.com/plertube2bd/mcs && cd mcs && ./install.zsh'], ['Windows', 'git clone https://github.com/plertube2bd/mcs && cd mcs && install.cmd']],
+    installTitle: '설치하고 실행하기', installNote: '약 60 MB이고, 묻는 것도 따로 설치할 것도 없습니다. .NET과 Python이 들어 있습니다. 설치한 뒤 터미널을 새로 여세요.',
+    install: [['Linux', 'curl -fsSL https://raw.githubusercontent.com/plertube2bd/mcs/main/install.sh | bash'], ['macOS', 'curl -fsSL https://raw.githubusercontent.com/plertube2bd/mcs/main/install.zsh | zsh'], ['Windows', 'install.cmd 내려받아 더블 클릭', 'https://github.com/plertube2bd/mcs/releases/latest/download/install.cmd']],
     firstRun: 'echo \'public static void Main() { m.Console.WriteLine("hi"); }\' > hello.mcs && mcs run hello.mcs',
     newsTitle: 'MC# 3.9의 새 기능', news: [
       ['libraries.md', 'recipelib-lootlib-advancementlib', '코드로 쓰는 레시피, 전리품, 발전 과제', '정적 필드로 쓰면 컴파일러가 버전마다 알맞은 JSON을 만들고 모든 ID를 검사합니다.'],
@@ -207,7 +207,7 @@ export function homePage({ lang, other, demo, nav, excerpt }) {
   const scenes = t.scenes.map(([file, start, anchor, title, text, alt]) => '<article class="scene">' + video(r, t, file.slice(4), alt, false) +
     '<div class="scene-text"><h3>' + esc(title) + '</h3><p>' + esc(text) + '</p><p><a href="' + docLink('cookbook/README.md') + '#' + anchor + '">' + esc(t.fullCode) + '</a></p></div>' +
     '<pre class="code"><code>' + highlight(excerpt(lang, file, start, file === 'r09_turret' ? 2 : 1), 'csharp') + '</code></pre></article>').join('');
-  const installs = t.install.map(([os, cmd]) => '<div class="install-row"><span class="os">' + esc(os) + '</span><code>' + esc(cmd) + '</code></div>').join('');
+  const installs = t.install.map(([os, cmd, href]) => '<div class="install-row"><span class="os">' + esc(os) + '</span>' + (href ? '<a href="' + esc(href) + '">' + esc(cmd) + '</a>' : '<code>' + esc(cmd) + '</code>') + '</div>').join('');
   const ld = JSON.stringify({
     '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: 'MC#', description: t.heroLede,
     url: SITE_URL + (lang.code === 'en' ? '' : 'ko/'), inLanguage: t.htmlLang, applicationCategory: 'DeveloperApplication',

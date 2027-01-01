@@ -4,21 +4,19 @@
 
 | 필요한 것 | 비고 |
 |---|---|
-| .NET SDK 8 이상 | `~/.dotnet`에 설치하면 따로 설정할 필요가 없습니다 |
-| Python 3 | `mcs run`(시뮬레이터)에 필요합니다. 빌드만 할 때는 필요 없습니다 |
 | Minecraft Java 1.20.1 – 26.4.1 | 실제 게임에서 확인할 때 |
 
 컴파일러를 `mcs` 명령으로 설치합니다.
 
-```sh
-./install.sh              # Linux
-./install.zsh             # macOS
-install.cmd               # Windows
-```
+| 운영체제 | |
+|---|---|
+| Linux | `curl -fsSL https://raw.githubusercontent.com/plertube2bd/mcs/main/install.sh \| bash` |
+| macOS | `curl -fsSL https://raw.githubusercontent.com/plertube2bd/mcs/main/install.zsh \| zsh` |
+| Windows | [install.cmd](https://github.com/plertube2bd/mcs/releases/latest/download/install.cmd)를 내려받아 더블 클릭 |
 
-설치 도구가 단계마다 설명하고, .NET이 없으면 설치를 제안하며, `PATH`도 설정합니다([옵션 전체](../compiling.md#3-컴파일)). 설치 후에는 터미널을 새로 여세요.
+따로 준비할 것은 없습니다. .NET과 Python(`mcs run` 시뮬레이터용)이 들어 있고 `PATH`도 설정됩니다([옵션 전체](../compiling.md#3-컴파일)). 설치 후에는 터미널을 새로 여세요.
 
-설치하지 않고 저장소의 `./mcs`를 써도 똑같이 동작합니다.
+저장소를 받았다면 설치하지 않고 `./mcs`를 써도 똑같이 동작합니다. .NET 8 SDK가 필요하고, `mcs run`에는 Python 3도 필요합니다.
 
 ## 첫 프로그램
 
