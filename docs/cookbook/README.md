@@ -2,6 +2,10 @@
 
 Short programs to copy. `python3 tests/run.py` runs every one of them. New to MC#? Start with the [tutorial](../tutorial/README.md).
 
+- [Gravity, bounces and walls](#8)
+- [A turret that aims and shoots](#9)
+- [A cutscene camera](#10)
+- [A hitscan weapon](#11)
 - [A countdown with a boss bar](#1)
 - [A /trigger shop](#2)
 - [Mob waves](#3)
@@ -313,4 +317,249 @@ Output:
 [t4] level 96
 [t5] level 100
 [t5] done at 100 (target 100)
+```
+
+<a id="8"></a>
+## 8. Gravity, bounces and walls
+
+Every block is an entity with its own position and speed in scores. Each tick adds gravity to the speed and the speed to the position; `TeleportDuration = 1` lets the client draw the movement between ticks. The arena is at the world origin, with its floor at y = 120.
+
+![24 blocks bounce in an arena](../media/physics.gif)
+
+[`examples/r08_physics.mcs`](examples/r08_physics.mcs):
+
+```csharp
+// Cookbook 8: gravity, bounces and walls for 24 blocks, one step per tick
+// @mc 1.20.2-26.4.1
+// @ticks 3
+use DisplayLib;
+use EntityLib;
+use BlockLib;
+
+const int Count = 24;
+const Milli Floor = 120.35f;      // the top of the floor + half a body
+const Milli Wall = 5.65f;
+
+[Entity(Tag = "physics.body")]
+public partial class Body : BlockDisplay
+{
+    [Score] public Milli X, Y, Z;
+    [Score] public Milli VX, VY, VZ;      // blocks per tick
+
+    public void Step()
+    {
+        VY -= 0.04f;                      // gravity
+        X += VX; Y += VY; Z += VZ;
+        if (Y < Floor) { Y = Floor; VY = VY * -0.85f; }
+        if (X < -Wall || X > Wall) { VX = -VX; X += VX; }
+        if (Z < -Wall || Z > Wall) { VZ = -VZ; Z += VZ; }
+        this.Teleport(new Position(X, Y, Z));
+    }
+}
+
+public static void Main()
+{
+    foreach (var old in Entities.All<Body>()) old.Kill();
+    for (int i = 0; i < Count; i++)
+    {
+        var b = Entities.Spawn<Body>(new Position(0, 124, 0));
+        if (i % 3 == 0) b.Block = new MagmaBlock();
+        if (i % 3 == 1) b.Block = new SlimeBlock();
+        if (i % 3 == 2) b.Block = new SeaLantern();
+        b.Scale = 0.7f;
+        b.OffsetX = -0.35f; b.OffsetY = -0.35f; b.OffsetZ = -0.35f;
+        b.TeleportDuration = 1;           // the client draws the way between two ticks
+        b.X = 0; b.Y = 124; b.Z = 0;
+        b.VX = (i * 7 % 24 - 12) * 0.017f;
+        b.VY = 0.2f + i * 0.02f;
+        b.VZ = (i * 11 % 24 - 12) * 0.017f;
+    }
+}
+
+[Tick] static void Simulate()
+{
+    foreach (var b in Entities.All<Body>()) b.Step();
+}
+```
+
+<a id="9"></a>
+## 9. A turret that aims and shoots
+
+`Entities.Nearest` picks the target, `LookAt` turns the turret, and a ray checks that the shot hits. Husks walk toward the villager by themselves, because it is their natural target.
+
+![Two turrets shoot at husks](../media/turret.gif)
+
+[`examples/r09_turret.mcs`](examples/r09_turret.mcs):
+
+```csharp
+// Cookbook 9: a turret that picks a target, turns to it and shoots
+// @mc 1.20.2-26.4.1
+// @ticks 50
+use DisplayLib;
+use EntityLib;
+use BlockLib;
+use RayLib;
+use ParticleLib;
+use SoundLib;
+use TimeLib;
+
+const int Range = 14;
+const int ReloadTime = 8;         // ticks
+
+[Entity("minecraft:husk", "td.raider")] public partial class Raider : EntityObject { }
+[Entity("minecraft:villager", "td.goal")] public partial class Goal : EntityObject { }
+
+[Entity(Tag = "td.turret")]
+public partial class Turret : BlockDisplay
+{
+    [Score] public int Reload;
+
+    public void Think()
+    {
+        if (Reload > 0) Reload--;
+        if (!Entities.Any<Raider>($"distance=..{Range}")) return;
+        LookAt(Entities.Nearest<Raider>(Position.Here, Range));
+        if (Reload > 0) return;
+        Reload = ReloadTime;
+        Shoot();
+    }
+
+    void Shoot()
+    {
+        RayHit hit = Ray.Cast(Entities.Self<Turret>(), Range, "tag=td.raider");
+        if (!hit.IsEntity) return;
+        hit.Entity.Damage(6);
+        Particle.Spawn("crit", hit.Position, 0.2, 0.3, 0.2, 12, 0.2, true);
+        Sound.Play("entity.firework_rocket.blast", Position.Here, 1, 1.4f);
+        Execute.Positioned(hit.Position).Sub("facing entity @s feet").Run(() => { Beam(); });
+    }
+}
+
+// From the hit back to the turret, a particle every 0.4 blocks
+static void Beam()
+{
+    if (m.Check("entity @s[distance=..0.9]")) return;
+    Particle.Spawn("end_rod", Position.Here, 1, 0, true);
+    Exec.Run("positioned ^ ^ ^0.4", () => { Beam(); });
+}
+
+static int lane;
+
+public static void Main()
+{
+    foreach (var old in Entities.All<Turret>()) old.Kill();
+    foreach (var old in Entities.All<Goal>()) old.Kill();
+    m.FillBlock("minecraft:stone_bricks", new Position(-4, 120, -4), new Position(-4, 121, -4));
+    m.FillBlock("minecraft:stone_bricks", new Position(4, 120, -4), new Position(4, 121, -4));
+    Place(-3.5f);
+    Place(4.5f);
+    Entities.Spawn<Goal>(new Position(0, 120, -9), "{NoAI:1b,Silent:1b}");
+    Timer.Every(25, () =>
+    {
+        lane = (lane + 5) % 9;
+        Entities.Spawn<Raider>(new Position(lane - 4, 120, 10));
+    });
+}
+
+static void Place(Milli x)
+{
+    var t = Entities.Spawn<Turret>(new Position(x, 122.5, -3.5));
+    t.Block = new Dispenser { Facing = Facing.South };
+    t.OffsetX = -0.5f; t.OffsetY = -0.5f; t.OffsetZ = -0.5f;      // turns around its middle
+    t.TeleportDuration = 2;
+    t.Reload = 0;
+}
+
+[Tick] static void Update()
+{
+    foreach (var t in Entities.All<Turret>("", at: true)) t.Think();
+}
+```
+
+<a id="10"></a>
+## 10. A cutscene camera
+
+`/trigger intro` starts it. `Camera.MoveTo` takes at most 59 ticks per move, so longer shots are chained with `Wait`. After a `Wait`, look entities up again. Needs Minecraft 1.21.9 or newer for the character.
+
+![The camera follows a character to a gate](../media/camera.gif)
+
+[`examples/r10_camera.mcs`](examples/r10_camera.mcs):
+
+```csharp
+// Cookbook 10: a cutscene camera that follows a character, then gives the view back
+// @mc 1.21.9-26.4.1
+// @args --runtime off
+// @do 0 join Steve
+// @do 2 trigger Steve intro
+// @ticks 150
+use CutsceneLib;
+use PlayerLib;
+
+[OnTrigger("intro")] static void Intro(Player p)
+{
+    foreach (var old in Entities.All<Actor>()) old.Kill();
+    var guide = Actor.Spawn(new Position(0, 120, 9), null, "Guide");
+    guide.WalkTo(new Position(0, 120, -5), 0.12f);
+
+    Camera.At(p, new Position(7, 122, 8), guide);
+    Camera.MoveTo(p, new Position(5, 124, -2), Entities.First<Actor>(), 55);
+    Wait(55);
+    Camera.MoveTo(p, new Position(-4, 121.5, -9), Entities.First<Actor>(), 55);
+    Wait(55);
+    p.Title("Welcome", "The gate is open");
+    Wait(30);
+    Camera.Reset(p);
+}
+
+public static void Main() { }
+```
+
+<a id="11"></a>
+## 11. A hitscan weapon
+
+Right-click with a carrot on a stick. One ray gives the entity, the block and the exact point of the hit.
+
+![A player shoots a row of husks](../media/hitscan.gif)
+
+[`examples/r11_hitscan.mcs`](examples/r11_hitscan.mcs):
+
+```csharp
+// Cookbook 11: a hitscan weapon: one ray, damage, an impact and a cooldown
+// @do 0 join Steve
+// @do 2 use Steve carrot_on_a_stick
+// @do 4 use Steve carrot_on_a_stick
+// @ticks 8
+use PlayerLib;
+use EntityLib;
+use RayLib;
+use ParticleLib;
+use SoundLib;
+use TimeLib;
+
+[OnRightClick("carrot_on_a_stick")] static void Fire(Player p)
+{
+    if (!Cooldown.Ready(p, "gun")) return;
+    Cooldown.Start(p, "gun", 5);
+    Sound.Play("entity.firework_rocket.blast", Position.Here, 1, 0.8f);
+
+    RayHit hit = Ray.Cast(p, 64);
+    if (hit.IsEntity)
+    {
+        hit.Entity.Damage(8, "player_attack", p);
+        Particle.Spawn("damage_indicator", hit.Position, 0.2, 0.2, 0.2, 8, 0.2, true);
+        p.ActionBar("Hit");
+    }
+    if (hit.IsBlock) Particle.Spawn("large_smoke", hit.Position, 0.1, 0.1, 0.1, 6, 0.02, true);
+    if (!hit.Hit) return;
+    Execute.Positioned(hit.Position).Sub("facing entity @s eyes").Run(() => { Tracer(); });
+}
+
+static void Tracer()
+{
+    if (m.Check("entity @s[distance=..2.5]")) return;
+    Particle.Spawn("crit", Position.Here, 1, 0, true);
+    Exec.Run("positioned ^ ^ ^1", () => { Tracer(); });
+}
+
+public static void Main() { }
 ```

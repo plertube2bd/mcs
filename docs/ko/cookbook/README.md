@@ -2,6 +2,10 @@
 
 바로 가져다 쓰는 짧은 예제입니다. 모두 `python3 tests/run.py`가 실행해 확인합니다. 처음이라면 [튜토리얼](../tutorial/README.md)부터 보세요.
 
+- [중력, 튕김, 벽](#8)
+- [조준하고 쏘는 포탑](#9)
+- [컷신 카메라](#10)
+- [히트스캔 무기](#11)
 - [보스바 카운트다운](#1)
 - [/trigger 상점](#2)
 - [몹 웨이브](#3)
@@ -313,4 +317,249 @@ public static void Main()
 [t4] 수준 96
 [t5] 수준 100
 [t5] 끝: 100 (목표 100)
+```
+
+<a id="8"></a>
+## 8. 중력, 튕김, 벽
+
+블록 하나하나가 자기 위치와 속도를 점수로 가진 엔티티입니다. 틱마다 속도에 중력을 더하고, 위치에 속도를 더합니다. `TeleportDuration = 1`이면 틱 사이의 움직임은 클라이언트가 그립니다. 경기장은 월드 원점에 있고 바닥 높이는 y = 120입니다.
+
+![블록 24개가 경기장에서 튕깁니다](../../media/physics.gif)
+
+[`examples/r08_physics.mcs`](examples/r08_physics.mcs):
+
+```csharp
+// 레시피 8: 블록 24개의 중력, 튕김, 벽. 틱마다 한 걸음씩
+// @mc 1.20.2-26.4.1
+// @ticks 3
+use DisplayLib;
+use EntityLib;
+use BlockLib;
+
+const int Count = 24;
+const Milli Floor = 120.35f;      // 바닥 윗면 + 물체 절반
+const Milli Wall = 5.65f;
+
+[Entity(Tag = "physics.body")]
+public partial class Body : BlockDisplay
+{
+    [Score] public Milli X, Y, Z;
+    [Score] public Milli VX, VY, VZ;      // 틱당 블록
+
+    public void Step()
+    {
+        VY -= 0.04f;                      // 중력
+        X += VX; Y += VY; Z += VZ;
+        if (Y < Floor) { Y = Floor; VY = VY * -0.85f; }
+        if (X < -Wall || X > Wall) { VX = -VX; X += VX; }
+        if (Z < -Wall || Z > Wall) { VZ = -VZ; Z += VZ; }
+        this.Teleport(new Position(X, Y, Z));
+    }
+}
+
+public static void Main()
+{
+    foreach (var old in Entities.All<Body>()) old.Kill();
+    for (int i = 0; i < Count; i++)
+    {
+        var b = Entities.Spawn<Body>(new Position(0, 124, 0));
+        if (i % 3 == 0) b.Block = new MagmaBlock();
+        if (i % 3 == 1) b.Block = new SlimeBlock();
+        if (i % 3 == 2) b.Block = new SeaLantern();
+        b.Scale = 0.7f;
+        b.OffsetX = -0.35f; b.OffsetY = -0.35f; b.OffsetZ = -0.35f;
+        b.TeleportDuration = 1;           // 틱 사이의 움직임은 클라이언트가 그린다
+        b.X = 0; b.Y = 124; b.Z = 0;
+        b.VX = (i * 7 % 24 - 12) * 0.017f;
+        b.VY = 0.2f + i * 0.02f;
+        b.VZ = (i * 11 % 24 - 12) * 0.017f;
+    }
+}
+
+[Tick] static void Simulate()
+{
+    foreach (var b in Entities.All<Body>()) b.Step();
+}
+```
+
+<a id="9"></a>
+## 9. 조준하고 쏘는 포탑
+
+`Entities.Nearest`로 목표를 고르고, `LookAt`으로 포탑을 돌리고, 광선으로 맞았는지 확인합니다. 허스크는 원래 주민을 노리므로 알아서 걸어옵니다.
+
+![포탑 두 개가 허스크를 쏩니다](../../media/turret.gif)
+
+[`examples/r09_turret.mcs`](examples/r09_turret.mcs):
+
+```csharp
+// 레시피 9: 목표를 골라 몸을 돌리고 쏘는 포탑
+// @mc 1.20.2-26.4.1
+// @ticks 50
+use DisplayLib;
+use EntityLib;
+use BlockLib;
+use RayLib;
+use ParticleLib;
+use SoundLib;
+use TimeLib;
+
+const int Range = 14;
+const int ReloadTime = 8;         // 틱
+
+[Entity("minecraft:husk", "td.raider")] public partial class Raider : EntityObject { }
+[Entity("minecraft:villager", "td.goal")] public partial class Goal : EntityObject { }
+
+[Entity(Tag = "td.turret")]
+public partial class Turret : BlockDisplay
+{
+    [Score] public int Reload;
+
+    public void Think()
+    {
+        if (Reload > 0) Reload--;
+        if (!Entities.Any<Raider>($"distance=..{Range}")) return;
+        LookAt(Entities.Nearest<Raider>(Position.Here, Range));
+        if (Reload > 0) return;
+        Reload = ReloadTime;
+        Shoot();
+    }
+
+    void Shoot()
+    {
+        RayHit hit = Ray.Cast(Entities.Self<Turret>(), Range, "tag=td.raider");
+        if (!hit.IsEntity) return;
+        hit.Entity.Damage(6);
+        Particle.Spawn("crit", hit.Position, 0.2, 0.3, 0.2, 12, 0.2, true);
+        Sound.Play("entity.firework_rocket.blast", Position.Here, 1, 1.4f);
+        Execute.Positioned(hit.Position).Sub("facing entity @s feet").Run(() => { Beam(); });
+    }
+}
+
+// 맞은 곳에서 포탑까지 0.4블록마다 파티클 하나
+static void Beam()
+{
+    if (m.Check("entity @s[distance=..0.9]")) return;
+    Particle.Spawn("end_rod", Position.Here, 1, 0, true);
+    Exec.Run("positioned ^ ^ ^0.4", () => { Beam(); });
+}
+
+static int lane;
+
+public static void Main()
+{
+    foreach (var old in Entities.All<Turret>()) old.Kill();
+    foreach (var old in Entities.All<Goal>()) old.Kill();
+    m.FillBlock("minecraft:stone_bricks", new Position(-4, 120, -4), new Position(-4, 121, -4));
+    m.FillBlock("minecraft:stone_bricks", new Position(4, 120, -4), new Position(4, 121, -4));
+    Place(-3.5f);
+    Place(4.5f);
+    Entities.Spawn<Goal>(new Position(0, 120, -9), "{NoAI:1b,Silent:1b}");
+    Timer.Every(25, () =>
+    {
+        lane = (lane + 5) % 9;
+        Entities.Spawn<Raider>(new Position(lane - 4, 120, 10));
+    });
+}
+
+static void Place(Milli x)
+{
+    var t = Entities.Spawn<Turret>(new Position(x, 122.5, -3.5));
+    t.Block = new Dispenser { Facing = Facing.South };
+    t.OffsetX = -0.5f; t.OffsetY = -0.5f; t.OffsetZ = -0.5f;      // 가운데를 축으로 돈다
+    t.TeleportDuration = 2;
+    t.Reload = 0;
+}
+
+[Tick] static void Update()
+{
+    foreach (var t in Entities.All<Turret>("", at: true)) t.Think();
+}
+```
+
+<a id="10"></a>
+## 10. 컷신 카메라
+
+`/trigger intro`로 시작합니다. `Camera.MoveTo`는 한 번에 최대 59틱이므로, 긴 장면은 `Wait`로 이어 붙입니다. `Wait` 뒤에는 엔티티를 다시 찾아야 합니다. 캐릭터 때문에 Minecraft 1.21.9 이상이 필요합니다.
+
+![카메라가 문으로 걸어가는 캐릭터를 따라갑니다](../../media/camera.gif)
+
+[`examples/r10_camera.mcs`](examples/r10_camera.mcs):
+
+```csharp
+// 레시피 10: 캐릭터를 따라가다가 시점을 돌려주는 컷신 카메라
+// @mc 1.21.9-26.4.1
+// @args --runtime off
+// @do 0 join Steve
+// @do 2 trigger Steve intro
+// @ticks 150
+use CutsceneLib;
+use PlayerLib;
+
+[OnTrigger("intro")] static void Intro(Player p)
+{
+    foreach (var old in Entities.All<Actor>()) old.Kill();
+    var guide = Actor.Spawn(new Position(0, 120, 9), null, "안내인");
+    guide.WalkTo(new Position(0, 120, -5), 0.12f);
+
+    Camera.At(p, new Position(7, 122, 8), guide);
+    Camera.MoveTo(p, new Position(5, 124, -2), Entities.First<Actor>(), 55);
+    Wait(55);
+    Camera.MoveTo(p, new Position(-4, 121.5, -9), Entities.First<Actor>(), 55);
+    Wait(55);
+    p.Title("환영합니다", "문이 열렸습니다");
+    Wait(30);
+    Camera.Reset(p);
+}
+
+public static void Main() { }
+```
+
+<a id="11"></a>
+## 11. 히트스캔 무기
+
+당근 낚싯대를 들고 우클릭합니다. 광선 하나로 맞은 엔티티, 블록, 정확한 지점을 모두 알 수 있습니다.
+
+![플레이어가 줄지어 선 허스크를 쏩니다](../../media/hitscan.gif)
+
+[`examples/r11_hitscan.mcs`](examples/r11_hitscan.mcs):
+
+```csharp
+// 레시피 11: 히트스캔 무기. 광선 하나, 피해, 착탄 효과, 쿨다운
+// @do 0 join Steve
+// @do 2 use Steve carrot_on_a_stick
+// @do 4 use Steve carrot_on_a_stick
+// @ticks 8
+use PlayerLib;
+use EntityLib;
+use RayLib;
+use ParticleLib;
+use SoundLib;
+use TimeLib;
+
+[OnRightClick("carrot_on_a_stick")] static void Fire(Player p)
+{
+    if (!Cooldown.Ready(p, "gun")) return;
+    Cooldown.Start(p, "gun", 5);
+    Sound.Play("entity.firework_rocket.blast", Position.Here, 1, 0.8f);
+
+    RayHit hit = Ray.Cast(p, 64);
+    if (hit.IsEntity)
+    {
+        hit.Entity.Damage(8, "player_attack", p);
+        Particle.Spawn("damage_indicator", hit.Position, 0.2, 0.2, 0.2, 8, 0.2, true);
+        p.ActionBar("명중");
+    }
+    if (hit.IsBlock) Particle.Spawn("large_smoke", hit.Position, 0.1, 0.1, 0.1, 6, 0.02, true);
+    if (!hit.Hit) return;
+    Execute.Positioned(hit.Position).Sub("facing entity @s eyes").Run(() => { Tracer(); });
+}
+
+static void Tracer()
+{
+    if (m.Check("entity @s[distance=..2.5]")) return;
+    Particle.Spawn("crit", Position.Here, 1, 0, true);
+    Exec.Run("positioned ^ ^ ^1", () => { Tracer(); });
+}
+
+public static void Main() { }
 ```

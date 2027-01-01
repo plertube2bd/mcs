@@ -1,7 +1,7 @@
 // Builds the MC# website into site/dist from docs/ (English) and docs/ko/ (Korean).
 //   node build.mjs        (run from site/, after npm ci)
 import { Marked } from 'marked';
-import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync, existsSync, rmSync, copyFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync, existsSync, rmSync, copyFileSync, cpSync } from 'node:fs';
 import { join, dirname, relative, posix, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { highlight, esc } from './lib/highlight.mjs';
@@ -146,6 +146,14 @@ function pageFor(lang) {
         const t = title ? ' title="' + esc(title) + '"' : '';
         return '<a href="' + esc(resolveLink(href, p.rel, p.url)) + '"' + t + '>' + inner + '</a>';
       },
+      // recordings and pictures: docs/media is copied to dist/media
+      image({ href, text }) {
+        const target = posix.normalize(posix.join(lang.docsDir, posix.dirname(p.rel), href));
+        if (!target.startsWith('docs/media/')) throw new Error(p.rel + ': pictures belong in docs/media (' + href + ')');
+        const data = readFileSync(join(ROOT, target));       // the size from the GIF header keeps the text from jumping when it loads
+        const size = data.toString('latin1', 0, 3) === 'GIF' ? ' width="' + data.readUInt16LE(6) + '" height="' + data.readUInt16LE(8) + '"' : '';
+        return '<img src="' + esc(posix.relative(posix.dirname(p.url), target.slice('docs/'.length))) + '" alt="' + esc(text) + '"' + size + ' loading="lazy">';
+      },
       // raw HTML: only <details>, <summary>, <kbd>, <sub>, <sup>, <br> and <a id="…"></a> anchors pass through;
       // anything else ("<T>" in a heading, a stray tag) is shown as text
       html({ text }) { return safeHtml(text) ? text : esc(text); },
@@ -193,6 +201,17 @@ for (const lang of Object.values(LANGS)) built[lang.code] = { lang, ...pageFor(l
 const demo = JSON.parse(readFileSync(join(SITE, 'data/home-demo.json'), 'utf8'));
 const searchIndex = { en: [], ko: [] };
 
+// `methods` methods in a row of a cookbook program: from the line that starts with `start` to the last closing brace, without the indentation
+function excerpt(lang, file, start, methods = 1) {
+  const lines = readFileSync(join(ROOT, lang.docsDir, 'cookbook/examples', file + '.mcs'), 'utf8').split('\n');
+  const from = lines.findIndex((l) => l.trim().startsWith(start));
+  if (from < 0) throw new Error(file + '.mcs: no line starts with ' + start);
+  const pad = lines[from].match(/^ */)[0];
+  let to = from;
+  for (let i = 0; i < methods; i++) to = lines.indexOf(pad + '}', to + 1);
+  return lines.slice(from, to + 1).map((l) => l.slice(pad.length)).join('\n');
+}
+
 for (const code of Object.keys(built)) {
   const { lang, pages, exampleViews } = built[code];
   const nav = navFor(lang, pages);
@@ -207,7 +226,7 @@ for (const code of Object.keys(built)) {
       searchIndex[code].push({ t: p.title, h: s.heading, u: p.url + '#' + s.id, x: s.text.replace(/\s+/g, ' ').trim().slice(0, 1200) });
     }
   }
-  write(lang.homeUrl, homePage({ lang, other: other.lang, demo, nav }));
+  write(lang.homeUrl, homePage({ lang, other: other.lang, demo, nav, excerpt }));
 }
 write('search-en.json', JSON.stringify(searchIndex.en));
 write('search-ko.json', JSON.stringify(searchIndex.ko));
@@ -241,6 +260,7 @@ write('search-ko.json', JSON.stringify(searchIndex.ko));
 
 // ---------------------------------------------------------------- assets
 for (const f of ['style.css', 'app.js', 'logo.png']) copyFileSync(join(SITE, 'src', f), join(DIST, f));
+cpSync(join(ROOT, 'docs/media'), join(DIST, 'media'), { recursive: true });
 write('.nojekyll', '');
 const count = Object.values(built).reduce((n, b) => n + b.pages.size + b.exampleViews.length, 0);
 console.log('built ' + count + ' pages into ' + relative(process.cwd(), DIST));

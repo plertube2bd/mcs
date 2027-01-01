@@ -9,23 +9,23 @@ import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..');
-const exampleOut = readFileSync(join(root, 'docs/tutorial/examples/t01_hello.out'), 'utf8').trim();
-
-// the example: header lines are always present, each group is one statement (or loop) of Main
-const header = ['public static void Main()', '{'];
-const groups = [
-  ['    int sum = 0;'],
-  ['    for (int i = 1; i <= 10; i++)', '        sum += i;'],
-  ['    m.Console.WriteLine($"Sum of 1 to 10: {sum}");'],
-];
+// the example is Body.Step of the cookbook's physics recipe: the lines around it are always compiled,
+// each statement of the method is one group
+const recipe = readFileSync(join(root, 'docs/cookbook/examples/r08_physics.mcs'), 'utf8').split('\n');
+const at = recipe.indexOf('    public void Step()');
+const end = recipe.indexOf('    }', at);
+if (at < 0 || end < 0) throw new Error('r08_physics.mcs: Step() not found');
+const before = recipe.slice(0, at), after = recipe.slice(end + 1);
+const header = recipe.slice(at, at + 2).map((l) => l.slice(4));
+const groups = recipe.slice(at + 2, end).map((l) => [l.slice(4).replace(/\s+\/\/.*$/, '')]);
 const footer = ['}'];
 
 function compile(k) {
   const dir = mkdtempSync(join(tmpdir(), 'mcs-home-'));
-  const src = [...header, ...groups.slice(0, k).flat(), ...footer].join('\n') + '\n';
+  const src = [...before, ...header, ...groups.slice(0, k).flat(), ...footer, ...after].join('\n');
   const file = join(dir, 'demo.mcs');
   writeFileSync(file, src);
-  execFileSync('mcs', [file, '--mc', '26.4.1', '-o', join(dir, 'out'), '-n', 'demo'], { stdio: ['ignore', 'pipe', 'pipe'] });
+  execFileSync('mcs', [file, '--mc', '26.4.1', '--runtime', 'off', '-o', join(dir, 'out'), '-n', 'demo'], { stdio: ['ignore', 'pipe', 'pipe'] });
   const fnDir = join(dir, 'out/data/demo/function');
   const lines = [];
   (function walk(d) {
@@ -33,7 +33,7 @@ function compile(k) {
       const p = join(d, name);
       if (statSync(p).isDirectory()) { walk(p); continue; }
       const rel = relative(fnDir, p);
-      if (rel.startsWith('__')) continue;   // load / uninstall / runtime plumbing
+      if (!/step/.test(rel)) continue;      // only what Step() became
       for (const l of readFileSync(p, 'utf8').split('\n').filter(Boolean)) lines.push({ file: rel, line: l });
     }
   })(fnDir);
@@ -41,8 +41,8 @@ function compile(k) {
 }
 
 const key = (c) => c.file + '\t' + c.line;
-let seen = new Map();
-const out = { source: [...header, ...groups.flat(), ...footer], groups: [], result: exampleOut };
+let seen = new Map(compile(0).map((c) => [key(c), 1]));
+const out = { source: [...header, ...groups.flat(), ...footer], groups: [] };
 let srcIndex = header.length;
 for (let k = 1; k <= groups.length; k++) {
   const now = compile(k);
@@ -53,9 +53,9 @@ for (let k = 1; k <= groups.length; k++) {
     if (n > 0) left.set(key(c), n - 1); else fresh.push(c);
   }
   seen = new Map();
+  fresh.sort((a, b) => (a.file !== 'body/step.mcfunction') - (b.file !== 'body/step.mcfunction'));
   for (const c of now) seen.set(key(c), (seen.get(key(c)) ?? 0) + 1);
   const g = groups[k - 1];
-  fresh.sort((a, b) => (a.file !== 'main.mcfunction') - (b.file !== 'main.mcfunction'));
   out.groups.push({ src: g.map((_, i) => srcIndex + i), cmds: fresh });
   srcIndex += g.length;
 }

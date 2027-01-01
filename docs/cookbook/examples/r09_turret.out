@@ -1,0 +1,98 @@
+=== format 18 ===
+[t0] > kill @e[type=minecraft:marker,tag=mcs.r09_turret.ray]
+[t0] > fill -4 120 -4 -4 121 -4 minecraft:stone_bricks
+[t0] > fill 4 120 -4 4 121 -4 minecraft:stone_bricks
+[t0] > summon minecraft:block_display -3.5 122.5 -3.5 {Tags:["td.turret","mcs.r09_turret.r7","mcs.r09_turret.owned"]}
+[t0] > data modify entity @e[tag=mcs.r09_turret.r7,limit=1] block_state set value {Name:"minecraft:dispenser",Properties:{facing:"south"}}
+[t0] > data modify entity @e[tag=mcs.r09_turret.r7,limit=1] transformation.translation[0] set value -0.5f
+[t0] > data modify entity @e[tag=mcs.r09_turret.r7,limit=1] transformation.translation[1] set value -0.5f
+[t0] > data modify entity @e[tag=mcs.r09_turret.r7,limit=1] transformation.translation[2] set value -0.5f
+[t0] > data modify entity @e[tag=mcs.r09_turret.r7,limit=1] teleport_duration set value 2
+[t0] > summon minecraft:block_display 4.5 122.5 -3.5 {Tags:["td.turret","mcs.r09_turret.r7","mcs.r09_turret.owned"]}
+[t0] > data modify entity @e[tag=mcs.r09_turret.r7,limit=1] block_state set value {Name:"minecraft:dispenser",Properties:{facing:"south"}}
+[t0] > data modify entity @e[tag=mcs.r09_turret.r7,limit=1] transformation.translation[0] set value -0.5f
+[t0] > data modify entity @e[tag=mcs.r09_turret.r7,limit=1] transformation.translation[1] set value -0.5f
+[t0] > data modify entity @e[tag=mcs.r09_turret.r7,limit=1] transformation.translation[2] set value -0.5f
+[t0] > data modify entity @e[tag=mcs.r09_turret.r7,limit=1] teleport_duration set value 2
+[t0] > summon minecraft:villager 0 120 -9 {Tags:["td.goal","mcs.r09_turret.r3","mcs.r09_turret.owned"],NoAI:1b,Silent:1b}
+[t25] > summon minecraft:husk 1 120 10 {Tags:["td.raider","mcs.r09_turret.r5","mcs.r09_turret.owned"]}
+[t50] > summon minecraft:husk -3 120 10 {Tags:["td.raider","mcs.r09_turret.r5","mcs.r09_turret.owned"]}
+=== format 48 ===
+[t0] > kill @e[type=minecraft:marker,tag=mcs.r09_turret.ray]
+[t0] > fill -4 120 -4 -4 121 -4 minecraft:stone_bricks
+[t0] > fill 4 120 -4 4 121 -4 minecraft:stone_bricks
+[t0] > summon minecraft:block_display -3.5 122.5 -3.5 {Tags:["td.turret","mcs.r09_turret.r7","mcs.r09_turret.owned"]}
+[t0] > data modify entity @e[tag=mcs.r09_turret.r7,limit=1] block_state set value {Name:"minecraft:dispenser",Properties:{facing:"south"}}
+[t0] > data modify entity @e[tag=mcs.r09_turret.r7,limit=1] transformation.translation[0] set value -0.5f
+[t0] > data modify entity @e[tag=mcs.r09_turret.r7,limit=1] transformation.translation[1] set value -0.5f
+[t0] > data modify entity @e[tag=mcs.r09_turret.r7,limit=1] transformation.translation[2] set value -0.5f
+[t0] > data modify entity @e[tag=mcs.r09_turret.r7,limit=1] teleport_duration set value 2
+[t0] > summon minecraft:block_display 4.5 122.5 -3.5 {Tags:["td.turret","mcs.r09_turret.r7","mcs.r09_turret.owned"]}
+[t0] > data modify entity @e[tag=mcs.r09_turret.r7,limit=1] block_state set value {Name:"minecraft:dispenser",Properties:{facing:"south"}}
+[t0] > data modify entity @e[tag=mcs.r09_turret.r7,limit=1] transformation.translation[0] set value -0.5f
+[t0] > data modify entity @e[tag=mcs.r09_turret.r7,limit=1] transformation.translation[1] set value -0.5f
+[t0] > data modify entity @e[tag=mcs.r09_turret.r7,limit=1] transformation.translation[2] set value -0.5f
+[t0] > data modify entity @e[tag=mcs.r09_turret.r7,limit=1] teleport_duration set value 2
+[t0] > summon minecraft:villager 0 120 -9 {Tags:["td.goal","mcs.r09_turret.r3","mcs.r09_turret.owned"],NoAI:1b,Silent:1b}
+[t25] > summon minecraft:husk 1 120 10 {Tags:["td.raider","mcs.r09_turret.r5","mcs.r09_turret.owned"]}
+[t50] > summon minecraft:husk -3 120 10 {Tags:["td.raider","mcs.r09_turret.r5","mcs.r09_turret.owned"]}
+=== format 88 ===
+[t0] > kill @e[type=minecraft:marker,tag=mcs.r09_turret.ray]
+[t0] > forceload add ~ ~
+[t0] > fill -4 120 -4 -4 121 -4 minecraft:stone_bricks
+[t0] > fill 4 120 -4 4 121 -4 minecraft:stone_bricks
+[t0] > summon minecraft:block_display -3.5 122.5 -3.5 {Tags:["td.turret","mcs.r09_turret.r7","mcs.r09_turret.owned"]}
+[t0] > data modify entity @e[tag=mcs.r09_turret.r7,limit=1] block_state set value {Name:"minecraft:dispenser",Properties:{facing:"south"}}
+[t0] > data modify entity @e[tag=mcs.r09_turret.r7,limit=1] transformation.translation[0] set value -0.5f
+[t0] > data modify entity @e[tag=mcs.r09_turret.r7,limit=1] transformation.translation[1] set value -0.5f
+[t0] > data modify entity @e[tag=mcs.r09_turret.r7,limit=1] transformation.translation[2] set value -0.5f
+[t0] > data modify entity @e[tag=mcs.r09_turret.r7,limit=1] teleport_duration set value 2
+[t0] > summon minecraft:block_display 4.5 122.5 -3.5 {Tags:["td.turret","mcs.r09_turret.r7","mcs.r09_turret.owned"]}
+[t0] > data modify entity @e[tag=mcs.r09_turret.r7,limit=1] block_state set value {Name:"minecraft:dispenser",Properties:{facing:"south"}}
+[t0] > data modify entity @e[tag=mcs.r09_turret.r7,limit=1] transformation.translation[0] set value -0.5f
+[t0] > data modify entity @e[tag=mcs.r09_turret.r7,limit=1] transformation.translation[1] set value -0.5f
+[t0] > data modify entity @e[tag=mcs.r09_turret.r7,limit=1] transformation.translation[2] set value -0.5f
+[t0] > data modify entity @e[tag=mcs.r09_turret.r7,limit=1] teleport_duration set value 2
+[t0] > summon minecraft:villager 0 120 -9 {Tags:["td.goal","mcs.r09_turret.r3","mcs.r09_turret.owned"],NoAI:1b,Silent:1b}
+[t25] > summon minecraft:husk 1 120 10 {Tags:["td.raider","mcs.r09_turret.r5","mcs.r09_turret.owned"]}
+[t50] > summon minecraft:husk -3 120 10 {Tags:["td.raider","mcs.r09_turret.r5","mcs.r09_turret.owned"]}
+=== format 101 ===
+[t0] > kill @e[type=minecraft:marker,tag=mcs.r09_turret.ray]
+[t0] > forceload add ~ ~
+[t0] > fill -4 120 -4 -4 121 -4 minecraft:stone_bricks
+[t0] > fill 4 120 -4 4 121 -4 minecraft:stone_bricks
+[t0] > summon minecraft:block_display -3.5 122.5 -3.5 {Tags:["td.turret","mcs.r09_turret.r7","mcs.r09_turret.owned"]}
+[t0] > data modify entity @e[tag=mcs.r09_turret.r7,limit=1] block_state set value {Name:"minecraft:dispenser",Properties:{facing:"south"}}
+[t0] > data modify entity @e[tag=mcs.r09_turret.r7,limit=1] transformation.translation[0] set value -0.5f
+[t0] > data modify entity @e[tag=mcs.r09_turret.r7,limit=1] transformation.translation[1] set value -0.5f
+[t0] > data modify entity @e[tag=mcs.r09_turret.r7,limit=1] transformation.translation[2] set value -0.5f
+[t0] > data modify entity @e[tag=mcs.r09_turret.r7,limit=1] teleport_duration set value 2
+[t0] > summon minecraft:block_display 4.5 122.5 -3.5 {Tags:["td.turret","mcs.r09_turret.r7","mcs.r09_turret.owned"]}
+[t0] > data modify entity @e[tag=mcs.r09_turret.r7,limit=1] block_state set value {Name:"minecraft:dispenser",Properties:{facing:"south"}}
+[t0] > data modify entity @e[tag=mcs.r09_turret.r7,limit=1] transformation.translation[0] set value -0.5f
+[t0] > data modify entity @e[tag=mcs.r09_turret.r7,limit=1] transformation.translation[1] set value -0.5f
+[t0] > data modify entity @e[tag=mcs.r09_turret.r7,limit=1] transformation.translation[2] set value -0.5f
+[t0] > data modify entity @e[tag=mcs.r09_turret.r7,limit=1] teleport_duration set value 2
+[t0] > summon minecraft:villager 0 120 -9 {Tags:["td.goal","mcs.r09_turret.r3","mcs.r09_turret.owned"],NoAI:1b,Silent:1b}
+[t25] > summon minecraft:husk 1 120 10 {Tags:["td.raider","mcs.r09_turret.r5","mcs.r09_turret.owned"]}
+[t50] > summon minecraft:husk -3 120 10 {Tags:["td.raider","mcs.r09_turret.r5","mcs.r09_turret.owned"]}
+=== format 121 ===
+[t0] > kill @e[type=minecraft:marker,tag=mcs.r09_turret.ray]
+[t0] > forceload add ~ ~
+[t0] > fill -4 120 -4 -4 121 -4 minecraft:stone_bricks
+[t0] > fill 4 120 -4 4 121 -4 minecraft:stone_bricks
+[t0] > summon minecraft:block_display -3.5 122.5 -3.5 {Tags:["td.turret","mcs.r09_turret.r7","mcs.r09_turret.owned"]}
+[t0] > data modify entity @e[tag=mcs.r09_turret.r7,limit=1] block_state set value {id:"minecraft:dispenser",properties:{facing:"south"}}
+[t0] > data modify entity @e[tag=mcs.r09_turret.r7,limit=1] transformation.translation[0] set value -0.5f
+[t0] > data modify entity @e[tag=mcs.r09_turret.r7,limit=1] transformation.translation[1] set value -0.5f
+[t0] > data modify entity @e[tag=mcs.r09_turret.r7,limit=1] transformation.translation[2] set value -0.5f
+[t0] > data modify entity @e[tag=mcs.r09_turret.r7,limit=1] teleport_duration set value 2
+[t0] > summon minecraft:block_display 4.5 122.5 -3.5 {Tags:["td.turret","mcs.r09_turret.r7","mcs.r09_turret.owned"]}
+[t0] > data modify entity @e[tag=mcs.r09_turret.r7,limit=1] block_state set value {id:"minecraft:dispenser",properties:{facing:"south"}}
+[t0] > data modify entity @e[tag=mcs.r09_turret.r7,limit=1] transformation.translation[0] set value -0.5f
+[t0] > data modify entity @e[tag=mcs.r09_turret.r7,limit=1] transformation.translation[1] set value -0.5f
+[t0] > data modify entity @e[tag=mcs.r09_turret.r7,limit=1] transformation.translation[2] set value -0.5f
+[t0] > data modify entity @e[tag=mcs.r09_turret.r7,limit=1] teleport_duration set value 2
+[t0] > summon minecraft:villager 0 120 -9 {Tags:["td.goal","mcs.r09_turret.r3","mcs.r09_turret.owned"],NoAI:1b,Silent:1b}
+[t25] > summon minecraft:husk 1 120 10 {Tags:["td.raider","mcs.r09_turret.r5","mcs.r09_turret.owned"]}
+[t50] > summon minecraft:husk -3 120 10 {Tags:["td.raider","mcs.r09_turret.r5","mcs.r09_turret.owned"]}

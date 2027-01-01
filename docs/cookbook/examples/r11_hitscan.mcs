@@ -1,0 +1,38 @@
+// Cookbook 11: a hitscan weapon: one ray, damage, an impact and a cooldown
+// @do 0 join Steve
+// @do 2 use Steve carrot_on_a_stick
+// @do 4 use Steve carrot_on_a_stick
+// @ticks 8
+use PlayerLib;
+use EntityLib;
+use RayLib;
+use ParticleLib;
+use SoundLib;
+use TimeLib;
+
+[OnRightClick("carrot_on_a_stick")] static void Fire(Player p)
+{
+    if (!Cooldown.Ready(p, "gun")) return;
+    Cooldown.Start(p, "gun", 5);
+    Sound.Play("entity.firework_rocket.blast", Position.Here, 1, 0.8f);
+
+    RayHit hit = Ray.Cast(p, 64);
+    if (hit.IsEntity)
+    {
+        hit.Entity.Damage(8, "player_attack", p);
+        Particle.Spawn("damage_indicator", hit.Position, 0.2, 0.2, 0.2, 8, 0.2, true);
+        p.ActionBar("Hit");
+    }
+    if (hit.IsBlock) Particle.Spawn("large_smoke", hit.Position, 0.1, 0.1, 0.1, 6, 0.02, true);
+    if (!hit.Hit) return;
+    Execute.Positioned(hit.Position).Sub("facing entity @s eyes").Run(() => { Tracer(); });
+}
+
+static void Tracer()
+{
+    if (m.Check("entity @s[distance=..2.5]")) return;
+    Particle.Spawn("crit", Position.Here, 1, 0, true);
+    Exec.Run("positioned ^ ^ ^1", () => { Tracer(); });
+}
+
+public static void Main() { }

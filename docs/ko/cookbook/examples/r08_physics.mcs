@@ -1,0 +1,51 @@
+// 레시피 8: 블록 24개의 중력, 튕김, 벽. 틱마다 한 걸음씩
+// @mc 1.20.2-26.4.1
+// @ticks 3
+use DisplayLib;
+use EntityLib;
+use BlockLib;
+
+const int Count = 24;
+const Milli Floor = 120.35f;      // 바닥 윗면 + 물체 절반
+const Milli Wall = 5.65f;
+
+[Entity(Tag = "physics.body")]
+public partial class Body : BlockDisplay
+{
+    [Score] public Milli X, Y, Z;
+    [Score] public Milli VX, VY, VZ;      // 틱당 블록
+
+    public void Step()
+    {
+        VY -= 0.04f;                      // 중력
+        X += VX; Y += VY; Z += VZ;
+        if (Y < Floor) { Y = Floor; VY = VY * -0.85f; }
+        if (X < -Wall || X > Wall) { VX = -VX; X += VX; }
+        if (Z < -Wall || Z > Wall) { VZ = -VZ; Z += VZ; }
+        this.Teleport(new Position(X, Y, Z));
+    }
+}
+
+public static void Main()
+{
+    foreach (var old in Entities.All<Body>()) old.Kill();
+    for (int i = 0; i < Count; i++)
+    {
+        var b = Entities.Spawn<Body>(new Position(0, 124, 0));
+        if (i % 3 == 0) b.Block = new MagmaBlock();
+        if (i % 3 == 1) b.Block = new SlimeBlock();
+        if (i % 3 == 2) b.Block = new SeaLantern();
+        b.Scale = 0.7f;
+        b.OffsetX = -0.35f; b.OffsetY = -0.35f; b.OffsetZ = -0.35f;
+        b.TeleportDuration = 1;           // 틱 사이의 움직임은 클라이언트가 그린다
+        b.X = 0; b.Y = 124; b.Z = 0;
+        b.VX = (i * 7 % 24 - 12) * 0.017f;
+        b.VY = 0.2f + i * 0.02f;
+        b.VZ = (i * 11 % 24 - 12) * 0.017f;
+    }
+}
+
+[Tick] static void Simulate()
+{
+    foreach (var b in Entities.All<Body>()) b.Step();
+}

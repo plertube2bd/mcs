@@ -32,7 +32,7 @@ const RULES = {
     ['w', /\b(?:true|false|null)\b/y],
   ],
   mcfunction: [
-    ['c', /#[^\n]*/y],
+    ['c', /^[ \t]*#[^\n]*/my],     // only at the start of a line: #x elsewhere is a fake player or a tag
     ['s', /"(?:\\.|[^"\\])*"/y],
     ['a', /@[aeprsn](?:\[[^\]\n]*\])?/y],
     ['n', /-?\b\d+(?:\.\d+)?[bdfsL]?\b/y],

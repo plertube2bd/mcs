@@ -45,8 +45,22 @@
       el.addEventListener('mouseenter', () => select(el.dataset.g));
       el.addEventListener('focus', () => select(el.dataset.g));
     });
-    select('1');
+    document.documentElement.classList.add('js');
+    select('2');
   }
+
+  // ---- recordings: play while visible, a button to stop them, no autoplay when the system asks for less motion
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.querySelectorAll('.shot').forEach((shot) => {
+    const v = shot.querySelector('video'), b = shot.querySelector('button');
+    let wanted = !calm;
+    const label = () => { b.textContent = v.paused ? b.dataset.play : b.dataset.pause; };
+    v.addEventListener('play', label);
+    v.addEventListener('pause', label);
+    b.addEventListener('click', () => { wanted = v.paused; if (wanted) v.play().catch(() => {}); else v.pause(); });
+    b.hidden = false;
+    new IntersectionObserver(([e]) => { if (!e.isIntersecting) v.pause(); else if (wanted) v.play().catch(() => {}); }, { threshold: 0.25 }).observe(v);
+  });
 
   // ---- the contents box is open on wide screens, closed on small ones
   const side = document.querySelector('details.side');

@@ -1,11 +1,13 @@
 {
   "source": [
-    "public static void Main()",
+    "public void Step()",
     "{",
-    "    int sum = 0;",
-    "    for (int i = 1; i <= 10; i++)",
-    "        sum += i;",
-    "    m.Console.WriteLine($\"Sum of 1 to 10: {sum}\");",
+    "    VY -= 0.04f;",
+    "    X += VX; Y += VY; Z += VZ;",
+    "    if (Y < Floor) { Y = Floor; VY = VY * -0.85f; }",
+    "    if (X < -Wall || X > Wall) { VX = -VX; X += VX; }",
+    "    if (Z < -Wall || Z > Wall) { VZ = -VZ; Z += VZ; }",
+    "    this.Teleport(new Position(X, Y, Z));",
     "}"
   ],
   "groups": [
@@ -15,36 +17,70 @@
       ],
       "cmds": [
         {
-          "file": "main.mcfunction",
-          "line": "scoreboard players set $main.sum mcs.demo 0"
+          "file": "body/step.mcfunction",
+          "line": "scoreboard players remove @s demo.vy 40"
         }
       ]
     },
     {
       "src": [
-        3,
+        3
+      ],
+      "cmds": [
+        {
+          "file": "body/step.mcfunction",
+          "line": "scoreboard players operation @s demo.x += @s demo.vx"
+        },
+        {
+          "file": "body/step.mcfunction",
+          "line": "scoreboard players operation @s demo.y += @s demo.vy"
+        },
+        {
+          "file": "body/step.mcfunction",
+          "line": "scoreboard players operation @s demo.z += @s demo.vz"
+        }
+      ]
+    },
+    {
+      "src": [
         4
       ],
       "cmds": [
         {
-          "file": "main.mcfunction",
-          "line": "scoreboard players set $main.i mcs.demo 1"
+          "file": "body/step.mcfunction",
+          "line": "execute store result score $body.step#t0 mcs.demo run scoreboard players get @s demo.y"
         },
         {
-          "file": "main.mcfunction",
-          "line": "execute if score $main.i mcs.demo matches ..10 run function demo:main/_loop1"
+          "file": "body/step.mcfunction",
+          "line": "execute if score $body.step#t0 mcs.demo matches ..120349 run function demo:body/step/_if0"
         },
         {
-          "file": "main/_loop1.mcfunction",
-          "line": "scoreboard players operation $main.sum mcs.demo += $main.i mcs.demo"
+          "file": "body/step/_if0.mcfunction",
+          "line": "scoreboard players set @s demo.y 120350"
         },
         {
-          "file": "main/_loop1.mcfunction",
-          "line": "scoreboard players add $main.i mcs.demo 1"
+          "file": "body/step/_if0.mcfunction",
+          "line": "execute store result score $body.step#t1 mcs.demo run scoreboard players get @s demo.vy"
         },
         {
-          "file": "main/_loop1.mcfunction",
-          "line": "execute if score $main.i mcs.demo matches ..10 run function demo:main/_loop1"
+          "file": "body/step/_if0.mcfunction",
+          "line": "scoreboard players operation $__m.a mcs.demo = $body.step#t1 mcs.demo"
+        },
+        {
+          "file": "body/step/_if0.mcfunction",
+          "line": "scoreboard players set $__m.b mcs.demo -850"
+        },
+        {
+          "file": "body/step/_if0.mcfunction",
+          "line": "function demo:__math/mmul"
+        },
+        {
+          "file": "body/step/_if0.mcfunction",
+          "line": "scoreboard players operation $body.step#t1 mcs.demo = $__m.a mcs.demo"
+        },
+        {
+          "file": "body/step/_if0.mcfunction",
+          "line": "scoreboard players operation @s demo.vy = $body.step#t1 mcs.demo"
         }
       ]
     },
@@ -54,11 +90,124 @@
       ],
       "cmds": [
         {
-          "file": "main.mcfunction",
-          "line": "tellraw @a [\"\",{\"text\":\"Sum of 1 to 10: \"},{\"score\":{\"name\":\"$main.sum\",\"objective\":\"mcs.demo\"}}]"
+          "file": "body/step.mcfunction",
+          "line": "execute store result score $body.step#t2 mcs.demo run scoreboard players get @s demo.x"
+        },
+        {
+          "file": "body/step.mcfunction",
+          "line": "execute store success score $body.step#t4 mcs.demo if score $body.step#t2 mcs.demo matches ..-5651"
+        },
+        {
+          "file": "body/step.mcfunction",
+          "line": "execute if score $body.step#t4 mcs.demo matches 0 run function demo:body/step/_or1"
+        },
+        {
+          "file": "body/step.mcfunction",
+          "line": "execute if score $body.step#t4 mcs.demo matches 1 run function demo:body/step/_if2"
+        },
+        {
+          "file": "body/step/_if2.mcfunction",
+          "line": "execute store result score $body.step#t5 mcs.demo run scoreboard players get @s demo.vx"
+        },
+        {
+          "file": "body/step/_if2.mcfunction",
+          "line": "scoreboard players operation $body.step#t5 mcs.demo *= #-1 mcs.demo"
+        },
+        {
+          "file": "body/step/_if2.mcfunction",
+          "line": "scoreboard players operation @s demo.vx = $body.step#t5 mcs.demo"
+        },
+        {
+          "file": "body/step/_if2.mcfunction",
+          "line": "scoreboard players operation @s demo.x += @s demo.vx"
+        },
+        {
+          "file": "body/step/_or1.mcfunction",
+          "line": "execute store result score $body.step#t3 mcs.demo run scoreboard players get @s demo.x"
+        },
+        {
+          "file": "body/step/_or1.mcfunction",
+          "line": "execute store success score $body.step#t4 mcs.demo if score $body.step#t3 mcs.demo matches 5651.."
+        }
+      ]
+    },
+    {
+      "src": [
+        6
+      ],
+      "cmds": [
+        {
+          "file": "body/step.mcfunction",
+          "line": "execute store result score $body.step#t6 mcs.demo run scoreboard players get @s demo.z"
+        },
+        {
+          "file": "body/step.mcfunction",
+          "line": "execute store success score $body.step#t8 mcs.demo if score $body.step#t6 mcs.demo matches ..-5651"
+        },
+        {
+          "file": "body/step.mcfunction",
+          "line": "execute if score $body.step#t8 mcs.demo matches 0 run function demo:body/step/_or3"
+        },
+        {
+          "file": "body/step.mcfunction",
+          "line": "execute if score $body.step#t8 mcs.demo matches 1 run function demo:body/step/_if4"
+        },
+        {
+          "file": "body/step/_if4.mcfunction",
+          "line": "execute store result score $body.step#t9 mcs.demo run scoreboard players get @s demo.vz"
+        },
+        {
+          "file": "body/step/_if4.mcfunction",
+          "line": "scoreboard players operation $body.step#t9 mcs.demo *= #-1 mcs.demo"
+        },
+        {
+          "file": "body/step/_if4.mcfunction",
+          "line": "scoreboard players operation @s demo.vz = $body.step#t9 mcs.demo"
+        },
+        {
+          "file": "body/step/_if4.mcfunction",
+          "line": "scoreboard players operation @s demo.z += @s demo.vz"
+        },
+        {
+          "file": "body/step/_or3.mcfunction",
+          "line": "execute store result score $body.step#t7 mcs.demo run scoreboard players get @s demo.z"
+        },
+        {
+          "file": "body/step/_or3.mcfunction",
+          "line": "execute store success score $body.step#t8 mcs.demo if score $body.step#t7 mcs.demo matches 5651.."
+        }
+      ]
+    },
+    {
+      "src": [
+        7
+      ],
+      "cmds": [
+        {
+          "file": "body/step.mcfunction",
+          "line": "execute store result storage demo:mcs arg.pos0 double 0.001 run scoreboard players get @s demo.x"
+        },
+        {
+          "file": "body/step.mcfunction",
+          "line": "data modify storage demo:mcs arg.pos0 set string storage demo:mcs arg.pos0 0 -1"
+        },
+        {
+          "file": "body/step.mcfunction",
+          "line": "execute store result storage demo:mcs arg.p1 double 0.001 run scoreboard players get @s demo.y"
+        },
+        {
+          "file": "body/step.mcfunction",
+          "line": "execute store result storage demo:mcs arg.pos2 double 0.001 run scoreboard players get @s demo.z"
+        },
+        {
+          "file": "body/step.mcfunction",
+          "line": "data modify storage demo:mcs arg.pos2 set string storage demo:mcs arg.pos2 0 -1"
+        },
+        {
+          "file": "body/step.mcfunction",
+          "line": "function demo:__macro/m0 with storage demo:mcs arg"
         }
       ]
     }
-  ],
-  "result": "[t0] Sum of 1 to 10: 55"
+  ]
 }

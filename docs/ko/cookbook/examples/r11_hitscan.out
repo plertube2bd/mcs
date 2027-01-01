@@ -1,0 +1,43 @@
+=== format 15 ===
+[t0] * join Steve
+[t0] > kill @e[type=minecraft:marker,tag=mcs.r11_hitscan.ray]
+[t2] * use Steve carrot_on_a_stick
+[t2] > playsound minecraft:entity.firework_rocket.blast master @a ~ ~ ~ 1 0.8
+[t2] > kill @e[type=minecraft:marker,tag=mcs.r11_hitscan.ray1]
+[t3] > kill @e[type=minecraft:marker,tag=mcs.r11_hitscan.ray]
+[t4] * use Steve carrot_on_a_stick
+=== format 18 ===
+[t0] * join Steve
+[t0] > kill @e[type=minecraft:marker,tag=mcs.r11_hitscan.ray]
+[t2] * use Steve carrot_on_a_stick
+[t2] > playsound minecraft:entity.firework_rocket.blast master @a ~ ~ ~ 1 0.8
+[t2] > kill @e[type=minecraft:marker,tag=mcs.r11_hitscan.ray1]
+[t3] > kill @e[type=minecraft:marker,tag=mcs.r11_hitscan.ray]
+[t4] * use Steve carrot_on_a_stick
+=== format 48 ===
+[t0] * join Steve
+[t0] > kill @e[type=minecraft:marker,tag=mcs.r11_hitscan.ray]
+[t2] * use Steve carrot_on_a_stick
+[t2] > playsound minecraft:entity.firework_rocket.blast master @a ~ ~ ~ 1 0.8
+[t2] > kill @e[type=minecraft:marker,tag=mcs.r11_hitscan.ray1]
+[t3] > kill @e[type=minecraft:marker,tag=mcs.r11_hitscan.ray]
+[t4] * use Steve carrot_on_a_stick
+=== format 88 ===
+[t0] * join Steve
+[t0] > kill @e[type=minecraft:marker,tag=mcs.r11_hitscan.ray]
+[t0] > forceload add ~ ~
+[t2] * use Steve carrot_on_a_stick
+[t2] > playsound minecraft:entity.firework_rocket.blast master @a ~ ~ ~ 1 0.8
+[t2] > kill @e[type=minecraft:marker,tag=mcs.r11_hitscan.ray1]
+[t3] > kill @e[type=minecraft:marker,tag=mcs.r11_hitscan.ray]
+[t4] * use Steve carrot_on_a_stick
+=== format 101 ===
+[t0] * join Steve
+[t0] [mcsRuntimeServices] Warn: There is not MC# Runtime Server Mod. Performance may be reduced, but there are no issues with the datapack.
+[t0] > kill @e[type=minecraft:marker,tag=mcs.r11_hitscan.ray]
+[t0] > forceload add ~ ~
+[t2] * use Steve carrot_on_a_stick
+[t2] > playsound minecraft:entity.firework_rocket.blast master @a ~ ~ ~ 1 0.8
+[t2] > kill @e[type=minecraft:marker,tag=mcs.r11_hitscan.ray1]
+[t3] > kill @e[type=minecraft:marker,tag=mcs.r11_hitscan.ray]
+[t4] * use Steve carrot_on_a_stick

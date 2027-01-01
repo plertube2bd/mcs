@@ -1,0 +1,26 @@
+// Cookbook 10: a cutscene camera that follows a character, then gives the view back
+// @mc 1.21.9-26.4.1
+// @args --runtime off
+// @do 0 join Steve
+// @do 2 trigger Steve intro
+// @ticks 150
+use CutsceneLib;
+use PlayerLib;
+
+[OnTrigger("intro")] static void Intro(Player p)
+{
+    foreach (var old in Entities.All<Actor>()) old.Kill();
+    var guide = Actor.Spawn(new Position(0, 120, 9), null, "Guide");
+    guide.WalkTo(new Position(0, 120, -5), 0.12f);
+
+    Camera.At(p, new Position(7, 122, 8), guide);
+    Camera.MoveTo(p, new Position(5, 124, -2), Entities.First<Actor>(), 55);
+    Wait(55);
+    Camera.MoveTo(p, new Position(-4, 121.5, -9), Entities.First<Actor>(), 55);
+    Wait(55);
+    p.Title("Welcome", "The gate is open");
+    Wait(30);
+    Camera.Reset(p);
+}
+
+public static void Main() { }

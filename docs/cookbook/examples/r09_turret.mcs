@@ -1,0 +1,82 @@
+// Cookbook 9: a turret that picks a target, turns to it and shoots
+// @mc 1.20.2-26.4.1
+// @ticks 50
+use DisplayLib;
+use EntityLib;
+use BlockLib;
+use RayLib;
+use ParticleLib;
+use SoundLib;
+use TimeLib;
+
+const int Range = 14;
+const int ReloadTime = 8;         // ticks
+
+[Entity("minecraft:husk", "td.raider")] public partial class Raider : EntityObject { }
+[Entity("minecraft:villager", "td.goal")] public partial class Goal : EntityObject { }
+
+[Entity(Tag = "td.turret")]
+public partial class Turret : BlockDisplay
+{
+    [Score] public int Reload;
+
+    public void Think()
+    {
+        if (Reload > 0) Reload--;
+        if (!Entities.Any<Raider>($"distance=..{Range}")) return;
+        LookAt(Entities.Nearest<Raider>(Position.Here, Range));
+        if (Reload > 0) return;
+        Reload = ReloadTime;
+        Shoot();
+    }
+
+    void Shoot()
+    {
+        RayHit hit = Ray.Cast(Entities.Self<Turret>(), Range, "tag=td.raider");
+        if (!hit.IsEntity) return;
+        hit.Entity.Damage(6);
+        Particle.Spawn("crit", hit.Position, 0.2, 0.3, 0.2, 12, 0.2, true);
+        Sound.Play("entity.firework_rocket.blast", Position.Here, 1, 1.4f);
+        Execute.Positioned(hit.Position).Sub("facing entity @s feet").Run(() => { Beam(); });
+    }
+}
+
+// From the hit back to the turret, a particle every 0.4 blocks
+static void Beam()
+{
+    if (m.Check("entity @s[distance=..0.9]")) return;
+    Particle.Spawn("end_rod", Position.Here, 1, 0, true);
+    Exec.Run("positioned ^ ^ ^0.4", () => { Beam(); });
+}
+
+static int lane;
+
+public static void Main()
+{
+    foreach (var old in Entities.All<Turret>()) old.Kill();
+    foreach (var old in Entities.All<Goal>()) old.Kill();
+    m.FillBlock("minecraft:stone_bricks", new Position(-4, 120, -4), new Position(-4, 121, -4));
+    m.FillBlock("minecraft:stone_bricks", new Position(4, 120, -4), new Position(4, 121, -4));
+    Place(-3.5f);
+    Place(4.5f);
+    Entities.Spawn<Goal>(new Position(0, 120, -9), "{NoAI:1b,Silent:1b}");
+    Timer.Every(25, () =>
+    {
+        lane = (lane + 5) % 9;
+        Entities.Spawn<Raider>(new Position(lane - 4, 120, 10));
+    });
+}
+
+static void Place(Milli x)
+{
+    var t = Entities.Spawn<Turret>(new Position(x, 122.5, -3.5));
+    t.Block = new Dispenser { Facing = Facing.South };
+    t.OffsetX = -0.5f; t.OffsetY = -0.5f; t.OffsetZ = -0.5f;      // turns around its middle
+    t.TeleportDuration = 2;
+    t.Reload = 0;
+}
+
+[Tick] static void Update()
+{
+    foreach (var t in Entities.All<Turret>("", at: true)) t.Think();
+}
